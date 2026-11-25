@@ -335,6 +335,10 @@ body {
 .card.debug { width: 88cqw; padding-left: 5cqw; padding-right: 5cqw; } /* a little wider than other pop-ups: two buttons side by side */
 .card.debug .debug-grid button.btn { height: 10cqw; font-size: 3.2cqw; padding: 0 1cqw; white-space: nowrap; }
 .card.debug .debug-grid.three { grid-template-columns: 1fr 1fr 1fr; }
+/* A small EN / RU switch in the top-left corner (the panel's own language; ✕ is top-right). */
+.card.debug .debug-lang { position: absolute; top: 4cqw; left: 4cqw; display: flex; padding: 0.4cqw; border-radius: 999px; border: 0.3cqw solid var(--ctl-line); }
+.card.debug .debug-lang button { border: 0; background: transparent; color: var(--soft); font: 800 2.8cqw var(--font-body); padding: 0.8cqw 2cqw; border-radius: 999px; cursor: pointer; }
+.card.debug .debug-lang button[aria-checked="true"] { background: linear-gradient(180deg, var(--on), var(--on-deep)); color: #1c1636; }
 .card.debug .debug-note { margin: 3cqw 0 0; font-size: 3.2cqw; color: var(--soft); text-align: center; }
 .menu-buttons .btn { height: 13.5cqw; }
 .btn .sub { font-weight: 700; font-size: 3.6cqw; opacity: 0.75; }
@@ -834,34 +838,35 @@ body {
         <div class="modal" id="debug" hidden>
           <div class="card settings debug" role="dialog" aria-modal="true" aria-labelledby="debug-title">
             <button type="button" class="icon-btn gear close" id="debug-close" aria-label="Close" title="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
-            <h2 id="debug-title">Debug</h2>
-            <p class="debug-group">Next mushroom</p>
+            <div class="debug-lang" role="radiogroup" aria-label="Debug language"><button type="button" role="radio" data-dlang="en">EN</button><button type="button" role="radio" data-dlang="ru">RU</button></div>
+            <h2 id="debug-title" data-dbg="title">Debug</h2>
+            <p class="debug-group" data-dbg="gNext">Next mushroom</p>
             <div class="debug-grid">
-              <button type="button" class="btn" data-debug="rainbow">Rainbow next</button>
-              <button type="button" class="btn" data-debug="ice">Frozen next</button>
+              <button type="button" class="btn" data-debug="rainbow" data-dbg="rainbow">Rainbow next</button>
+              <button type="button" class="btn" data-debug="ice" data-dbg="ice">Frozen next</button>
             </div>
-            <p class="debug-group">Puffball</p>
+            <p class="debug-group" data-dbg="gPuff">Puffball</p>
             <div class="debug-grid">
-              <button type="button" class="btn" data-debug="super">+1 Puffball</button>
-              <button type="button" class="btn" data-debug="score190">Start at 190</button>
+              <button type="button" class="btn" data-debug="super" data-dbg="super">+1 Puffball</button>
+              <button type="button" class="btn" data-debug="score190" data-dbg="score190">Start at 190</button>
             </div>
-            <p class="debug-group">Game over now</p>
+            <p class="debug-group" data-dbg="gOver">Game over now</p>
             <div class="debug-grid three">
-              <button type="button" class="btn" data-debug="over-top">Top 10</button>
-              <button type="button" class="btn" data-debug="over-short">Not top 10</button>
-              <button type="button" class="btn" data-debug="over-zero">0 points</button>
+              <button type="button" class="btn" data-debug="over-top" data-dbg="overTop">Top 10</button>
+              <button type="button" class="btn" data-debug="over-short" data-dbg="overShort">Not top 10</button>
+              <button type="button" class="btn" data-debug="over-zero" data-dbg="overZero">0 points</button>
             </div>
-            <p class="debug-group">Game</p>
+            <p class="debug-group" data-dbg="gGame">Game</p>
             <div class="debug-grid">
-              <button type="button" class="btn" data-debug="clock35">Clock to 0:35</button>
-              <button type="button" class="btn" data-debug="forget">Forget games</button>
+              <button type="button" class="btn" data-debug="clock35" data-dbg="clock35">Clock to 0:35</button>
+              <button type="button" class="btn" data-debug="forget" data-dbg="forget">Forget games</button>
             </div>
-            <p class="debug-group">Leaderboard</p>
+            <p class="debug-group" data-dbg="gScores">Leaderboard</p>
             <div class="debug-grid">
-              <button type="button" class="btn" data-debug="clear">Clear both</button>
-              <button type="button" class="btn" data-debug="fill">Fill top 10</button>
+              <button type="button" class="btn" data-debug="clear" data-dbg="clear">Clear both</button>
+              <button type="button" class="btn" data-debug="fill" data-dbg="fill">Fill top 10</button>
             </div>
-            <p class="debug-note">Game tools open the game in the chosen mode.</p>
+            <p class="debug-note" data-dbg="note">Game tools open the game in the chosen mode.</p>
           </div>
         </div>
 
@@ -2507,6 +2512,29 @@ body {
       if (versionTaps >= 5) { versionTaps = 0; $("#debug").hidden = false; }
     });
     const closeDebug = () => { $("#debug").hidden = true; };
+    // The panel's own language (EN / RU switch at its top); it starts in the game's language and is remembered.
+    const DEBUG_TEXT = {
+      en: { title: "Debug", gNext: "Next mushroom", rainbow: "Rainbow next", ice: "Frozen next", gPuff: "Puffball", super: "+1 Puffball",
+        score190: "Start at 190", gOver: "Game over now", overTop: "Top 10", overShort: "Not top 10", overZero: "0 points", gGame: "Game",
+        clock35: "Clock to 0:35", forget: "Forget games", gScores: "Leaderboard", clear: "Clear both", fill: "Fill top 10",
+        note: "Game tools open the game in the chosen mode.", toastClock: "Clock: 0:35", toastForget: "Saved games forgotten",
+        toastFill: "Top 10 filled: 10th place has 130", toastClear: "Leaderboards cleared" },
+      ru: { title: "Отладка", gNext: "Следующий гриб", rainbow: "Радужный", ice: "Замёрзший", gPuff: "Дождевик", super: "+1 дождевик",
+        score190: "Старт с 190", gOver: "Конец игры сейчас", overTop: "В топ-10", overShort: "Не в топ-10", overZero: "0 очков", gGame: "Игра",
+        clock35: "Часы на 0:35", forget: "Забыть игры", gScores: "Рекорды", clear: "Очистить оба", fill: "Заполнить топ-10",
+        note: "Игровые инструменты открывают игру в выбранном режиме.", toastClock: "Часы: 0:35", toastForget: "Сохранённые игры забыты",
+        toastFill: "Топ-10 заполнен: у 10-го места 130", toastClear: "Рекорды очищены" },
+    };
+    let debugLang = readStore("lines-prototype-debug-lang") || settings.lang || "en";
+    const dt = (key) => (DEBUG_TEXT[debugLang] || DEBUG_TEXT.en)[key];
+    function renderDebugLang() {
+      document.querySelectorAll("#debug [data-dbg]").forEach((el) => { el.textContent = dt(el.dataset.dbg); });
+      document.querySelectorAll("#debug [data-dlang]").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.dlang === debugLang)));
+    }
+    document.querySelectorAll("#debug [data-dlang]").forEach((b) => b.addEventListener("click", () => {
+      debugLang = b.dataset.dlang; writeStore("lines-prototype-debug-lang", debugLang); renderDebugLang();
+    }));
+    renderDebugLang();
     // 10 test scores, 400 down to 130, a day apart.
     const testScores = () => Array.from({ length: 10 }, (_, i) => ({ score: 400 - 30 * i, name: "Test " + (i + 1), time: Date.now() - (i + 1) * 864e5 }));
     $("#debug-close").addEventListener("click", closeDebug);
@@ -2520,7 +2548,7 @@ body {
         if (!S || S.over) newGame();
         S.timeLeft = 35000;
         if (currentScreen() !== "game") showScreen("game");
-        render(); save(); toast("Clock: 0:35");
+        render(); save(); toast(dt("toastClock"));
         return;
       }
       if (k.startsWith("over-")) { // ends the game in progress now with a score that tests one game-over case
@@ -2541,14 +2569,14 @@ body {
       if (k === "forget") { // no Classic or Timed game in progress: like a first launch (Continue hidden, New game gold)
         ["classic", "timed"].forEach((m) => { try { localStorage.removeItem(gameKey(m)); } catch (e) {} });
         S = null; selected = -1; aiming = false;
-        showScreen("menu"); toast("Saved games forgotten");
+        showScreen("menu"); toast(dt("toastForget"));
         return;
       }
       if (k === "clear" || k === "fill") {
         ["classic", "timed"].forEach((m) => { try { localStorage.setItem(scoresKey(m), JSON.stringify(k === "fill" ? testScores() : [])); } catch (e) {} });
         bestAtStart = bestScore(); celebrated = !!S && S.score > bestAtStart;
         if (S && currentScreen() === "game") render();
-        toast(k === "fill" ? "Top 10 filled: 10th place has 130" : "Leaderboards cleared");
+        toast(dt(k === "fill" ? "toastFill" : "toastClear"));
       }
     }));
     $("#continue").addEventListener("click", () => { if (hasSavedGame()) showScreen("game"); });
