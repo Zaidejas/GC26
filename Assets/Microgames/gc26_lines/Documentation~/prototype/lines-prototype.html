@@ -203,11 +203,11 @@ body {
 @keyframes w-bob { from { transform: translateY(-60px); } to { transform: translateY(60px); } }
 @keyframes w-lean { from { transform: rotate(-2deg); } to { transform: rotate(2deg); } }
 @keyframes witch-fly {
-  0% { opacity: 0; transform: translate(var(--x0), var(--y0)) rotate(2deg); }
-  10% { opacity: 1; transform: translate(var(--x1), var(--y1)) rotate(0deg); }
-  50% { opacity: 1; transform: translate(var(--x2), var(--y2)) rotate(-2deg); }
-  90% { opacity: 1; transform: translate(var(--x3), var(--y3)) rotate(-5deg); }
-  100% { opacity: 0; transform: translate(var(--x4), var(--y4)) rotate(-7deg); }
+  0% { opacity: 0; transform: translate(var(--x0), var(--y0)) scaleX(var(--flip)) rotate(var(--r0)); }
+  10% { opacity: 1; transform: translate(var(--x1), var(--y1)) scaleX(var(--flip)) rotate(var(--r1)); }
+  50% { opacity: 1; transform: translate(var(--x2), var(--y2)) scaleX(var(--flip)) rotate(var(--r2)); }
+  90% { opacity: 1; transform: translate(var(--x3), var(--y3)) scaleX(var(--flip)) rotate(var(--r3)); }
+  100% { opacity: 0; transform: translate(var(--x4), var(--y4)) scaleX(var(--flip)) rotate(var(--r4)); }
 }
 .witch-spark { position: absolute; width: 1.4cqw; height: 1.4cqw; margin: -0.7cqw; border-radius: 50%; pointer-events: none; z-index: 3;
   background: radial-gradient(circle, #ffffff 0 20%, #ffe9a8 45%, transparent 72%); animation: witch-spark 0.8s ease-out forwards; }
@@ -1263,7 +1263,25 @@ body {
   // The game screen's entrance: board in, then each mushroom pops up in reading order, previews last.
   // A new game's entrance (startNew): the witch flies across and sows the first mushrooms. Continue: the plain one.
   let witchNext = false, witchAsked = false; // witchAsked: the Witch test button, which says what happened
-  const WITCH_START = 250, WITCH_MS = 2100, WITCH_FROM = -0.6, WITCH_TO = 1.02, WITCH_W = 0.54; // her left edge, in board widths
+  const WITCH_START = 250, WITCH_MS = 2100, WITCH_W = 0.54; // her width, in board widths
+  // Her middle crosses from just off one side of the board to just off the other (in board widths).
+  const WITCH_IN = -0.33, WITCH_OUT = 1.29;
+  // 4 paths x 2 directions = 8 flights; each new game takes one at random (never the same twice in a row).
+  // y0 / y1: where her top is at the start and the end (in board heights); dip: how far the path sags in the middle.
+  const WITCH_PATHS = [
+    { name: "climb", y0: 0.62, y1: -0.33, dip: 0.05 },  // up from the bottom corner to the top one
+    { name: "dive", y0: -0.4, y1: 0.6, dip: 0.05 },     // down from the top corner to the bottom one
+    { name: "level", y0: 0.24, y1: 0.18, dip: 0.04 },   // straight across the middle
+    { name: "swoop", y0: -0.25, y1: -0.3, dip: 0.75 },  // swoops down through the board and up again
+  ];
+  let witchFlight = { dir: 1, path: WITCH_PATHS[0] }, lastFlight = -1;
+  function pickFlight() {
+    let k; do { k = Math.floor(Math.random() * WITCH_PATHS.length * 2); } while (k === lastFlight);
+    lastFlight = k;
+    witchFlight = { dir: k % 2 ? -1 : 1, path: WITCH_PATHS[k >> 1] };
+  }
+  // Her middle at progress t (0..1), in board widths: left to right, or right to left.
+  const witchX = (t) => { const x = WITCH_IN + (WITCH_OUT - WITCH_IN) * t; return witchFlight.dir > 0 ? x : 1 - x; };
   function playEntrance() {
     const wrap = document.querySelector(".board-wrap");
     wrap.classList.remove("enter"); void wrap.offsetWidth; wrap.classList.add("enter");
@@ -1272,11 +1290,13 @@ body {
     const dots = [...layer.querySelectorAll(".slot:not([data-i]) .ball")];
     const witch = witchNext && !reduced; witchNext = false;
     if (witchAsked) { witchAsked = false; if (reduced) toast("No witch: this device asks for less motion"); }
-    if (witch) flyWitch();
-    // With the witch, each mushroom pops up when her middle passes over its column; without her, in reading order.
+    if (witch) { pickFlight(); flyWitch(); }
+    // With the witch, each mushroom pops up just after her middle passes over its column, so they appear along her
+    // trail, whichever way she flies; without her, in reading order.
     const whenOver = (i) => { // ms until her middle is over column i % 9
-      const x = ((i % 9) + 0.5) / 9, w = WITCH_W; // the column's middle, and her width, in board widths
-      return WITCH_START + ((x - w / 2 - WITCH_FROM) / (WITCH_TO - WITCH_FROM)) * WITCH_MS;
+      const x = ((i % 9) + 0.5) / 9;
+      const along = witchFlight.dir > 0 ? x : 1 - x;
+      return WITCH_START + ((along - WITCH_IN) / (WITCH_OUT - WITCH_IN)) * WITCH_MS + 60;
     };
     const start = 220, gap = Math.min(55, 600 / Math.max(1, balls.length));
     [...balls, ...dots].forEach((b, k) => {
@@ -1293,11 +1313,17 @@ body {
   function flyWitch() {
     const w = $("#witch"), board = $(".board"), cq = $("#phone").getBoundingClientRect().width / 100;
     const bw = board.offsetWidth, bh = board.offsetHeight;
-    // Her path in board pixels: from the bottom left (below the board's middle) up to the top right (above the
-    // board), climbing on a gentle curve; WITCH_FROM / WITCH_TO are her left edge in board widths.
-    [[0, 0], [0.1, 0.1], [0.5, 0.52], [0.9, 0.9], [1, 1]].forEach(([t, climb], k) => {
-      w.style.setProperty("--x" + k, ((WITCH_FROM + (WITCH_TO - WITCH_FROM) * t) * bw) + "px");
-      w.style.setProperty("--y" + k, (bh * (0.62 - 0.95 * climb) + Math.sin(t * Math.PI) * 3 * cq) + "px");
+    // Her path in board pixels (the chosen one of 8). Facing left she is mirrored; she tilts with the path: nose up
+    // when climbing, down when diving (the drawing itself already climbs about 24 degrees).
+    const { dir, path } = witchFlight;
+    const yAt = (t) => bh * (path.y0 + (path.y1 - path.y0) * t + path.dip * Math.sin(t * Math.PI)); // her top
+    w.style.setProperty("--flip", dir);
+    [0, 0.1, 0.5, 0.9, 1].forEach((t, k) => {
+      w.style.setProperty("--x" + k, ((witchX(t) - WITCH_W / 2) * bw) + "px");
+      w.style.setProperty("--y" + k, (yAt(t) + Math.sin(t * Math.PI) * 2 * cq) + "px");
+      const dt = 0.02, a = Math.min(1, t + dt), b = Math.max(0, t - dt);
+      const slope = Math.atan2(yAt(a) - yAt(b), (WITCH_OUT - WITCH_IN) * bw * (a - b)) * 180 / Math.PI; // + is down
+      w.style.setProperty("--r" + k, Math.max(-12, Math.min(30, (slope + 24) * 0.8)) + "deg");
     });
     w.classList.remove("flying"); void w.offsetWidth; w.classList.add("flying");
     clearInterval(flyWitch.sparkle);
@@ -1306,7 +1332,8 @@ body {
       const r = w.getBoundingClientRect(), base = wrap.getBoundingClientRect();
       if (!r.width || +getComputedStyle(w).opacity < 0.3) return;
       const s = document.createElement("span"); s.className = "witch-spark";
-      s.style.left = (r.left - base.left + r.width * (0.02 + Math.random() * 0.22)) + "px"; // the broom's bristles
+      const fx = 0.02 + Math.random() * 0.22; // the broom's bristles: at her back, left or right as she faces
+      s.style.left = (r.left - base.left + r.width * (witchFlight.dir > 0 ? fx : 1 - fx)) + "px";
       s.style.top = (r.top - base.top + r.height * (0.8 + Math.random() * 0.16)) + "px";
       s.style.setProperty("--sx", ((Math.random() - 0.5) * 3) + "cqw");
       wrap.appendChild(s); s.addEventListener("animationend", () => s.remove(), { once: true });
