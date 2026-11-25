@@ -192,7 +192,7 @@ body {
 /* A new game (New game, Reset, Play again): a witch on her broom flies across above the board, left to right,
    and the first mushrooms pop up as she passes over their column, as if she sows them. A dark silhouette with a
    thin moonlight edge, so it reads on the dark forest. Continue keeps the plain entrance. */
-.witch { position: absolute; left: 0; top: 0; width: 55cqw; height: 39cqw; /* 240 : 170, set in full (no aspect-ratio, which some browsers ignore) */ z-index: 4; pointer-events: none; opacity: 0;
+.witch { position: absolute; left: 0; top: 0; width: 55cqw; height: 36.7cqw; /* 300 : 200, set in full (no aspect-ratio, which some browsers ignore) */ z-index: 4; pointer-events: none; opacity: 0;
   filter: drop-shadow(0 0 0.35cqw rgba(207, 231, 255, 0.9)) drop-shadow(0 0 2.4cqw rgba(160, 200, 255, 0.35)); }
 .witch svg { display: block; width: 100%; height: 100%; }
 .witch.flying { animation: witch-fly 2.1s linear 0.25s both; }
@@ -200,13 +200,13 @@ body {
    she bobs on the broom and swings her legs. Each part turns around its own joint (in the drawing's units). */
 .witch g, .witch path { transform-box: view-box; }
 .witch .w-bob { animation: w-bob 0.5s ease-in-out infinite alternate; }
-.witch .w-rider { transform-origin: 160px 128px; animation: w-lean 0.7s ease-in-out infinite alternate; }
-.witch .w-cape { transform-origin: 164px 66px; animation: w-cape 0.26s ease-in-out infinite alternate; }
-.witch .w-hair { transform-origin: 166px 52px; animation: w-hair 0.22s ease-in-out infinite alternate; }
-.witch .w-hat { transform-origin: 172px 44px; animation: w-hat 0.6s ease-in-out infinite alternate; }
-.witch .w-tip { transform-origin: 160px 30px; animation: w-tip 0.3s ease-in-out infinite alternate; }
-.witch .w-bristles { transform-origin: 80px 128px; animation: w-bristles 0.16s ease-in-out infinite alternate; }
-.witch .w-legs { transform-origin: 156px 132px; animation: w-legs 0.5s ease-in-out infinite alternate; }
+.witch .w-rider { transform-origin: 190px 124px; animation: w-lean 0.7s ease-in-out infinite alternate; }
+.witch .w-cape { transform-origin: 200px 72px; animation: w-cape 0.26s ease-in-out infinite alternate; }
+.witch .w-hair { transform-origin: 198px 54px; animation: w-hair 0.22s ease-in-out infinite alternate; }
+.witch .w-hat { transform-origin: 205px 46px; animation: w-hat 0.6s ease-in-out infinite alternate; }
+.witch .w-tip { transform-origin: 192px 28px; animation: w-tip 0.3s ease-in-out infinite alternate; }
+.witch .w-bristles { transform-origin: 100px 148px; animation: w-bristles 0.16s ease-in-out infinite alternate; }
+.witch .w-legs { transform-origin: 205px 138px; animation: w-legs 0.5s ease-in-out infinite alternate; }
 @keyframes w-bob { from { transform: translateY(-2.5px); } to { transform: translateY(2.5px); } }
 @keyframes w-lean { from { transform: rotate(-2deg); } to { transform: rotate(2deg); } }
 @keyframes w-cape { from { transform: skewY(-6deg) scaleX(0.96); } to { transform: skewY(5deg) scaleX(1.06); } }
@@ -814,26 +814,22 @@ body {
               <div class="balls" id="balls"></div>
               <div class="fx" id="fx"></div>
             </div>
-            <div class="witch" id="witch" aria-hidden="true"><svg viewBox="0 0 240 170"><g fill="#0d0818" class="w-bob"><g class="w-broom">
-              <path class="w-bristles" d="M78 123 L60 119 L40 114 L45 121 L22 116 L29 125 L5 122 L16 131 L1 136 L18 140 L5 149 L26 146 L19 155 L40 147 L48 151 L60 141 L80 135 Z"/>
-              <path d="M72 121 L82 119 L84 134 L75 137 Z"/>
-              <path d="M80 124 L230 80 Q237 79 236 85 L82 133 Z"/>
+            <div class="witch" id="witch" aria-hidden="true"><svg viewBox="0 0 300 200"><g fill="#0d0818" class="w-bob"><g class="w-broom">
+              <path class="w-bristles" d="M100 141 L72 135 L52 127 L57 135 L32 127 L42 137 L12 133 L30 145 L6 150 L28 156 L10 168 L34 164 L20 180 L46 168 L42 184 L62 166 L72 174 L82 158 L100 158 Z"/>
+              <path d="M95 140 L108 137 L112 155 L99 159 Z"/>
+              <path d="M104 145 L292 92.6 Q297 92 296 96.5 L106 152 Z"/>
               </g><g class="w-rider">
-              <path class="w-cape" d="M166 64 C148 64 128 66 108 62 C98 60 90 62 82 66 C92 70 92 76 84 82 C96 82 100 88 94 96 C106 94 114 96 120 102 C132 92 146 84 160 80 Z"/>
-              <path class="w-hair" d="M168 46 C158 48 152 56 142 58 C134 60 130 64 122 62 C130 70 142 68 150 66 C146 72 140 76 132 78 C146 80 158 72 166 62 Z"/>
-              <g class="w-legs">
-              <path d="M166 132 C171 142 175 150 173 159 L177 160 L183 164 L170 166 L166 160 C166 152 162 144 158 136 Z"/>
-              <path d="M152 134 C154 144 156 150 152 157 L156 158 L162 162 L150 163 L146 158 C148 150 148 142 146 136 Z"/>
-              </g>
-              <path d="M164 62 C172 62 177 68 177 75 C177 84 171 90 168 96 C176 104 178 112 174 118 L148 120 C146 108 150 98 156 92 C154 80 156 70 164 62 Z"/>
-              <path d="M150 98 L170 98 C178 108 184 122 186 134 L178 131 L176 140 L168 133 L162 142 L156 134 L148 140 L146 130 C144 118 146 106 150 98 Z"/>
-              <path d="M172 70 C182 76 192 84 202 91 L209 91 C211 95 207 99 202 98 L198 96 C188 90 178 82 168 76 Z"/>
-              <circle cx="174" cy="52" r="9"/>
-              <path d="M181 48 L193 53 L182 57 Z"/>
-              <g class="w-hat">
-              <path d="M151 46 C166 40 186 36 201 38 C189 44 168 48 151 46 Z"/>
-              <path class="w-tip" d="M161 44 C161 32 158 20 150 12 C146 9 140 9 134 12 C141 14 146 18 149 24 C153 32 162 39 186 41 Z"/>
-              </g></g></g></svg></div>
+              <path class="w-cape" d="M200 72 C184 70 166 66 148 62 C134 58 122 58 110 62 C120 66 124 72 118 78 C128 80 132 86 126 94 C136 94 142 100 138 108 C148 106 156 108 160 114 C168 102 178 92 190 88 Z"/>
+              <path class="w-hair" d="M200 52 C190 50 180 52 168 50 C160 49 154 46 146 48 C154 54 164 56 174 56 C168 60 160 62 152 64 C166 66 182 62 196 60 Z"/>
+              <g class="w-legs"><path d="M208 136 L220 138 C216 148 212 156 210 162 L215 173 C216 176 212 177 210 175 L203 167 L198 169 L201 164 C200 160 200 156 202 151 C204 146 206 140 208 136 Z"/><path d="M194 138 L204 140 C200 150 196 156 194 160 L199 171 C200 174 196 175 194 173 L188 165 L183 167 L186 162 C185 158 186 154 188 149 C190 145 192 141 194 138 Z"/></g>
+              <path d="M182 122 C178 108 180 92 188 78 C192 72 200 70 206 74 C213 79 215 88 209 95 C204 100 201 108 202 122 Z"/>
+              <path d="M180 110 L206 104 C214 110 220 116 222 124 C222 132 220 138 218 144 L212 138 L208 148 L202 140 L196 150 L190 140 L184 148 L180 138 L174 142 C172 130 174 118 180 110 Z"/>
+              <path d="M204 78 C212 86 220 94 228 100 L238 106 C242 107 242 112 238 112 L226 108 C216 102 206 96 198 88 Z"/>
+              <circle cx="238" cy="109" r="3.5"/>
+              <circle cx="205" cy="58" r="10"/>
+              <path d="M213 54 L226 61 L214 63 Z"/>
+              <path d="M212 64 L218 68 L210 69 Z"/>
+              <g class="w-hat"><path d="M182 50 C196 44 220 40 238 42 C230 47 208 52 192 53 C187 53 183 52 182 50 Z"/><path class="w-tip" d="M190 49 C192 38 192 30 190 24 C186 18 178 15 166 17 C174 11 188 11 197 18 C205 26 210 38 222 45 Z"/></g></g></g></svg></div>
             <div class="toast" id="toast" role="status" aria-live="polite"></div>
             <div class="best-toast" id="best-toast" role="status" aria-live="polite"></div>
             <div class="super-toast" id="super-toast" role="status" aria-live="polite"><span class="ico"></span><div><b id="super-toast-title"></b><span id="super-toast-text"></span></div></div>
@@ -1338,8 +1334,8 @@ body {
       const r = w.getBoundingClientRect(), base = wrap.getBoundingClientRect();
       if (!r.width || +getComputedStyle(w).opacity < 0.3) return;
       const s = document.createElement("span"); s.className = "witch-spark";
-      s.style.left = (r.left - base.left + r.width * (0.02 + Math.random() * 0.2)) + "px"; // the broom's bristles
-      s.style.top = (r.top - base.top + r.height * (0.7 + Math.random() * 0.2)) + "px";
+      s.style.left = (r.left - base.left + r.width * (0.02 + Math.random() * 0.28)) + "px"; // the broom's bristles
+      s.style.top = (r.top - base.top + r.height * (0.66 + Math.random() * 0.24)) + "px";
       s.style.setProperty("--sx", ((Math.random() - 0.5) * 3) + "cqw");
       wrap.appendChild(s); s.addEventListener("animationend", () => s.remove(), { once: true });
     }, 70);
