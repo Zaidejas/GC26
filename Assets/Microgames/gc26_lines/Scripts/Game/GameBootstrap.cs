@@ -192,6 +192,7 @@ namespace GC26.Lines.Game
             ScorePending = false; // only finished games reach the leaderboard
             Use(new LinesGameController(GameState.NewGame(seed, Timed), presenter));
             SaveGame(); // Reset also starts a new save
+            witchNext = true; // its entrance: the witch flies across and sows the first mushrooms
         }
 
         // ---- Screens ----
@@ -332,7 +333,7 @@ namespace GC26.Lines.Game
             hud.SetVisible(true);
             GameScreenShowing = true;
             if (Controller != null) { hud.SetTimed(Controller.Game.Timed); UpdateClock(false); }
-            boardView.PlayEntrance(); // the board fades in, the mushrooms pop up one by one
+            PlayBoardEntrance(); // the board fades in, the mushrooms pop up one by one (a new game: behind the witch)
             var game = Controller?.Game;
             Tween.Delay(0.9f, () => { if (Controller != null && Controller.Game == game) CheckTutorials(); }); // after the entrance
         }
@@ -340,6 +341,7 @@ namespace GC26.Lines.Game
         // Leaving the game screen (menu, How to play, Leaderboard): no aiming, tutorial, bubble, banner or pause stays.
         void LeaveGameScreen()
         {
+            hud.Witch.Stop();
             Controller?.CancelAiming();
             HideCoach();
             tutorial = null;
@@ -349,9 +351,21 @@ namespace GC26.Lines.Game
             if (hiddenBySettings) { hiddenBySettings = false; SetPiecesHidden(false); }
         }
 
+        // A new game (New game, Reset, Play again) opens with the witch: she flies across on one of 6 paths and the
+        // first mushrooms pop up as she passes over their column. A continued game keeps the plain entrance.
+        bool witchNext;
+        void PlayBoardEntrance()
+        {
+            if (!witchNext) { hud.Witch.Stop(); boardView.PlayEntrance(); return; }
+            witchNext = false;
+            hud.Witch.Fly();
+            boardView.PlayEntrance(cell => WitchFlight.SowDelay(cell.Column), WitchFlight.DotsDelay);
+        }
+
         /// <summary>Menu → Continue: back to the saved game, exactly where it was.</summary>
         public void Continue()
         {
+            witchNext = false;
             if (HasUnfinishedGame) ShowGame();
         }
 
@@ -525,7 +539,7 @@ namespace GC26.Lines.Game
             if (InputBlocked || timeUpPending) return;
             Controller.CancelAiming();
             if (!Controller.AcceptsInput && Controller.State != TurnState.GameOver) return;
-            hud.Dialog.Show(ResetTitle, ResetMessage, Texts.Get("yes"), () => { StartNewGame(); boardView.PlayEntrance(); });
+            hud.Dialog.Show(ResetTitle, ResetMessage, Texts.Get("yes"), () => { StartNewGame(); PlayBoardEntrance(); });
         }
 
         void Update()
@@ -823,6 +837,7 @@ namespace GC26.Lines.Game
         {
             if (!GameScreenShowing || Controller == null || !Controller.Game.Timed || Controller.Game.IsOver) return;
             if (hud.Dialog.IsOpen || hud.Settings.IsOpen || hud.GameOver.IsOpen || coach.IsShowing) return;
+            if (hud.Witch.Flying) return; // a new Timed game's 3:00 starts once the witch has flown
             bool ranOut = Controller.AdvanceClock(seconds);
             UpdateClock(true);
             if (ranOut) TimeUp();

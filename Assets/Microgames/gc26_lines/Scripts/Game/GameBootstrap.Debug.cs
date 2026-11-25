@@ -28,7 +28,10 @@ namespace GC26.Lines.Game
                 yield return new ScoreEntry(400 - 30 * i, "Test " + (i + 1), now - (i + 1) * 86_400_000L);
         }
 
-        /// <summary>Runs one Debug tool. Returns a short line for the panel ("Leaderboards cleared"), or null.</summary>
+        /// <summary>
+        /// Runs one Debug tool. Returns what to say on the panel's last line as a key the panel puts in its language
+        /// ("forgot", "filled", "cleared", "failed"), or null.
+        /// </summary>
         public string RunDebug(DebugTool tool)
         {
             switch (tool)
@@ -59,7 +62,7 @@ namespace GC26.Lines.Game
                     Controller = null;
                     ScorePending = false;
                     ShowMenu();
-                    return "Saved games forgotten";
+                    return "forgot";
                 case DebugTool.ClearLeaderboards:
                 case DebugTool.FillLeaderboards:
                     bool fill = tool == DebugTool.FillLeaderboards;
@@ -75,7 +78,7 @@ namespace GC26.Lines.Game
                         var best = ScoresFor(Controller.Game.Timed);
                         BestAtStart = best.Count > 0 ? best.entries[0].score : 0;
                     }
-                    return fill ? "Top 10 filled: 10th place has 130" : "Leaderboards cleared";
+                    return fill ? "filled" : "cleared";
             }
             return null;
         }
@@ -138,7 +141,7 @@ namespace GC26.Lines.Game
             if (save.frozen == null) save.frozen = new bool[save.board.Length];
             change(save);
             var changed = save.ToGameState();
-            if (changed == null) return "That didn't work";
+            if (changed == null) return "failed";
             ScorePending = false;
             Use(new LinesGameController(changed, presenter));
             SaveGame();

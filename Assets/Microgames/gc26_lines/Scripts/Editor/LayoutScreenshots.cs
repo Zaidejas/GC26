@@ -18,8 +18,8 @@ namespace GC26.Lines.EditorTools
     {
         struct Shot
         {
-            public string Name; public int Width, Height, TopInset, BottomInset; public string Alert; public bool ResetDialog, Menu, GameOver, Settings, Russian, Best, Timed, ZeroOver, Debug; public int HowTo, Scores, Special;
-            public Shot(string name, int w, int h, int top, int bottom, string alert = null, bool resetDialog = false, bool menu = false, int howTo = 0, bool gameOver = false, int scores = 0, bool settings = false, bool russian = false, bool best = false, bool timed = false, bool zeroOver = false, int special = 0, bool debug = false) { Debug = debug; Special = special; Timed = timed; ZeroOver = zeroOver; Best = best; HowTo = howTo; GameOver = gameOver; Scores = scores; Name = name; Width = w; Height = h; TopInset = top; BottomInset = bottom; Alert = alert; ResetDialog = resetDialog; Menu = menu; Settings = settings; Russian = russian; }
+            public string Name; public int Width, Height, TopInset, BottomInset; public string Alert; public bool ResetDialog, Menu, GameOver, Settings, Russian, Best, Timed, ZeroOver, Debug; public int Witch; public int HowTo, Scores, Special;
+            public Shot(string name, int w, int h, int top, int bottom, string alert = null, bool resetDialog = false, bool menu = false, int howTo = 0, bool gameOver = false, int scores = 0, bool settings = false, bool russian = false, bool best = false, bool timed = false, bool zeroOver = false, int special = 0, bool debug = false, int witch = 0) { Witch = witch; Debug = debug; Special = special; Timed = timed; ZeroOver = zeroOver; Best = best; HowTo = howTo; GameOver = gameOver; Scores = scores; Name = name; Width = w; Height = h; TopInset = top; BottomInset = bottom; Alert = alert; ResetDialog = resetDialog; Menu = menu; Settings = settings; Russian = russian; }
         }
 
         static readonly Shot[] Shots =
@@ -47,6 +47,9 @@ namespace GC26.Lines.EditorTools
             new Shot("settings_1080x1920", 1080, 1920, 0, 0, settings: true),
             new Shot("debug_1080x1920", 1080, 1920, 0, 0, debug: true),
             new Shot("debug_iphone-se_750x1334", 750, 1334, 0, 0, debug: true),
+            new Shot("debug-ru_1080x1920", 1080, 1920, 0, 0, debug: true, russian: true),
+            new Shot("witch-climb_1080x1920", 1080, 1920, 0, 0, witch: 1),
+            new Shot("witch-swoop_1080x2400_notch", 1080, 2400, 132, 63, witch: 6),
             new Shot("settings-ru_1080x1920", 1080, 1920, 0, 0, settings: true, russian: true),
             new Shot("settings_iphone-se_750x1334", 750, 1334, 0, 0, settings: true),
             new Shot("menu-ru_1080x2400_notch", 1080, 2400, 132, 63, menu: true, russian: true),
@@ -190,7 +193,11 @@ namespace GC26.Lines.EditorTools
             if (shot.Settings)
                 hud.Settings.Show(new GameSettings { sounds = false });
             if (shot.Debug)
+            {
                 hud.DebugTools.Open();
+                hud.DebugTools.SetLanguage(shot.Russian, remember: false);
+            }
+            if (shot.Witch > 0) hud.Witch.ShowStill(shot.Witch - 1, 0.45f); // mid-flight
             if (shot.Alert != null) hud.ShowAlert(shot.Alert);
             if (shot.Timed)
             {

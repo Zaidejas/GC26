@@ -273,7 +273,13 @@ namespace GC26.Lines.View
         /// When the game screen opens: the board fades in and grows from 94 % into place (0.35 s), then the balls
         /// pop up one after another from top-left to bottom-right, the previews last (about 0.6–1 s in all).
         /// </summary>
-        public void PlayEntrance()
+        public void PlayEntrance() => PlayEntrance(null, -1f);
+
+        /// <summary>
+        /// The entrance with the witch: each mushroom pops up after <paramref name="popDelay"/>(its cell) seconds (as
+        /// she passes over its column) and the "next" ghosts after <paramref name="dotsDelay"/> seconds.
+        /// </summary>
+        public void PlayEntrance(System.Func<Cell, float> popDelay, float dotsDelay)
         {
             Tween.Kill(this);
             Tween.To(this, EntranceBoardSeconds, p =>
@@ -282,7 +288,8 @@ namespace GC26.Lines.View
                 foreach (var (sr, color) in frame) sr.color = new Color(color.r, color.g, color.b, color.a * p);
             }, Ease.OutQuad);
 
-            var ordered = balls.OrderBy(b => b.Key.Row * GameConfig.BoardSize + b.Key.Column).Select(b => b.Value).ToList();
+            var orderedCells = balls.OrderBy(b => b.Key.Row * GameConfig.BoardSize + b.Key.Column).ToList();
+            var ordered = orderedCells.Select(b => b.Value).ToList();
             float gap = Mathf.Min(EntranceMaxGap, EntranceSpread / Mathf.Max(1, ordered.Count));
             for (int k = 0; k < ordered.Count; k++)
             {
@@ -291,7 +298,7 @@ namespace GC26.Lines.View
                 Tween.Kill(ball);
                 var full = ball.FullScale;
                 ball.transform.localScale = Vector3.zero;
-                float delay = EntranceFirstPop + k * gap;
+                float delay = popDelay != null ? popDelay(orderedCells[k].Key) : EntranceFirstPop + k * gap;
                 var t = ball.transform;
                 Tween.To(ball, delay + EntrancePopSeconds, p =>
                 {
@@ -300,7 +307,7 @@ namespace GC26.Lines.View
                 }).OnComplete(() => { if (t != null) t.localScale = full; });
             }
 
-            float dotsDelay = EntranceFirstPop + ordered.Count * gap + EntranceDotsAfter;
+            if (dotsDelay < 0f) dotsDelay = EntranceFirstPop + ordered.Count * gap + EntranceDotsAfter;
             foreach (var dot in dots)
             {
                 if (!dot.gameObject.activeSelf) continue;

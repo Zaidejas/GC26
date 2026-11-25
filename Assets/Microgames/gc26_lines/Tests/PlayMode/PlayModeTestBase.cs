@@ -31,10 +31,12 @@ namespace GC26.Lines.Tests
 
         /// <summary>
         /// L17: marks every tutorial as seen in this game, for tests that play real moves: a random rainbow
-        /// in NEXT would otherwise show its tutorial, which blocks the board and the buttons.
+        /// in NEXT would otherwise show its tutorial, which blocks the board and the buttons. Also ends a new game's
+        /// witch flight at once (the Timed clock waits for her).
         /// </summary>
         protected static void SkipTutorials(GC26.Lines.Game.GameBootstrap game)
         {
+            game.Hud.Witch.Stop(); // a new game's witch: the Timed clock would wait for her
             var state = game.Controller?.Game;
             if (state == null) return;
             foreach (var key in new[] { "rainbow", "ice", "super", "rescue" }) state.TutorialsShown.Add(key);

@@ -77,6 +77,9 @@ namespace GC26.Lines.UI
         PillButton back, settingsButton;
         SettingsDialog settings;
         DebugPanel debugPanel;
+        WitchFlight witch;
+        /// <summary>The witch who flies across a new game's board, sowing its first mushrooms.</summary>
+        public WitchFlight Witch => witch;
         /// <summary>The hidden Debug panel (5 quick taps on the version on the menu).</summary>
         public DebugPanel DebugTools => debugPanel;
         /// <summary>The player pressed the gear (top-right): opens Settings.</summary>
@@ -190,6 +193,7 @@ namespace GC26.Lines.UI
             puffball.Clicked += () => PuffballClicked?.Invoke();
             bubble = HintBubble.Create((RectTransform)transform);
             banner = RewardBanner.Create((RectTransform)transform);
+            witch = WitchFlight.Create((RectTransform)transform); // a new game's witch, above the board
             back = PillButton.CreateIcon((RectTransform)transform, SpriteFactory.HomeIcon(), "Home");
             back.MakeNav(PillButton.HouseIconSize); // just the blue-grey house, no ring or disc (teacher's feedback, prototype)
             back.Clicked += () => BackClicked?.Invoke();
@@ -275,6 +279,7 @@ namespace GC26.Lines.UI
             newBest.fontSize = NewBestSize * u;
             back.Place(layout.BackButton, u);
             settingsButton.Place(layout.SettingsButton, u);
+            witch.ApplyLayout(layout.Board, u);
 
             // Buttons under the board (L16, L18): Undo (Pause in Timed), the round puffball, Reset; 3 units apart.
             var actions = layout.Actions;

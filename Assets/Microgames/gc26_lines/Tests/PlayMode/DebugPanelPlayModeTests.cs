@@ -20,6 +20,7 @@ namespace GC26.Lines.Tests
         static void Open(GameBootstrap game)
         {
             for (int i = 0; i < MenuView.DebugTaps; i++) game.Menu.TapVersion();
+            game.Hud.DebugTools.SetLanguage(false, remember: false); // English, whatever an earlier run remembered
         }
 
         static IEnumerator Use(GameBootstrap game, DebugTool tool)
@@ -41,6 +42,29 @@ namespace GC26.Lines.Tests
             Assert.IsTrue(game.Hud.DebugTools.IsOpen, "The 5th opens the Debug panel");
             Assert.AreEqual(DebugPanel.Hint, game.Hud.DebugTools.NoteText);
             game.Hud.DebugTools.Close();
+        }
+
+        [UnityTest]
+        public IEnumerator LanguageSwitch_RussianWords_SameSize()
+        {
+            yield return Launch();
+            var game = Object.FindAnyObjectByType<GameBootstrap>();
+            Open(game);
+            var panel = game.Hud.DebugTools;
+            yield return null;
+            float width = panel.CardWidthPixels, height = panel.CardHeightPixels;
+            panel.SetLanguage(true, remember: false);
+            Assert.IsTrue(panel.Russian);
+            Assert.AreEqual("Забыть игры", panel.Button(DebugTool.ForgetGames).Text);
+            Assert.AreEqual(width, panel.CardWidthPixels, 0.01f, "The card keeps its size");
+            Assert.AreEqual(height, panel.CardHeightPixels, 0.01f);
+            panel.Choose(DebugTool.ClearLeaderboards);
+            yield return null;
+            Assert.AreEqual("Рекорды очищены", panel.NoteText, "What a tool did, in the panel's language");
+            Assert.AreEqual(DebugPanel.WordCount(false), DebugPanel.WordCount(true), "Every word in both languages");
+            panel.SetLanguage(false, remember: false);
+            Assert.AreEqual("Leaderboards cleared", panel.NoteText);
+            panel.Close();
         }
 
         [UnityTest]
