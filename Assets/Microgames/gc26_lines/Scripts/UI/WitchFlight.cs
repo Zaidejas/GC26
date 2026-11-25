@@ -8,8 +8,8 @@ namespace GC26.Lines.UI
     /// A new game's entrance (GDD → Art → The witch; the prototype's #witch): a witch on her broom flies across the
     /// board, always left to right, on one of 6 paths, and the first mushrooms pop up as she passes over their
     /// column, as if she sows them. A dark silhouette with a thin moonlight edge and a soft glow (all in the picture,
-    /// "Witch Riding Broom Silhouette" by GDJ, Openclipart 344748, public domain). She tilts with her path, bobs and
-    /// rocks on the broom, and sparkles fall from its bristles. Every frame's work reuses its objects (no garbage).
+    /// "Witch Riding Broom Silhouette" by GDJ, Openclipart 344748, public domain). She keeps the drawing's own angle,
+    /// bobs on the broom, and sparkles fall from its bristles. Every frame's work reuses its objects (no garbage).
     /// Sizes in units (1 % of the content width), like the prototype's cqw.
     /// </summary>
     public sealed class WitchFlight : MonoBehaviour
@@ -166,17 +166,11 @@ namespace GC26.Lines.UI
             float middle = In + (Out - In) * t; // board widths
             float left = (middle - Width / 2f) * bw;
             float top = TopAt(p, t) * bh + Mathf.Sin(t * Mathf.PI) * 2f * unit;
-            // Tilt with the path: nose up when climbing, down when diving (the drawing itself climbs about 24°).
-            const float dt = 0.02f;
-            float a = Mathf.Min(1f, t + dt), b = Mathf.Max(0f, t - dt);
-            float slope = Mathf.Atan2((TopAt(p, a) - TopAt(p, b)) * bh, (Out - In) * bw * (a - b)) * Mathf.Rad2Deg; // + is down
-            float tilt = Mathf.Clamp((slope + 24f) * 0.8f, -12f, 30f);
-            float now = Time.unscaledTime;
-            float bob = Mathf.Lerp(-0.6f, 0.6f, Wave(now, 0.5f)) * unit;  // bobs on the broom
-            float lean = Mathf.Lerp(-2f, 2f, Wave(now, 0.7f));            // and rocks a little
+            // One angle all the way (the drawing's own): turning with the path was tried and dropped.
+            float bob = Mathf.Lerp(-0.6f, 0.6f, Wave(Time.unscaledTime, 0.5f)) * unit; // she bobs on the broom
             float artW = ArtWidth * unit, artH = ArtHeight * unit;
             rect.anchoredPosition = new Vector2(board.x + left + artW / 2f, board.yMax - top - artH / 2f + bob);
-            rect.localRotation = Quaternion.Euler(0f, 0f, -(tilt + lean)); // CSS turns clockwise, Unity anticlockwise
+            rect.localRotation = Quaternion.identity;
             float fade = t < 0.1f ? t / 0.1f : t > 0.9f ? (1f - t) / 0.1f : 1f;
             picture.color = new Color(1f, 1f, 1f, fade);
         }

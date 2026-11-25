@@ -197,12 +197,10 @@ body {
 .witch svg { display: block; width: 100%; height: 100%; }
 /* Her flight's keyframes are written for each flight by flyWitch(): 40 small steps along the chosen path, so a
    swoop's curve and her tilt change smoothly (5 keyframes made the bottom of a swoop jerky). */
-/* She is alive while she flies: she bobs on her broom and rocks a little (one drawing, in its own units). */
+/* She is alive while she flies: she bobs on her broom (one drawing, in its own units); her angle never changes. */
 .witch g, .witch path { transform-box: view-box; }
 .witch .w-bob { animation: w-bob 0.5s ease-in-out infinite alternate; }
-.witch .w-rider { transform-origin: 2500px 2900px; animation: w-lean 0.7s ease-in-out infinite alternate; }
 @keyframes w-bob { from { transform: translateY(-60px); } to { transform: translateY(60px); } }
-@keyframes w-lean { from { transform: rotate(-2deg); } to { transform: rotate(2deg); } }
 .witch-spark { position: absolute; width: 1.4cqw; height: 1.4cqw; margin: -0.7cqw; border-radius: 50%; pointer-events: none; z-index: 3;
   background: radial-gradient(circle, #ffffff 0 20%, #ffe9a8 45%, transparent 72%); animation: witch-spark 0.8s ease-out forwards; }
 @keyframes witch-spark { from { opacity: 1; transform: translate(0, 0) scale(1); } to { opacity: 0; transform: translate(var(--sx), 4cqw) scale(0.3); } }
@@ -1315,19 +1313,15 @@ body {
   function flyWitch() {
     const w = $("#witch"), board = $(".board"), cq = $("#phone").getBoundingClientRect().width / 100;
     const bw = board.offsetWidth, bh = board.offsetHeight;
-    // Her path in board pixels (the chosen one of 8). Facing left she is mirrored; she tilts with the path: nose up
-    // when climbing, down when diving (the drawing itself already climbs about 24 degrees).
+    // Her path in board pixels (the chosen one of 6), at the drawing's own angle all the way.
     const { dir, path } = witchFlight;
     const yAt = (t) => bh * (path.y0 + (path.y1 - path.y0) * t + path.dip * Math.sin(t * Math.PI)); // her top
     const STEPS = 40, frames = [];
     for (let k = 0; k <= STEPS; k++) {
       const t = k / STEPS;
       const x = (witchX(t) - WITCH_W / 2) * bw, y = yAt(t) + Math.sin(t * Math.PI) * 2 * cq;
-      const dt = 0.02, a = Math.min(1, t + dt), b = Math.max(0, t - dt);
-      const slope = Math.atan2(yAt(a) - yAt(b), (WITCH_OUT - WITCH_IN) * bw * (a - b)) * 180 / Math.PI; // + is down
-      const tilt = Math.max(-12, Math.min(30, (slope + 24) * 0.8));
       const fade = t < 0.1 ? t / 0.1 : t > 0.9 ? (1 - t) / 0.1 : 1; // in over the first tenth, out over the last
-      frames.push(`${(t * 100).toFixed(2)}% { opacity: ${fade.toFixed(3)}; transform: translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scaleX(${dir}) rotate(${tilt.toFixed(2)}deg); }`);
+      frames.push(`${(t * 100).toFixed(2)}% { opacity: ${fade.toFixed(3)}; transform: translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scaleX(${dir}); }`); // one angle all the way (turning with the path was dropped)
     }
     // A new name for each flight, so the browser starts it from the beginning.
     flyWitch.count = (flyWitch.count || 0) + 1;
