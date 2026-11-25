@@ -192,7 +192,7 @@ body {
 /* A new game (New game, Reset, Play again): a witch on her broom flies across above the board, left to right,
    and the first mushrooms pop up as she passes over their column, as if she sows them. A dark silhouette with a
    thin moonlight edge, so it reads on the dark forest. Continue keeps the plain entrance. */
-.witch { position: absolute; left: 0; top: 0; width: 60%; aspect-ratio: 240 / 170; z-index: 4; pointer-events: none; opacity: 0;
+.witch { position: absolute; left: 0; top: 0; width: 55cqw; height: 39cqw; /* 240 : 170, set in full (no aspect-ratio, which some browsers ignore) */ z-index: 4; pointer-events: none; opacity: 0;
   filter: drop-shadow(0 0 0.35cqw rgba(207, 231, 255, 0.9)) drop-shadow(0 0 2.4cqw rgba(160, 200, 255, 0.35)); }
 .witch svg { display: block; width: 100%; height: 100%; }
 .witch.flying { animation: witch-fly 2.1s linear 0.25s both; }
@@ -1294,7 +1294,7 @@ body {
   }
   // The game screen's entrance: board in, then each mushroom pops up in reading order, previews last.
   // A new game's entrance (startNew): the witch flies across and sows the first mushrooms. Continue: the plain one.
-  let witchNext = false;
+  let witchNext = false, witchAsked = false; // witchAsked: the Witch test button, which says what happened
   const WITCH_START = 250, WITCH_MS = 2100, WITCH_FROM = -0.66, WITCH_TO = 1.02, WITCH_W = 0.6; // her left edge, in board widths
   function playEntrance() {
     const wrap = document.querySelector(".board-wrap");
@@ -1303,6 +1303,7 @@ body {
       .sort((a, b) => a.parentElement.dataset.i - b.parentElement.dataset.i);
     const dots = [...layer.querySelectorAll(".slot:not([data-i]) .ball")];
     const witch = witchNext && !reduced; witchNext = false;
+    if (witchAsked) { witchAsked = false; toast(reduced ? "No witch: this device asks for less motion" : "Witch flying"); }
     if (witch) flyWitch();
     // With the witch, each mushroom pops up when her middle passes over its column; without her, in reading order.
     const whenOver = (i) => { // ms until her middle is over column i % 9
@@ -2475,7 +2476,7 @@ body {
     function runTest(k) {
       // 190 pts: a new game (in the chosen mode) at 190 points, with 4 red mushrooms in a row and a 5th one below:
       // move it up to make the line, pass 200 and get the first puffball (and its tutorial).
-      if (k === "witch") { startNew(); return; } // a new game with the witch's flight
+      if (k === "witch") { witchAsked = true; startNew(); return; } // a new game with the witch's flight
       if (k === "score190") {
         newGame();
         S.board.fill(-1); S.ice.fill(false);
