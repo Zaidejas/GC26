@@ -192,16 +192,16 @@ body {
 /* A new game (New game, Reset, Play again): a witch on her broom flies across above the board, left to right,
    and the first mushrooms pop up as she passes over their column, as if she sows them. A dark silhouette with a
    thin moonlight edge, so it reads on the dark forest. Continue keeps the plain entrance. */
-.witch { position: absolute; left: 0; top: 0; width: 44%; aspect-ratio: 220 / 150; z-index: 4; pointer-events: none; opacity: 0;
+.witch { position: absolute; left: 0; top: 0; width: 60%; aspect-ratio: 220 / 150; z-index: 4; pointer-events: none; opacity: 0;
   filter: drop-shadow(0 0 0.35cqw rgba(207, 231, 255, 0.9)) drop-shadow(0 0 2.4cqw rgba(160, 200, 255, 0.35)); }
 .witch svg { display: block; width: 100%; height: 100%; }
-.witch.flying { animation: witch-fly 1.8s linear 0.25s both; }
+.witch.flying { animation: witch-fly 2.1s linear 0.25s both; }
 @keyframes witch-fly {
-  0% { opacity: 0; transform: translate(var(--x0), var(--y0)) rotate(-4deg); }
-  12% { opacity: 1; transform: translate(var(--x1), var(--y1)) rotate(-5deg); }
-  50% { opacity: 1; transform: translate(var(--x2), var(--y2)) rotate(-7deg); }
-  88% { opacity: 1; transform: translate(var(--x3), var(--y3)) rotate(-9deg); }
-  100% { opacity: 0; transform: translate(var(--x4), var(--y4)) rotate(-10deg); }
+  0% { opacity: 0; transform: translate(var(--x0), var(--y0)) rotate(-16deg); }
+  10% { opacity: 1; transform: translate(var(--x1), var(--y1)) rotate(-18deg); }
+  50% { opacity: 1; transform: translate(var(--x2), var(--y2)) rotate(-20deg); }
+  90% { opacity: 1; transform: translate(var(--x3), var(--y3)) rotate(-24deg); }
+  100% { opacity: 0; transform: translate(var(--x4), var(--y4)) rotate(-26deg); }
 }
 .witch-spark { position: absolute; width: 1.4cqw; height: 1.4cqw; margin: -0.7cqw; border-radius: 50%; pointer-events: none; z-index: 3;
   background: radial-gradient(circle, #ffffff 0 20%, #ffe9a8 45%, transparent 72%); animation: witch-spark 0.8s ease-out forwards; }
@@ -1270,7 +1270,7 @@ body {
   // The game screen's entrance: board in, then each mushroom pops up in reading order, previews last.
   // A new game's entrance (startNew): the witch flies across and sows the first mushrooms. Continue: the plain one.
   let witchNext = false;
-  const WITCH_START = 250, WITCH_MS = 1800, WITCH_FROM = -0.5, WITCH_TO = 1.06, WITCH_W = 0.44; // her left edge, in board widths
+  const WITCH_START = 250, WITCH_MS = 2100, WITCH_FROM = -0.66, WITCH_TO = 1.02, WITCH_W = 0.6; // her left edge, in board widths
   function playEntrance() {
     const wrap = document.querySelector(".board-wrap");
     wrap.classList.remove("enter"); void wrap.offsetWidth; wrap.classList.add("enter");
@@ -1298,11 +1298,12 @@ body {
   // falling from her broom.
   function flyWitch() {
     const w = $("#witch"), board = $(".board"), cq = $("#phone").getBoundingClientRect().width / 100;
-    const bw = board.offsetWidth, y = board.offsetHeight * 0.08;
-    // Her path in board pixels: from WITCH_FROM to WITCH_TO board widths, rising a little on the way.
-    [[0, 2], [0.12, 1], [0.5, -2], [0.88, -4], [1, -5]].forEach(([t, dy], k) => {
+    const bw = board.offsetWidth, bh = board.offsetHeight;
+    // Her path in board pixels: from the bottom left (below the board's middle) up to the top right (above the
+    // board), climbing on a gentle curve; WITCH_FROM / WITCH_TO are her left edge in board widths.
+    [[0, 0], [0.1, 0.1], [0.5, 0.52], [0.9, 0.9], [1, 1]].forEach(([t, climb], k) => {
       w.style.setProperty("--x" + k, ((WITCH_FROM + (WITCH_TO - WITCH_FROM) * t) * bw) + "px");
-      w.style.setProperty("--y" + k, (y + dy * cq) + "px");
+      w.style.setProperty("--y" + k, (bh * (0.62 - 0.95 * climb) + Math.sin(t * Math.PI) * 3 * cq) + "px");
     });
     w.classList.remove("flying"); void w.offsetWidth; w.classList.add("flying");
     clearInterval(flyWitch.sparkle);
