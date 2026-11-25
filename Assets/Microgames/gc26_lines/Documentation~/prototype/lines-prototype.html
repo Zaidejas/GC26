@@ -1336,6 +1336,7 @@ body {
     if (!sheet) { sheet = document.createElement("style"); sheet.id = "witch-path"; document.head.appendChild(sheet); }
     sheet.textContent = `@keyframes ${name} { ${frames.join(" ")} }`;
     w.style.animation = `${name} ${WITCH_MS}ms linear ${WITCH_START}ms both`;
+    witchUntil = performance.now() + WITCH_START + WITCH_MS; // Timed: 3:00 starts counting once she is gone
     clearInterval(flyWitch.sparkle);
     const wrap = document.querySelector(".board-wrap");
     flyWitch.sparkle = setInterval(() => {
@@ -1495,7 +1496,8 @@ body {
       playOnce($("#clock-time"), "beat");
     }
   }
-  const clockRunning = () => !!(S && S.timed && !S.over && !busy && currentScreen() === "game"
+  let witchUntil = 0; // Timed: the clock waits until the witch has flown (a new game's entrance)
+  const clockRunning = () => !!(S && S.timed && !S.over && !busy && currentScreen() === "game" && performance.now() >= witchUntil
     && $("#settings").hidden && $("#confirm").hidden && $("#paused").hidden && $("#coach").hidden && !document.hidden);
   let clockLast = 0, clockSaved = 0;
   function clockFrame(now) {
