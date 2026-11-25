@@ -1260,19 +1260,22 @@ body {
   const WITCH_START = 250, WITCH_MS = 2100, WITCH_W = 0.54; // her width, in board widths
   // Her middle crosses from just off one side of the board to just off the other (in board widths).
   const WITCH_IN = -0.33, WITCH_OUT = 1.29;
-  // 4 paths x 2 directions = 8 flights; each new game takes one at random (never the same twice in a row).
+  // She always flies left to right (so the mushrooms always appear left to right), on one of 6 paths; each new
+  // game takes one at random, never the same twice in a row.
   // y0 / y1: where her top is at the start and the end (in board heights); dip: how far the path sags in the middle.
   const WITCH_PATHS = [
-    { name: "climb", y0: 0.62, y1: -0.33, dip: 0.05 },  // up from the bottom corner to the top one
-    { name: "dive", y0: -0.4, y1: 0.6, dip: 0.05 },     // down from the top corner to the bottom one
-    { name: "level", y0: 0.24, y1: 0.18, dip: 0.04 },   // straight across the middle
-    { name: "swoop", y0: -0.25, y1: -0.3, dip: 0.75 },  // swoops down through the board and up again
+    { name: "climb", y0: 0.62, y1: -0.33, dip: 0.05 },        // up from the bottom left corner to the top right one
+    { name: "gentle climb", y0: 0.4, y1: -0.05, dip: 0.04 },  // a gentler rise across the middle
+    { name: "dive", y0: -0.4, y1: 0.6, dip: 0.05 },           // down from the top left corner to the bottom right one
+    { name: "gentle dive", y0: -0.1, y1: 0.38, dip: 0.04 },   // a gentler descent across the middle
+    { name: "level", y0: 0.24, y1: 0.18, dip: 0.04 },         // straight across the middle
+    { name: "swoop", y0: -0.25, y1: -0.3, dip: 0.75 },        // swoops down through the board and up again
   ];
   let witchFlight = { dir: 1, path: WITCH_PATHS[0] }, lastFlight = -1;
   function pickFlight() {
-    let k; do { k = Math.floor(Math.random() * WITCH_PATHS.length * 2); } while (k === lastFlight);
+    let k; do { k = Math.floor(Math.random() * WITCH_PATHS.length); } while (k === lastFlight);
     lastFlight = k;
-    witchFlight = { dir: k % 2 ? -1 : 1, path: WITCH_PATHS[k >> 1] };
+    witchFlight = { dir: 1, path: WITCH_PATHS[k] }; // dir stays for the code that could mirror her (right to left)
   }
   // Her middle at progress t (0..1), in board widths: left to right, or right to left.
   const witchX = (t) => { const x = WITCH_IN + (WITCH_OUT - WITCH_IN) * t; return witchFlight.dir > 0 ? x : 1 - x; };
