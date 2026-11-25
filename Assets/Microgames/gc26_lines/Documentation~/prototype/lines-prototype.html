@@ -195,6 +195,14 @@ body {
 .witch { position: absolute; left: 0; top: 0; width: 44%; aspect-ratio: 220 / 150; z-index: 4; pointer-events: none; opacity: 0;
   filter: drop-shadow(0 0 0.35cqw rgba(207, 231, 255, 0.9)) drop-shadow(0 0 2.4cqw rgba(160, 200, 255, 0.35)); }
 .witch svg { display: block; width: 100%; height: 100%; }
+.witch.flying { animation: witch-fly 1.8s linear 0.25s both; }
+@keyframes witch-fly {
+  0% { opacity: 0; transform: translate(var(--x0), var(--y0)) rotate(-4deg); }
+  12% { opacity: 1; transform: translate(var(--x1), var(--y1)) rotate(-5deg); }
+  50% { opacity: 1; transform: translate(var(--x2), var(--y2)) rotate(-7deg); }
+  88% { opacity: 1; transform: translate(var(--x3), var(--y3)) rotate(-9deg); }
+  100% { opacity: 0; transform: translate(var(--x4), var(--y4)) rotate(-10deg); }
+}
 .witch-spark { position: absolute; width: 1.4cqw; height: 1.4cqw; margin: -0.7cqw; border-radius: 50%; pointer-events: none; z-index: 3;
   background: radial-gradient(circle, #ffffff 0 20%, #ffe9a8 45%, transparent 72%); animation: witch-spark 0.8s ease-out forwards; }
 @keyframes witch-spark { from { opacity: 1; transform: translate(0, 0) scale(1); } to { opacity: 0; transform: translate(var(--sx), 4cqw) scale(0.3); } }
@@ -703,6 +711,7 @@ body {
         <button type="button" data-special="ice" title="The first mushroom in NEXT arrives frozen (and its tutorial shows)">Ice next</button>
         <button type="button" data-special="super" title="Add one puffball, up to 2 (and its tutorial shows)">+1 Puffball</button>
         <button type="button" data-special="score190" title="A new game at 190 points with a line of 5 one move away: make it to earn the first puffball">Start at 190</button>
+        <button type="button" data-special="witch" title="A new game, opened with the witch's flight">Witch</button>
       </div>
 
     </div>
@@ -1288,18 +1297,17 @@ body {
   // The witch's flight: left to right above the board's upper half, rising and dipping a little, with sparkles
   // falling from her broom.
   function flyWitch() {
-    const w = $("#witch"), board = $(".board").getBoundingClientRect(), cq = $("#phone").getBoundingClientRect().width / 100;
-    w.getAnimations().forEach((a) => a.cancel());
-    const y = board.height * 0.08;
-    const anim = w.animate([
-      { opacity: 0, transform: `translate(${WITCH_FROM * board.width}px, ${y + 2 * cq}px) rotate(-4deg)` },
-      { opacity: 1, offset: 0.12 },
-      { transform: `translate(${0.3 * board.width}px, ${y - 2 * cq}px) rotate(-7deg)`, offset: 0.5 },
-      { opacity: 1, offset: 0.88 },
-      { opacity: 0, transform: `translate(${WITCH_TO * board.width}px, ${y - 5 * cq}px) rotate(-10deg)` },
-    ], { duration: WITCH_MS, delay: WITCH_START, easing: "linear", fill: "both" });
+    const w = $("#witch"), board = $(".board"), cq = $("#phone").getBoundingClientRect().width / 100;
+    const bw = board.offsetWidth, y = board.offsetHeight * 0.08;
+    // Her path in board pixels: from WITCH_FROM to WITCH_TO board widths, rising a little on the way.
+    [[0, 2], [0.12, 1], [0.5, -2], [0.88, -4], [1, -5]].forEach(([t, dy], k) => {
+      w.style.setProperty("--x" + k, ((WITCH_FROM + (WITCH_TO - WITCH_FROM) * t) * bw) + "px");
+      w.style.setProperty("--y" + k, (y + dy * cq) + "px");
+    });
+    w.classList.remove("flying"); void w.offsetWidth; w.classList.add("flying");
+    clearInterval(flyWitch.sparkle);
     const wrap = document.querySelector(".board-wrap");
-    const sparkle = setInterval(() => {
+    flyWitch.sparkle = setInterval(() => {
       const r = w.getBoundingClientRect(), base = wrap.getBoundingClientRect();
       if (!r.width || +getComputedStyle(w).opacity < 0.3) return;
       const s = document.createElement("span"); s.className = "witch-spark";
@@ -1308,7 +1316,7 @@ body {
       s.style.setProperty("--sx", ((Math.random() - 0.5) * 3) + "cqw");
       wrap.appendChild(s); s.addEventListener("animationend", () => s.remove(), { once: true });
     }, 70);
-    anim.finished.then(() => clearInterval(sparkle), () => clearInterval(sparkle));
+    setTimeout(() => clearInterval(flyWitch.sparkle), WITCH_START + WITCH_MS + 100);
   }
   function makeFireflies() {
     const flies = $("#flies"); if (flies.childElementCount) return;
@@ -2441,6 +2449,7 @@ body {
     function runTest(k) {
       // 190 pts: a new game (in the chosen mode) at 190 points, with 4 red mushrooms in a row and a 5th one below:
       // move it up to make the line, pass 200 and get the first puffball (and its tutorial).
+      if (k === "witch") { startNew(); return; } // a new game with the witch's flight
       if (k === "score190") {
         newGame();
         S.board.fill(-1); S.ice.fill(false);
