@@ -473,6 +473,7 @@ namespace GC26._2048Nastya.EditorTools
             hint.enableAutoSizing = true;
             hint.fontSizeMin = 24f;
             hint.fontSizeMax = 40f;
+            hint.textWrappingMode = TextWrappingModes.Normal; // tutorial instructions can take two lines
             return hint;
         }
 
@@ -511,17 +512,6 @@ namespace GC26._2048Nastya.EditorTools
             Stretch(version.gameObject, new Vector2(0f, 0.02f), new Vector2(1f, 0.08f));
             Wire(overlays, "versionText", version);
             menu.SetActive(false);
-
-            // Tutorial
-            var tutorial = OverlayPanel(root.transform, "TutorialPanel", "How to Play", 1, 560f, out var tutorialDialog,
-                "Swipe or use the arrow keys (WASD) to move all tiles.\n\n" +
-                "Two tiles with the same number merge into one: 2 + 2 = 4, 4 + 4 = 8...\n\n" +
-                "Each merge adds the new number to your score.\n" +
-                "Make a 2048 tile to win, then keep going for more.\n\n" +
-                "The game ends when the board is full and no tiles can merge.\n\n" +
-                "Undo (U) takes back one move. Esc pauses the game.");
-            Wire(overlays, "tutorialPanel", tutorial);
-            Wire(overlays, "tutorialBackButton", DialogButton(tutorialDialog, 0, 1, "BackButton", "Back"));
 
             // Settings
             var settings = OverlayPanel(root.transform, "SettingsPanel", "Settings", 2, 0f, out var settingsDialog);

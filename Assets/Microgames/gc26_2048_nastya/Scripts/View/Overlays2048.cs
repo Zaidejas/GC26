@@ -14,7 +14,7 @@ namespace GC26._2048Nastya
     /// </summary>
     public sealed class Overlays2048 : MonoBehaviour
     {
-        public enum Kind { None, Win, GameOver, Pause, Menu, Tutorial, Settings }
+        public enum Kind { None, Win, GameOver, Pause, Menu, Settings }
 
         [Header("Start menu")]
         [SerializeField] CanvasGroup menuPanel;
@@ -23,10 +23,6 @@ namespace GC26._2048Nastya
         [SerializeField] Button tutorialButton;
         [SerializeField] Button settingsButton;
         [SerializeField] TMP_Text versionText;
-
-        [Header("Tutorial")]
-        [SerializeField] CanvasGroup tutorialPanel;
-        [SerializeField] Button tutorialBackButton;
 
         [Header("Settings")]
         [SerializeField] CanvasGroup settingsPanel;
@@ -68,6 +64,8 @@ namespace GC26._2048Nastya
         public event Action MenuNewGameClicked;
         /// <summary>"Continue" in the start menu.</summary>
         public event Action ContinueClicked;
+        /// <summary>"Tutorial" in the start menu: the game runs the hands-on tutorial on the board.</summary>
+        public event Action TutorialClicked;
 
         public Kind Open { get; private set; }
         public bool IsOpen => Open != Kind.None;
@@ -89,9 +87,8 @@ namespace GC26._2048Nastya
 
             menuNewGameButton.onClick.AddListener(() => MenuNewGameClicked?.Invoke());
             continueButton.onClick.AddListener(() => ContinueClicked?.Invoke());
-            tutorialButton.onClick.AddListener(ShowTutorial);
+            tutorialButton.onClick.AddListener(() => TutorialClicked?.Invoke());
             settingsButton.onClick.AddListener(ShowSettings);
-            tutorialBackButton.onClick.AddListener(BackToMenu);
             settingsSoundButton.onClick.AddListener(() => SoundClicked?.Invoke());
             settingsBackButton.onClick.AddListener(BackToMenu);
             HideAll();
@@ -105,7 +102,6 @@ namespace GC26._2048Nastya
             Show(Kind.Menu, menuPanel, 0f);
         }
 
-        public void ShowTutorial() => Show(Kind.Tutorial, tutorialPanel, 0f);
         public void ShowSettings() => Show(Kind.Settings, settingsPanel, 0f);
         public void BackToMenu() => Show(Kind.Menu, menuPanel, 0f);
 
@@ -134,7 +130,7 @@ namespace GC26._2048Nastya
             Open = Kind.None;
         }
 
-        CanvasGroup[] Panels() => new[] { menuPanel, tutorialPanel, settingsPanel, winPanel, gameOverPanel, pausePanel };
+        CanvasGroup[] Panels() => new[] { menuPanel, settingsPanel, winPanel, gameOverPanel, pausePanel };
 
         void Show(Kind kind, CanvasGroup panel, float duration)
         {

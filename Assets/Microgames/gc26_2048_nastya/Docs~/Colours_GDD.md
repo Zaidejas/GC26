@@ -102,11 +102,15 @@ Shell menu ──Begin()──► [Splash] ──► [Start menu] ──► [Gam
   The game version (for example `v1.0.0`) is shown at the bottom.
 - **Continue** is available only when a saved game was loaded; it returns to that board.
 - **New Game** starts a fresh game; when a saved game exists it first asks "Start a new game?".
-- **Tutorial**: a short "How to Play" page with the rules and controls, and a **Back** button.
+- **Tutorial**: a hands-on lesson on the board, not a text page. Each step shows a prepared board and one
+  instruction under it; only the asked move counts (another direction just bumps the board), and there is no
+  random spawn. Steps: slide left; join two 2s; join two 4s (the score grows); `2 2 2 2` → `4 4` (one merge per
+  tile per move); join two 1024s into 2048; any move finishes and returns to the start menu.
+  Esc or Pause leaves it at any time. The saved game is never touched.
 - **Settings**: **Sound Effects: On/Off** (saved between sessions) and **Back**.
 
 ### 4.0.2 Windows and language
-- Every button in the start menu and in every window (win, game over, pause, tutorial, settings,
+- Every button in the start menu and in every window (win, game over, pause, settings,
   "Start a new game?") has the same size and is stacked vertically.
 - All text in the game is in English.
 
@@ -361,11 +365,15 @@ A whole move must finish in **≤ 0.25 s**.
   **Tutorial** (обучение), **Settings** (настройки). Внизу — версия игры (например `v1.0.0`).
 - **Continue** доступна, только если загружена сохранённая партия; возвращает к ней.
 - **New Game** начинает новую партию; если есть сохранённая, сначала спрашивает «Start a new game?».
-- **Tutorial**: короткая страница «How to Play» с правилами и управлением и кнопкой **Back**.
+- **Tutorial**: обучение на практике прямо на поле, а не текстовая страница. Каждый шаг — подготовленное поле
+  и одна инструкция под ним; засчитывается только нужный ход (в другую сторону поле лишь «толкается»), новые
+  плитки не появляются. Шаги: сдвиг влево; соединить две 2; соединить две 4 (растёт счёт); `2 2 2 2` → `4 4`
+  (каждая плитка сливается один раз за ход); соединить две 1024 в 2048; любой ход завершает обучение и
+  возвращает в стартовое меню. Esc или Pause выходят в любой момент. Сохранённая партия не затрагивается.
 - **Settings**: **Sound Effects: On/Off** (сохраняется между запусками) и **Back**.
 
 ### 4.0.2 Окна и язык
-- Все кнопки стартового меню и всех окон (победа, конец игры, пауза, обучение, настройки,
+- Все кнопки стартового меню и всех окон (победа, конец игры, пауза, настройки,
   «Start a new game?») одного размера и стоят друг под другом.
 - Весь текст в игре — на английском.
 

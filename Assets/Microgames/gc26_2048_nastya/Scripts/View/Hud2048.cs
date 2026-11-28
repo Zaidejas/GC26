@@ -57,10 +57,18 @@ namespace GC26._2048Nastya
 
         public bool IsHintVisible => hintText != null && hintText.gameObject.activeSelf;
 
-        public void ShowHint(bool visible)
+        string _defaultHint;
+
+        /// <summary>The line under the board: the first-launch hint, or a tutorial instruction when text is given.</summary>
+        public void ShowHint(bool visible, string text = null)
         {
-            if (hintText != null) hintText.gameObject.SetActive(visible);
+            if (hintText == null) return;
+            _defaultHint ??= hintText.text;
+            hintText.SetText(text ?? _defaultHint);
+            hintText.gameObject.SetActive(visible);
         }
+
+        public string HintText => hintText != null ? hintText.text : null;
 
         public void ShowConfirm(Action onYes)
         {

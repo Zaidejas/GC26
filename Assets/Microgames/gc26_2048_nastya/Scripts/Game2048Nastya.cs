@@ -17,7 +17,7 @@ namespace GC26._2048Nastya
         /// Layout version of the entry scene. ColoursBuilder2048 stamps it into the scene; bump it whenever the
         /// builder adds or rewires objects, and the editor rebuilds an older scene by itself.
         /// </summary>
-        public const int SceneVersion = 6;
+        public const int SceneVersion = 7;
 
         /// <summary>Shown in the start menu.</summary>
         public const string Version = "1.0.0";
@@ -66,6 +66,11 @@ namespace GC26._2048Nastya
         /// <summary>A saved game was loaded at this launch, so the start menu offers "Continue".</summary>
         bool _canContinue;
 
+        /// <summary>Non-null while the hands-on tutorial runs; the real game waits untouched.</summary>
+        Tutorial2048 _tutorial;
+        Action _onTutorialMoveShown;
+        public Tutorial2048 Tutorial => _tutorial;
+
         public void Begin(Action<int> exit)
         {
             if (overlays == null || boardView == null || hud == null || input == null)
@@ -79,6 +84,7 @@ namespace GC26._2048Nastya
             _started = true;
             _exit = exit;
             _onMoveShown = OnMoveShown; // one delegate for every move, no allocation per move
+            _onTutorialMoveShown = OnTutorialMoveShown;
             UseShellCamera();
             SetFrameRate();
 
@@ -98,6 +104,7 @@ namespace GC26._2048Nastya
             overlays.SoundClicked += ToggleSound;
             overlays.MenuNewGameClicked += MenuNewGame;
             overlays.ContinueClicked += Continue;
+            overlays.TutorialClicked += StartTutorial;
             input.Moved += OnMoveInput;
             input.PausePressed += Pause;
             input.NewGamePressed += OnNewGameRequested;
@@ -148,6 +155,7 @@ namespace GC26._2048Nastya
                 overlays.SoundClicked -= ToggleSound;
                 overlays.MenuNewGameClicked -= MenuNewGame;
                 overlays.ContinueClicked -= Continue;
+                overlays.TutorialClicked -= StartTutorial;
             }
             if (input != null)
             {
@@ -192,6 +200,60 @@ namespace GC26._2048Nastya
             else StartNewGame();
         }
 
+        // ---------- hands-on tutorial (GDD 4.0.1) ----------
+
+        /// <summary>"Tutorial" in the start menu: prepared boards, one asked move each, instructions under the board.</summary>
+        public void StartTutorial()
+        {
+            if (overlays.Open != Overlays2048.Kind.Menu) return;
+            overlays.HideAll();
+            _tutorial = new Tutorial2048();
+            ShowTutorialStep();
+            UpdateInput();
+        }
+
+        void ShowTutorialStep()
+        {
+            boardView.Render(_tutorial.Board);
+            hud.SetScore(_tutorial.Score, _state.Best);
+            hud.SetUndoAvailable(false);
+            hud.ShowHint(true, _tutorial.Current.Text);
+        }
+
+        void TutorialMove(Direction2048 dir)
+        {
+            boardView.FinishNow(); // a fast second swipe lands on the next step
+            if (_tutorial == null) return;
+            if (_tutorial.IsLastStep) { EndTutorial(); return; }
+            if (!_tutorial.TryMove(dir, _result))
+            {
+                boardView.Bump(dir);
+                if (sfx != null) sfx.Invalid();
+                return;
+            }
+            hud.SetScore(_tutorial.Score, _state.Best);
+            PlayMoveSound();
+            boardView.Play(_result, null, _tutorial.Board, _onTutorialMoveShown);
+        }
+
+        void OnTutorialMoveShown()
+        {
+            if (_tutorial == null) return;
+            _tutorial.Advance();
+            ShowTutorialStep();
+        }
+
+        /// <summary>Back to the start menu with the real game (saved or new) on the board again.</summary>
+        public void EndTutorial()
+        {
+            if (_tutorial == null) return;
+            _tutorial = null;
+            hud.ShowHint(false);
+            Show(_state);
+            overlays.ShowMenu(_canContinue, "v" + Version);
+            UpdateInput();
+        }
+
         /// <summary>"Continue" in the start menu: the saved game is already on the board.</summary>
         public void Continue()
         {
@@ -229,6 +291,7 @@ namespace GC26._2048Nastya
         public void OnMoveInput(Direction2048 dir)
         {
             if (!CanPlay) return;
+            if (_tutorial != null) { TutorialMove(dir); return; }
             if (boardView.IsAnimating && _buffered.HasValue)
                 boardView.FinishNow(); // plays the buffered move
             if (!CanPlay) return;      // that move may have opened the win or game over overlay
@@ -313,7 +376,7 @@ namespace GC26._2048Nastya
         /// <summary>T54: U or the Undo button. One step only; a new game or a resumed game has nothing to undo.</summary>
         public void Undo()
         {
-            if (!CanPlay) return;
+            if (!CanPlay || _tutorial != null) return;
             FinishAnimation();
             if (!CanPlay || !_state.TryUndo()) return;
             boardView.Render(_state.Board);
@@ -326,7 +389,7 @@ namespace GC26._2048Nastya
 
         void OnNewGameRequested()
         {
-            if (_state == null || _exited || overlays.IsOpen) return;
+            if (_state == null || _exited || overlays.IsOpen || _tutorial != null) return;
             // Ask only when there is progress to lose (GDD 3).
             if (_state.Moves > 0 && !_state.IsOver)
                 hud.ShowConfirm(StartNewGame);
@@ -357,6 +420,7 @@ namespace GC26._2048Nastya
         {
             if (_state == null || _exited) return;
             if (hud.IsConfirmOpen) { hud.CloseConfirm(); return; }
+            if (_tutorial != null) { EndTutorial(); return; } // Esc / Pause leaves the tutorial
             if (overlays.Open == Overlays2048.Kind.Pause) { Resume(); return; }
             if (overlays.IsOpen) return; // win / game over have their own buttons
 

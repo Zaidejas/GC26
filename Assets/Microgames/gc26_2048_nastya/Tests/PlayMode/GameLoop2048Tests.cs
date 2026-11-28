@@ -565,16 +565,11 @@ namespace GC26._2048Nastya.Tests
         }
 
         [UnityTest]
-        public IEnumerator Menu_TutorialAndSettings_GoBackToTheMenu()
+        public IEnumerator Settings_ToggleSound_BackToMenu()
         {
             var game = UnityEngine.Object.FindAnyObjectByType<Game2048Nastya>();
             yield return RelaunchWithMenu(game);
             var overlays = Overlays();
-
-            overlays.ShowTutorial();
-            Assert.AreEqual(Overlays2048.Kind.Tutorial, overlays.Open);
-            overlays.BackToMenu();
-            Assert.AreEqual(Overlays2048.Kind.Menu, overlays.Open);
 
             overlays.ShowSettings();
             Assert.AreEqual(Overlays2048.Kind.Settings, overlays.Open);
@@ -582,6 +577,61 @@ namespace GC26._2048Nastya.Tests
             Assert.IsFalse(_store.SoundOn, "sound effects can be switched off in the settings");
             game.ToggleSound();
             Assert.IsTrue(_store.SoundOn);
+            overlays.BackToMenu();
+            Assert.AreEqual(Overlays2048.Kind.Menu, overlays.Open);
+        }
+
+        [UnityTest]
+        public IEnumerator Tutorial_IsPlayedOnTheBoard_AndLeavesTheSavedGameAlone()
+        {
+            var game = UnityEngine.Object.FindAnyObjectByType<Game2048Nastya>();
+            var hud = UnityEngine.Object.FindAnyObjectByType<Hud2048>();
+            SetBoard(game,
+                0, 0, 0, 2,
+                0, 0, 0, 0,
+                0, 0, 0, 0,
+                0, 0, 0, 0);
+            Assert.IsTrue(game.Move(Direction2048.Left));
+            game.FinishAnimation();
+            var saved = game.State.Board.ToValues();
+            int savedMoves = game.State.Moves;
+            yield return RelaunchWithMenu(game);
+
+            game.StartTutorial();
+            Assert.IsNotNull(game.Tutorial);
+            Assert.IsFalse(Overlays().IsOpen, "the tutorial is played on the board");
+            Assert.IsTrue(hud.IsHintVisible);
+            Assert.AreEqual(Tutorial2048.Steps[0].Text, hud.HintText);
+
+            game.OnMoveInput(Direction2048.Right); // not the asked move
+            Assert.AreEqual(0, game.Tutorial.Index);
+
+            while (!game.Tutorial.IsLastStep)
+            {
+                int step = game.Tutorial.Index;
+                game.OnMoveInput(game.Tutorial.Current.Expected.Value);
+                yield return WaitIdle(1f);
+                Assert.AreEqual(step + 1, game.Tutorial.Index);
+                Assert.AreEqual(game.Tutorial.Current.Text, hud.HintText);
+            }
+
+            game.OnMoveInput(Direction2048.Up); // any move finishes it
+            Assert.IsNull(game.Tutorial);
+            Assert.AreEqual(Overlays2048.Kind.Menu, Overlays().Open);
+            CollectionAssert.AreEqual(saved, game.State.Board.ToValues(), "the real game is untouched");
+            Assert.AreEqual(savedMoves, game.State.Moves);
+            Assert.IsTrue(_store.HasGame);
+        }
+
+        [UnityTest]
+        public IEnumerator Tutorial_EscLeavesToTheMenu()
+        {
+            var game = UnityEngine.Object.FindAnyObjectByType<Game2048Nastya>();
+            yield return RelaunchWithMenu(game);
+            game.StartTutorial();
+            game.Pause();
+            Assert.IsNull(game.Tutorial);
+            Assert.AreEqual(Overlays2048.Kind.Menu, Overlays().Open);
         }
 
         [UnityTest]
@@ -592,7 +642,7 @@ namespace GC26._2048Nastya.Tests
             Assert.IsNotNull(confirm);
             var buttons = overlays.GetComponentsInChildren<Button>(true)
                 .Concat(confirm.GetComponentsInChildren<Button>(true)).ToArray();
-            Assert.GreaterOrEqual(buttons.Length, 16);
+            Assert.GreaterOrEqual(buttons.Length, 15);
             var size = ((RectTransform)buttons[0].transform).sizeDelta;
             foreach (var b in buttons)
                 Assert.AreEqual(size, ((RectTransform)b.transform).sizeDelta, b.name);
