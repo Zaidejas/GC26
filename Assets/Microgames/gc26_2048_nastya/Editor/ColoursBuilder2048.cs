@@ -520,7 +520,7 @@ namespace GC26._2048Nastya.EditorTools
             Stretch(root, Vector2.zero, Vector2.one);
             var overlays = root.AddComponent<Overlays2048>();
 
-            // Start menu (GDD 4.0): opaque, gradient title, five buttons, version at the bottom.
+            // Start menu (GDD 4.0): opaque, gradient title, four buttons, version at the bottom.
             var menu = Node("MenuPanel", root.transform);
             Stretch(menu, Vector2.zero, Vector2.one);
             menu.AddComponent<Image>().color = _theme.background;
@@ -531,26 +531,38 @@ namespace GC26._2048Nastya.EditorTools
             var menuButtons = Node("Buttons", menu.transform);
             var menuButtonsRect = (RectTransform)menuButtons.transform;
             menuButtonsRect.anchorMin = menuButtonsRect.anchorMax = new Vector2(0.5f, 0.36f);
-            menuButtonsRect.sizeDelta = new Vector2(DialogButtonWidth, ButtonsHeight(5));
-            Wire(overlays, "menuNewGameButton", DialogButton(menuButtons.transform, 0, 5, "NewGameButton", "New Game"));
-            Wire(overlays, "continueButton", DialogButton(menuButtons.transform, 1, 5, "ContinueButton", "Continue"));
-            Wire(overlays, "tutorialButton", DialogButton(menuButtons.transform, 2, 5, "TutorialButton", "Tutorial"));
-            Wire(overlays, "settingsButton", DialogButton(menuButtons.transform, 3, 5, "SettingsButton", "Settings"));
-            Wire(overlays, "quitButton", DialogButton(menuButtons.transform, 4, 5, "QuitButton", "Quit"));
+            menuButtonsRect.sizeDelta = new Vector2(DialogButtonWidth, ButtonsHeight(4));
+            Wire(overlays, "menuNewGameButton", DialogButton(menuButtons.transform, 0, 4, "NewGameButton", "New Game"));
+            Wire(overlays, "continueButton", DialogButton(menuButtons.transform, 1, 4, "ContinueButton", "Continue"));
+            Wire(overlays, "settingsButton", DialogButton(menuButtons.transform, 2, 4, "SettingsButton", "Settings"));
+            Wire(overlays, "quitButton", DialogButton(menuButtons.transform, 3, 4, "QuitButton", "Quit"));
             var version = Text(Node("Version", menu.transform), "v" + Game2048Nastya.Version, 32f, _theme.hudMutedText,
                 TextAlignmentOptions.Bottom, false);
             Stretch(version.gameObject, new Vector2(0f, 0.02f), new Vector2(1f, 0.08f));
             Wire(overlays, "versionText", version);
             menu.SetActive(false);
 
-            // Settings
-            var settings = OverlayPanel(root.transform, "SettingsPanel", "Settings", 3, 0f, out var settingsDialog);
-            Wire(overlays, "settingsPanel", settings);
-            var settingsSound = DialogButton(settingsDialog, 0, 3, "SoundButton", "Sound Effects: On");
+            // Settings: a full screen like the start menu (the phone's Back button also leaves it).
+            var settings = Node("SettingsPanel", root.transform);
+            Stretch(settings, Vector2.zero, Vector2.one);
+            settings.AddComponent<Image>().color = _theme.background;
+            Wire(overlays, "settingsPanel", settings.AddComponent<CanvasGroup>());
+            var settingsTitle = Text(Node("Title", settings.transform), "Settings", 110f, _theme.hudText,
+                TextAlignmentOptions.Center, true);
+            var settingsTitleRect = Stretch(settingsTitle.gameObject, new Vector2(0f, 0.74f), new Vector2(1f, 0.86f));
+            settingsTitleRect.offsetMin = new Vector2(40f, 0f);
+            settingsTitleRect.offsetMax = new Vector2(-40f, 0f);
+            var settingsButtons = Node("Buttons", settings.transform);
+            var settingsButtonsRect = (RectTransform)settingsButtons.transform;
+            settingsButtonsRect.anchorMin = settingsButtonsRect.anchorMax = new Vector2(0.5f, 0.42f);
+            settingsButtonsRect.sizeDelta = new Vector2(DialogButtonWidth, ButtonsHeight(4));
+            var settingsSound = DialogButton(settingsButtons.transform, 0, 4, "SoundButton", "Sound Effects: On");
             Wire(overlays, "settingsSoundButton", settingsSound);
             Wire(overlays, "settingsSoundLabel", settingsSound.GetComponentInChildren<TMP_Text>());
-            Wire(overlays, "settingsDebugButton", DialogButton(settingsDialog, 1, 3, "DebugButton", "Debug Menu"));
-            Wire(overlays, "settingsBackButton", DialogButton(settingsDialog, 2, 3, "BackButton", "Back"));
+            Wire(overlays, "tutorialButton", DialogButton(settingsButtons.transform, 1, 4, "TutorialButton", "Tutorial"));
+            Wire(overlays, "settingsDebugButton", DialogButton(settingsButtons.transform, 2, 4, "DebugButton", "Debug Menu"));
+            Wire(overlays, "settingsBackButton", DialogButton(settingsButtons.transform, 3, 4, "BackButton", "Back"));
+            settings.SetActive(false);
 
             // Debug menu
             var debug = OverlayPanel(root.transform, "DebugPanel", "Debug Menu", 4, 70f, out var debugDialog,

@@ -789,5 +789,41 @@ namespace GC26._2048Nastya.Tests
             Assert.AreEqual(0, game.State.Best);
             Assert.IsNotNull(game.Tutorial, "first launch again: the tutorial starts");
         }
+
+        [UnityTest]
+        public IEnumerator BackButton_StepsBackThroughTheScreens()
+        {
+            // The phone's Back button arrives as Esc, which calls Pause().
+            var game = UnityEngine.Object.FindAnyObjectByType<Game2048Nastya>();
+            var hud = UnityEngine.Object.FindAnyObjectByType<Hud2048>();
+            yield return RelaunchWithMenu(game);
+            SkipSplash();
+            var overlays = Overlays();
+
+            overlays.ShowSettings();
+            overlays.ShowDebug();
+            game.Pause();
+            Assert.AreEqual(Overlays2048.Kind.Settings, overlays.Open, "Back: debug menu -> settings");
+            game.Pause();
+            Assert.AreEqual(Overlays2048.Kind.Menu, overlays.Open, "Back: settings -> menu");
+            game.Pause();
+            Assert.IsTrue(hud.IsConfirmOpen, "Back in the menu asks to quit");
+            Assert.AreEqual("Quit the game?", hud.ConfirmTitle);
+            game.Pause();
+            Assert.IsFalse(hud.IsConfirmOpen, "Back again closes the question");
+            Assert.AreEqual(Overlays2048.Kind.Menu, overlays.Open);
+        }
+
+        [UnityTest]
+        public IEnumerator Settings_HasTheTutorial()
+        {
+            var game = UnityEngine.Object.FindAnyObjectByType<Game2048Nastya>();
+            yield return RelaunchWithMenu(game);
+            SkipSplash();
+            Overlays().ShowSettings();
+            game.StartTutorial(); // no saved progress yet: starts at once
+            Assert.IsNotNull(game.Tutorial);
+            Assert.IsFalse(Overlays().IsOpen);
+        }
     }
 }

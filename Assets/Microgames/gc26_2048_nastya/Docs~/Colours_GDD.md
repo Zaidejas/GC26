@@ -105,7 +105,7 @@ Shell menu ──Begin()──► [Splash] ──► [Start menu] ──► [Gam
 - A tap, a click or any key skips it at once.
 
 ### 4.0.1 Start menu
-- The same gradient title, then five buttons: **New Game**, **Continue**, **Tutorial**, **Settings**, **Quit**.
+- The same gradient title, then four buttons: **New Game**, **Continue**, **Settings**, **Quit**.
   The game version is shown at the bottom as `v1.0.<build>` (for example `v1.0.9`); the build number grows with every scene update.
 - **Continue** is available only when a saved game was loaded; it returns to that board.
 - **New Game** starts a fresh game; when a saved game exists it first asks "Start a new game?".
@@ -115,7 +115,10 @@ Shell menu ──Begin()──► [Splash] ──► [Start menu] ──► [Gam
   each merge adds to the score. After the last comment a **"Make 2048!"** window appears; **Let's Go** closes it
   and the player goes on with the same game alone. On the very first launch this is how the first game starts;
   from the menu it starts a new game with comments (it asks first when a saved game would be lost).
-- **Settings**: **Sound Effects: On/Off** (saved between sessions), **Debug Menu** and **Back**.
+- **Settings**: a full screen like the start menu (not a dialog): **Sound Effects: On/Off** (saved between
+  sessions), **Tutorial**, **Debug Menu** and **Back**.
+- **Back:** the phone's Back button (and Esc on a PC) steps back: Debug Menu → Settings → start menu; in the
+  start menu it asks "Quit the game?"; with a question open it closes the question; in a game it pauses.
 - **Debug Menu**: test boards one move from 2048 and one move from game over, **Reset All Progress**
   (asks first; deletes the saved game, best score and settings, then starts like the first launch) and **Back**.
 - **Quit** asks "Quit the game? Are you sure?". Inside the GC26 shell it returns to the shell menu;
@@ -380,8 +383,8 @@ A whole move must finish in **≤ 0.25 s**.
 - Касание, клик или любая клавиша сразу её пропускают.
 
 ### 4.0.1 Стартовое меню
-- То же название с градиентом и пять кнопок: **New Game** (новая игра), **Continue** (продолжить),
-  **Tutorial** (обучение), **Settings** (настройки), **Quit** (выход). Внизу — версия игры в виде `v1.0.<сборка>` (например `v1.0.9`); номер сборки растёт с каждым обновлением сцены.
+- То же название с градиентом и четыре кнопки: **New Game** (новая игра), **Continue** (продолжить),
+  **Settings** (настройки), **Quit** (выход). Внизу — версия игры в виде `v1.0.<сборка>` (например `v1.0.9`); номер сборки растёт с каждым обновлением сцены.
 - **Continue** доступна, только если загружена сохранённая партия; возвращает к ней.
 - **New Game** начинает новую партию; если есть сохранённая, сначала спрашивает «Start a new game?».
 - **Tutorial**: начало настоящей партии с комментариями, а не отдельный урок. Поле, ходы и новые плитки —
@@ -390,7 +393,10 @@ A whole move must finish in **≤ 0.25 s**.
   каждое слияние добавляет очки. После последнего комментария появляется окно **«Make 2048!»**; **Let's Go**
   закрывает его, и игрок продолжает ту же партию сам. При самом первом запуске так начинается первая партия;
   из меню обучение начинает новую партию с комментариями (сначала спрашивает, если сохранённая партия пропадёт).
-- **Settings**: **Sound Effects: On/Off** (сохраняется между запусками), **Debug Menu** и **Back**.
+- **Settings**: отдельный экран на весь экран, как стартовое меню (не диалоговое окно): **Sound Effects: On/Off**
+  (сохраняется между запусками), **Tutorial** (обучение), **Debug Menu** и **Back**.
+- **Назад:** системная кнопка «Назад» на телефоне (и Esc на ПК) ведёт назад: Debug Menu → Settings → стартовое меню;
+  в стартовом меню спрашивает «Quit the game?»; если открыт вопрос — закрывает его; во время партии ставит паузу.
 - **Debug Menu** (отладка): тестовые поля «один ход до 2048» и «один ход до конца игры», **Reset All Progress**
   (сначала спрашивает; удаляет сохранение, рекорд и настройки и запускает игру как в первый раз) и **Back**.
 - **Quit** спрашивает «Quit the game? Are you sure?». В оболочке GC26 возвращает в её меню, в отдельной

@@ -20,7 +20,6 @@ namespace GC26._2048Nastya
         [SerializeField] CanvasGroup menuPanel;
         [SerializeField] Button menuNewGameButton;
         [SerializeField] Button continueButton;
-        [SerializeField] Button tutorialButton;
         [SerializeField] Button settingsButton;
         [SerializeField] Button quitButton;
         [SerializeField] TMP_Text versionText;
@@ -29,6 +28,7 @@ namespace GC26._2048Nastya
         [SerializeField] CanvasGroup settingsPanel;
         [SerializeField] Button settingsSoundButton;
         [SerializeField] TMP_Text settingsSoundLabel;
+        [SerializeField] Button tutorialButton;
         [SerializeField] Button settingsDebugButton;
         [SerializeField] Button settingsBackButton;
 
@@ -77,7 +77,7 @@ namespace GC26._2048Nastya
         public event Action MenuNewGameClicked;
         /// <summary>"Continue" in the start menu.</summary>
         public event Action ContinueClicked;
-        /// <summary>"Tutorial" in the start menu: the game runs the hands-on tutorial on the board.</summary>
+        /// <summary>"Tutorial" in the settings: a new game with comments.</summary>
         public event Action TutorialClicked;
         /// <summary>"Quit" in the start menu (the game asks "Are you sure?").</summary>
         public event Action QuitClicked;

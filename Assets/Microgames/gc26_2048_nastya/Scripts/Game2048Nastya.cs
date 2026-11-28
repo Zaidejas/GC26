@@ -17,7 +17,7 @@ namespace GC26._2048Nastya
         /// Layout version of the entry scene. ColoursBuilder2048 stamps it into the scene; bump it whenever the
         /// builder adds or rewires objects, and the editor rebuilds an older scene by itself.
         /// </summary>
-        public const int SceneVersion = 10;
+        public const int SceneVersion = 11;
 
         /// <summary>Shown in the start menu: major.minor.build, the build being <see cref="SceneVersion"/>.</summary>
         public static readonly string Version = "1.0." + SceneVersion;
@@ -212,11 +212,11 @@ namespace GC26._2048Nastya
         // ---------- hands-on tutorial (GDD 4.0.1) ----------
 
         /// <summary>
-        /// "Tutorial" in the start menu: a new game with comments (it replaces a saved game, so it asks first).
+        /// "Tutorial" in the settings: a new game with comments (it replaces a saved game, so it asks first).
         /// </summary>
         public void StartTutorial()
         {
-            if (overlays.Open != Overlays2048.Kind.Menu) return;
+            if (overlays.Open != Overlays2048.Kind.Menu && overlays.Open != Overlays2048.Kind.Settings) return;
             if (_canContinue && _state.Moves > 0)
                 hud.ShowConfirm("Start the tutorial?", "It starts a new game. The current game will be lost.", "Start",
                     StartTutorialGame);
@@ -422,12 +422,22 @@ namespace GC26._2048Nastya
             else UpdateInput();
         }
 
-        /// <summary>T42: Esc or the Pause button. Toggles the pause menu; closes the "new game?" dialog first.</summary>
+        /// <summary>
+        /// T42: Esc, the phone's Back button or the Pause button. Closes a dialog first, steps back from the settings
+        /// and the debug menu, asks to quit in the start menu, and otherwise toggles the pause menu.
+        /// </summary>
         public void Pause()
         {
             if (_state == null || _exited || SplashBlocking) return;
             if (hud.IsConfirmOpen) { hud.CloseConfirm(); return; }
             if (overlays.Open == Overlays2048.Kind.Pause) { Resume(); return; }
+            // Esc, and the phone's Back button (it arrives as Esc), step back through the screens.
+            switch (overlays.Open)
+            {
+                case Overlays2048.Kind.Settings: overlays.BackToMenu(); return;
+                case Overlays2048.Kind.Debug: overlays.ShowSettings(); return;
+                case Overlays2048.Kind.Menu: AskQuit(); return;
+            }
             if (overlays.IsOpen) return; // win / game over have their own buttons
 
             FinishAnimation();
