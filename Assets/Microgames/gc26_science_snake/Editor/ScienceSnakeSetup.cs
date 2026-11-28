@@ -101,13 +101,28 @@ namespace GC26.ScienceSnake.Editor
         static bool Build(BuildTarget target, string path)
         {
             if (!File.Exists(ScenePath)) CreateScene(true);
-            var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+            // the built app carries the game's version (shown in the menu too); the shared project value is put back afterwards
+            string oldVersion = PlayerSettings.bundleVersion;
+            PlayerSettings.bundleVersion = ScienceSnakeGame.Version;
+            // smaller Windows game: strip unused engine code (the requirement is at most 100 MB); put back afterwards
+            var group = UnityEditor.Build.NamedBuildTarget.FromBuildTargetGroup(BuildPipeline.GetBuildTargetGroup(target));
+            var oldStrip = PlayerSettings.GetManagedStrippingLevel(group);
+            if (target == BuildTarget.StandaloneWindows64) PlayerSettings.SetManagedStrippingLevel(group, ManagedStrippingLevel.High);   // Windows only: the APK is small already
+            // start from an empty folder, so files from older builds do not stay in it
+            string dir = Path.GetDirectoryName(path);
+            if (target == BuildTarget.StandaloneWindows64 && Directory.Exists(dir)) Directory.Delete(dir, true);
+            UnityEditor.Build.Reporting.BuildReport report;
+            try
             {
-                scenes = new[] { ScenePath },
-                locationPathName = path,
-                target = target,
-                options = BuildOptions.None,
-            });
+                report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+                {
+                    scenes = new[] { ScenePath },
+                    locationPathName = path,
+                    target = target,
+                    options = BuildOptions.None,
+                });
+            }
+            finally { PlayerSettings.bundleVersion = oldVersion; PlayerSettings.SetManagedStrippingLevel(group, oldStrip); }
             var ok = report.summary.result == UnityEditor.Build.Reporting.BuildResult.Succeeded;
             Debug.Log($"[gc26_science_snake] Build {target}: {report.summary.result} → {path}");
             if (ok && !Application.isBatchMode) EditorUtility.RevealInFinder(path);

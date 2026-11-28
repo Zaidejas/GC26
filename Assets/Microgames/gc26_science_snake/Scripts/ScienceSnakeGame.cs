@@ -79,8 +79,22 @@ namespace GC26.ScienceSnake
         // ================= TEXT =================
         Lang L => lang == "en" ? Texts.En : Texts.Ru;
         // the web texts use emoji (🐱 🧑‍🌾) that Unity's fonts cannot draw; these lines use words instead
-        static readonly Dictionary<string, string> UnityRu = new Dictionary<string, string> { ["hudGreedSub"] = "котёнок +5 · фермер +10" };
-        static readonly Dictionary<string, string> UnityEn = new Dictionary<string, string> { ["hudGreedSub"] = "kitten +5 · farmer +10" };
+        static readonly Dictionary<string, string> UnityRu = new Dictionary<string, string>
+        {
+            ["hudGreedSub"] = "котёнок +5 · фермер +10",
+            ["exit"] = "Выйти из игры", ["exitQ"] = "Вы уверены?", ["exitText"] = "Игра закроется. Прогресс истории и рекорд сохранятся.", ["exitYes"] = "Выйти",
+            ["debug"] = "Режим отладки", ["dbgTest"] = "Тестовые пороги", ["dbgTestSub"] = "меньше яблок и времени до концовок", ["dbgFps"] = "Показывать FPS",
+            ["dbgWalk"] = "Начать: прогулка", ["dbgGreed"] = "Начать: жадность", ["dbgEvil"] = "Концовка 3 (злая змея)", ["dbgShot"] = "Скриншот",
+            ["dbgShotDone"] = "Скриншот сохранён: {0}", ["dbgOpen"] = "Режим отладки: ещё {0}",
+        };
+        static readonly Dictionary<string, string> UnityEn = new Dictionary<string, string>
+        {
+            ["hudGreedSub"] = "kitten +5 · farmer +10",
+            ["exit"] = "Quit game", ["exitQ"] = "Are you sure?", ["exitText"] = "The game will close. Story progress and your best score are saved.", ["exitYes"] = "Quit",
+            ["debug"] = "Debug mode", ["dbgTest"] = "Test thresholds", ["dbgTestSub"] = "fewer apples and less time to the endings", ["dbgFps"] = "Show FPS",
+            ["dbgWalk"] = "Start: walk", ["dbgGreed"] = "Start: greed", ["dbgEvil"] = "Ending 3 (evil snake)", ["dbgShot"] = "Screenshot",
+            ["dbgShotDone"] = "Screenshot saved: {0}", ["dbgOpen"] = "Debug mode: {0} more",
+        };
         string T(string key, params object[] a)
         {
             string s = (lang == "en" ? UnityEn : UnityRu).TryGetValue(key, out var o) ? o : L.S.TryGetValue(key, out var v) ? v : key;
@@ -175,6 +189,24 @@ namespace GC26.ScienceSnake
             // developer shortcut for screenshots/tests: -sstest simple|walk|greed|tut|settings
             int i = Array.IndexOf(args, "-sstest");
             if (i >= 0 && i + 1 < args.Length) DevStart(args[i + 1]);
+            // -shot <file.png> [-shotDelay sec] [-shotScale n]: save a screenshot (n x the window size) and quit; used for Full HD screenshots
+            int sh = Array.IndexOf(args, "-shot");
+            if (sh >= 0 && sh + 1 < args.Length)
+            {
+                int dl = Array.IndexOf(args, "-shotDelay"), sc = Array.IndexOf(args, "-shotScale");
+                float delay = dl >= 0 && dl + 1 < args.Length ? float.Parse(args[dl + 1], System.Globalization.CultureInfo.InvariantCulture) : 4f;
+                int scale = sc >= 0 && sc + 1 < args.Length ? int.Parse(args[sc + 1]) : 2;
+                StartCoroutine(ShotAndQuit(args[sh + 1], delay, scale));
+            }
+        }
+
+        IEnumerator ShotAndQuit(string path, float delay, int scale)
+        {
+            yield return new WaitForSecondsRealtime(delay);
+            ScreenCapture.CaptureScreenshot(path, scale);
+            yield return new WaitForSecondsRealtime(1.5f);
+            Log("screenshot saved: " + path);
+            Application.Quit();
         }
 
         void DevStart(string what)
@@ -194,7 +226,9 @@ namespace GC26.ScienceSnake
         {
             float dt = Mathf.Min(.05f, Time.unscaledDeltaTime);
             LayoutColumn();
+            MenuKeys();
             HandleInput();
+            UpdateFps();
             FxUpdate(dt);
             if (inGame && G != null) { Tick(dt * slow); Render(); BindMaterials(); }
             UpdateToast(dt);
@@ -406,7 +440,7 @@ namespace GC26.ScienceSnake
         Image toastBg, hintBg; CanvasGroup toastCG, factCG;
         class MenuBtn { public Button button; public Text title, sub; }
         MenuBtn mStory, mCont, mSimple;
-        Button bTut, bSet, bAbout;
+        Button bTut, bSet, bAbout, bExit;
         readonly List<Text> floatPool = new List<Text>();
         readonly Dictionary<Vector2Int, PressButton> padKeys = new Dictionary<Vector2Int, PressButton>();
         float toastTimer;
@@ -493,8 +527,13 @@ namespace GC26.ScienceSnake
             bAbout = SmallButton(row, AboutModal);
             foreach (var b in new[] { bTut, bSet, bAbout }) UiKit.Size(b, flex: 1);
             UiKit.Size(UiKit.Rect(box, "Gap"), h: 4);
+            bExit = UiKit.Button(box, "", new Color(1, 1, 1, .55f), UiKit.Hex("#8a2b2b"), ConfirmExit, 14, 40, 14, UiKit.Hex("#d9c4c4"));
+            UiKit.Size(UiKit.Rect(box, "Gap"), h: 2);
             menuStats = UiKit.Text(box, "Stats", 14, Muted);
             menuVer = UiKit.Text(box, "Version", 11, Muted);
+            // the version line doubles as the hidden door to the debug menu: tap it 5 times (works on phones)
+            menuVer.raycastTarget = true;
+            menuVer.gameObject.AddComponent<Button>().onClick.AddListener(VersionTap);
         }
 
         void BuildGameScreen()
@@ -914,7 +953,7 @@ namespace GC26.ScienceSnake
             mStory.title.text = T("story"); mStory.sub.text = T("storySub");
             mCont.title.text = T("cont");
             mSimple.title.text = T("simple"); mSimple.sub.text = T("simpleSub");
-            UiKit.SetLabel(bTut, T("tutorial")); UiKit.SetLabel(bSet, T("settings")); UiKit.SetLabel(bAbout, T("about"));
+            UiKit.SetLabel(bTut, T("tutorial")); UiKit.SetLabel(bSet, T("settings")); UiKit.SetLabel(bAbout, T("about")); UiKit.SetLabel(bExit, T("exit"));
             RefreshMenu();
         }
         void RefreshMenu()
@@ -1138,6 +1177,81 @@ namespace GC26.ScienceSnake
                 B(T("yes"), () => { best = 0; endings.Clear(); checkpoint = null; tutSeen = false; SaveProgress(); RefreshMenu(); Toast(T("resetDone")); after?.Invoke(); }, 2),
                 B(T("cancel"), () => SettingsModal(after), 1) });
         }
+        // ---------- exit with confirmation (menu button and Android Back / Esc on the menu) ----------
+        void ConfirmExit()
+        {
+            Modal(title: T("exitQ"), text: T("exitText"), buttons: new[] { B(T("exitYes"), QuitGame, 2), B(T("cancel"), null, 1) });
+        }
+        void QuitGame()
+        {
+            Log("quit");
+            SaveProgress();
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.isPlaying = false;
+#else
+            Application.Quit();
+#endif
+        }
+        void MenuKeys()
+        {
+            var kb = Keyboard.current; if (kb == null) return;
+            if (kb.f1Key.wasPressedThisFrame || kb.backquoteKey.wasPressedThisFrame) DebugMenu();
+            if (!inGame && kb.escapeKey.wasPressedThisFrame)            // Android Back arrives as Escape
+            {
+                if (modalOpen) CloseModal(); else ConfirmExit();
+            }
+        }
+
+        // ---------- debug menu: tap the version 5 times, or F1 ----------
+        int verTaps; float verTapT; bool fpsOn; Text fpsText; float fpsAcc; int fpsFrames;
+        void VersionTap()
+        {
+            if (Time.unscaledTime - verTapT > 2f) verTaps = 0;
+            verTapT = Time.unscaledTime; verTaps++;
+            if (verTaps >= 5) { verTaps = 0; DebugMenu(); }
+            else if (verTaps >= 2) Toast(T("dbgOpen", 5 - verTaps), 1f);
+        }
+        void DebugMenu()
+        {
+            Log("debug menu opened");
+            void Redraw() => DebugMenu();
+            string info = $"v{Version} · {Application.platform} · {SystemInfo.deviceModel}\n{Screen.width}×{Screen.height} · {QualitySettings.names[QualitySettings.GetQualityLevel()]} · {SystemInfo.graphicsDeviceType}";
+            void Jump(string what) { CloseModal(); DevStart(what); }
+            Modal(kick: "DEBUG", title: T("debug"), text: info, quiet: true, body: card =>
+            {
+                Toggle(SettingRow(card, T("dbgTest"), T("dbgTestSub")), test, () => { test = !test; Log("test thresholds " + (test ? "ON" : "off")); Redraw(); });
+                Toggle(SettingRow(card, T("dbgFps"), null), fpsOn, () => { fpsOn = !fpsOn; Redraw(); });
+            }, buttons: new[] {
+                B(T("dbgWalk"), () => Jump("walk")),
+                B(T("dbgGreed"), () => Jump("greed")),
+                B(T("dbgEvil"), () => Jump("evil"), 2),
+                B(T("dbgShot"), () => { CloseModal(); StartCoroutine(DebugShot()); }),
+                B(T("close"), null, 1) });
+        }
+        IEnumerator DebugShot()
+        {
+            yield return null; yield return new WaitForEndOfFrame();
+            string file = System.IO.Path.Combine(Application.persistentDataPath, "science_snake_" + DateTime.Now.ToString("yyyyMMdd_HHmmss") + ".png");
+            ScreenCapture.CaptureScreenshot(file);
+            Log("screenshot: " + file);
+            yield return new WaitForSecondsRealtime(.5f);
+            Toast(T("dbgShotDone", file), 4f);
+        }
+        void UpdateFps()
+        {
+            if (!fpsOn) { if (fpsText != null) fpsText.enabled = false; return; }
+            if (fpsText == null)
+            {
+                fpsText = UiKit.Text(canvas.transform, "FPS", 14, Color.white, TextAnchor.UpperLeft, FontStyle.Bold);
+                fpsText.raycastTarget = false;
+                var rt = fpsText.rectTransform; rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0, 1); rt.anchoredPosition = new Vector2(6, -6); rt.sizeDelta = new Vector2(120, 22);
+                fpsText.gameObject.AddComponent<Outline>().effectColor = Color.black;
+            }
+            fpsText.enabled = true; fpsText.transform.SetAsLastSibling();
+            fpsAcc += Time.unscaledDeltaTime; fpsFrames++;
+            if (fpsAcc >= .5f) { fpsText.text = $"FPS {fpsFrames / fpsAcc:0}"; fpsAcc = 0; fpsFrames = 0; }
+        }
+
         void AboutModal() => Modal(title: T("aboutTitle"), text: T("aboutBody"), src: T("aboutSrc") + "\n" + T("version", Version), buttons: new[] { B(T("close"), null, 1) });
 
         // ================= SPAWNING =================
