@@ -106,7 +106,7 @@ Shell menu ──Begin()──► [Splash] ──► [Start menu] ──► [Gam
 
 ### 4.0.1 Start menu
 - The same gradient title, then five buttons: **New Game**, **Continue**, **Tutorial**, **Settings**, **Quit**.
-  The game version (for example `v1.0.0`) is shown at the bottom.
+  The game version is shown at the bottom as `v1.0.<build>` (for example `v1.0.9`); the build number grows with every scene update.
 - **Continue** is available only when a saved game was loaded; it returns to that board.
 - **New Game** starts a fresh game; when a saved game exists it first asks "Start a new game?".
 - **Tutorial**: the start of a real game with comments, not a separate lesson. The board, the moves and the
@@ -381,7 +381,7 @@ A whole move must finish in **≤ 0.25 s**.
 
 ### 4.0.1 Стартовое меню
 - То же название с градиентом и пять кнопок: **New Game** (новая игра), **Continue** (продолжить),
-  **Tutorial** (обучение), **Settings** (настройки), **Quit** (выход). Внизу — версия игры (например `v1.0.0`).
+  **Tutorial** (обучение), **Settings** (настройки), **Quit** (выход). Внизу — версия игры в виде `v1.0.<сборка>` (например `v1.0.9`); номер сборки растёт с каждым обновлением сцены.
 - **Continue** доступна, только если загружена сохранённая партия; возвращает к ней.
 - **New Game** начинает новую партию; если есть сохранённая, сначала спрашивает «Start a new game?».
 - **Tutorial**: начало настоящей партии с комментариями, а не отдельный урок. Поле, ходы и новые плитки —

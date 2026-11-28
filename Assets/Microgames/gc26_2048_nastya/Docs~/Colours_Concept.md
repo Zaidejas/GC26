@@ -7,7 +7,7 @@
 | **Platforms** | Android (portrait and landscape, touch) and Windows (keyboard and mouse); built in Unity 6 |
 | **Audience** | 10+, casual players; short sessions of 2–10 minutes on the phone or between tasks on a PC |
 | **Language** | English |
-| **Version** | 1.0.0 |
+| **Version** | 1.0.9 (major.minor.build; the last number is the build and grows with each scene update) |
 
 ## Idea
 

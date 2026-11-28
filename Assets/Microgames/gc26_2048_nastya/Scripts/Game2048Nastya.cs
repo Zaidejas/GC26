@@ -19,8 +19,8 @@ namespace GC26._2048Nastya
         /// </summary>
         public const int SceneVersion = 9;
 
-        /// <summary>Shown in the start menu.</summary>
-        public const string Version = "1.0.0";
+        /// <summary>Shown in the start menu: major.minor.build, the build being <see cref="SceneVersion"/>.</summary>
+        public static readonly string Version = "1.0." + SceneVersion;
 
         /// <summary>T59: phones default to 30 FPS; the game asks for 60 while it runs and restores the old value.</summary>
         public const int TargetFrameRate = 60;
