@@ -82,6 +82,7 @@ namespace GC26.ScienceSnake
         static readonly Dictionary<string, string> UnityRu = new Dictionary<string, string>
         {
             ["hudGreedSub"] = "котёнок +5 · фермер +10",
+            ["aboutBody"] = "Знакомая змейка с короткой историей-аллегорией: еда всегда под рукой, а решение «есть или не есть» становится выбором. Игра для Android и ПК по GDD «Science Snake».",
             ["exit"] = "Выйти из игры", ["exitQ"] = "Вы уверены?", ["exitText"] = "Игра закроется. Прогресс истории и рекорд сохранятся.", ["exitYes"] = "Выйти",
             ["debug"] = "Режим отладки", ["dbgTest"] = "Тестовые пороги", ["dbgTestSub"] = "меньше яблок и времени до концовок", ["dbgFps"] = "Показывать FPS",
             ["dbgWalk"] = "Начать: прогулка", ["dbgGreed"] = "Начать: жадность", ["dbgEvil"] = "Концовка 3 (злая змея)", ["dbgShot"] = "Скриншот",
@@ -90,6 +91,7 @@ namespace GC26.ScienceSnake
         static readonly Dictionary<string, string> UnityEn = new Dictionary<string, string>
         {
             ["hudGreedSub"] = "kitten +5 · farmer +10",
+            ["aboutBody"] = "The familiar snake with a short allegorical story: food is always within reach, and \"eat or don't eat\" becomes a choice. A game for Android and PC based on the \"Science Snake\" GDD.",
             ["exit"] = "Quit game", ["exitQ"] = "Are you sure?", ["exitText"] = "The game will close. Story progress and your best score are saved.", ["exitYes"] = "Quit",
             ["debug"] = "Debug mode", ["dbgTest"] = "Test thresholds", ["dbgTestSub"] = "fewer apples and less time to the endings", ["dbgFps"] = "Show FPS",
             ["dbgWalk"] = "Start: walk", ["dbgGreed"] = "Start: greed", ["dbgEvil"] = "Ending 3 (evil snake)", ["dbgShot"] = "Screenshot",
