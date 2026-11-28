@@ -13,6 +13,8 @@ namespace GC26._2048Nastya
         [SerializeField] Button pauseButton;
         [SerializeField] Button newGameButton;
         [SerializeField] Button undoButton;
+        [Tooltip("The circular arrow on the Undo button; dimmed when there is nothing to undo")]
+        [SerializeField] Graphic undoIcon;
 
         [Tooltip("The line under the board: tutorial instructions (GDD 4.0.1)")]
         [SerializeField] TMP_Text hintText;
@@ -54,6 +56,12 @@ namespace GC26._2048Nastya
         public void SetUndoAvailable(bool available)
         {
             if (undoButton != null) undoButton.interactable = available;
+            if (undoIcon != null)
+            {
+                var c = undoIcon.color;
+                c.a = available ? 1f : 0.35f; // the button tint does not reach the icon
+                undoIcon.color = c;
+            }
         }
 
         public bool IsUndoAvailable => undoButton != null && undoButton.interactable;

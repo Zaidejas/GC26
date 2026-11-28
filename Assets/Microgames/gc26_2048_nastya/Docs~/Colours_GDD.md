@@ -129,7 +129,7 @@ Shell menu ──Begin()──► [Splash] ──► [Start menu] ──► [Gam
 ### 4.1 Game screen (HUD)
 - **Top bar:** game title (**Colours**, with **2048** on the line below, right-aligned, same font and size),
   **Score** box, **Best** box, and the buttons **Undo**, **New game** and **Pause**.
-- **Undo** takes back the last move only (board, score and move count; the best score stays). It is greyed out
+- **Undo** (a circular arrow icon ↺) takes back the last move only (board, score and move count; the best score stays). It is greyed out
   when there is nothing to undo: in a new game, right after a resume, and right after an undo.
 - **Center:** the board, square, as large as fits the screen while leaving room for the HUD.
 - The line under the board shows the tutorial comments (see 4.0.1).
@@ -404,7 +404,7 @@ A whole move must finish in **≤ 0.25 s**.
 ### 4.1 Игровой экран (HUD)
 - **Верхняя панель:** название игры (**Colours**, под ним **2048** по правому краю, тем же шрифтом и того же размера),
   блок **Score** (счёт), блок **Best** (лучший) и кнопки **Undo** (отмена хода), **New game** (новая игра) и **Pause** (пауза).
-- **Undo** отменяет только последний ход (поле, счёт и число ходов; рекорд не меняется). Кнопка серая,
+- **Undo** (иконка круговой стрелки ↺) отменяет только последний ход (поле, счёт и число ходов; рекорд не меняется). Кнопка серая,
   когда отменять нечего: в новой игре, сразу после продолжения из сохранения и сразу после отмены.
 - **Центр:** поле, квадратное, максимального размера, при котором остаётся место для HUD.
 - Строка под полем показывает комментарии обучения (см. 4.0.1).

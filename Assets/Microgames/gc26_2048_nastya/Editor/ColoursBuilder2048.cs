@@ -22,6 +22,7 @@ namespace GC26._2048Nastya.EditorTools
         const string Root = "Assets/Microgames/gc26_2048_nastya";
         const string SpritePath = Root + "/Art/gc26_2048_nastya_RoundedRect.png";
         const string GlowSpritePath = Root + "/Art/gc26_2048_nastya_Glow.png";
+        const string UndoIconPath = Root + "/Art/gc26_2048_nastya_UndoIcon.png"; // drawn by Docs~/generate_undo_icon.py
         const string ThemePath = Root + "/Art/gc26_2048_nastya_Theme.asset";
         const string CellPrefabPath = Root + "/Prefabs/gc26_2048_nastya_Cell.prefab";
         const string TilePrefabPath = Root + "/Prefabs/gc26_2048_nastya_Tile.prefab";
@@ -152,6 +153,25 @@ namespace GC26._2048Nastya.EditorTools
             importer.filterMode = FilterMode.Bilinear;
             importer.SaveAndReimport();
             return AssetDatabase.LoadAssetAtPath<Sprite>(GlowSpritePath);
+        }
+
+        /// <summary>A plain (not 9-sliced) UI icon from a PNG in Art/.</summary>
+        static Sprite IconSprite(string path)
+        {
+            var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+            if (importer == null)
+            {
+                Debug.LogError($"[gc26_2048_nastya] missing {path}: run python Docs~/generate_undo_icon.py");
+                return null;
+            }
+            importer.textureType = TextureImporterType.Sprite;
+            importer.spriteImportMode = SpriteImportMode.Single;
+            importer.mipmapEnabled = false;
+            importer.alphaIsTransparency = true;
+            importer.wrapMode = TextureWrapMode.Clamp;
+            importer.filterMode = FilterMode.Bilinear;
+            importer.SaveAndReimport();
+            return AssetDatabase.LoadAssetAtPath<Sprite>(path);
         }
 
         static Theme2048 EnsureTheme()
@@ -305,7 +325,16 @@ namespace GC26._2048Nastya.EditorTools
 
             var score = ScoreBox(go.transform, "ScoreBox", "SCORE", new Vector2(0.46f, 0.45f), new Vector2(0.72f, 1f));
             var best = ScoreBox(go.transform, "BestBox", "BEST", new Vector2(0.74f, 0.45f), new Vector2(1f, 1f));
-            var undo = MakeButton(go.transform, "UndoButton", "Undo", new Vector2(0.46f, 0f), new Vector2(0.58f, 0.36f));
+            var undo = MakeButton(go.transform, "UndoButton", "", new Vector2(0.46f, 0f), new Vector2(0.58f, 0.36f));
+            Object.DestroyImmediate(undo.transform.Find("Label").gameObject); // an icon instead of the word
+            var icon = Node("Icon", undo.transform);
+            ((RectTransform)icon.transform).sizeDelta = new Vector2(72f, 72f);
+            var iconImage = icon.AddComponent<Image>();
+            iconImage.sprite = IconSprite(UndoIconPath);
+            iconImage.color = _theme.hudText;
+            iconImage.preserveAspect = true;
+            iconImage.raycastTarget = false;
+            Wire(hud, "undoIcon", iconImage);
             var newGame = MakeButton(go.transform, "NewGameButton", "New game", new Vector2(0.60f, 0f), new Vector2(0.80f, 0.36f));
             var pause = MakeButton(go.transform, "PauseButton", "Pause", new Vector2(0.82f, 0f), new Vector2(1f, 0.36f));
             Wire(hud, "undoButton", undo);
