@@ -831,6 +831,33 @@ namespace GC26._2048Nastya.Tests
         }
 
         [UnityTest]
+        public IEnumerator ChooseTheme_RecoloursEverything_AndIsRemembered()
+        {
+            var game = UnityEngine.Object.FindAnyObjectByType<Game2048Nastya>();
+            yield return RelaunchWithMenu(game);
+            SkipSplash();
+            var overlays = Overlays();
+            Assert.AreEqual("Coast", game.Theme.displayName, "the default theme");
+            Assert.AreEqual(0, overlays.SelectedTheme);
+
+            overlays.ShowSettings();
+            overlays.ShowThemes();
+            game.ChooseTheme(1);
+            Assert.AreEqual("Synthwave", game.Theme.displayName);
+            Assert.AreEqual(1, overlays.SelectedTheme, "the chosen button gets the frame");
+            Assert.AreEqual("Synthwave", _store.ThemeName, "the choice is saved");
+            foreach (var tag in game.GetComponentsInChildren<ThemeColorTag2048>(true))
+            {
+                var c = tag.GetComponent<UnityEngine.UI.Graphic>().color;
+                var expected = game.Theme.ColorFor(tag.role);
+                Assert.AreEqual((Vector3)(Vector4)expected, (Vector3)(Vector4)c, tag.name + " takes the theme colour");
+            }
+
+            yield return RelaunchWithMenu(game);
+            Assert.AreEqual("Synthwave", game.Theme.displayName, "the next launch keeps the theme");
+        }
+
+        [UnityTest]
         public IEnumerator ExitDoor_AsksFirst_YesLeavesWithTheGameSaved()
         {
             var game = UnityEngine.Object.FindAnyObjectByType<Game2048Nastya>();

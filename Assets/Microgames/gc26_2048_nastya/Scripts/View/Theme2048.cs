@@ -5,8 +5,9 @@ using UnityEngine;
 namespace GC26._2048Nastya
 {
     /// <summary>
-    /// Colors, font sizes and timings ("Mediterranean Coast", GDD 5.2 and 5.3). Artists tweak the asset
-    /// Art/gc26_2048_nastya_Theme.asset; the defaults below are the GDD starting palette.
+    /// Colors, glow, sounds, font sizes and timings of one theme (GDD 5.2 and 5.3). The defaults below are
+    /// "Coast" (Mediterranean Coast, Art/gc26_2048_nastya_Theme.asset); Synthwave, Darksynth and Nu Disco are
+    /// their own assets next to it, created by ColoursBuilder2048. The player picks one in the Themes screen.
     /// </summary>
     [CreateAssetMenu(fileName = "gc26_2048_nastya_Theme", menuName = "GC26/Colours (nastya)/Theme")]
     public sealed class Theme2048 : ScriptableObject
@@ -27,6 +28,9 @@ namespace GC26._2048Nastya
                 this.glow = glow;
             }
         }
+
+        [Tooltip("Shown on its button in the Themes screen and saved as the player's choice")]
+        public string displayName = "Coast";
 
         [Header("Board")]
         public Color background = Hex(0x231C20);
@@ -60,6 +64,14 @@ namespace GC26._2048Nastya
         public float fontSize4 = 72f;
         public float fontSize5Plus = 56f;
 
+        [Header("Sounds (Docs~/generate_sfx.py)")]
+        public AudioClip slideSound;
+        public AudioClip mergeSound;
+        public AudioClip invalidSound;
+        public AudioClip winSound;
+        public AudioClip loseSound;
+        public AudioClip clickSound;
+
         [Header("Animation, seconds")]
         public float slide = 0.10f;
         public float pop = 0.12f;
@@ -78,6 +90,22 @@ namespace GC26._2048Nastya
                 if (tiles[i].value >= value) return tiles[i];
             return tiles[tiles.Count - 1];
         }
+
+        public Color ColorFor(ThemeColor2048 role) => role switch
+        {
+            ThemeColor2048.Background => background,
+            ThemeColor2048.Board => board,
+            ThemeColor2048.Button => button,
+            ThemeColor2048.Text => hudText,
+            ThemeColor2048.MutedText => hudMutedText,
+            ThemeColor2048.MenuNewGame => menuNewGame,
+            ThemeColor2048.MenuNewGameText => menuNewGameText,
+            ThemeColor2048.MenuContinue => menuContinue,
+            ThemeColor2048.MenuContinueText => menuContinueText,
+            ThemeColor2048.MenuTutorial => menuTutorial,
+            ThemeColor2048.MenuTutorialText => menuTutorialText,
+            _ => hudText,
+        };
 
         /// <summary>The title gradient at t = 0 (left) .. 1 (right).</summary>
         public Color TitleColor(float t) => t < 0.5f

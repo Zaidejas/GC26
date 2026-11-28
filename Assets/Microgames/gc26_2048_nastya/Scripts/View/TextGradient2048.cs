@@ -27,6 +27,13 @@ namespace GC26._2048Nastya
 
         void OnDisable() => TMPro_EventManager.TEXT_CHANGED_EVENT.Remove(OnTextChanged);
 
+        /// <summary>The player chose another theme: redraw the gradient in its colours.</summary>
+        public void SetTheme(Theme2048 value)
+        {
+            theme = value;
+            if (_text != null && isActiveAndEnabled) Apply();
+        }
+
         // TMP rebuilds the mesh (and resets the colors) after any text or layout change.
         void OnTextChanged(Object changed)
         {

@@ -17,7 +17,7 @@ namespace GC26._2048Nastya
         /// Layout version of the entry scene. ColoursBuilder2048 stamps it into the scene; bump it whenever the
         /// builder adds or rewires objects, and the editor rebuilds an older scene by itself.
         /// </summary>
-        public const int SceneVersion = 13;
+        public const int SceneVersion = 14;
 
         /// <summary>Shown in the start menu: major.minor.build, the build being <see cref="SceneVersion"/>.</summary>
         public static readonly string Version = "1.0." + SceneVersion;
@@ -32,6 +32,8 @@ namespace GC26._2048Nastya
         public static bool TestSkipSplash;
 
         [SerializeField] Theme2048 theme;
+        [Tooltip("The Themes screen, button by button; the first one is the default")]
+        [SerializeField] Theme2048[] themes;
         [SerializeField] BoardView2048 boardView;
         [SerializeField] Hud2048 hud;
         [SerializeField] Overlays2048 overlays;
@@ -107,6 +109,7 @@ namespace GC26._2048Nastya
             overlays.ContinueClicked += Continue;
             overlays.TutorialClicked += StartTutorial;
             overlays.GoalClosed += FinishTutorial;
+            overlays.ThemeClicked += ChooseTheme;
             overlays.QuitClicked += AskQuit;
             overlays.DebugAlmostWinClicked += DebugAlmostWin;
             overlays.DebugAlmostOverClicked += DebugAlmostGameOver;
@@ -164,6 +167,7 @@ namespace GC26._2048Nastya
                 overlays.ContinueClicked -= Continue;
                 overlays.TutorialClicked -= StartTutorial;
                 overlays.GoalClosed -= FinishTutorial;
+                overlays.ThemeClicked -= ChooseTheme;
                 overlays.QuitClicked -= AskQuit;
                 overlays.DebugAlmostWinClicked -= DebugAlmostWin;
                 overlays.DebugAlmostOverClicked -= DebugAlmostGameOver;
@@ -189,6 +193,7 @@ namespace GC26._2048Nastya
             hud.CloseConfirm();
             _buffered = null;
 
+            ApplyTheme(SavedTheme());
             int best = _save.LoadBest();
             var saved = _save.LoadGame(best);
             _canContinue = saved != null;
@@ -526,6 +531,43 @@ namespace GC26._2048Nastya
 #else
             Application.Quit();
 #endif
+        }
+
+        // ---------- themes (GDD 5.4) ----------
+
+        public Theme2048 Theme => theme;
+
+        /// <summary>A button in the Themes screen: the whole game takes that theme at once, and it is remembered.</summary>
+        public void ChooseTheme(int index)
+        {
+            if (themes == null || index < 0 || index >= themes.Length || themes[index] == null) return;
+            _save.ThemeName = themes[index].displayName;
+            ApplyTheme(themes[index]);
+        }
+
+        Theme2048 SavedTheme()
+        {
+            if (themes == null || themes.Length == 0) return theme;
+            string name = _save.ThemeName;
+            foreach (var t in themes)
+                if (t != null && t.displayName == name) return t;
+            return themes[0];
+        }
+
+        /// <summary>
+        /// Colours, glow and sounds of <paramref name="value"/>, everywhere: every tagged UI element, the camera,
+        /// the board and its tiles, the title gradient, the sound effects and the frame on the chosen button.
+        /// </summary>
+        void ApplyTheme(Theme2048 value)
+        {
+            if (value == null) return;
+            theme = value;
+            if (ownCamera != null) ownCamera.backgroundColor = value.background;
+            foreach (var tag in GetComponentsInChildren<ThemeColorTag2048>(true)) tag.Recolor(value);
+            foreach (var gradient in GetComponentsInChildren<TextGradient2048>(true)) gradient.SetTheme(value);
+            boardView.Retheme(value);
+            if (sfx != null) sfx.Use(value);
+            overlays.SetSelectedTheme(themes == null ? -1 : Array.IndexOf(themes, value));
         }
 
         // ---------- frame rate (rule 6: restore what we change) ----------

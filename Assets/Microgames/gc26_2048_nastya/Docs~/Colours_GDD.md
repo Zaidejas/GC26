@@ -118,8 +118,10 @@ Shell menu ──Begin()──► [Splash] ──► [Start menu] ──► [Gam
   and the player goes on with the same game alone. On the very first launch this is how the first game starts;
   from the menu it starts a new game with comments (it asks first when a saved game would be lost).
 - **Settings**: a full screen like the start menu (not a dialog): **Sound Effects: On/Off** (saved between
-  sessions), **Themes**, **Debug Menu** and **Back**.
-- **Themes**: a full screen with **Back**; the choice of colour themes is planned and not designed yet.
+  sessions), **Themes** and **Debug Menu**; **Back** is the door icon in the bottom-left corner.
+- **Themes**: a full screen with one button per theme, **Coast**, **Synthwave**, **Darksynth** and **Nu Disco**,
+  each drawn in its own theme's colours, and the door icon (**Back**) in the bottom-left corner. A tap switches
+  the whole game to that theme at once (see 5.4); the chosen one has a light frame.
 - **Back:** the phone's Back button (and Esc on a PC) steps back: Debug Menu or Themes → Settings → start menu; in the
   start menu it asks "Quit the game?"; with a question open it closes the question; in a game it pauses.
 - **Debug Menu**: test boards one move from 2048 and one move from game over, **Reset All Progress**
@@ -185,6 +187,19 @@ Flat shapes, soft shadows, no textures; everything is built from uGUI images wit
 - Font: LiberationSans SDF (already in the project), bold. The number shrinks automatically for 4- and 5-digit values.
 - **Accessibility:** besides color, higher tiles get a brighter outline and glow, so tiles can be told apart even with color-vision deficiency.
 
+### 5.4 Themes
+
+The player picks a theme in Settings → Themes; it is saved and used on every launch (Coast until chosen).
+A theme changes colours, the glow of the tiles and the sounds, never the layout or the buttons.
+Each theme is its own asset in `Art/` (Theme2048); its sounds come from `Docs~/generate_sfx.py`.
+
+| Theme | Mood | Colours | Glow | Sounds |
+| --- | --- | --- | --- | --- |
+| **Coast** (default) | Mediterranean coast, calm | Chalk, sea sage, olive → berry (5.2) | From 128 up | Bell plucks, soft swish |
+| **Synthwave** | 80s night drive, neon | Deep indigo; purple → cyan → hot pink → sunset gold | From 8 up, strong | Detuned saw synths with echo, A minor |
+| **Darksynth** | Dark and heavy synthwave | Near-black, steel, violet → blood red | From 16 up, hard | Distorted low saws, minor power chords |
+| **Nu Disco** | Funk under a mirror ball | Plum night; cream, peach, coral → teal, gold | From 64 up, soft | Clav plucks, hi-hat, cowbell, major-7th strum |
+
 ### 5.3 Animation timing
 
 | Event | Animation | Duration |
@@ -212,6 +227,7 @@ A whole move must finish in **≤ 0.25 s**.
 | Game over | Short falling tone |
 | Buttons | Light click |
 
+- Every theme has its own six sounds in its style (5.4); the events stay the same.
 - A sound on/off toggle in the pause menu, saved between sessions.
 - All clips are original or under a free license (CC0); their sources are listed in the game's `Audio/CREDITS.md`.
 
@@ -223,7 +239,7 @@ A whole move must finish in **≤ 0.25 s**.
 | --- | --- |
 | Best score | When the current score exceeds it |
 | Game in progress (board, score, moves, "won" flag) | After every valid move, and on "To menu" |
-| Settings (sound on/off), "tutorial done" flag | When changed |
+| Settings (sound on/off, theme), "tutorial done" flag | When changed |
 
 ---
 
@@ -401,8 +417,10 @@ A whole move must finish in **≤ 0.25 s**.
   закрывает его, и игрок продолжает ту же партию сам. При самом первом запуске так начинается первая партия;
   из меню обучение начинает новую партию с комментариями (сначала спрашивает, если сохранённая партия пропадёт).
 - **Settings**: отдельный экран на весь экран, как стартовое меню (не диалоговое окно): **Sound Effects: On/Off**
-  (сохраняется между запусками), **Themes** (темы), **Debug Menu** и **Back**.
-- **Themes** (темы): отдельный экран с кнопкой **Back**; выбор цветовых тем запланирован, но ещё не продуман.
+  (сохраняется между запусками), **Themes** (темы) и **Debug Menu**; **Back** — значок двери в левом нижнем углу.
+- **Themes** (темы): отдельный экран с кнопкой на каждую тему — **Coast**, **Synthwave**, **Darksynth** и **Nu Disco**,
+  каждая в цветах своей темы, — и значком двери (**Back**) в левом нижнем углу. Нажатие сразу переключает всю
+  игру на эту тему (см. 5.4); у выбранной светлая рамка.
 - **Назад:** системная кнопка «Назад» на телефоне (и Esc на ПК) ведёт назад: Debug Menu или Themes → Settings → стартовое меню;
   в стартовом меню спрашивает «Quit the game?»; если открыт вопрос — закрывает его; во время партии ставит паузу.
 - **Debug Menu** (отладка): тестовые поля «один ход до 2048» и «один ход до конца игры», **Reset All Progress**
@@ -468,6 +486,19 @@ A whole move must finish in **≤ 0.25 s**.
 - Шрифт: LiberationSans SDF (уже есть в проекте), жирный. Для 4- и 5-значных чисел размер автоматически уменьшается.
 - **Доступность:** кроме цвета, у старших плиток ярче обводка и свечение, поэтому их можно различить и при нарушениях цветового зрения.
 
+### 5.4 Темы
+
+Игрок выбирает тему в Settings → Themes; выбор сохраняется и действует при каждом запуске (до выбора — Coast).
+Тема меняет цвета, свечение плиток и звуки, но не расположение экранов и кнопок.
+Каждая тема — отдельный ассет в `Art/` (Theme2048); её звуки создаёт `Docs~/generate_sfx.py`.
+
+| Тема | Настроение | Цвета | Свечение | Звуки |
+| --- | --- | --- | --- | --- |
+| **Coast** (по умолчанию) | Средиземноморский берег, спокойная | Мел, морской шалфей, олива → ягода (5.2) | С 128 | Колокольчики, мягкий «вжух» |
+| **Synthwave** | Ночная поездка 80-х, неон | Глубокий индиго; фиолетовый → циан → ярко-розовый → закатное золото | С 8, сильное | Расстроенные «пилы» с эхом, ля минор |
+| **Darksynth** | Тёмный и тяжёлый синтвейв | Почти чёрный, сталь, фиолетовый → кроваво-красный | С 16, жёсткое | Перегруженные низкие «пилы», минорные квинты |
+| **Nu Disco** | Фанк под зеркальным шаром | Сливовая ночь; крем, персик, коралл → бирюза, золото | С 64, мягкое | Клавинет, хай-хэт, ковбелл, аккорд maj7 |
+
 ### 5.3 Тайминги анимаций
 
 | Событие | Анимация | Длительность |
@@ -495,6 +526,7 @@ A whole move must finish in **≤ 0.25 s**.
 | Конец игры | Короткий нисходящий звук |
 | Кнопки | Лёгкий щелчок |
 
+- У каждой темы свои шесть звуков в её стиле (5.4); события те же.
 - Переключатель звука вкл/выкл в меню паузы, сохраняется между сессиями.
 - Все звуки собственные или под свободной лицензией (CC0); источники перечислены в `Audio/CREDITS.md` игры.
 
@@ -506,7 +538,7 @@ A whole move must finish in **≤ 0.25 s**.
 | --- | --- |
 | Лучший счёт | Когда текущий счёт его превышает |
 | Текущая партия (поле, счёт, ходы, флаг «победил») | После каждого действительного хода и при выходе «В меню» |
-| Настройки (звук вкл/выкл), флаг «обучение пройдено» | При изменении |
+| Настройки (звук вкл/выкл, тема), флаг «обучение пройдено» | При изменении |
 
 ---
 

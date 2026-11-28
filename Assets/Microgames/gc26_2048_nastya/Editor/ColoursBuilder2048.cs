@@ -43,6 +43,7 @@ namespace GC26._2048Nastya.EditorTools
         static Sprite _sprite;
         static Sprite _glowSprite;
         static Theme2048 _theme;
+        static Theme2048[] _themes;
 
         [MenuItem("GC26/Colours (nastya)/Rebuild assets and scene")]
         static void BuildFromMenu()
@@ -70,6 +71,7 @@ namespace GC26._2048Nastya.EditorTools
             _sprite = EnsureSprite();
             _glowSprite = EnsureGlowSprite();
             _theme = EnsureTheme();
+            _themes = ColoursThemes2048.EnsureAll(_theme);
             BuildCellPrefab();
             BuildTilePrefab();
             BuildScene();
@@ -268,7 +270,7 @@ namespace GC26._2048Nastya.EditorTools
 
             var background = Node("Background", canvasGo.transform);
             Stretch(background, Vector2.zero, Vector2.one);
-            background.AddComponent<Image>().color = _theme.background;
+            Bg(background);
 
             // HUD, board and hint live inside the safe area (T58); the background and overlay blockers stay full-screen.
             var safe = Node("SafeArea", canvasGo.transform);
@@ -295,6 +297,7 @@ namespace GC26._2048Nastya.EditorTools
             es.AddComponent<EventSystemGuard2048>();
 
             Wire(game, "theme", _theme);
+            WireArray(game, "themes", _themes);
             Wire(game, "boardView", boardView);
             Wire(game, "hud", hud);
             Wire(game, "overlays", overlays);
@@ -354,6 +357,7 @@ namespace GC26._2048Nastya.EditorTools
             icon = go.AddComponent<Image>();
             icon.sprite = IconSprite(iconPath);
             icon.color = _theme.hudText;
+            Tag(icon, ThemeColor2048.Text);
             icon.preserveAspect = true;
             icon.raycastTarget = false;
             return button;
@@ -374,11 +378,23 @@ namespace GC26._2048Nastya.EditorTools
             return button;
         }
 
-        /// <summary>A button in its own colour, with a text colour that reads on it.</summary>
-        static Button Paint(Button button, Color background, Color text)
+        /// <summary>
+        /// A full-screen safe area inside a full-screen panel, for its corner icons: they stay clear of the notch,
+        /// rounded corners and the gesture bar.
+        /// </summary>
+        static Transform PanelSafeArea(Transform panel)
         {
-            button.targetGraphic.color = background;
-            button.GetComponentInChildren<TMP_Text>().color = text;
+            var safe = Node("SafeArea", panel);
+            Stretch(safe, Vector2.zero, Vector2.one);
+            safe.AddComponent<SafeArea2048>();
+            return safe.transform;
+        }
+
+        /// <summary>A button in its own theme colour, with a text colour that reads on it.</summary>
+        static Button Paint(Button button, ThemeColor2048 background, ThemeColor2048 text)
+        {
+            Tag(button.targetGraphic, background).color = _theme.ColorFor(background);
+            Tag(button.GetComponentInChildren<TMP_Text>(), text).color = _theme.ColorFor(text);
             return button;
         }
 
@@ -386,10 +402,10 @@ namespace GC26._2048Nastya.EditorTools
         {
             var box = Node(name, parent);
             Stretch(box, min, max);
-            Img(box, _theme.board).raycastTarget = false;
-            var label = Text(Node("Caption", box.transform), caption, 34f, _theme.hudMutedText, TextAlignmentOptions.Center, true);
+            Img(box, ThemeColor2048.Board).raycastTarget = false;
+            var label = Text(Node("Caption", box.transform), caption, 34f, ThemeColor2048.MutedText, TextAlignmentOptions.Center, true);
             Stretch(label.gameObject, new Vector2(0f, 0.58f), new Vector2(1f, 0.95f));
-            var value = Text(Node("Value", box.transform), "0", 64f, _theme.hudText, TextAlignmentOptions.Center, true);
+            var value = Text(Node("Value", box.transform), "0", 64f, ThemeColor2048.Text, TextAlignmentOptions.Center, true);
             Stretch(value.gameObject, new Vector2(0f, 0.05f), new Vector2(1f, 0.62f));
             value.enableAutoSizing = true;
             value.fontSizeMin = 28f;
@@ -454,7 +470,7 @@ namespace GC26._2048Nastya.EditorTools
             return source;
         }
 
-        static AudioClip Clip(string name)
+        internal static AudioClip Clip(string name)
         {
             string path = AudioDir + "gc26_2048_nastya_" + name + ".wav";
             if (AssetImporter.GetAtPath(path) is AudioImporter importer)
@@ -505,8 +521,7 @@ namespace GC26._2048Nastya.EditorTools
         {
             var panel = Node("Splash", canvas);
             Stretch(panel, Vector2.zero, Vector2.one);
-            var image = panel.AddComponent<Image>();
-            image.color = _theme.background;
+            var image = Bg(panel);
             var skip = panel.AddComponent<Button>();
             skip.transition = Selectable.Transition.None;
             skip.targetGraphic = image;
@@ -530,7 +545,7 @@ namespace GC26._2048Nastya.EditorTools
             // Under the board, in the band the board area leaves free at the bottom (T47),
             // kept clear of the exit door in the bottom-left corner on both sides so it stays centered.
             var hint = Text(Node("Hint", canvas), "",
-                40f, _theme.hudMutedText, TextAlignmentOptions.Center, false);
+                40f, ThemeColor2048.MutedText, TextAlignmentOptions.Center, false);
             var rect = (RectTransform)hint.transform;
             rect.anchorMin = new Vector2(0f, 0f);
             rect.anchorMax = new Vector2(1f, 0f);
@@ -563,25 +578,22 @@ namespace GC26._2048Nastya.EditorTools
             // the top-right corner, the quit door in the bottom-left corner, version at the bottom.
             var menu = Node("MenuPanel", root.transform);
             Stretch(menu, Vector2.zero, Vector2.one);
-            menu.AddComponent<Image>().color = _theme.background;
+            Bg(menu);
             Wire(overlays, "menuPanel", menu.AddComponent<CanvasGroup>());
             var menuButtons = Node("Buttons", menu.transform);
             var menuButtonsRect = (RectTransform)menuButtons.transform;
             menuButtonsRect.anchorMin = menuButtonsRect.anchorMax = new Vector2(0.5f, 0.5f);
             menuButtonsRect.sizeDelta = new Vector2(DialogButtonWidth, ButtonsHeight(3));
             Wire(overlays, "menuNewGameButton", Paint(DialogButton(menuButtons.transform, 0, 3, "NewGameButton", "New Game"),
-                _theme.menuNewGame, _theme.menuNewGameText));
+                ThemeColor2048.MenuNewGame, ThemeColor2048.MenuNewGameText));
             Wire(overlays, "continueButton", Paint(DialogButton(menuButtons.transform, 1, 3, "ContinueButton", "Continue"),
-                _theme.menuContinue, _theme.menuContinueText));
+                ThemeColor2048.MenuContinue, ThemeColor2048.MenuContinueText));
             Wire(overlays, "tutorialButton", Paint(DialogButton(menuButtons.transform, 2, 3, "TutorialButton", "Tutorial"),
-                _theme.menuTutorial, _theme.menuTutorialText));
-            // Inside a safe area, so the corner icons stay clear of the notch, rounded corners and the gesture bar.
-            var menuSafe = Node("SafeArea", menu.transform);
-            Stretch(menuSafe, Vector2.zero, Vector2.one);
-            menuSafe.AddComponent<SafeArea2048>();
-            Wire(overlays, "settingsButton", CornerIconButton(menuSafe.transform, "SettingsButton", SettingsIconPath, Vector2.one));
-            Wire(overlays, "quitButton", CornerIconButton(menuSafe.transform, "QuitButton", ExitIconPath, Vector2.zero));
-            var version = Text(Node("Version", menu.transform), "v" + Game2048Nastya.Version, 32f, _theme.hudMutedText,
+                ThemeColor2048.MenuTutorial, ThemeColor2048.MenuTutorialText));
+            var menuSafe = PanelSafeArea(menu.transform);
+            Wire(overlays, "settingsButton", CornerIconButton(menuSafe, "SettingsButton", SettingsIconPath, Vector2.one));
+            Wire(overlays, "quitButton", CornerIconButton(menuSafe, "QuitButton", ExitIconPath, Vector2.zero));
+            var version = Text(Node("Version", menu.transform), "v" + Game2048Nastya.Version, 32f, ThemeColor2048.MutedText,
                 TextAlignmentOptions.Bottom, false);
             Stretch(version.gameObject, new Vector2(0f, 0.02f), new Vector2(1f, 0.08f));
             Wire(overlays, "versionText", version);
@@ -590,9 +602,9 @@ namespace GC26._2048Nastya.EditorTools
             // Settings: a full screen like the start menu (the phone's Back button also leaves it).
             var settings = Node("SettingsPanel", root.transform);
             Stretch(settings, Vector2.zero, Vector2.one);
-            settings.AddComponent<Image>().color = _theme.background;
+            Bg(settings);
             Wire(overlays, "settingsPanel", settings.AddComponent<CanvasGroup>());
-            var settingsTitle = Text(Node("Title", settings.transform), "Settings", 110f, _theme.hudText,
+            var settingsTitle = Text(Node("Title", settings.transform), "Settings", 110f, ThemeColor2048.Text,
                 TextAlignmentOptions.Center, true);
             var settingsTitleRect = Stretch(settingsTitle.gameObject, new Vector2(0f, 0.74f), new Vector2(1f, 0.86f));
             settingsTitleRect.offsetMin = new Vector2(40f, 0f);
@@ -600,30 +612,48 @@ namespace GC26._2048Nastya.EditorTools
             var settingsButtons = Node("Buttons", settings.transform);
             var settingsButtonsRect = (RectTransform)settingsButtons.transform;
             settingsButtonsRect.anchorMin = settingsButtonsRect.anchorMax = new Vector2(0.5f, 0.42f);
-            settingsButtonsRect.sizeDelta = new Vector2(DialogButtonWidth, ButtonsHeight(4));
-            var settingsSound = DialogButton(settingsButtons.transform, 0, 4, "SoundButton", "Sound Effects: On");
+            settingsButtonsRect.sizeDelta = new Vector2(DialogButtonWidth, ButtonsHeight(3));
+            var settingsSound = DialogButton(settingsButtons.transform, 0, 3, "SoundButton", "Sound Effects: On");
             Wire(overlays, "settingsSoundButton", settingsSound);
             Wire(overlays, "settingsSoundLabel", settingsSound.GetComponentInChildren<TMP_Text>());
-            Wire(overlays, "themesButton", DialogButton(settingsButtons.transform, 1, 4, "ThemesButton", "Themes"));
-            Wire(overlays, "settingsDebugButton", DialogButton(settingsButtons.transform, 2, 4, "DebugButton", "Debug Menu"));
-            Wire(overlays, "settingsBackButton", DialogButton(settingsButtons.transform, 3, 4, "BackButton", "Back"));
+            Wire(overlays, "themesButton", DialogButton(settingsButtons.transform, 1, 3, "ThemesButton", "Themes"));
+            Wire(overlays, "settingsDebugButton", DialogButton(settingsButtons.transform, 2, 3, "DebugButton", "Debug Menu"));
+            Wire(overlays, "settingsBackButton", CornerIconButton(PanelSafeArea(settings.transform), "BackButton", ExitIconPath, Vector2.zero));
             settings.SetActive(false);
 
-            // Themes: a full screen like the settings; the choice of themes comes later.
+            // Themes: a full screen like the settings, one button per theme, each in its own theme's colours.
             var themes = Node("ThemesPanel", root.transform);
             Stretch(themes, Vector2.zero, Vector2.one);
-            themes.AddComponent<Image>().color = _theme.background;
+            Bg(themes);
             Wire(overlays, "themesPanel", themes.AddComponent<CanvasGroup>());
-            var themesTitle = Text(Node("Title", themes.transform), "Themes", 110f, _theme.hudText,
+            var themesTitle = Text(Node("Title", themes.transform), "Themes", 110f, ThemeColor2048.Text,
                 TextAlignmentOptions.Center, true);
             var themesTitleRect = Stretch(themesTitle.gameObject, new Vector2(0f, 0.74f), new Vector2(1f, 0.86f));
             themesTitleRect.offsetMin = new Vector2(40f, 0f);
             themesTitleRect.offsetMax = new Vector2(-40f, 0f);
             var themesButtons = Node("Buttons", themes.transform);
             var themesButtonsRect = (RectTransform)themesButtons.transform;
-            themesButtonsRect.anchorMin = themesButtonsRect.anchorMax = new Vector2(0.5f, 0.2f);
-            themesButtonsRect.sizeDelta = new Vector2(DialogButtonWidth, ButtonsHeight(1));
-            Wire(overlays, "themesBackButton", DialogButton(themesButtons.transform, 0, 1, "BackButton", "Back"));
+            themesButtonsRect.anchorMin = themesButtonsRect.anchorMax = new Vector2(0.5f, 0.42f);
+            themesButtonsRect.sizeDelta = new Vector2(DialogButtonWidth, ButtonsHeight(_themes.Length));
+            var themeButtons = new Object[_themes.Length];
+            for (int i = 0; i < _themes.Length; i++)
+            {
+                var t = _themes[i];
+                var button = DialogButton(themesButtons.transform, i, _themes.Length,
+                    "Theme" + t.displayName.Replace(" ", "") + "Button", t.displayName);
+                // A preview: the theme's own button and text colours, never recoloured (no ThemeColorTag2048).
+                foreach (var tag in button.GetComponentsInChildren<ThemeColorTag2048>(true)) Object.DestroyImmediate(tag);
+                button.targetGraphic.color = t.button;
+                button.GetComponentInChildren<TMP_Text>().color = t.hudText;
+                // The chosen theme gets a light frame (Overlays2048.SetSelectedTheme).
+                var frame = button.gameObject.AddComponent<Outline>();
+                frame.effectColor = new Color(1f, 1f, 1f, 0.9f);
+                frame.effectDistance = new Vector2(6f, -6f);
+                frame.enabled = i == 0;
+                themeButtons[i] = button;
+            }
+            WireArray(overlays, "themeButtons", themeButtons);
+            Wire(overlays, "themesBackButton", CornerIconButton(PanelSafeArea(themes.transform), "BackButton", ExitIconPath, Vector2.zero));
             themes.SetActive(false);
 
             // Debug menu
@@ -687,9 +717,9 @@ namespace GC26._2048Nastya.EditorTools
             float height = buttonsTop + (messageHeight > 0f ? messageHeight + DialogPadding : DialogPadding) + DialogTitleHeight;
             var box = Node("Dialog", panel.transform);
             ((RectTransform)box.transform).sizeDelta = new Vector2(DialogWidth, height);
-            Img(box, _theme.board);
+            Img(box, ThemeColor2048.Board);
 
-            var titleText = Text(Node("Title", box.transform), title, 72f, _theme.hudText, TextAlignmentOptions.Center, true);
+            var titleText = Text(Node("Title", box.transform), title, 72f, ThemeColor2048.Text, TextAlignmentOptions.Center, true);
             var titleRect = Stretch(titleText.gameObject, new Vector2(0f, 1f), new Vector2(1f, 1f));
             titleRect.pivot = new Vector2(0.5f, 1f);
             titleRect.sizeDelta = new Vector2(-80f, DialogTitleHeight);
@@ -700,7 +730,7 @@ namespace GC26._2048Nastya.EditorTools
 
             if (message != null)
             {
-                var text = Text(Node("Message", box.transform), message, 40f, _theme.hudMutedText, TextAlignmentOptions.Center, false);
+                var text = Text(Node("Message", box.transform), message, 40f, ThemeColor2048.MutedText, TextAlignmentOptions.Center, false);
                 var rect = Stretch(text.gameObject, new Vector2(0f, 0f), new Vector2(1f, 0f));
                 rect.pivot = new Vector2(0.5f, 0f);
                 rect.sizeDelta = new Vector2(-96f, messageHeight);
@@ -770,6 +800,27 @@ namespace GC26._2048Nastya.EditorTools
             return image;
         }
 
+        /// <summary>Marks a graphic with its theme colour, so the Themes screen can recolour it (ThemeColorTag2048).</summary>
+        static T Tag<T>(T graphic, ThemeColor2048 role) where T : Graphic
+        {
+            if (!graphic.TryGetComponent<ThemeColorTag2048>(out var tag)) tag = graphic.gameObject.AddComponent<ThemeColorTag2048>();
+            tag.role = role;
+            return graphic;
+        }
+
+        static Image Img(GameObject go, ThemeColor2048 role) => Tag(Img(go, _theme.ColorFor(role)), role);
+
+        /// <summary>A full-screen background in the theme's background colour.</summary>
+        static Image Bg(GameObject go)
+        {
+            var image = go.AddComponent<Image>();
+            image.color = _theme.background;
+            return Tag(image, ThemeColor2048.Background);
+        }
+
+        static TextMeshProUGUI Text(GameObject go, string text, float size, ThemeColor2048 role, TextAlignmentOptions align, bool bold) =>
+            Tag(Text(go, text, size, _theme.ColorFor(role), align, bold), role);
+
         static TextMeshProUGUI Text(GameObject go, string text, float size, Color color, TextAlignmentOptions align, bool bold)
         {
             var t = go.AddComponent<TextMeshProUGUI>();
@@ -788,10 +839,10 @@ namespace GC26._2048Nastya.EditorTools
         {
             var go = Node(name, parent);
             Stretch(go, min, max);
-            var image = Img(go, _theme.button);
+            var image = Img(go, ThemeColor2048.Button);
             var button = go.AddComponent<Button>();
             button.targetGraphic = image;
-            var label = Text(Node("Label", go.transform), caption, 40f, _theme.hudText, TextAlignmentOptions.Center, true);
+            var label = Text(Node("Label", go.transform), caption, 40f, ThemeColor2048.Text, TextAlignmentOptions.Center, true);
             Stretch(label.gameObject, Vector2.zero, Vector2.one);
             label.margin = new Vector4(8f, 0f, 8f, 0f);
             label.enableAutoSizing = true;
@@ -805,6 +856,20 @@ namespace GC26._2048Nastya.EditorTools
             Directory.CreateDirectory(Path.GetDirectoryName(path));
             PrefabUtility.SaveAsPrefabAsset(go, path);
             Object.DestroyImmediate(go);
+        }
+
+        static void WireArray(Object target, string field, Object[] values)
+        {
+            var so = new SerializedObject(target);
+            var prop = so.FindProperty(field);
+            if (prop == null || !prop.isArray)
+            {
+                Debug.LogError($"[gc26_2048_nastya] {target.GetType().Name} has no array field '{field}'");
+                return;
+            }
+            prop.arraySize = values.Length;
+            for (int i = 0; i < values.Length; i++) prop.GetArrayElementAtIndex(i).objectReferenceValue = values[i];
+            so.ApplyModifiedPropertiesWithoutUndo();
         }
 
         static void Wire(Object target, string field, Object value)

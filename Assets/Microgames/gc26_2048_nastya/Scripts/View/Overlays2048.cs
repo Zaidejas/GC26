@@ -33,10 +33,13 @@ namespace GC26._2048Nastya
         [SerializeField] TMP_Text settingsSoundLabel;
         [SerializeField] Button themesButton;
         [SerializeField] Button settingsDebugButton;
+        [Tooltip("The door icon in the bottom-left corner")]
         [SerializeField] Button settingsBackButton;
 
-        [Header("Themes (the choice of themes comes later)")]
+        [Header("Themes: one button per theme, in the order of Game2048Nastya's themes")]
         [SerializeField] CanvasGroup themesPanel;
+        [SerializeField] Button[] themeButtons;
+        [Tooltip("The door icon in the bottom-left corner")]
         [SerializeField] Button themesBackButton;
 
         [Header("Debug menu (exam requirement: a debug mode in the build)")]
@@ -91,6 +94,8 @@ namespace GC26._2048Nastya
         public event Action DebugAlmostWinClicked;
         public event Action DebugAlmostOverClicked;
         public event Action DebugResetClicked;
+        /// <summary>A theme button in the Themes screen, by its index.</summary>
+        public event Action<int> ThemeClicked;
         /// <summary>"Let's Go" on the "Make 2048!" window at the end of the tutorial.</summary>
         public event Action GoalClosed;
 
@@ -122,6 +127,11 @@ namespace GC26._2048Nastya
             settingsDebugButton.onClick.AddListener(ShowDebug);
             themesButton.onClick.AddListener(ShowThemes);
             themesBackButton.onClick.AddListener(ShowSettings);
+            for (int i = 0; i < themeButtons.Length; i++)
+            {
+                int index = i;
+                themeButtons[i].onClick.AddListener(() => ThemeClicked?.Invoke(index));
+            }
             debugAlmostWinButton.onClick.AddListener(() => DebugAlmostWinClicked?.Invoke());
             debugAlmostOverButton.onClick.AddListener(() => DebugAlmostOverClicked?.Invoke());
             debugResetButton.onClick.AddListener(() => DebugResetClicked?.Invoke());
@@ -160,6 +170,23 @@ namespace GC26._2048Nastya
             string label = on ? "Sound Effects: On" : "Sound Effects: Off";
             soundLabel.SetText(label);
             settingsSoundLabel.SetText(label);
+        }
+
+        /// <summary>Marks the chosen theme's button with a light frame.</summary>
+        public void SetSelectedTheme(int index)
+        {
+            for (int i = 0; i < themeButtons.Length; i++)
+                if (themeButtons[i].TryGetComponent<Outline>(out var frame)) frame.enabled = i == index;
+        }
+
+        public int SelectedTheme
+        {
+            get
+            {
+                for (int i = 0; i < themeButtons.Length; i++)
+                    if (themeButtons[i].TryGetComponent<Outline>(out var frame) && frame.enabled) return i;
+                return -1;
+            }
         }
 
         public void HideAll()

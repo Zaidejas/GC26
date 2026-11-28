@@ -90,6 +90,15 @@ namespace GC26._2048Nastya
             Layout();
         }
 
+        /// <summary>A new theme: the board, the cells and every tile on it take its colours and glow at once.</summary>
+        public void Retheme(Theme2048 theme)
+        {
+            _theme = theme;
+            if (boardImage != null) boardImage.color = theme.board;
+            foreach (var cell in _cells) cell.color = theme.emptyCell;
+            foreach (var view in _views.Values) view.Set(view.Value, theme, CellSize);
+        }
+
         /// <summary>
         /// Shows exactly the tiles of <paramref name="board"/> without animation (new game, undo, loading).
         /// A running move animation is dropped and its completion callback is not called.
