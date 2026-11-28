@@ -5,6 +5,9 @@ import android.graphics.Color;
 import android.os.Build;
 import android.view.KeyEvent;
 import android.view.View;
+import android.view.WindowManager;
+import android.content.Context;
+import android.content.SharedPreferences;
 import android.view.ViewGroup;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
@@ -28,7 +31,10 @@ public final class SoaringWebView {
         activity.runOnUiThread(new Runnable() {
             @Override public void run() {
                 if (web != null) return;
+                // Unity marks its activity as not hardware accelerated; the game canvas needs the GPU.
+                activity.getWindow().setFlags(WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED, WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED);
                 web = new WebView(activity);
+                web.setLayerType(View.LAYER_TYPE_HARDWARE, null);
                 web.setBackgroundColor(Color.rgb(28, 31, 34));
                 WebSettings s = web.getSettings();
                 s.setJavaScriptEnabled(true);
@@ -73,6 +79,15 @@ public final class SoaringWebView {
     private static final class Bridge {
         private final Activity activity;
         Bridge(Activity activity) { this.activity = activity; }
+
+        private SharedPreferences prefs() { return activity.getSharedPreferences("soaring_plane", Context.MODE_PRIVATE); }
+
+        /** The game also keeps its save here, so progress survives even if the app is closed straight after a change. */
+        @JavascriptInterface
+        public void save(String json) { prefs().edit().putString("save", json).commit(); }
+
+        @JavascriptInterface
+        public String load() { return prefs().getString("save", null); }
 
         @JavascriptInterface
         public void quit() {

@@ -23,7 +23,10 @@ namespace GC26.SoaringPlane
 
         void Start()
         {
-            Application.targetFrameRate = 30;
+            // The game itself runs in the web view; Unity only has to keep an empty, dark frame alive.
+            Application.targetFrameRate = 10;
+            QualitySettings.vSyncCount = 0;
+            UnityEngine.Rendering.OnDemandRendering.renderFrameInterval = 10;
 #if UNITY_ANDROID && !UNITY_EDITOR
             using (var player = new AndroidJavaClass("com.unity3d.player.UnityPlayer"))
             using (var activity = player.GetStatic<AndroidJavaObject>("currentActivity"))

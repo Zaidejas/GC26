@@ -156,9 +156,41 @@
   .overlay h2 { font-size: 32px; }
   .btn.yes { background: linear-gradient(#c0402c, #a3291b 55%, #6a160d); box-shadow: inset 0 0 0 2px rgba(0,0,0,.35), 0 5px 0 #3b0f09, 0 8px 14px rgba(0,0,0,.4); }
   .btn.no { background: linear-gradient(#5aa043, #3f8030 55%, #275a1c); box-shadow: inset 0 0 0 2px rgba(0,0,0,.35), 0 5px 0 #173a10, 0 8px 14px rgba(0,0,0,.4); }
+
+  /* ---------- loading screen (v1.3) ---------- */
+  #splash { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden;
+    background: radial-gradient(ellipse at 50% 42%, #3b4a2c 0%, #263019 45%, #12160d 100%); transition: opacity .6s ease; font-family: var(--fb); }
+  #splash.hide { opacity: 0; pointer-events: none; }
+  #splash .rays { position: absolute; left: 50%; top: 42%; width: 260vmax; height: 260vmax; margin: -130vmax 0 0 -130vmax; opacity: .22;
+    background: repeating-conic-gradient(from 0deg, #dcc082 0deg 6deg, transparent 6deg 15deg); animation: sp-spin 60s linear infinite; }
+  #splash .card { position: relative; z-index: 1; width: min(86vw, 420px); padding: 22px 18px 18px; text-align: center; background: var(--paper);
+    border: 3px double var(--ink); box-shadow: 0 0 0 7px var(--paper), 0 0 0 10px var(--brass), 0 18px 40px rgba(0,0,0,.6); animation: sp-in .9s cubic-bezier(.2,1.4,.4,1) both; }
+  #splash .top { font-size: 12px; letter-spacing: 3px; color: var(--ink-soft); }
+  #splash h1 { margin: 6px 0 0; font-family: var(--ft); font-weight: normal; font-size: min(15vw, 66px); line-height: .9; color: var(--red); letter-spacing: 3px; text-shadow: 2px 2px 0 var(--ink); }
+  #splash h1 span { display: block; color: var(--ink); font-size: .82em; letter-spacing: 9px; text-shadow: 1px 1px 0 rgba(0,0,0,.25); }
+  #splash canvas { display: block; width: 100%; height: auto; aspect-ratio: 2 / 1; margin: 6px 0 4px; }
+  #splash .bar { height: 12px; margin: 4px 6px 6px; border: 2px solid var(--ink); border-radius: 7px; background: #cdb98a; overflow: hidden; }
+  #splash .bar i { display: block; height: 100%; width: 0; background: repeating-linear-gradient(-45deg, #8e2a1e 0 10px, #b0412e 10px 20px); animation: sp-fill 2.8s ease-in-out forwards, sp-stripes .6s linear infinite; }
+  #splash .msg { font-size: 14px; letter-spacing: 2px; color: var(--ink-soft); min-height: 18px; }
+  #splash .foot { position: absolute; bottom: 18px; font-size: 12px; letter-spacing: 2px; color: rgba(242,234,210,.6); }
+  @keyframes sp-spin { to { transform: rotate(360deg); } }
+  @keyframes sp-in { from { transform: translateY(40px) scale(.9) rotate(-4deg); opacity: 0; } to { transform: rotate(-1.2deg); opacity: 1; } }
+  @keyframes sp-fill { to { width: 100%; } }
+  @keyframes sp-stripes { to { background-position: 28px 0; } }
 </style>
 </head>
 <body>
+<div id="splash" aria-label="Soaring Plane">
+  <div class="rays"></div>
+  <div class="card">
+    <div class="top">★ GRAND AERIAL EXHIBITION ★</div>
+    <h1>Soaring<span>Plane</span></h1>
+    <canvas id="splashCv" width="760" height="380"></canvas>
+    <div class="bar"><i></i></div>
+    <div class="msg" id="splashMsg">Loading…</div>
+  </div>
+  <div class="foot">✦ ANNO MCMXIX ✦</div>
+</div>
 <div id="wrap">
   <canvas id="game"></canvas>
 
@@ -262,7 +294,7 @@
 //  obstacle; a coin pays 1-3 marks depending on the region, times the
 //  run multiplier (+1 every 10 gates, up to x5).
 // =====================================================================
-const VERSION = '1.2.0';
+const VERSION = '1.3.0';
 const W = 480, H = 960;              // 1 : 2, a phone held upright
 const GROUND = H - 34;
 const GRAVITY = 1500, FLAP_V = -430, MAX_FALL = 620;
@@ -1145,14 +1177,14 @@ const TRAILS = [
 ];
 const TRAIL_BY_ID = Object.fromEntries(TRAILS.map(t => [t.id, t]));
 class Trail {
-  constructor(id) { this.def = TRAIL_BY_ID[id] || TRAILS[0]; this.pts = []; this.acc = 0; this.n = 0; }
+  constructor(id, lifeMul = 1) { this.def = TRAIL_BY_ID[id] || TRAILS[0]; this.pts = []; this.acc = 0; this.n = 0; this.lifeMul = lifeMul; }
   // x, y: emitter (plane tail); drift: how fast the world slides left; emit: plane is flying
   update(dt, x, y, drift, emit) {
     const d = this.def, P = this.pts;
     for (const p of P) { p.age += dt; p.x += (p.vx - drift) * dt; p.y += p.vy * dt; if (p.g) p.vy += p.g * dt; if (p.drag) { const k = Math.exp(-p.drag * dt); p.vx *= k; p.vy *= k; } p.rot += (p.vr || 0) * dt; }
     this.pts = P.filter(p => p.age < p.life);
     if (!emit) { this.last = null; return; }
-    const add = o => this.pts.push({ x, y, vx: 0, vy: 0, age: 0, rot: rnd(0, TAU), seed: this.n++, ...o });
+    const add = o => { const q = { x, y, vx: 0, vy: 0, age: 0, rot: rnd(0, TAU), seed: this.n++, ...o }; q.life *= this.lifeMul; this.pts.push(q); };
     if (d.kind === 'ribbon' || d.kind === 'glow') add({ life: d.kind === 'glow' ? .55 : .8, brk: !this.last });
     this.last = { x, y };
     this.acc += dt; const every = { puff: .028, spark: .012, confetti: .03, glow: .05, ribbon: 1 }[d.kind];
@@ -1173,7 +1205,7 @@ class Trail {
       if (d.kind === 'glow') { c.globalCompositeOperation = 'lighter'; for (const [w, a, col] of [[12, .18, d.cols[0]], [6, .35, d.cols[0]], [2.4, .9, d.cols[1]]]) { c.strokeStyle = col; c.lineCap = 'round'; for (let i = 1; i < line.length; i++) { const p = line[i - 1], q = line[i]; if (q.brk) continue; const k = q.age / q.life; c.globalAlpha = a * (1 - k); c.lineWidth = w * (1 - k * .6); c.beginPath(); c.moveTo(p.x, p.y + wav(p)); c.lineTo(q.x, q.y + wav(q)); c.stroke(); } } }
       else for (let b = 0; b < n; b++) {
         const off = (b - (n - 1) / 2) * band; c.strokeStyle = d.cols[b]; c.lineWidth = band + .7; c.lineCap = 'butt';
-        for (let i = 1; i < line.length; i++) { const p = line[i - 1], q = line[i]; if (q.brk) continue; c.globalAlpha = Math.max(0, 1 - q.age / q.life); c.beginPath(); c.moveTo(p.x, p.y + off + wav(p)); c.lineTo(q.x, q.y + off + wav(q)); c.stroke(); }
+        for (let step = 0; step < 5; step++) { c.globalAlpha = 1 - (step + .5) / 5; c.beginPath(); for (let i = 1; i < line.length; i++) { const p = line[i - 1], q = line[i]; if (q.brk || Math.min(4, Math.floor(q.age / q.life * 5)) !== step) continue; c.moveTo(p.x, p.y + off + wav(p)); c.lineTo(q.x, q.y + off + wav(q)); } c.stroke(); }
       }
       c.globalCompositeOperation = 'source-over';
       for (const p of P) if (p.spark) { c.globalAlpha = 1 - p.age / p.life; CI(c, p.x, p.y, p.r, '#ffffff'); }
@@ -1302,7 +1334,7 @@ const LANGS = [
   ['it', 'Italiano', 'l_it'], ['tr', 'Türkçe', 'tr', 1], ['nl', 'Nederlands', 'nl'], ['zh', '中文', 'cn', 1], ['ko', '한국어', 'kr', 1], ['lt', 'Lietuvių', 'lt', 1],
 ];
 const I18N = {
-  en: { quitQ: 'Are you sure you want to quit?', yes: 'Yes', no: 'No', exhib: '★ GRAND AERIAL EXHIBITION ★', sub: 'Nations compete · Outfly the storm', start: 'Start', store: 'Store', howto: 'How to play', settings: 'Settings', best: 'Best',
+  en: { loading: 'Loading…', quitQ: 'Are you sure you want to quit?', yes: 'Yes', no: 'No', exhib: '★ GRAND AERIAL EXHIBITION ★', sub: 'Nations compete · Outfly the storm', start: 'Start', store: 'Store', howto: 'How to play', settings: 'Settings', best: 'Best',
     over: 'Out of the race!', gates: 'Gates passed', bestHere: 'Best here', collected: 'Collected', purse: 'Prize purse', newRecord: '★ New record! ★', again: 'Fly again', regions: 'Regions', menu: 'Menu', back: '◄ Back',
     planes: 'Planes', trails: 'Trails', booms: 'Explosions', all: 'All', country: 'Country', firstFlight: 'First flight', power: 'Engine power', speed: 'Top speed', cls: 'Class',
     obstacles: 'Obstacles', storm: 'Storm', coinValue: 'Each coin', bestScore: 'Best score', buy: 'Buy', need: 'need {n} more', select: 'Select', inUse: 'In use', owned: 'Purchased', hangar: 'In your hangar', included: 'Included', free: 'Free', takeOff: 'Take off',
@@ -1313,7 +1345,7 @@ const I18N = {
     t3h: 'Silver & multiplier', t3: 'Collect silver coins. Every 10 gates the coin multiplier grows: ×2, ×3… up to ×5.',
     t4h: 'Weather', t4: 'After 25 gates every region brings its own storm. Stay calm and keep flying.',
     t5h: 'Prizes', t5: 'Spend your silver in the Store on new regions, planes, smoke trails and explosions.', next: 'Next', prev: 'Back', done: 'Let’s fly!', skip: 'Skip' },
-  es: { quitQ: '¿Seguro que quieres salir?', yes: 'Sí', no: 'No', exhib: '★ GRAN EXPOSICIÓN AÉREA ★', sub: 'Las naciones compiten · Vence a la tormenta', start: 'Empezar', store: 'Tienda', howto: 'Cómo jugar', settings: 'Ajustes', best: 'Récord',
+  es: { loading: 'Cargando…', quitQ: '¿Seguro que quieres salir?', yes: 'Sí', no: 'No', exhib: '★ GRAN EXPOSICIÓN AÉREA ★', sub: 'Las naciones compiten · Vence a la tormenta', start: 'Empezar', store: 'Tienda', howto: 'Cómo jugar', settings: 'Ajustes', best: 'Récord',
     over: '¡Fuera de la carrera!', gates: 'Puertas superadas', bestHere: 'Récord aquí', collected: 'Recogido', purse: 'Bolsa de premios', newRecord: '★ ¡Nuevo récord! ★', again: 'Volar otra vez', regions: 'Regiones', menu: 'Menú', back: '◄ Atrás',
     planes: 'Aviones', trails: 'Estelas', booms: 'Explosiones', all: 'Todos', country: 'País', firstFlight: 'Primer vuelo', power: 'Potencia', speed: 'Velocidad máx.', cls: 'Clase',
     obstacles: 'Obstáculos', storm: 'Tormenta', coinValue: 'Cada moneda', bestScore: 'Mejor puntuación', buy: 'Comprar', need: 'faltan {n}', select: 'Elegir', inUse: 'En uso', owned: 'Comprado', hangar: 'En tu hangar', included: 'Incluido', free: 'Gratis', takeOff: 'Despegar',
@@ -1324,7 +1356,7 @@ const I18N = {
     t3h: 'Plata y multiplicador', t3: 'Recoge monedas de plata. Cada 10 puertas crece el multiplicador: ×2, ×3… hasta ×5.',
     t4h: 'Clima', t4: 'Tras 25 puertas cada región trae su propia tormenta. Mantén la calma y sigue volando.',
     t5h: 'Premios', t5: 'Gasta tu plata en la Tienda en regiones, aviones, estelas de humo y explosiones.', next: 'Siguiente', prev: 'Atrás', done: '¡A volar!', skip: 'Omitir' },
-  de: { quitQ: 'Willst du das Spiel wirklich beenden?', yes: 'Ja', no: 'Nein', exhib: '★ GROSSE FLUGAUSSTELLUNG ★', sub: 'Nationen im Wettstreit · Dem Sturm davonfliegen', start: 'Start', store: 'Laden', howto: 'Anleitung', settings: 'Einstellungen', best: 'Rekord',
+  de: { loading: 'Wird geladen…', quitQ: 'Willst du das Spiel wirklich beenden?', yes: 'Ja', no: 'Nein', exhib: '★ GROSSE FLUGAUSSTELLUNG ★', sub: 'Nationen im Wettstreit · Dem Sturm davonfliegen', start: 'Start', store: 'Laden', howto: 'Anleitung', settings: 'Einstellungen', best: 'Rekord',
     over: 'Aus dem Rennen!', gates: 'Tore passiert', bestHere: 'Rekord hier', collected: 'Gesammelt', purse: 'Preisgeld', newRecord: '★ Neuer Rekord! ★', again: 'Nochmal fliegen', regions: 'Regionen', menu: 'Menü', back: '◄ Zurück',
     planes: 'Flugzeuge', trails: 'Rauchspuren', booms: 'Explosionen', all: 'Alle', country: 'Land', firstFlight: 'Erstflug', power: 'Motorleistung', speed: 'Höchstgeschw.', cls: 'Klasse',
     obstacles: 'Hindernisse', storm: 'Sturm', coinValue: 'Pro Münze', bestScore: 'Bestwert', buy: 'Kaufen', need: 'noch {n}', select: 'Wählen', inUse: 'Aktiv', owned: 'Gekauft', hangar: 'In deinem Hangar', included: 'Inklusive', free: 'Gratis', takeOff: 'Abheben',
@@ -1335,7 +1367,7 @@ const I18N = {
     t3h: 'Silber & Multiplikator', t3: 'Sammle Silbermünzen. Alle 10 Tore steigt der Multiplikator: ×2, ×3 … bis ×5.',
     t4h: 'Wetter', t4: 'Nach 25 Toren bringt jede Region ihren eigenen Sturm. Ruhig bleiben und weiterfliegen.',
     t5h: 'Preise', t5: 'Gib dein Silber im Laden für Regionen, Flugzeuge, Rauchspuren und Explosionen aus.', next: 'Weiter', prev: 'Zurück', done: 'Los geht’s!', skip: 'Überspringen' },
-  ru: { quitQ: 'Вы уверены, что хотите выйти?', yes: 'Да', no: 'Нет', exhib: '★ БОЛЬШАЯ АВИАЦИОННАЯ ВЫСТАВКА ★', sub: 'Страны соревнуются · Обгони бурю', start: 'Старт', store: 'Магазин', howto: 'Как играть', settings: 'Настройки', best: 'Рекорд',
+  ru: { loading: 'Загрузка…', quitQ: 'Вы уверены, что хотите выйти?', yes: 'Да', no: 'Нет', exhib: '★ БОЛЬШАЯ АВИАЦИОННАЯ ВЫСТАВКА ★', sub: 'Страны соревнуются · Обгони бурю', start: 'Старт', store: 'Магазин', howto: 'Как играть', settings: 'Настройки', best: 'Рекорд',
     over: 'Выбыл из гонки!', gates: 'Пройдено ворот', bestHere: 'Рекорд здесь', collected: 'Собрано', purse: 'Призовой фонд', newRecord: '★ Новый рекорд! ★', again: 'Лететь снова', regions: 'Регионы', menu: 'Меню', back: '◄ Назад',
     planes: 'Самолёты', trails: 'Шлейфы', booms: 'Взрывы', all: 'Все', country: 'Страна', firstFlight: 'Первый полёт', power: 'Мощность', speed: 'Макс. скорость', cls: 'Класс',
     obstacles: 'Препятствия', storm: 'Буря', coinValue: 'Монета', bestScore: 'Лучший счёт', buy: 'Купить', need: 'не хватает {n}', select: 'Выбрать', inUse: 'Выбрано', owned: 'Куплено', hangar: 'В ангаре', included: 'В комплекте', free: 'Бесплатно', takeOff: 'Взлёт',
@@ -1346,7 +1378,7 @@ const I18N = {
     t3h: 'Серебро и множитель', t3: 'Собирай серебряные монеты. Каждые 10 ворот множитель растёт: ×2, ×3… до ×5.',
     t4h: 'Погода', t4: 'После 25 ворот в каждом регионе начинается своя буря. Не паникуй и лети дальше.',
     t5h: 'Призы', t5: 'Трать серебро в магазине на регионы, самолёты, дымовые шлейфы и взрывы.', next: 'Далее', prev: 'Назад', done: 'Полетели!', skip: 'Пропустить' },
-  ja: { quitQ: '本当に終了しますか？', yes: 'はい', no: 'いいえ', exhib: '★ 大航空博覧会 ★', sub: '国々が競う · 嵐を飛び越えろ', start: 'スタート', store: 'ショップ', howto: '遊び方', settings: '設定', best: 'ベスト',
+  ja: { loading: '読み込み中…', quitQ: '本当に終了しますか？', yes: 'はい', no: 'いいえ', exhib: '★ 大航空博覧会 ★', sub: '国々が競う · 嵐を飛び越えろ', start: 'スタート', store: 'ショップ', howto: '遊び方', settings: '設定', best: 'ベスト',
     over: 'レース脱落！', gates: '通過ゲート', bestHere: 'この地のベスト', collected: '獲得', purse: '賞金', newRecord: '★ 新記録！ ★', again: 'もう一度飛ぶ', regions: '地域', menu: 'メニュー', back: '◄ 戻る',
     planes: '飛行機', trails: 'スモーク', booms: '爆発', all: 'すべて', country: '国', firstFlight: '初飛行', power: 'エンジン出力', speed: '最高速度', cls: '種別',
     obstacles: '障害物', storm: '嵐', coinValue: 'コイン1枚', bestScore: 'ベストスコア', buy: '購入', need: 'あと{n}', select: '選択', inUse: '使用中', owned: '購入済み', hangar: '格納庫にあり', included: '標準装備', free: '無料', takeOff: '離陸',
@@ -1357,7 +1389,7 @@ const I18N = {
     t3h: '銀貨と倍率', t3: '銀貨を集めよう。ゲート10個ごとに倍率が上がります：×2、×3…最大×5。',
     t4h: '天候', t4: 'ゲート25個を過ぎると、地域ごとの嵐がやって来ます。落ち着いて飛び続けよう。',
     t5h: '賞品', t5: 'ショップで銀貨を使い、新しい地域・飛行機・スモーク・爆発を手に入れよう。', next: '次へ', prev: '戻る', done: '飛ぼう！', skip: 'スキップ' },
-  fr: { quitQ: 'Voulez-vous vraiment quitter ?', yes: 'Oui', no: 'Non', exhib: '★ GRANDE EXPOSITION AÉRIENNE ★', sub: 'Les nations s’affrontent · Devancez l’orage', start: 'Jouer', store: 'Boutique', howto: 'Comment jouer', settings: 'Réglages', best: 'Record',
+  fr: { loading: 'Chargement…', quitQ: 'Voulez-vous vraiment quitter ?', yes: 'Oui', no: 'Non', exhib: '★ GRANDE EXPOSITION AÉRIENNE ★', sub: 'Les nations s’affrontent · Devancez l’orage', start: 'Jouer', store: 'Boutique', howto: 'Comment jouer', settings: 'Réglages', best: 'Record',
     over: 'Hors course !', gates: 'Portes franchies', bestHere: 'Record ici', collected: 'Récolté', purse: 'Bourse des prix', newRecord: '★ Nouveau record ! ★', again: 'Rejouer', regions: 'Régions', menu: 'Menu', back: '◄ Retour',
     planes: 'Avions', trails: 'Traînées', booms: 'Explosions', all: 'Tous', country: 'Pays', firstFlight: 'Premier vol', power: 'Puissance', speed: 'Vitesse max.', cls: 'Catégorie',
     obstacles: 'Obstacles', storm: 'Tempête', coinValue: 'Par pièce', bestScore: 'Meilleur score', buy: 'Acheter', need: 'encore {n}', select: 'Choisir', inUse: 'En service', owned: 'Acheté', hangar: 'Dans votre hangar', included: 'Inclus', free: 'Gratuit', takeOff: 'Décoller',
@@ -1368,7 +1400,7 @@ const I18N = {
     t3h: 'Argent et multiplicateur', t3: 'Ramassez les pièces d’argent. Toutes les 10 portes, le multiplicateur grimpe : ×2, ×3… jusqu’à ×5.',
     t4h: 'Météo', t4: 'Après 25 portes, chaque région déchaîne sa propre tempête. Gardez votre calme et volez.',
     t5h: 'Prix', t5: 'Dépensez votre argent à la Boutique : régions, avions, traînées de fumée et explosions.', next: 'Suivant', prev: 'Retour', done: 'En vol !', skip: 'Passer' },
-  pt: { quitQ: 'Tens a certeza de que queres sair?', yes: 'Sim', no: 'Não', exhib: '★ GRANDE EXPOSIÇÃO AÉREA ★', sub: 'As nações competem · Vence a tempestade', start: 'Iniciar', store: 'Loja', howto: 'Como jogar', settings: 'Definições', best: 'Recorde',
+  pt: { loading: 'A carregar…', quitQ: 'Tens a certeza de que queres sair?', yes: 'Sim', no: 'Não', exhib: '★ GRANDE EXPOSIÇÃO AÉREA ★', sub: 'As nações competem · Vence a tempestade', start: 'Iniciar', store: 'Loja', howto: 'Como jogar', settings: 'Definições', best: 'Recorde',
     over: 'Fora da corrida!', gates: 'Portões passados', bestHere: 'Recorde aqui', collected: 'Recolhido', purse: 'Bolsa de prémios', newRecord: '★ Novo recorde! ★', again: 'Voar outra vez', regions: 'Regiões', menu: 'Menu', back: '◄ Voltar',
     planes: 'Aviões', trails: 'Rastos', booms: 'Explosões', all: 'Todos', country: 'País', firstFlight: 'Primeiro voo', power: 'Potência', speed: 'Velocidade máx.', cls: 'Classe',
     obstacles: 'Obstáculos', storm: 'Tempestade', coinValue: 'Cada moeda', bestScore: 'Melhor pontuação', buy: 'Comprar', need: 'faltam {n}', select: 'Escolher', inUse: 'Em uso', owned: 'Comprado', hangar: 'No teu hangar', included: 'Incluído', free: 'Grátis', takeOff: 'Descolar',
@@ -1379,7 +1411,7 @@ const I18N = {
     t3h: 'Prata e multiplicador', t3: 'Apanha moedas de prata. A cada 10 portões o multiplicador cresce: ×2, ×3… até ×5.',
     t4h: 'Tempo', t4: 'Depois de 25 portões, cada região traz a sua própria tempestade. Mantém a calma e continua a voar.',
     t5h: 'Prémios', t5: 'Gasta a tua prata na Loja em regiões, aviões, rastos de fumo e explosões.', next: 'Seguinte', prev: 'Voltar', done: 'A voar!', skip: 'Saltar' },
-  it: { quitQ: 'Vuoi davvero uscire?', yes: 'Sì', no: 'No', exhib: '★ GRANDE ESPOSIZIONE AEREA ★', sub: 'Le nazioni in gara · Supera la tempesta', start: 'Inizia', store: 'Negozio', howto: 'Come si gioca', settings: 'Impostazioni', best: 'Record',
+  it: { loading: 'Caricamento…', quitQ: 'Vuoi davvero uscire?', yes: 'Sì', no: 'No', exhib: '★ GRANDE ESPOSIZIONE AEREA ★', sub: 'Le nazioni in gara · Supera la tempesta', start: 'Inizia', store: 'Negozio', howto: 'Come si gioca', settings: 'Impostazioni', best: 'Record',
     over: 'Fuori gara!', gates: 'Porte superate', bestHere: 'Record qui', collected: 'Raccolto', purse: 'Montepremi', newRecord: '★ Nuovo record! ★', again: 'Vola ancora', regions: 'Regioni', menu: 'Menu', back: '◄ Indietro',
     planes: 'Aerei', trails: 'Scie', booms: 'Esplosioni', all: 'Tutti', country: 'Paese', firstFlight: 'Primo volo', power: 'Potenza', speed: 'Velocità max', cls: 'Categoria',
     obstacles: 'Ostacoli', storm: 'Tempesta', coinValue: 'Ogni moneta', bestScore: 'Miglior punteggio', buy: 'Compra', need: 'mancano {n}', select: 'Scegli', inUse: 'In uso', owned: 'Acquistato', hangar: 'Nel tuo hangar', included: 'Incluso', free: 'Gratis', takeOff: 'Decolla',
@@ -1390,7 +1422,7 @@ const I18N = {
     t3h: 'Argento e moltiplicatore', t3: 'Raccogli le monete d’argento. Ogni 10 porte il moltiplicatore cresce: ×2, ×3… fino a ×5.',
     t4h: 'Meteo', t4: 'Dopo 25 porte ogni regione scatena la sua tempesta. Mantieni la calma e continua a volare.',
     t5h: 'Premi', t5: 'Spendi il tuo argento nel Negozio per regioni, aerei, scie di fumo ed esplosioni.', next: 'Avanti', prev: 'Indietro', done: 'Si vola!', skip: 'Salta' },
-  tr: { quitQ: 'Çıkmak istediğinden emin misin?', yes: 'Evet', no: 'Hayır', exhib: '★ BÜYÜK HAVACILIK SERGİSİ ★', sub: 'Milletler yarışıyor · Fırtınayı geç', start: 'Başla', store: 'Mağaza', howto: 'Nasıl oynanır', settings: 'Ayarlar', best: 'Rekor',
+  tr: { loading: 'Yükleniyor…', quitQ: 'Çıkmak istediğinden emin misin?', yes: 'Evet', no: 'Hayır', exhib: '★ BÜYÜK HAVACILIK SERGİSİ ★', sub: 'Milletler yarışıyor · Fırtınayı geç', start: 'Başla', store: 'Mağaza', howto: 'Nasıl oynanır', settings: 'Ayarlar', best: 'Rekor',
     over: 'Yarış dışı!', gates: 'Geçilen kapı', bestHere: 'Buradaki rekor', collected: 'Toplanan', purse: 'Ödül kesesi', newRecord: '★ Yeni rekor! ★', again: 'Yeniden uç', regions: 'Bölgeler', menu: 'Menü', back: '◄ Geri',
     planes: 'Uçaklar', trails: 'Duman izleri', booms: 'Patlamalar', all: 'Tümü', country: 'Ülke', firstFlight: 'İlk uçuş', power: 'Motor gücü', speed: 'Azami hız', cls: 'Sınıf',
     obstacles: 'Engeller', storm: 'Fırtına', coinValue: 'Her sikke', bestScore: 'En iyi skor', buy: 'Satın al', need: '{n} eksik', select: 'Seç', inUse: 'Kullanımda', owned: 'Satın alındı', hangar: 'Hangarında', included: 'Dahil', free: 'Ücretsiz', takeOff: 'Kalkış',
@@ -1401,7 +1433,7 @@ const I18N = {
     t3h: 'Gümüş ve çarpan', t3: 'Gümüş sikkeleri topla. Her 10 kapıda çarpan büyür: ×2, ×3… en çok ×5.',
     t4h: 'Hava durumu', t4: '25 kapıdan sonra her bölge kendi fırtınasını getirir. Sakin kal, uçmaya devam et.',
     t5h: 'Ödüller', t5: 'Gümüşünü mağazada yeni bölgeler, uçaklar, duman izleri ve patlamalar için harca.', next: 'İleri', prev: 'Geri', done: 'Haydi uçalım!', skip: 'Geç' },
-  nl: { quitQ: 'Weet je zeker dat je wilt stoppen?', yes: 'Ja', no: 'Nee', exhib: '★ GROTE LUCHTVAARTSHOW ★', sub: 'Naties strijden · Vlieg de storm voorbij', start: 'Start', store: 'Winkel', howto: 'Speluitleg', settings: 'Instellingen', best: 'Record',
+  nl: { loading: 'Laden…', quitQ: 'Weet je zeker dat je wilt stoppen?', yes: 'Ja', no: 'Nee', exhib: '★ GROTE LUCHTVAARTSHOW ★', sub: 'Naties strijden · Vlieg de storm voorbij', start: 'Start', store: 'Winkel', howto: 'Speluitleg', settings: 'Instellingen', best: 'Record',
     over: 'Uit de race!', gates: 'Poorten gehaald', bestHere: 'Record hier', collected: 'Verzameld', purse: 'Prijzenpot', newRecord: '★ Nieuw record! ★', again: 'Opnieuw vliegen', regions: 'Regio’s', menu: 'Menu', back: '◄ Terug',
     planes: 'Vliegtuigen', trails: 'Rooksporen', booms: 'Explosies', all: 'Alle', country: 'Land', firstFlight: 'Eerste vlucht', power: 'Motorvermogen', speed: 'Topsnelheid', cls: 'Klasse',
     obstacles: 'Obstakels', storm: 'Storm', coinValue: 'Per munt', bestScore: 'Beste score', buy: 'Kopen', need: 'nog {n}', select: 'Kiezen', inUse: 'In gebruik', owned: 'Gekocht', hangar: 'In je hangar', included: 'Inbegrepen', free: 'Gratis', takeOff: 'Opstijgen',
@@ -1412,7 +1444,7 @@ const I18N = {
     t3h: 'Zilver en vermenigvuldiger', t3: 'Verzamel zilveren munten. Elke 10 poorten groeit de vermenigvuldiger: ×2, ×3… tot ×5.',
     t4h: 'Weer', t4: 'Na 25 poorten brengt elke regio zijn eigen storm. Blijf kalm en blijf vliegen.',
     t5h: 'Prijzen', t5: 'Besteed je zilver in de winkel aan regio’s, vliegtuigen, rooksporen en explosies.', next: 'Volgende', prev: 'Terug', done: 'Vliegen maar!', skip: 'Overslaan' },
-  zh: { quitQ: '确定要退出吗？', yes: '是', no: '否', exhib: '★ 盛大航空博览会 ★', sub: '各国同场竞技 · 飞越风暴', start: '开始', store: '商店', howto: '玩法说明', settings: '设置', best: '最佳',
+  zh: { loading: '加载中…', quitQ: '确定要退出吗？', yes: '是', no: '否', exhib: '★ 盛大航空博览会 ★', sub: '各国同场竞技 · 飞越风暴', start: '开始', store: '商店', howto: '玩法说明', settings: '设置', best: '最佳',
     over: '退出比赛！', gates: '通过关门', bestHere: '本地最佳', collected: '收集', purse: '奖金', newRecord: '★ 新纪录！ ★', again: '再飞一次', regions: '地区', menu: '菜单', back: '◄ 返回',
     planes: '飞机', trails: '烟迹', booms: '爆炸', all: '全部', country: '国家', firstFlight: '首飞', power: '发动机功率', speed: '最高速度', cls: '类别',
     obstacles: '障碍', storm: '风暴', coinValue: '每枚硬币', bestScore: '最高分', buy: '购买', need: '还差{n}', select: '选择', inUse: '使用中', owned: '已购买', hangar: '已在机库', included: '标配', free: '免费', takeOff: '起飞',
@@ -1423,7 +1455,7 @@ const I18N = {
     t3h: '银币与倍数', t3: '收集银币。每通过10道关门，硬币倍数增加：×2、×3……最高×5。',
     t4h: '天气', t4: '通过25道关门后，每个地区都会迎来自己的风暴。保持冷静，继续飞行。',
     t5h: '奖品', t5: '在商店用银币购买新地区、飞机、烟迹和爆炸效果。', next: '下一步', prev: '返回', done: '起飞吧！', skip: '跳过' },
-  ko: { quitQ: '정말 종료하시겠습니까?', yes: '예', no: '아니요', exhib: '★ 대 항공 박람회 ★', sub: '각국이 겨룬다 · 폭풍을 앞질러라', start: '시작', store: '상점', howto: '게임 방법', settings: '설정', best: '최고',
+  ko: { loading: '불러오는 중…', quitQ: '정말 종료하시겠습니까?', yes: '예', no: '아니요', exhib: '★ 대 항공 박람회 ★', sub: '각국이 겨룬다 · 폭풍을 앞질러라', start: '시작', store: '상점', howto: '게임 방법', settings: '설정', best: '최고',
     over: '레이스 탈락!', gates: '통과한 게이트', bestHere: '이곳 최고 기록', collected: '획득', purse: '상금', newRecord: '★ 신기록! ★', again: '다시 비행', regions: '지역', menu: '메뉴', back: '◄ 뒤로',
     planes: '비행기', trails: '연기 꼬리', booms: '폭발', all: '전체', country: '국가', firstFlight: '첫 비행', power: '엔진 출력', speed: '최고 속도', cls: '분류',
     obstacles: '장애물', storm: '폭풍', coinValue: '동전 하나', bestScore: '최고 점수', buy: '구매', need: '{n} 부족', select: '선택', inUse: '사용 중', owned: '구매함', hangar: '격납고에 있음', included: '기본 제공', free: '무료', takeOff: '이륙',
@@ -1434,7 +1466,7 @@ const I18N = {
     t3h: '은화와 배수', t3: '은화를 모으세요. 게이트 10개마다 배수가 커집니다: ×2, ×3… 최대 ×5.',
     t4h: '날씨', t4: '게이트 25개를 지나면 지역마다 고유한 폭풍이 몰려옵니다. 침착하게 계속 비행하세요.',
     t5h: '상품', t5: '상점에서 은화로 새 지역, 비행기, 연기 꼬리, 폭발 효과를 사세요.', next: '다음', prev: '이전', done: '날아가자!', skip: '건너뛰기' },
-  lt: { quitQ: 'Ar tikrai nori išeiti?', yes: 'Taip', no: 'Ne', exhib: '★ DIDŽIOJI AVIACIJOS PARODA ★', sub: 'Tautos varžosi · Aplenk audrą', start: 'Pradėti', store: 'Parduotuvė', howto: 'Kaip žaisti', settings: 'Nustatymai', best: 'Rekordas',
+  lt: { loading: 'Įkeliama…', quitQ: 'Ar tikrai nori išeiti?', yes: 'Taip', no: 'Ne', exhib: '★ DIDŽIOJI AVIACIJOS PARODA ★', sub: 'Tautos varžosi · Aplenk audrą', start: 'Pradėti', store: 'Parduotuvė', howto: 'Kaip žaisti', settings: 'Nustatymai', best: 'Rekordas',
     over: 'Iškritai iš lenktynių!', gates: 'Įveikti vartai', bestHere: 'Rekordas čia', collected: 'Surinkta', purse: 'Prizų fondas', newRecord: '★ Naujas rekordas! ★', again: 'Skristi dar kartą', regions: 'Regionai', menu: 'Meniu', back: '◄ Atgal',
     planes: 'Lėktuvai', trails: 'Dūmų pėdsakai', booms: 'Sprogimai', all: 'Visi', country: 'Šalis', firstFlight: 'Pirmasis skrydis', power: 'Variklio galia', speed: 'Didž. greitis', cls: 'Klasė',
     obstacles: 'Kliūtys', storm: 'Audra', coinValue: 'Viena moneta', bestScore: 'Geriausias rezultatas', buy: 'Pirkti', need: 'trūksta {n}', select: 'Rinktis', inUse: 'Naudojamas', owned: 'Nupirkta', hangar: 'Tavo angare', included: 'Įskaičiuota', free: 'Nemokamai', takeOff: 'Kilti',
@@ -2303,6 +2335,93 @@ const tCountry = k => (LX().k || [])[COUNTRY_KEYS.indexOf(k)] || COUNTRIES[k].na
 const tClass = c => (LX().c || [])[CLASS_LIST.indexOf(c)] || c;
 const tStory = pl => (LX().p || {})[pl.id] || pl.history;
 const tGold = () => LX().gold || L10N.en.gold;
+// =====================================================================
+//  CLEARER DESCRIPTIONS (v1.3): texts that read oddly (puns that did not
+//  survive translation) were rewritten in every language. FIX overrides
+//  the tables above; t4 is the tutorial step about the changing weather.
+// =====================================================================
+const FIX = {
+  en: { c5: 'Heavy night-mail biplane',
+    t4: 'The weather changes during the flight: clear sky, clouds and the region’s own storm come and go. The further you fly, the more often storms appear.',
+    p: { uk_humpback: 'Named for the hump over its fuel tank. It is light and nimble, but turns more easily to the right than to the left, so pilots plan every turn early.', de_habicht: 'The "Goshawk": thick wings, a white tail and a strong engine that lets it climb almost straight up.', de_hai: 'The "Shark" has a smooth varnished wooden body, and its ground crew painted a shark’s grin on the nose.', fr_cigale: 'The "Cicada" has a very small lower wing. In a dive its bracing wires hum loudly, like the insect it is named after.', fr_jumelle: 'The "Twin" has two engines and a tail carried on long thin booms and wires, so it looks light and almost see-through.', it_tritone: 'Named after the sea god Triton. Its three engines carry passengers over the Alps at night: noisy, but very reliable.', at_golya: 'The "Stork" flies so high above the mountains that its crew wears fur coats and gloves even in summer.', ca_chickadee: 'Black nose, pale belly and small size, just like the bird. It is so light that it can loop again and again without losing height.', au_kookaburra: 'Brown back, blue wingtips and very large fuel tanks: it can cross a whole desert without landing.', au_galah: 'Pink and grey like the Australian parrot. A cheerful little trainer that everyone at the airfield knows.' },
+    r: { germany: 'River fog hides the castles, and searchlights sweep across the valley at night.', austria: 'Thin mountain air, heavy hail and cable-cars hanging across the course.', poland: 'Red brick towers, snowy fields and a strong, cold wind.', russia: 'Green northern lights shine above endless snowy forest.', africa: 'Golden grass, baobab trees and sudden tropical thunderstorms.', japan: 'Paper lanterns sway, blossom petals fly and typhoon waves rise from the sea.' },
+    b: { silver: 'Silver Rain|A shower of shining coins bursts from the wreck. Only for show: they are not added to your money.', phoenix: 'Phoenix|A bird of fire rises from the wreck and flies away into the sky.' } },
+  es: { c5: 'Biplano pesado de correo nocturno',
+    t4: 'El tiempo cambia durante el vuelo: cielo despejado, nubes y la tormenta de la región van y vienen. Cuanto más lejos vuelas, más tormentas aparecen.',
+    p: { uk_humpback: 'Debe su nombre a la joroba sobre el depósito. Es ligero y ágil, pero gira mejor a la derecha que a la izquierda, así que los pilotos preparan cada curva con antelación.', de_habicht: 'El «Azor»: alas gruesas, cola blanca y un motor potente que le permite subir casi en vertical.', de_hai: 'El «Tiburón» tiene un fuselaje de madera liso y barnizado, y sus mecánicos le pintaron una sonrisa de tiburón en el morro.', fr_cigale: 'La «Cigarra» tiene un ala inferior muy pequeña. En picado, sus cables zumban con fuerza, como el insecto que le da nombre.', fr_jumelle: 'El «Gemelo» tiene dos motores y una cola sujeta con largas vigas finas y cables, así que parece ligero y casi transparente.', it_tritone: 'Lleva el nombre del dios marino Tritón. Sus tres motores llevan pasajeros sobre los Alpes de noche: ruidoso, pero muy fiable.', at_golya: 'La «Cigüeña» vuela tan alto sobre las montañas que su tripulación lleva abrigos de piel y guantes incluso en verano.', ca_chickadee: 'Morro negro, vientre claro y tamaño pequeño, como el pájaro. Es tan ligero que puede hacer rizo tras rizo sin perder altura.', au_kookaburra: 'Lomo marrón, puntas de ala azules y depósitos enormes: puede cruzar un desierto entero sin aterrizar.', au_galah: 'Rosa y gris como la cacatúa australiana. Un pequeño avión de escuela alegre que todo el aeródromo conoce.' },
+    r: { germany: 'La niebla del río esconde los castillos y por la noche los reflectores barren el valle.', austria: 'Aire fino de montaña, granizo fuerte y teleféricos cruzando el circuito.', poland: 'Torres de ladrillo rojo, campos nevados y un viento fuerte y frío.', russia: 'Auroras boreales verdes brillan sobre un bosque nevado sin fin.', africa: 'Hierba dorada, baobabs y tormentas tropicales repentinas.', japan: 'Se mecen los faroles de papel, vuelan los pétalos y del mar se levantan olas de tifón.' },
+    b: { silver: 'Lluvia de plata|Una lluvia de monedas brillantes sale de los restos. Solo decorativa: no se suma a tu dinero.', phoenix: 'Fénix|Un pájaro de fuego surge de los restos y se aleja volando hacia el cielo.' } },
+  pt: { c5: 'Biplano pesado de correio noturno',
+    t4: 'O tempo muda durante o voo: céu limpo, nuvens e a tempestade da região vão e vêm. Quanto mais longe voas, mais vezes surgem tempestades.',
+    p: { uk_humpback: 'O nome vem da bossa sobre o depósito. É leve e ágil, mas vira melhor para a direita do que para a esquerda, por isso os pilotos preparam cada curva cedo.', de_habicht: 'O «Açor»: asas grossas, cauda branca e um motor forte que o deixa subir quase na vertical.', de_hai: 'O «Tubarão» tem uma fuselagem de madeira lisa e envernizada, e os mecânicos pintaram-lhe um sorriso de tubarão no nariz.', fr_cigale: 'A «Cigarra» tem uma asa inferior muito pequena. Em picada, os cabos zumbem alto, como o inseto que lhe dá o nome.', fr_jumelle: 'O «Gémeo» tem dois motores e uma cauda presa por vigas finas e cabos, por isso parece leve e quase transparente.', it_tritone: 'Tem o nome do deus marinho Tritão. Os três motores levam passageiros sobre os Alpes à noite: barulhento, mas muito fiável.', at_golya: 'A «Cegonha» voa tão alto sobre as montanhas que a tripulação usa casacos de pele e luvas mesmo no verão.', ca_chickadee: 'Nariz preto, barriga clara e tamanho pequeno, como o pássaro. É tão leve que faz looping atrás de looping sem perder altitude.', au_kookaburra: 'Dorso castanho, pontas das asas azuis e depósitos enormes: atravessa um deserto inteiro sem aterrar.', au_galah: 'Rosa e cinzento como a catatua australiana. Um pequeno avião de escola alegre que todo o aeródromo conhece.' },
+    r: { germany: 'O nevoeiro do rio esconde os castelos e, à noite, os holofotes varrem o vale.', austria: 'Ar rarefeito de montanha, granizo forte e teleféricos a atravessar o circuito.', poland: 'Torres de tijolo vermelho, campos de neve e um vento forte e frio.', russia: 'Auroras boreais verdes brilham sobre uma floresta nevada sem fim.', africa: 'Erva dourada, embondeiros e trovoadas tropicais repentinas.', japan: 'As lanternas de papel baloiçam, as pétalas voam e do mar erguem-se ondas de tufão.' },
+    b: { silver: 'Chuva de prata|Uma chuva de moedas brilhantes sai dos destroços. Só decorativa: não conta para o teu dinheiro.', phoenix: 'Fénix|Uma ave de fogo ergue-se dos destroços e voa para o céu.' } },
+  it: { c5: 'Biplano pesante per la posta notturna',
+    t4: 'Il tempo cambia durante il volo: cielo sereno, nuvole e la tempesta della regione vanno e vengono. Più lontano voli, più spesso arrivano le tempeste.',
+    p: { uk_humpback: 'Prende il nome dalla gobba sopra il serbatoio. È leggero e agile, ma vira meglio a destra che a sinistra, quindi i piloti preparano ogni curva in anticipo.', de_habicht: 'L’«Astore»: ali spesse, coda bianca e un motore potente che lo fa salire quasi in verticale.', de_hai: 'Lo «Squalo» ha una fusoliera di legno liscia e verniciata, e i meccanici gli hanno dipinto un ghigno da squalo sul muso.', fr_cigale: 'La «Cicala» ha un’ala inferiore molto piccola. In picchiata i suoi cavi ronzano forte, come l’insetto di cui porta il nome.', fr_jumelle: 'Il «Gemello» ha due motori e una coda sostenuta da travi sottili e cavi, così sembra leggero e quasi trasparente.', it_tritone: 'Porta il nome del dio marino Tritone. I suoi tre motori portano passeggeri sulle Alpi di notte: rumoroso, ma molto affidabile.', at_golya: 'La «Cicogna» vola così in alto sulle montagne che l’equipaggio indossa pellicce e guanti anche d’estate.', ca_chickadee: 'Muso nero, pancia chiara e piccole dimensioni, proprio come l’uccello. È così leggero che fa un looping dopo l’altro senza perdere quota.', au_kookaburra: 'Dorso marrone, estremità delle ali blu e serbatoi enormi: attraversa un intero deserto senza atterrare.', au_galah: 'Rosa e grigio come il cacatua australiano. Un piccolo aereo scuola allegro che tutto l’aeroporto conosce.' },
+    r: { germany: 'La nebbia del fiume nasconde i castelli e di notte i riflettori spazzano la valle.', austria: 'Aria sottile di montagna, grandine fitta e funivie sospese sul percorso.', poland: 'Torri di mattoni rossi, campi innevati e un vento forte e freddo.', russia: 'Aurore boreali verdi brillano sopra una foresta innevata senza fine.', africa: 'Erba dorata, baobab e improvvisi temporali tropicali.', japan: 'Le lanterne di carta oscillano, i petali volano e dal mare si alzano onde di tifone.' },
+    b: { silver: 'Pioggia d’argento|Una pioggia di monete lucenti esce dai rottami. Solo decorativa: non si aggiunge ai tuoi soldi.', phoenix: 'Fenice|Un uccello di fuoco si alza dai rottami e vola via nel cielo.' } },
+  de: { c5: 'Schwerer Nachtpost-Doppeldecker',
+    t4: 'Das Wetter wechselt während des Flugs: klarer Himmel, Wolken und der Sturm der Region kommen und gehen. Je weiter du fliegst, desto öfter stürmt es.',
+    p: { uk_humpback: 'Benannt nach dem Buckel über dem Tank. Leicht und wendig, aber nach rechts dreht er leichter als nach links, deshalb planen Piloten jede Kurve früh.', de_habicht: 'Der „Habicht“: dicke Flügel, ein weißes Heck und ein starker Motor, mit dem er fast senkrecht steigen kann.', de_hai: 'Der „Hai“ hat einen glatten, lackierten Holzrumpf, und seine Mechaniker haben ihm ein Haifischgrinsen auf die Nase gemalt.', fr_cigale: 'Die „Zikade“ hat einen sehr kleinen Unterflügel. Im Sturzflug summen ihre Spanndrähte laut, wie das Insekt, nach dem sie benannt ist.', fr_jumelle: 'Der „Zwilling“ hat zwei Motoren und ein Heck an langen, dünnen Trägern und Drähten, deshalb wirkt er leicht und fast durchsichtig.', it_tritone: 'Benannt nach dem Meeresgott Triton. Seine drei Motoren tragen nachts Passagiere über die Alpen: laut, aber sehr zuverlässig.', at_golya: 'Der „Storch“ fliegt so hoch über den Bergen, dass die Besatzung selbst im Sommer Pelzmäntel und Handschuhe trägt.', ca_chickadee: 'Schwarze Nase, heller Bauch und klein wie der Vogel. Er ist so leicht, dass er Looping um Looping fliegt, ohne Höhe zu verlieren.', au_kookaburra: 'Brauner Rücken, blaue Flügelspitzen und riesige Tanks: Er überquert eine ganze Wüste ohne Landung.', au_galah: 'Rosa und grau wie der australische Kakadu. Ein fröhliches kleines Schulflugzeug, das jeder auf dem Flugplatz kennt.' },
+    r: { germany: 'Flussnebel versteckt die Burgen, und nachts streifen Scheinwerfer durch das Tal.', austria: 'Dünne Bergluft, schwerer Hagel und Seilbahnen quer über der Strecke.', poland: 'Rote Backsteintürme, verschneite Felder und ein starker, kalter Wind.', russia: 'Grüne Polarlichter leuchten über endlosem verschneitem Wald.', africa: 'Goldenes Gras, Baobabs und plötzliche Tropengewitter.', japan: 'Papierlaternen schaukeln, Blütenblätter fliegen, und aus dem Meer steigen Taifunwellen.' },
+    b: { silver: 'Silberregen|Ein Schauer glänzender Münzen fliegt aus dem Wrack. Nur zur Zierde: Sie zählen nicht zu deinem Geld.', phoenix: 'Phönix|Ein Feuervogel steigt aus dem Wrack und fliegt davon in den Himmel.' } },
+  fr: { c5: 'Biplan lourd de poste de nuit',
+    t4: 'La météo change pendant le vol : ciel clair, nuages et tempête de la région vont et viennent. Plus vous volez loin, plus les tempêtes sont fréquentes.',
+    p: { uk_humpback: 'Nommé d’après la bosse au-dessus du réservoir. Léger et agile, il vire plus facilement à droite qu’à gauche : les pilotes préparent chaque virage tôt.', de_habicht: 'L’« Autour » : ailes épaisses, queue blanche et moteur puissant qui le fait grimper presque à la verticale.', de_hai: 'Le « Requin » a un fuselage en bois lisse et verni, et ses mécaniciens lui ont peint un sourire de requin sur le nez.', fr_cigale: 'La « Cigale » a une toute petite aile inférieure. En piqué, ses haubans bourdonnent fort, comme l’insecte qui lui donne son nom.', fr_jumelle: 'Le « Jumeau » a deux moteurs et une queue portée par de longues poutres fines et des câbles : il paraît léger, presque transparent.', it_tritone: 'Nommé d’après le dieu marin Triton. Ses trois moteurs emmènent des passagers au-dessus des Alpes la nuit : bruyant, mais très fiable.', at_golya: 'La « Cigogne » vole si haut au-dessus des montagnes que l’équipage porte manteaux de fourrure et gants même en été.', ca_chickadee: 'Nez noir, ventre pâle et petite taille, comme l’oiseau. Il est si léger qu’il enchaîne les loopings sans perdre d’altitude.', au_kookaburra: 'Dos brun, bouts d’ailes bleus et énormes réservoirs : il traverse tout un désert sans se poser.', au_galah: 'Rose et gris comme le cacatoès australien. Un petit avion d’école joyeux que tout l’aérodrome connaît.' },
+    r: { germany: 'Le brouillard du fleuve cache les châteaux, et la nuit les projecteurs balaient la vallée.', austria: 'Air de montagne rare, forte grêle et téléphériques suspendus au-dessus du parcours.', poland: 'Tours de brique rouge, champs enneigés et vent fort et froid.', russia: 'Des aurores boréales vertes brillent au-dessus d’une forêt enneigée sans fin.', africa: 'Herbe dorée, baobabs et orages tropicaux soudains.', japan: 'Les lanternes de papier se balancent, les pétales volent et des vagues de typhon montent de la mer.' },
+    b: { silver: 'Pluie d’argent|Une pluie de pièces brillantes jaillit de l’épave. Purement décorative : elles ne s’ajoutent pas à votre argent.', phoenix: 'Phénix|Un oiseau de feu s’élève de l’épave et s’envole dans le ciel.' } },
+  nl: { c5: 'Zware nachtpostdubbeldekker',
+    t4: 'Het weer verandert tijdens de vlucht: heldere lucht, wolken en de storm van de regio komen en gaan. Hoe verder je vliegt, hoe vaker het stormt.',
+    p: { uk_humpback: 'Genoemd naar de bult boven de tank. Licht en wendbaar, maar hij draait makkelijker naar rechts dan naar links, dus piloten plannen elke bocht vroeg.', de_habicht: 'De „Havik”: dikke vleugels, een witte staart en een sterke motor waarmee hij bijna recht omhoog klimt.', de_hai: 'De „Haai” heeft een gladde, gelakte houten romp, en zijn monteurs schilderden een haaiengrijns op de neus.', fr_cigale: 'De „Cicade” heeft een heel kleine ondervleugel. In een duik zoemen de spandraden luid, net als het insect waar hij naar heet.', fr_jumelle: 'De „Tweeling” heeft twee motoren en een staart aan lange dunne liggers en draden, dus hij lijkt licht en bijna doorzichtig.', it_tritone: 'Genoemd naar de zeegod Triton. Drie motoren brengen ’s nachts passagiers over de Alpen: luid, maar heel betrouwbaar.', at_golya: 'De „Ooievaar” vliegt zo hoog boven de bergen dat de bemanning zelfs in de zomer bontjassen en handschoenen draagt.', ca_chickadee: 'Zwarte neus, lichte buik en klein, net als de vogel. Hij is zo licht dat hij looping na looping maakt zonder hoogte te verliezen.', au_kookaburra: 'Bruine rug, blauwe vleugeltippen en enorme tanks: hij steekt een hele woestijn over zonder te landen.', au_galah: 'Roze en grijs als de Australische kaketoe. Een vrolijk lesvliegtuigje dat iedereen op het vliegveld kent.' },
+    r: { germany: 'Rivierenmist verbergt de burchten, en ’s nachts zwaaien zoeklichten over het dal.', austria: 'IJle berglucht, zware hagel en kabelbanen die over het parcours hangen.', poland: 'Rode bakstenen torens, besneeuwde velden en een harde, koude wind.', russia: 'Groen noorderlicht schijnt boven eindeloos besneeuwd bos.', africa: 'Gouden gras, baobabs en plotselinge tropische onweersbuien.', japan: 'Papieren lantaarns zwaaien, bloesemblaadjes vliegen en uit zee rijzen tyfoongolven op.' },
+    b: { silver: 'Zilverregen|Een regen van glanzende munten spat uit het wrak. Alleen voor de show: ze tellen niet mee bij je geld.', phoenix: 'Feniks|Een vuurvogel stijgt op uit het wrak en vliegt weg de lucht in.' } },
+  ru: { c5: 'Тяжёлый биплан ночной почты',
+    t4: 'Погода меняется прямо в полёте: ясное небо, облака и буря региона сменяют друг друга. Чем дальше летишь, тем чаще бывают бури.',
+    p: { uk_humpback: 'Назван за горб над бензобаком. Лёгкий и вёрткий, но вправо поворачивает легче, чем влево, поэтому пилоты заранее готовятся к каждому повороту.', de_habicht: '«Ястреб»: толстые крылья, белый хвост и мощный мотор, позволяющий взлетать почти вертикально.', de_hai: 'У «Акулы» гладкий лакированный деревянный корпус, а механики нарисовали ей на носу акулью улыбку.', fr_cigale: 'У «Цикады» очень маленькое нижнее крыло. В пике её растяжки громко гудят — как насекомое, в честь которого её назвали.', fr_jumelle: 'У «Близнеца» два мотора, а хвост держится на длинных тонких балках и тросах, поэтому он кажется лёгким, почти прозрачным.', it_tritone: 'Назван в честь морского бога Тритона. Три мотора ночью переносят пассажиров через Альпы: шумно, зато очень надёжно.', at_golya: '«Аист» летает так высоко над горами, что экипаж даже летом надевает меховые куртки и перчатки.', ca_chickadee: 'Чёрный нос, светлое брюшко и маленький размер — как у птицы. Он такой лёгкий, что делает петлю за петлёй, не теряя высоты.', au_kookaburra: 'Бурая спина, синие кончики крыльев и огромные баки: пересекает целую пустыню без посадки.', au_galah: 'Розово-серый, как австралийский попугай. Весёлый маленький учебный самолёт, которого знает весь аэродром.' },
+    r: { germany: 'Речной туман прячет замки, а ночью над долиной скользят лучи прожекторов.', austria: 'Разреженный горный воздух, сильный град и канатные дороги поперёк трассы.', poland: 'Башни из красного кирпича, заснеженные поля и сильный холодный ветер.', russia: 'Зелёное северное сияние горит над бескрайним заснеженным лесом.', africa: 'Золотая трава, баобабы и внезапные тропические грозы.', japan: 'Качаются бумажные фонари, летят лепестки, а с моря поднимаются волны тайфуна.' },
+    b: { silver: 'Серебряный дождь|Из обломков вылетает дождь блестящих монет. Только для красоты: к твоим деньгам они не добавляются.', phoenix: 'Феникс|Огненная птица поднимается из обломков и улетает в небо.' } },
+  lt: { c5: 'Sunkusis naktinio pašto biplanas',
+    t4: 'Orai skrydžio metu keičiasi: giedras dangus, debesys ir regiono audra ateina ir praeina. Kuo toliau skrendi, tuo dažniau kyla audros.',
+    p: { uk_humpback: 'Pavadintas dėl kupros virš bako. Lengvas ir vikrus, bet į dešinę suka lengviau nei į kairę, todėl pilotai kiekvienam posūkiui ruošiasi iš anksto.', de_habicht: '„Vištvanagis“: stori sparnai, balta uodega ir galingas variklis, leidžiantis kilti beveik statmenai.', de_hai: '„Ryklys“ turi lygų lakuotą medinį korpusą, o mechanikai ant nosies nupiešė jam ryklio šypseną.', fr_cigale: '„Cikada“ turi labai mažą apatinį sparną. Pikiruojant jos vielos garsiai dūzgia – kaip vabzdys, kurio vardu ji pavadinta.', fr_jumelle: '„Dvynys“ turi du variklius, o uodega laikosi ant ilgų plonų sijų ir vielų, todėl jis atrodo lengvas, beveik permatomas.', it_tritone: 'Pavadintas jūrų dievo Tritono vardu. Trys varikliai naktį skraidina keleivius per Alpes: triukšmingas, bet labai patikimas.', at_golya: '„Gandras“ skrenda taip aukštai virš kalnų, kad įgula net vasarą dėvi kailinius ir pirštines.', ca_chickadee: 'Juoda nosis, šviesus pilvukas ir mažas dydis – kaip paukštelio. Jis toks lengvas, kad daro kilpą po kilpos neprarasdamas aukščio.', au_kookaburra: 'Ruda nugara, mėlyni sparnų galai ir didžiuliai bakai: perskrenda visą dykumą nenutūpęs.', au_galah: 'Rausvai pilkas kaip Australijos papūga. Linksmas mažas mokomasis lėktuvas, kurį pažįsta visas aerodromas.' },
+    r: { germany: 'Upės rūkas slepia pilis, o naktį slėnį šluoja prožektorių spinduliai.', austria: 'Retas kalnų oras, stipri kruša ir per trasą nutiesti lynų keltuvai.', poland: 'Raudonų plytų bokštai, apsnigti laukai ir stiprus šaltas vėjas.', russia: 'Žalia šiaurės pašvaistė šviečia virš begalinio apsnigto miško.', africa: 'Auksinė žolė, baobabai ir staigios atogrąžų perkūnijos.', japan: 'Siūbuoja popieriniai žibintai, skrenda žiedlapiai, o iš jūros kyla taifūno bangos.' },
+    b: { silver: 'Sidabro lietus|Iš nuolaužų pabyra žvilgančių monetų lietus. Tik grožiui: prie tavo pinigų jos nepridedamos.', phoenix: 'Feniksas|Ugnies paukštis pakyla iš nuolaužų ir išskrenda į dangų.' } },
+  tr: { c5: 'Ağır gece postası çift kanatlısı',
+    t4: 'Hava uçuş sırasında değişir: açık gökyüzü, bulutlar ve bölgenin fırtınası gelip gider. Ne kadar uzağa uçarsan fırtınalar o kadar sık çıkar.',
+    p: { uk_humpback: 'Adını yakıt deposunun üstündeki kamburdan alır. Hafif ve çeviktir ama sağa sola göre daha kolay döner, bu yüzden pilotlar her dönüşe erken hazırlanır.', de_habicht: '“Atmaca”: kalın kanatlar, beyaz kuyruk ve neredeyse dik tırmanmasını sağlayan güçlü bir motor.', de_hai: '“Köpekbalığı”nın pürüzsüz, cilalı ahşap gövdesi var; teknisyenleri burnuna bir köpekbalığı gülümsemesi çizdi.', fr_cigale: '“Ağustosböceği”nin alt kanadı çok küçüktür. Dalışta gergi telleri, adını aldığı böcek gibi yüksek sesle vızıldar.', fr_jumelle: '“İkiz”in iki motoru vardır; kuyruğu uzun ince kirişler ve tellerle taşınır, bu yüzden hafif, neredeyse saydam görünür.', it_tritone: 'Adını deniz tanrısı Triton’dan alır. Üç motoru geceleri yolcuları Alpler’in üzerinden taşır: gürültülü ama çok güvenilir.', at_golya: '“Leylek” dağların o kadar üstünde uçar ki mürettebat yazın bile kürk mont ve eldiven giyer.', ca_chickadee: 'Siyah burun, açık renk karın ve küçük boy, tıpkı kuş gibi. O kadar hafiftir ki irtifa kaybetmeden art arda takla atar.', au_kookaburra: 'Kahverengi sırt, mavi kanat uçları ve dev depolar: tüm bir çölü inmeden geçer.', au_galah: 'Avustralya papağanı gibi pembe ve gri. Havaalanında herkesin tanıdığı neşeli küçük bir eğitim uçağı.' },
+    r: { germany: 'Nehir sisi kaleleri gizler, geceleri projektörler vadiyi tarar.', austria: 'İnce dağ havası, iri dolu ve parkurun üzerinden geçen teleferikler.', poland: 'Kırmızı tuğla kuleler, karlı tarlalar ve sert, soğuk bir rüzgâr.', russia: 'Yeşil kutup ışıkları uçsuz bucaksız karlı ormanın üstünde parlar.', africa: 'Altın otlar, baobab ağaçları ve ani tropik fırtınalar.', japan: 'Kâğıt fenerler sallanır, çiçek yaprakları uçuşur ve denizden tayfun dalgaları yükselir.' },
+    b: { silver: 'Gümüş yağmuru|Enkazdan parlak sikke yağmuru fışkırır. Sadece gösteri için: paranıza eklenmez.', phoenix: 'Anka kuşu|Bir ateş kuşu enkazdan yükselir ve göğe doğru uçup gider.' } },
+  ja: { c5: '大型夜間郵便複葉機',
+    t4: '天気は飛行中に変わります。晴れ、くもり、その地域の嵐が入れ替わります。遠くまで飛ぶほど嵐が多くなります。',
+    p: { uk_humpback: '燃料タンクの上のこぶが名前の由来。軽くて機敏だが、左より右に曲がりやすいので、パイロットは早めにターンの準備をする。', de_habicht: '「オオタカ」：分厚い翼、白い尾、そしてほぼ垂直に上昇できる強力なエンジン。', de_hai: '「サメ」はニス塗りのなめらかな木製の胴体を持ち、整備士が機首にサメの笑い顔を描いた。', fr_cigale: '「セミ」は下翼がとても小さい。急降下すると張り線が大きくうなり、名前の由来の虫のように鳴く。', fr_jumelle: '「双子」はエンジンが二つあり、尾は細長い梁と張り線で支えられているので、軽く、ほとんど透けて見える。', it_tritone: '海神トリトンにちなむ名。三つのエンジンで夜のアルプスを越えて乗客を運ぶ。うるさいが、とても頼りになる。', at_golya: '「コウノトリ」は山々のはるか上を飛ぶので、乗員は夏でも毛皮のコートと手袋を身につける。', ca_chickadee: '黒い機首、白いおなか、小さな体は鳥そっくり。とても軽いので、高度を落とさずに何度も宙返りできる。', au_kookaburra: '茶色の背、青い翼端、そして大きな燃料タンク。着陸せずに砂漠を丸ごと横断できる。', au_galah: 'オーストラリアのオウムのようなピンクと灰色。飛行場のみんなが知っている、陽気な小さな練習機。' },
+    r: { germany: '川霧が城を隠し、夜には探照灯が谷を照らしていく。', austria: '薄い山の空気、激しい雹、そしてコースを横切るロープウェイ。', poland: '赤レンガの塔、雪の野原、そして冷たく強い風。', russia: '果てしない雪の森の上に、緑のオーロラが輝く。', africa: '黄金色の草原、バオバブの木、そして突然の熱帯の雷雨。', japan: '紙提灯が揺れ、花びらが舞い、海から台風の大波が立ち上がる。' },
+    b: { silver: '銀の雨|残骸からきらめくコインが降り注ぐ。演出だけで、所持金には加算されない。', phoenix: '不死鳥|火の鳥が残骸から舞い上がり、空へ飛び去っていく。' } },
+  zh: { c5: '重型夜间邮政双翼机',
+    t4: '飞行中天气会变化：晴天、多云和当地风暴轮流出现。飞得越远，风暴越频繁。',
+    p: { uk_humpback: '因油箱上方的驼峰而得名。轻巧灵活，但向右转比向左转更容易，所以飞行员会提前准备每个转弯。', de_habicht: '“苍鹰”：厚实的机翼、白色的尾巴，还有能让它几乎垂直爬升的强劲发动机。', de_hai: '“鲨鱼”有光滑的上漆木质机身，地勤人员在机头画上了鲨鱼的笑脸。', fr_cigale: '“蝉”的下翼非常小。俯冲时张线会发出响亮的嗡嗡声，就像它名字里的昆虫。', fr_jumelle: '“双子”有两台发动机，尾部由细长的尾撑和张线支撑，看起来轻盈，几乎是透明的。', it_tritone: '以海神特里同命名。三台发动机在夜里载着乘客飞越阿尔卑斯山：很吵，但非常可靠。', at_golya: '“鹳”在群山之上飞得很高，机组人员即使在夏天也要穿皮大衣、戴手套。', ca_chickadee: '黑色机头、浅色机腹、小小的个子，就像那种鸟。它非常轻，可以连续翻筋斗而不掉高度。', au_kookaburra: '棕色机背、蓝色翼尖和巨大的油箱：它能不着陆飞越整片沙漠。', au_galah: '像澳大利亚粉红凤头鹦鹉一样粉灰相间。一架人人都认识的快乐小教练机。' },
+    r: { germany: '河上的雾藏住了城堡，夜里探照灯扫过整个山谷。', austria: '稀薄的山间空气、密集的冰雹，还有横跨赛道的缆车。', poland: '红砖塔楼、积雪的田野和寒冷的强风。', russia: '绿色的北极光照耀着一望无际的雪林。', africa: '金色的草原、猴面包树和突如其来的热带雷暴。', japan: '纸灯笼摇曳，花瓣纷飞，台风巨浪从海上升起。' },
+    b: { silver: '银雨|残骸中洒出一阵闪亮的硬币。只是特效：不会加到你的钱里。', phoenix: '凤凰|一只火鸟从残骸中升起，飞向天空。' } },
+  ko: { c5: '대형 야간 우편 복엽기',
+    t4: '비행 중에 날씨가 바뀝니다. 맑은 하늘, 구름, 그 지역의 폭풍이 번갈아 찾아옵니다. 멀리 날수록 폭풍이 더 자주 옵니다.',
+    p: { uk_humpback: '연료 탱크 위의 혹에서 이름을 땄다. 가볍고 민첩하지만 왼쪽보다 오른쪽으로 더 잘 돌아서, 조종사들은 모든 선회를 미리 준비한다.', de_habicht: '“참매”: 두꺼운 날개, 하얀 꼬리, 그리고 거의 수직으로 오를 수 있는 강력한 엔진.', de_hai: '“상어”는 매끈하게 니스 칠한 나무 동체를 가졌고, 정비사들이 기수에 상어 미소를 그려 넣었다.', fr_cigale: '“매미”는 아래 날개가 아주 작다. 급강하하면 버팀줄이 크게 웅웅거려, 이름처럼 매미가 우는 것 같다.', fr_jumelle: '“쌍둥이”는 엔진이 둘이고 꼬리가 가늘고 긴 붐과 와이어에 달려 있어, 가볍고 거의 투명해 보인다.', it_tritone: '바다의 신 트리톤의 이름을 땄다. 세 개의 엔진으로 밤에 승객을 태우고 알프스를 넘는다. 시끄럽지만 아주 믿음직하다.', at_golya: '“황새”는 산 위로 아주 높이 날아서, 승무원들은 여름에도 털외투와 장갑을 낀다.', ca_chickadee: '검은 기수, 밝은 배, 작은 몸집이 새와 꼭 닮았다. 아주 가벼워서 고도를 잃지 않고 공중제비를 계속 돈다.', au_kookaburra: '갈색 등, 파란 날개 끝, 그리고 커다란 연료 탱크: 착륙하지 않고 사막 하나를 통째로 건넌다.', au_galah: '호주 앵무새처럼 분홍과 회색. 비행장 모두가 아는 명랑한 작은 훈련기.' },
+    r: { germany: '강 안개가 성을 감추고, 밤에는 탐조등이 계곡을 훑는다.', austria: '희박한 산 공기, 거센 우박, 그리고 코스를 가로지르는 케이블카.', poland: '붉은 벽돌 탑, 눈 덮인 들판, 그리고 차갑고 강한 바람.', russia: '끝없는 눈 덮인 숲 위로 초록빛 오로라가 빛난다.', africa: '황금빛 풀, 바오바브나무, 그리고 갑작스러운 열대 뇌우.', japan: '종이 등불이 흔들리고, 꽃잎이 날리고, 바다에서 태풍 파도가 솟아오른다.' },
+    b: { silver: '은빛 비|잔해에서 반짝이는 동전이 쏟아진다. 연출일 뿐: 내 돈에 더해지지 않는다.', phoenix: '불사조|불새가 잔해에서 날아올라 하늘로 날아간다.' } },
+};
+(function applyFixes() {
+  for (const [lang, f] of Object.entries(FIX)) {
+    if (I18N[lang]) I18N[lang].t4 = f.t4;
+    if (lang === 'en') {
+      for (const [id, txt] of Object.entries(f.p)) PLANE_BY_ID[id].history = txt;
+      for (const [id, txt] of Object.entries(f.r)) REGION_BY_ID[id].text = txt;
+      for (const [id, s] of Object.entries(f.b)) { const [name, text] = s.split('|'); BOOM_BY_ID[id].name = name; BOOM_BY_ID[id].text = text; }
+      PLANES.forEach(pl => { if (pl.cls === CLASS_LIST[5]) pl.cls = f.c5; }); CLASS_LIST[5] = f.c5;
+      continue;
+    }
+    const d = L10N[lang]; if (!d) continue;
+    Object.assign(d.p, f.p); Object.assign(d.b, f.b); d.c[5] = f.c5;
+    for (const [id, txt] of Object.entries(f.r)) { const parts = d.r[id].split('|'); parts[2] = txt; d.r[id] = parts.join('|'); }
+  }
+})();
 function tRegion(r) { const s = (LX().r || {})[r.id], [name, place, text, wname, obs] = s ? s.split('|') : []; return { name: name || r.name, place: place || r.place, text: text || r.text, wname: wname || r.wname, obs: obs || r.obs }; }
 function tItem(kind, it) { const s = (LX()[kind] || {})[it.id], [name, text] = s ? s.split('|') : []; return { name: name || it.name, text: text || it.text }; }
 
@@ -2322,8 +2441,9 @@ function loadSave(s) {
   const vol = (v, d) => v !== null && v !== undefined && Number.isFinite(+v) ? Math.max(0, Math.min(100, Math.round(+v))) : d; save.music = vol(s.music, 80); save.fx = vol(s.fx, 90);
   save.lang = I18N[s.lang] ? s.lang : null; save.tutSeen = !!s.tutSeen || (+s.best || 0) > 0;   // players from v1.0 skip the automatic tutorial
 }
-try { loadSave(JSON.parse(localStorage.getItem('soaringPlaneSave') || 'null')); } catch (e) {}
-function persist() { try { localStorage.setItem('soaringPlaneSave', JSON.stringify(save)); } catch (e) {} }
+function readSave() { let raw = null; try { if (window.SoaringNative && window.SoaringNative.load) raw = window.SoaringNative.load(); } catch (e) {} try { if (!raw) raw = localStorage.getItem('soaringPlaneSave'); } catch (e) {} return raw; }
+try { loadSave(JSON.parse(readSave() || 'null')); } catch (e) {}
+function persist() { const json = JSON.stringify(save); try { localStorage.setItem('soaringPlaneSave', json); } catch (e) {} try { if (window.SoaringNative && window.SoaringNative.save) window.SoaringNative.save(json); } catch (e) {} }
 if (!save.lang) { const nav = String((navigator.languages && navigator.languages[0]) || navigator.language || 'en').toLowerCase().slice(0, 2); save.lang = I18N[nav] ? nav : 'en'; }
 Sound.on = save.sound; Sound.musicVol = save.music / 100; Sound.fxVol = save.fx / 100;
 
@@ -2331,10 +2451,15 @@ Sound.on = save.sound; Sound.musicVol = save.music / 100; Sound.fxVol = save.fx 
 //  GAME CANVAS
 // =====================================================================
 const wrap = document.getElementById('wrap'), canvas = document.getElementById('game'), ctx = canvas.getContext('2d');
+// v1.3 performance: the canvas never needs more pixels than the eye can use. Phones start at a
+// lower quality step; if frames stay slow the game steps down again by itself (QUALITY 0..2).
+const MOBILE = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || new URLSearchParams(location.search).get('app') === 'android';
+let QUALITY = MOBILE ? 1 : 0;
+const Q_SCALE = [2, 1.35, 1], Q_PARTICLES = [1, .7, .45];
 function resize() {
-  const s = Math.min(window.innerWidth / W, window.innerHeight / H), dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const s = Math.min(window.innerWidth / W, window.innerHeight / H), dpr = window.devicePixelRatio || 1, k = Math.min(s * dpr, Q_SCALE[QUALITY]);
   wrap.style.transform = `translate(${(window.innerWidth - W * s) / 2}px, ${(window.innerHeight - H * s) / 2}px) scale(${s})`;
-  canvas.width = Math.max(1, Math.round(W * s * dpr)); canvas.height = Math.max(1, Math.round(H * s * dpr));
+  canvas.width = Math.max(1, Math.round(W * k)); canvas.height = Math.max(1, Math.round(H * k));
   ctx.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0);
 }
 window.addEventListener('resize', resize); resize();
@@ -2343,7 +2468,16 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const CLOUD_C = [[255, 255, 255], [208, 211, 215], [84, 89, 99]];
 function wmix(arr, w) { const i = w <= 1 ? 0 : 1, t = w <= 1 ? w : w - 1, a = arr[i], b = arr[i + 1]; return `rgb(${a.map((v, k) => Math.round(v + (b[k] - v) * t)).join(',')})`; }
 // Weather: 0 clear, 1 overcast, 2 = the region's own storm
-function targetWeather(score) { return score < 15 ? 0 : score < 25 ? (score - 15) / 10 : 2; }
+// v1.3: the weather changes during the flight. A director picks clear, overcast or the region's storm
+// for a while, then changes again; storms become a little more likely the further you fly.
+function weatherDirector(dt) {
+  if (G.state !== 'playing') return;
+  G.wTimer -= dt; if (G.wTimer > 0) return;
+  const storm = G.score < 6 ? 0 : Math.min(.5, .22 + G.score * .006), cloud = .35, r = Math.random(), prev = G.wTarget;
+  G.wTarget = r < storm ? 2 : r < storm + cloud ? 1 : 0;
+  if (prev === 2 && G.wTarget === 2) G.wTarget = 1;            // a storm always eases off for a while
+  G.wTimer = G.wTarget === 2 ? rnd(9, 15) : G.wTarget === 1 ? rnd(6, 10) : rnd(7, 12);
+}
 
 const G = { state: 'menu', region: REGIONS[0], plane: null, obs: [], coins: [], sparks: [], pops: [], bolts: [], drops: [], petals: [], boom: null, trail: null, score: 0, runCoins: 0, mult: 1, time: 0, flash: 0, hit: 0, shake: 0, weather: 0, scroll: 0, gun: 0, gunX: 0, overShown: false };
 const FAR_Y = [30, H * .46], NEAR_Y = [40, H * .56];
@@ -2360,7 +2494,7 @@ function eachTile(f) { const off = (G.scroll * .22) % (TILE_W * 2); for (let k =
 
 function reset() {
   G.region = REGION_BY_ID[save.region] || REGIONS[0]; G.plane = { x: 120, y: H / 2 - 20, vy: 0, angle: 0, prop: 0 };
-  Object.assign(G, { obs: [], coins: [], sparks: [], pops: [], bolts: [], drops: [], petals: [], boom: null, score: 0, runCoins: 0, mult: 1, time: 0, weather: 0, flash: 0, hit: 0, shake: 0, overShown: false, gun: 0 });
+  Object.assign(G, { obs: [], coins: [], sparks: [], pops: [], bolts: [], drops: [], petals: [], boom: null, score: 0, runCoins: 0, mult: 1, time: 0, weather: 0, flash: 0, hit: 0, shake: 0, overShown: false, gun: 0, wTarget: 0, wTimer: rnd(8, 12) });
   G.trail = new Trail(save.trail);
   for (let i = 0; i < 3; i++) spawn(W + 160 + i * SPACING);
 }
@@ -2410,7 +2544,7 @@ function crash() {
 const eventLevel = () => clamp((G.weather - 1.15) / .85, 0, 1);
 function update(dt) {
   G.time += dt; const p = G.plane, speed = 150 + Math.min(G.score, 40) * 1.5, moving = G.state !== 'over'; p.prop += dt * 42; if (moving) G.scroll += speed * dt;
-  const tw = G.state === 'menu' ? 0 : targetWeather(G.score); G.weather += Math.sign(tw - G.weather) * Math.min(Math.abs(tw - G.weather), dt * (tw > 1.5 ? .7 : .35));
+  weatherDirector(dt); const tw = G.state === 'playing' || G.state === 'over' ? G.wTarget : 0; G.weather += Math.sign(tw - G.weather) * Math.min(Math.abs(tw - G.weather), dt * .3);
   const e = eventLevel(), wx = WEATHER[G.region.weather], gust = 1 + .35 * Math.sin(G.time * 1.7) + .2 * Math.sin(G.time * 4.3);
   far.forEach(h => { if (moving) h.x -= h.s * dt; if (h.x < -h.r * 3) { h.x = W + h.r * 3; h.y = rnd(...FAR_Y); } });
   near.forEach(h => { if (moving) h.x -= h.s * dt; if (h.x < -h.r * 3) { h.x = W + h.r * 3; h.y = rnd(...NEAR_Y); } });
@@ -2421,9 +2555,9 @@ function update(dt) {
   G.gun -= dt * 2.5; if (wx.guns && e > .2 && G.gun < 0 && Math.random() < dt * 1.6) { G.gun = 1; G.gunX = rnd(20, W - 20); G.gunCol = ['255,190,90', '255,120,150', '150,200,255', '190,255,150'][Math.random() * 4 | 0]; }
   for (const k of ['flash', 'hit']) if (G[k] > 0) G[k] -= dt * 3; if (G.shake > 0) G.shake -= dt;
   // particles
-  const want = Math.round(wx.n * e); while (G.drops.length < want) G.drops.push({ x: rnd(-40, W + 260), y: rnd(-60, H), z: rnd(.55, 1.25), w: rnd(0, TAU) }); if (G.drops.length > want) G.drops.length = want;
+  const want = Math.round(wx.n * e * Q_PARTICLES[QUALITY]); while (G.drops.length < want) G.drops.push({ x: rnd(-40, W + 260), y: rnd(-60, H), z: rnd(.55, 1.25), w: rnd(0, TAU) }); if (G.drops.length > want) G.drops.length = want;
   const [vx, vy] = wx.v; for (const d of G.drops) { d.x += vx * d.z * (wx.wind > .3 ? gust : 1) * dt + (wx.k === 'snow' || wx.k === 'ash' ? Math.sin(G.time * 2 + d.w) * 22 * dt : 0); d.y += vy * d.z * dt + (wx.k === 'sand' ? Math.sin(G.time * 3 + d.w) * 40 * dt : 0); if (d.y > H + 10) { d.y = rnd(-40, 0); d.x = rnd(0, W + 260); } if (d.x < -50) { d.x = W + rnd(10, 60); d.y = rnd(-40, H); } }
-  const wantP = Math.round((wx.petals || 0) * Math.max(e, wx.petalBase || 0)); if (G.petals.length > wantP) G.petals.length = wantP; while (G.petals.length < wantP) G.petals.push({ x: rnd(0, W), y: rnd(0, H), z: rnd(.6, 1.3), w: rnd(0, TAU) });
+  const wantP = Math.round((wx.petals || 0) * Math.max(e, wx.petalBase || 0) * Q_PARTICLES[QUALITY]); if (G.petals.length > wantP) G.petals.length = wantP; while (G.petals.length < wantP) G.petals.push({ x: rnd(0, W), y: rnd(0, H), z: rnd(.6, 1.3), w: rnd(0, TAU) });
   for (const q of G.petals) { q.x -= (70 + 360 * e * gust) * q.z * dt; q.y += (36 + 60 * e) * q.z * dt; q.w += dt * 5; if (q.x < -10 || q.y > H) { q.x = W + rnd(0, 80); q.y = rnd(-60, H * .8); } }
   Sound.wind(G.state === 'menu' ? 0 : e * wx.wind * .42);
   G.coins.forEach(cn => { cn.spin += dt * 4; }); G.sparks.forEach(s => { s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt; }); G.sparks = G.sparks.filter(s => s.life > 0); G.pops.forEach(s => { s.y -= 46 * dt; s.life -= dt; }); G.pops = G.pops.filter(s => s.life > 0);
@@ -2458,7 +2592,7 @@ function cloudLayer(list, alpha, darken) { const col = wmix(CLOUD_C, Math.min(2,
 function stormBackdrop(wx, e) {
   if (e <= 0) return; ctx.save();
   if (wx.aurora) for (let k = 0; k < 3; k++) { const g = ctx.createLinearGradient(0, 60 + k * 30, 0, 300 + k * 30); const col = ['90,255,170', '90,220,255', '190,120,255'][k]; g.addColorStop(0, `rgba(${col},0)`); g.addColorStop(.35, `rgba(${col},${.42 * e})`); g.addColorStop(1, `rgba(${col},0)`); ctx.fillStyle = g; ctx.beginPath(); for (let x = 0; x <= W; x += 16) ctx.lineTo(x, 70 + k * 34 + Math.sin(x * .014 + G.time * .7 + k) * 34); for (let x = W; x >= 0; x -= 16) ctx.lineTo(x, 280 + k * 30 + Math.sin(x * .018 + G.time * .5 + k * 2) * 30); ctx.fill(); }
-  for (const b of G.bolts) { ctx.globalAlpha = b.life > .3 ? 1 : (Math.random() < .5 ? .9 : .25); ctx.strokeStyle = '#f4f6ff'; ctx.shadowColor = '#b8c8ff'; ctx.shadowBlur = 18; ctx.lineJoin = 'round'; ctx.lineWidth = 3.2; ctx.beginPath(); b.main.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke(); ctx.lineWidth = 1.4; b.branches.forEach(br => { ctx.beginPath(); br.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke(); }); }
+  for (const b of G.bolts) { ctx.globalAlpha = b.life > .3 ? 1 : (Math.random() < .5 ? .9 : .25); ctx.strokeStyle = '#f4f6ff'; ctx.shadowColor = '#b8c8ff'; ctx.shadowBlur = QUALITY ? 0 : 18; ctx.lineJoin = 'round'; ctx.lineWidth = 3.2; ctx.beginPath(); b.main.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke(); ctx.lineWidth = 1.4; b.branches.forEach(br => { ctx.beginPath(); br.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke(); }); }
   ctx.globalAlpha = 1; ctx.shadowBlur = 0;
   if (wx.guns && G.gun > 0) { const g = ctx.createRadialGradient(G.gunX, GROUND - 130, 4, G.gunX, GROUND - 130, 130); g.addColorStop(0, `rgba(${G.gunCol || '255,190,90'},${G.gun * .8})`); g.addColorStop(1, `rgba(${G.gunCol || '255,190,90'},0)`); ctx.fillStyle = g; ctx.fillRect(0, GROUND - 280, W, 280); }
   if (wx.beams) for (const k of [0, 1]) { const bx = 110 + k * 250, a = -Math.PI / 2 + Math.sin(G.time * .6 + k * 2.2) * .55; const g = ctx.createLinearGradient(bx, GROUND, bx + Math.cos(a) * 640, GROUND + Math.sin(a) * 640); g.addColorStop(0, `rgba(255,250,215,${.5 * e})`); g.addColorStop(1, 'rgba(255,250,215,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(bx - 4, GROUND); ctx.lineTo(bx + Math.cos(a - .09) * 680, GROUND + Math.sin(a - .09) * 680); ctx.lineTo(bx + Math.cos(a + .09) * 680, GROUND + Math.sin(a + .09) * 680); ctx.lineTo(bx + 4, GROUND); ctx.fill(); }
@@ -2709,15 +2843,60 @@ window.soaringBack = goBack;
 $('quitYes').onclick = doQuit; $('quitNo').onclick = closeQuit;
 if (!APP) { try { history.pushState({ soaring: 1 }, ''); window.addEventListener('popstate', () => { history.pushState({ soaring: 1 }, ''); goBack(); }); } catch (e) {} }
 
+// ---- Loading screen (v1.3): a plane loops the loop and writes a ribbon in the sky while the bar fills.
+function runSplash() {
+  const el = $('splash'), cv = $('splashCv'), c = cv.getContext('2d'), t0 = performance.now(), MIN = 2900, trail = new Trail('sash', 3);
+  $('splashMsg').textContent = T('loading'); $('splash').querySelector('.top').textContent = T('exhib');
+  let last = t0, done = false, fontsReady = !document.fonts;
+  if (document.fonts) document.fonts.ready.then(() => { fontsReady = true; });
+  const pose = k => {                                   // fly in, loop the loop, fly out (k = 0..1)
+    if (k < .32) { const u = k / .32; return [-40 + u * 230, 128 - u * 6, -.05]; }
+    if (k < .78) { const u = (k - .32) / .46, a = u * TAU; return [190 + Math.sin(a) * 70, 122 - (1 - Math.cos(a)) * 62, -a]; }
+    const u = (k - .78) / .22; return [190 + u * 230, 122 - u * 40, -.18];
+  };
+  function step(now) {
+    if (done) return;
+    const t = now - t0, dt = Math.min(.05, (now - last) / 1000); last = now; const k = (t % 3200) / 3200, [x, y, a] = pose(k), [tx, ty] = tailOf(x, y, a, 1.6);
+    trail.update(dt, tx, ty, 0, k > .02 && k < .99);
+    c.setTransform(2, 0, 0, 2, 0, 0); skyGrad(c, 380, 190, '#6a9ecb', '#f3e2bf');
+    CI(c, 300, 52, 22, 'rgba(255,246,214,.9)'); puff(c, 70, 40, 13, 'rgba(255,255,255,.9)'); puff(c, 330, 150, 16, 'rgba(255,255,255,.85)');
+    hills(c, 380, 190, 170, 14, '#7f9a5a', 2); trail.draw(c);
+    c.save(); c.translate(x, y); c.rotate(a); c.scale(1.6, 1.6); drawPlane(c, 'lt_gediminas', t / 18); c.restore();
+    if (t > MIN && fontsReady) { done = true; el.classList.add('hide'); setTimeout(() => el.remove(), 700); return; }
+    requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+  setTimeout(() => { if (!done) { done = true; el.classList.add('hide'); setTimeout(() => el.remove(), 700); } }, 6000);   // never stay longer than 6 s
+  el.addEventListener('pointerdown', () => { if (performance.now() - t0 > 1200 && !done) { done = true; el.classList.add('hide'); setTimeout(() => el.remove(), 700); } });
+}
+// ---- App icon (v1.3): soaring-plane.html?icon=1 paints the 1024 x 1024 icon used by the Android and Windows builds.
+function paintIcon(c) {
+  const g = c.createLinearGradient(0, 0, 0, 1024); g.addColorStop(0, '#173f66'); g.addColorStop(.55, '#4d8cc0'); g.addColorStop(1, '#f4c27a'); c.fillStyle = g; c.fillRect(0, 0, 1024, 1024);
+  c.save(); c.translate(250, 800); for (let i = 0; i < 28; i++) { c.rotate(TAU / 28); c.fillStyle = i % 2 ? 'rgba(255,236,180,.16)' : 'rgba(255,236,180,.04)'; c.beginPath(); c.moveTo(0, 0); c.lineTo(1600, -150); c.lineTo(1600, 150); c.fill(); } c.restore();
+  const sg = c.createRadialGradient(250, 800, 20, 250, 800, 260); sg.addColorStop(0, 'rgba(255,246,214,1)'); sg.addColorStop(.4, 'rgba(255,236,180,.6)'); sg.addColorStop(1, 'rgba(255,236,180,0)'); c.fillStyle = sg; c.fillRect(0, 500, 600, 524);
+  puff(c, 820, 230, 46, 'rgba(255,255,255,.9)'); puff(c, 150, 330, 34, 'rgba(255,255,255,.75)');
+  ['#f2b81f', '#1f8a4a', '#c8262c'].forEach((col, k) => { const o = (k - 1) * 24; c.strokeStyle = col; c.lineWidth = 26; c.lineCap = 'round'; c.beginPath(); c.moveTo(-30, 930 + o); c.bezierCurveTo(170, 900 + o, 230, 640 + o, 350, 600 + o); c.stroke(); });
+  puff(c, 230, 960, 95, '#fffdf6'); puff(c, 560, 1000, 110, '#fffaf0'); puff(c, 900, 930, 80, '#f6f0e2');
+  c.save(); c.translate(560, 500); c.rotate(-.3); c.scale(7.2, 7.2); drawPlane(c, 'lt_gediminas', .9); c.restore();
+}
+function renderIcon() {
+  document.body.innerHTML = ''; document.body.style.background = '#000';
+  const cv = document.createElement('canvas'); cv.width = cv.height = 1024; cv.style.cssText = 'position:fixed;left:0;top:0;width:1024px;height:1024px'; document.body.appendChild(cv);
+  paintIcon(cv.getContext('2d'));
+}
+
 let last = performance.now();
+let slowT = 0, slowN = 0;
 function frame(now) {
-  const dt = clamp((now - last) / 1000, 0, 1 / 30); last = now; if (!(quitOpen && G.state === 'playing')) update(dt); draw();
+  const raw = (now - last) / 1000, dt = clamp(raw, 0, 1 / 30); last = now;
+  if (G.state === 'playing' && QUALITY < 2 && raw < .5) { slowT += raw; slowN++; if (slowN >= 120) { if (slowT / slowN > 1 / 42) { QUALITY++; resize(); } slowT = 0; slowN = 0; } } if (!(quitOpen && G.state === 'playing')) update(dt); draw();
   if (screenId === 'store' && storeTab === 'booms') animateBooms(dt); if (screenId === 'store' && storeTab === 'trails') animateTrails(dt); if (screenId === 'tutorial') animateTut(dt);
   requestAnimationFrame(frame);
 }
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { paintCoins(); const el = screenId && $(screenId); if (el) fitButtons(el); });
 if (location.hash === '#debug') window.__soaring = { G, save, REGIONS, PLANES, BOOMS, TRAILS, OBST, WEATHER, SCENES, TRACKS, I18N, LANGS, Boom, Trail, Sound, drawPlane, drawFlag, spawn, makeSprite, update, draw, startGame, toMenu, openStore, openLevels, openSettings, openTutorial, applyLang, goBack, L10N, CLASS_LIST, COUNTRIES, collides, loadSave, persist, regionPreview, planePreview, coinMult };
-applyLang(); paintCoins(); toMenu(); if (!save.tutSeen) openTutorial(); requestAnimationFrame(frame);
+if (new URLSearchParams(location.search).has('icon')) renderIcon();
+else { applyLang(); paintCoins(); toMenu(); if (!save.tutSeen) openTutorial(); requestAnimationFrame(frame); runSplash(); }
 })();
 </script>
 </body>

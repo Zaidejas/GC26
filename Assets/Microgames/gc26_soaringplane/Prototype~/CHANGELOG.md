@@ -5,6 +5,30 @@ Unity ignores this `Prototype~` folder.
 
 All aircraft, makers, stories and melodies are fictional and original.
 
+## 1.3.0 (2026-11-28)
+
+### Speed
+- **Android:** Unity's activity had hardware acceleration switched off, so the game was drawn on the CPU. A build step and a window flag now switch the GPU back on, and Unity itself draws only a few frames per second underneath.
+- **Lower canvas resolution on phones:** the game draws about 10 times fewer pixels than before.
+- **Automatic quality step:** if a run stays below about 42 frames per second, the game lowers its resolution and weather particles by itself.
+- **Faster ribbon trails and lightning.**
+
+### Gameplay
+- **Changing weather:** clear sky, clouds and the region's storm now come and go during a flight, every 6–15 seconds. Storms become more likely the further you fly, and two storms never come in a row.
+- **Tutorial:** it opens by itself only at the first launch. On Android the save is now also stored by the app, so progress and the tutorial setting survive even if the app is closed straight away.
+
+### Look
+- **Loading screen:** shown at every launch. A red biplane loops the loop and paints a ribbon in the sky over a turning sunburst while a striped brass bar fills. Tap to skip.
+- **App icon:** a red biplane climbing out of a golden sunburst with a yellow-green-red ribbon, used for both the Android app and the Windows program.
+
+### Texts
+These texts that read oddly were rewritten in all 13 languages:
+- 10 plane stories
+- 6 region descriptions
+- 2 explosion descriptions
+- The "Night-mail giant" plane class
+- The tutorial step about the weather
+
 ## 1.2.0 (2026-11-28)
 
 ### Gameplay
