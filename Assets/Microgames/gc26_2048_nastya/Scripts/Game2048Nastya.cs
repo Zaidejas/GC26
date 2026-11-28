@@ -17,7 +17,7 @@ namespace GC26._2048Nastya
         /// Layout version of the entry scene. ColoursBuilder2048 stamps it into the scene; bump it whenever the
         /// builder adds or rewires objects, and the editor rebuilds an older scene by itself.
         /// </summary>
-        public const int SceneVersion = 14;
+        public const int SceneVersion = 15;
 
         /// <summary>Shown in the start menu: major.minor.build, the build being <see cref="SceneVersion"/>.</summary>
         public static readonly string Version = "1.0." + SceneVersion;
@@ -537,12 +537,16 @@ namespace GC26._2048Nastya
 
         public Theme2048 Theme => theme;
 
-        /// <summary>A button in the Themes screen: the whole game takes that theme at once, and it is remembered.</summary>
+        /// <summary>
+        /// A button in the Themes screen: the whole game takes that theme at once, it is remembered, and the
+        /// player goes back to the start menu to see it.
+        /// </summary>
         public void ChooseTheme(int index)
         {
             if (themes == null || index < 0 || index >= themes.Length || themes[index] == null) return;
             _save.ThemeName = themes[index].displayName;
             ApplyTheme(themes[index]);
+            overlays.BackToMenu();
         }
 
         Theme2048 SavedTheme()

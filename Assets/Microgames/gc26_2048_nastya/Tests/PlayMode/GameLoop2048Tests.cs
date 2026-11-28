@@ -837,7 +837,7 @@ namespace GC26._2048Nastya.Tests
             yield return RelaunchWithMenu(game);
             SkipSplash();
             var overlays = Overlays();
-            Assert.AreEqual("Coast", game.Theme.displayName, "the default theme");
+            Assert.AreEqual("Basic Theme", game.Theme.displayName, "the default theme");
             Assert.AreEqual(0, overlays.SelectedTheme);
 
             overlays.ShowSettings();
@@ -846,6 +846,7 @@ namespace GC26._2048Nastya.Tests
             Assert.AreEqual("Synthwave", game.Theme.displayName);
             Assert.AreEqual(1, overlays.SelectedTheme, "the chosen button gets the frame");
             Assert.AreEqual("Synthwave", _store.ThemeName, "the choice is saved");
+            Assert.AreEqual(Overlays2048.Kind.Menu, overlays.Open, "choosing a theme goes back to the start menu");
             foreach (var tag in game.GetComponentsInChildren<ThemeColorTag2048>(true))
             {
                 var c = tag.GetComponent<UnityEngine.UI.Graphic>().color;

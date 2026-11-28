@@ -7,7 +7,7 @@ using static GC26._2048Nastya.Theme2048;
 namespace GC26._2048Nastya.EditorTools
 {
     /// <summary>
-    /// The four themes of the Themes screen (GDD 5.4): Coast (the original palette) and three music styles.
+    /// The four themes of the Themes screen (GDD 5.4): Basic Theme (the original palette) and three music styles.
     /// A theme asset is created from its preset only when it is missing, so tweaks made in the Inspector stay;
     /// delete an asset to get its preset back. Sounds are always (re)linked from Audio/.
     /// </summary>
@@ -15,7 +15,7 @@ namespace GC26._2048Nastya.EditorTools
     {
         const string Art = "Assets/Microgames/gc26_2048_nastya/Art/";
 
-        /// <summary>The themes in button order; the first one (Coast) is the default.</summary>
+        /// <summary>The themes in button order; the first one (Basic Theme) is the default.</summary>
         public static Theme2048[] EnsureAll(Theme2048 coast) => new[]
         {
             Link(coast, ""),
@@ -72,8 +72,8 @@ namespace GC26._2048Nastya.EditorTools
             t.titleEnd = Hex(0xFFE066);
             t.tiles = new List<TileStyle>
             {
-                new TileStyle(2, 0x3D2C8D, 0xF8F0FF, 0.0f),
-                new TileStyle(4, 0x52309E, 0xF8F0FF, 0.0f),
+                new TileStyle(2, 0xC9B8FF, 0x14082A, 0.0f),
+                new TileStyle(4, 0x8FE3FF, 0x14082A, 0.0f),
                 new TileStyle(8, 0x7B2CBF, 0xF8F0FF, 0.15f),
                 new TileStyle(16, 0x9D4EDD, 0xFFFFFF, 0.2f),
                 new TileStyle(32, 0xC77DFF, 0x14082A, 0.25f),
@@ -108,8 +108,8 @@ namespace GC26._2048Nastya.EditorTools
             t.titleEnd = Hex(0xFF8FA3);
             t.tiles = new List<TileStyle>
             {
-                new TileStyle(2, 0x2C2A35, 0xC9C2C7, 0.0f),
-                new TileStyle(4, 0x3A3A48, 0xE0D8DC, 0.0f),
+                new TileStyle(2, 0xC9C3CC, 0x15131A, 0.0f),
+                new TileStyle(4, 0x9A93A6, 0x09080B, 0.0f),
                 new TileStyle(8, 0x4A1D40, 0xF2E9E9, 0.0f),
                 new TileStyle(16, 0x5B1A8C, 0xF2E9E9, 0.15f),
                 new TileStyle(32, 0x76206A, 0xF2E9E9, 0.2f),

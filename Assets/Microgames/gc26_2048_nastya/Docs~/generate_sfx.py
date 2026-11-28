@@ -2,7 +2,7 @@
 
 Pure synthesis (sine waves, noise, envelopes); no samples or third-party audio, so the sounds are ours.
 Run from the game folder:  python Docs~/generate_sfx.py
-Writes Audio/gc26_2048_nastya_*.wav (mono, 44.1 kHz, 16-bit): six sounds per theme. Coast (the original
+Writes Audio/gc26_2048_nastya_*.wav (mono, 44.1 kHz, 16-bit): six sounds per theme. Basic Theme (the original
 theme) has no prefix; the others are gc26_2048_nastya_<Theme>_<Sound>.wav.
 """
 import math

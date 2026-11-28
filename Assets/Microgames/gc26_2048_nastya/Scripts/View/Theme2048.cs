@@ -6,7 +6,7 @@ namespace GC26._2048Nastya
 {
     /// <summary>
     /// Colors, glow, sounds, font sizes and timings of one theme (GDD 5.2 and 5.3). The defaults below are
-    /// "Coast" (Mediterranean Coast, Art/gc26_2048_nastya_Theme.asset); Synthwave, Darksynth and Nu Disco are
+    /// "Basic Theme" (the Mediterranean Coast palette, Art/gc26_2048_nastya_Theme.asset); Synthwave, Darksynth and Nu Disco are
     /// their own assets next to it, created by ColoursBuilder2048. The player picks one in the Themes screen.
     /// </summary>
     [CreateAssetMenu(fileName = "gc26_2048_nastya_Theme", menuName = "GC26/Colours (nastya)/Theme")]
@@ -30,7 +30,7 @@ namespace GC26._2048Nastya
         }
 
         [Tooltip("Shown on its button in the Themes screen and saved as the player's choice")]
-        public string displayName = "Coast";
+        public string displayName = "Basic Theme";
 
         [Header("Board")]
         public Color background = Hex(0x231C20);

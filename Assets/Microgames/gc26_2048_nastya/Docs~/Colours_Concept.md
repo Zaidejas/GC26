@@ -7,7 +7,7 @@
 | **Platforms** | Android (portrait and landscape, touch) and Windows (keyboard and mouse); built in Unity 6 |
 | **Audience** | 10+, casual players; short sessions of 2–10 minutes on the phone or between tasks on a PC |
 | **Language** | English |
-| **Version** | 1.0.14 (major.minor.build; the last number is the build and grows with each scene update) |
+| **Version** | 1.0.15 (major.minor.build; the last number is the build and grows with each scene update) |
 
 ## Idea
 
@@ -24,7 +24,7 @@ ahead: keep the big tile in a corner and build towards it.
   rule as it happens; then a "Make 2048!" window, and the player goes on alone.
 - **Feel:** short slide, merge and spawn animations, a bump on an invalid move, and our own generated sounds
   whose pitch rises with the tile value.
-- **Themes:** Coast, Synthwave, Darksynth and Nu Disco, each with its own colours, glow and sounds.
+- **Themes:** Basic Theme, Synthwave, Darksynth and Nu Disco, each with its own colours, glow and sounds.
 - **Comfort:** undo of one move, resume of an unfinished game, sound on/off, safe area for phones with a notch.
 
 ## Core loop
@@ -49,4 +49,4 @@ version shown) → game (score, best, Undo, New Game and Pause icons in one row;
 числом, счёт растёт. После каждого хода появляется 2 или 4. Цель — плитка 2048; игра заканчивается, когда
 поле заполнено и ничего не сливается. Правила понятны за десять секунд, но каждый ход требует думать наперёд.
 
-**Своё:** четыре темы (Coast, Synthwave, Darksynth, Nu Disco) со своими цветами, свечением и звуками, первая партия с комментариями вместо отдельного обучения, собственные сгенерированные звуки, отмена хода, продолжение партии, безопасная зона для телефонов.
+**Своё:** четыре темы (Basic Theme, Synthwave, Darksynth, Nu Disco) со своими цветами, свечением и звуками, первая партия с комментариями вместо отдельного обучения, собственные сгенерированные звуки, отмена хода, продолжение партии, безопасная зона для телефонов.
