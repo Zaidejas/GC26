@@ -1,0 +1,5 @@
+<!-- High code stripping in the exam builds must keep the game's own code whole:
+     SaveData2048 fields are read only through JsonUtility, which the linker cannot see. -->
+<linker>
+  <assembly fullname="GC26._2048Nastya" preserve="all"/>
+</linker>
