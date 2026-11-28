@@ -1,4 +1,3 @@
-using System;
 using System.Collections;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -23,18 +22,15 @@ namespace GC26._2048Nastya
         public bool IsBlocking => IsVisible && group.blocksRaycasts;
 
         Coroutine _run;
-        Action _onDone;
 
         void Awake()
         {
             if (skipArea != null) skipArea.onClick.AddListener(Skip);
         }
 
-        /// <summary>Shows the splash; <paramref name="onDone"/> runs once when it is gone.</summary>
-        public void Show(Action onDone)
+        public void Show()
         {
             StopRun();
-            _onDone = onDone;
             group.alpha = 1f;
             group.blocksRaycasts = true;
             group.gameObject.SetActive(true);
@@ -78,9 +74,6 @@ namespace GC26._2048Nastya
         {
             group.alpha = 1f;
             group.gameObject.SetActive(false);
-            var done = _onDone;
-            _onDone = null;
-            done?.Invoke();
         }
 
         void StopRun()
@@ -89,10 +82,6 @@ namespace GC26._2048Nastya
             _run = null;
         }
 
-        void OnDisable()
-        {
-            StopRun();
-            _onDone = null;
-        }
+        void OnDisable() => StopRun();
     }
 }

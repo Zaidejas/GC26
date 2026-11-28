@@ -29,7 +29,7 @@ namespace GC26._2048Nastya
         public const string FileName = "game.json";
 
         readonly string _folder;
-        readonly string _bestKey, _hintKey, _soundKey;
+        readonly string _bestKey, _tutorialKey, _soundKey;
 
         /// <param name="folder">Where game.json lives.</param>
         /// <param name="keyPrefix">PlayerPrefs prefix, for example "gc26_2048_nastya_" (tests use their own).</param>
@@ -37,7 +37,7 @@ namespace GC26._2048Nastya
         {
             _folder = folder;
             _bestKey = keyPrefix + "best";
-            _hintKey = keyPrefix + "hint";
+            _tutorialKey = keyPrefix + "tutorial";
             _soundKey = keyPrefix + "sound";
         }
 
@@ -169,11 +169,11 @@ namespace GC26._2048Nastya
             if (best > PlayerPrefs.GetInt(_bestKey, 0)) PlayerPrefs.SetInt(_bestKey, best);
         }
 
-        /// <summary>The first-launch hint was already shown.</summary>
-        public bool HintShown
+        /// <summary>The first-launch tutorial was finished or skipped; later launches open the start menu.</summary>
+        public bool TutorialDone
         {
-            get => PlayerPrefs.GetInt(_hintKey, 0) != 0;
-            set { PlayerPrefs.SetInt(_hintKey, value ? 1 : 0); PlayerPrefs.Save(); }
+            get => PlayerPrefs.GetInt(_tutorialKey, 0) != 0;
+            set { PlayerPrefs.SetInt(_tutorialKey, value ? 1 : 0); PlayerPrefs.Save(); }
         }
 
         /// <summary>Sound setting for the pause menu (M5). On by default.</summary>
@@ -191,7 +191,7 @@ namespace GC26._2048Nastya
         {
             ClearGame();
             PlayerPrefs.DeleteKey(_bestKey);
-            PlayerPrefs.DeleteKey(_hintKey);
+            PlayerPrefs.DeleteKey(_tutorialKey);
             PlayerPrefs.DeleteKey(_soundKey);
         }
     }

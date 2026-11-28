@@ -57,7 +57,6 @@ namespace GC26._2048Nastya
         public float pop = 0.12f;
         public float spawn = 0.12f;
         public float bump = 0.08f;
-        public float scorePopup = 0.6f;
 
         public const float ReferenceTileSize = 220f;
 

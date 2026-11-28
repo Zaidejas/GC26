@@ -462,7 +462,7 @@ namespace GC26._2048Nastya.EditorTools
         static TMP_Text BuildHint(Transform canvas)
         {
             // Under the board, in the band the board area leaves free at the bottom (T47).
-            var hint = Text(Node("Hint", canvas), "Swipe or use the arrow keys to combine tiles",
+            var hint = Text(Node("Hint", canvas), "",
                 40f, _theme.hudMutedText, TextAlignmentOptions.Center, false);
             var rect = (RectTransform)hint.transform;
             rect.anchorMin = new Vector2(0f, 0f);

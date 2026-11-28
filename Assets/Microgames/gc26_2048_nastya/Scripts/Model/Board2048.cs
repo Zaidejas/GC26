@@ -57,14 +57,6 @@ namespace GC26._2048Nastya
             return n;
         }
 
-        /// <summary>Empty cells row by row from the top-left.</summary>
-        public IEnumerable<(int x, int y)> EmptyCells()
-        {
-            for (int y = 0; y < Size; y++)
-                for (int x = 0; x < Size; x++)
-                    if (!_cells[x, y].HasValue) yield return (x, y);
-        }
-
         public int MaxValue()
         {
             int max = 0;

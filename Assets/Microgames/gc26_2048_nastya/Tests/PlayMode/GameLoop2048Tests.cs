@@ -154,13 +154,10 @@ namespace GC26._2048Nastya.Tests
             Assert.IsTrue(game.Move(Direction2048.Left));
             Assert.IsTrue(View().IsAnimating, "animation started");
 
-            float start = Time.realtimeSinceStartup;
+            // Only "it ends": a background editor draws fewer frames, so wall-clock time is not reliable here.
+            // The 0.25 s budget is checked from the theme in the EditMode test Theme_WholeMoveFitsInQuarterSecond.
             yield return WaitIdle(1f);
-            float took = Time.realtimeSinceStartup - start;
-
             Assert.IsFalse(View().IsAnimating);
-            // 0.25 s by the GDD plus a little slack for a busy editor frame.
-            Assert.LessOrEqual(took, 0.35f, $"move took {took:0.000} s");
             AssertViewMatchesModel(game, "after the animation");
         }
 
@@ -320,27 +317,62 @@ namespace GC26._2048Nastya.Tests
         }
 
         [UnityTest]
-        public IEnumerator Hint_FirstLaunchOnly_GoesAwayAfterFirstMove()
+        public IEnumerator FirstLaunch_StartsWithTheTutorial_ThenTheFirstGame()
         {
             var game = UnityEngine.Object.FindAnyObjectByType<Game2048Nastya>();
             var hud = UnityEngine.Object.FindAnyObjectByType<Hud2048>();
-            Assert.IsTrue(hud.IsHintVisible, "fresh save: first launch");
-            Assert.IsTrue(_store.HintShown);
+            Assert.IsFalse(_store.TutorialDone, "fresh save: the very first launch");
 
-            SetBoard(game,
-                0, 0, 0, 2,
-                0, 0, 0, 0,
-                0, 0, 0, 0,
-                0, 0, 0, 0);
-            Assert.IsTrue(game.Move(Direction2048.Left));
-            Assert.IsFalse(hud.IsHintVisible);
-
-            game.ExitToMenu(); // the next launch
+            Game2048Nastya.TestSkipSplash = false;
+            game.ExitToMenu(); // standalone: launching again, still the first launch
             yield return null;
+            Assert.IsNotNull(game.Tutorial, "the tutorial starts right after the splash");
+            Assert.IsFalse(Overlays().IsOpen, "no start menu on the first launch");
+
+            // Keys pressed to skip the splash do nothing in the tutorial: Esc does not skip it, a move does not count.
+            var splash = UnityEngine.Object.FindAnyObjectByType<Splash2048>(FindObjectsInactive.Include);
+            Assert.IsTrue(splash.IsBlocking);
+            game.Pause();
+            game.OnMoveInput(game.Tutorial.Current.Expected.Value);
+            Assert.IsNotNull(game.Tutorial, "Esc on the splash does not skip the tutorial");
+            Assert.AreEqual(0, game.Tutorial.Index, "a key on the splash is not a tutorial move");
+            Assert.IsFalse(_store.TutorialDone);
+            splash.Skip();
+
+            while (!game.Tutorial.IsLastStep)
+            {
+                game.OnMoveInput(game.Tutorial.Current.Expected.Value);
+                yield return WaitIdle(1f);
+            }
+            game.OnMoveInput(Direction2048.Left); // finishes it
+
+            Assert.IsNull(game.Tutorial);
+            Assert.IsFalse(Overlays().IsOpen, "the first game goes on right away");
+            Assert.IsTrue(game.CanPlay);
             Assert.IsFalse(hud.IsHintVisible);
+            Assert.IsTrue(_store.TutorialDone);
+
+            game.ExitToMenu(); // the next launch opens the start menu
+            yield return null;
+            Assert.IsNull(game.Tutorial);
+            Assert.AreEqual(Overlays2048.Kind.Menu, Overlays().Open);
         }
 
-        // ---------- M5: undo button, glow, frame rate, safe area ----------
+        [UnityTest]
+        public IEnumerator FirstLaunch_EscSkipsTheTutorialIntoTheGame()
+        {
+            var game = UnityEngine.Object.FindAnyObjectByType<Game2048Nastya>();
+            Game2048Nastya.TestSkipSplash = false;
+            game.ExitToMenu();
+            yield return null;
+            Assert.IsNotNull(game.Tutorial);
+            SkipSplash();
+
+            game.Pause();
+            Assert.IsNull(game.Tutorial);
+            Assert.IsTrue(game.CanPlay);
+            Assert.IsTrue(_store.TutorialDone, "skipping counts, it does not come back");
+        }
 
         [UnityTest]
         public IEnumerator UndoButton_FollowsUndoAvailability()
@@ -464,8 +496,12 @@ namespace GC26._2048Nastya.Tests
         // ---------- splash and title ----------
 
         /// <summary>Launches the game again (standalone "To menu"), this time with the splash and the start menu.</summary>
+        static void SkipSplash() =>
+            UnityEngine.Object.FindAnyObjectByType<Splash2048>(FindObjectsInactive.Include).Skip();
+
         IEnumerator RelaunchWithMenu(Game2048Nastya game)
         {
+            _store.TutorialDone = true; // not the first launch
             Game2048Nastya.TestSkipSplash = false;
             game.ExitToMenu();
             yield return null;
@@ -596,6 +632,7 @@ namespace GC26._2048Nastya.Tests
             var saved = game.State.Board.ToValues();
             int savedMoves = game.State.Moves;
             yield return RelaunchWithMenu(game);
+            SkipSplash();
 
             game.StartTutorial();
             Assert.IsNotNull(game.Tutorial);
@@ -628,6 +665,7 @@ namespace GC26._2048Nastya.Tests
         {
             var game = UnityEngine.Object.FindAnyObjectByType<Game2048Nastya>();
             yield return RelaunchWithMenu(game);
+            SkipSplash();
             game.StartTutorial();
             game.Pause();
             Assert.IsNull(game.Tutorial);

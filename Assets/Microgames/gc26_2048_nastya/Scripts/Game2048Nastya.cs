@@ -48,7 +48,6 @@ namespace GC26._2048Nastya
         Action<int> _exit;
         bool _started;
         bool _exited;
-        bool _hintVisible;
         GameState2048 _state;
         TileSpawner2048 _spawner;
         SaveStore2048 _save;
@@ -62,6 +61,9 @@ namespace GC26._2048Nastya
 
         /// <summary>The game is on screen and accepts moves: no overlay, no dialog, not exited.</summary>
         public bool CanPlay => _state != null && !_exited && !overlays.IsOpen && !hud.IsConfirmOpen;
+
+        // The key that skips the splash must not also play the first-launch tutorial (or skip it with Esc).
+        bool SplashBlocking => splash != null && splash.IsBlocking;
 
         /// <summary>A saved game was loaded at this launch, so the start menu offers "Continue".</summary>
         bool _canContinue;
@@ -181,16 +183,13 @@ namespace GC26._2048Nastya
             if (saved != null) Show(saved);
             else StartNewGame();
 
-            // T47: the hint under the board, on the very first launch only; it goes away after the first move.
-            _hintVisible = !_save.HintShown;
-            hud.ShowHint(_hintVisible);
-            if (_hintVisible) _save.HintShown = true;
-
             if (TestSkipSplash) return;
-            // GDD 4.0: the start menu waits under the splash; the splash fades out and reveals it.
-            overlays.ShowMenu(_canContinue, "v" + Version);
+            // GDD 4.0: the very first launch goes from the splash straight into the tutorial and then into the
+            // first game; later launches open the start menu. Either waits under the splash, which fades out.
+            if (_save.TutorialDone) overlays.ShowMenu(_canContinue, "v" + Version);
+            else BeginTutorial(firstLaunch: true);
             UpdateInput();
-            if (splash != null) splash.Show(null);
+            if (splash != null) splash.Show();
         }
 
         /// <summary>"New Game" in the start menu: asks first when it would replace a saved game.</summary>
@@ -205,9 +204,17 @@ namespace GC26._2048Nastya
         /// <summary>"Tutorial" in the start menu: prepared boards, one asked move each, instructions under the board.</summary>
         public void StartTutorial()
         {
-            if (overlays.Open != Overlays2048.Kind.Menu) return;
+            if (overlays.Open == Overlays2048.Kind.Menu) BeginTutorial(firstLaunch: false);
+        }
+
+        /// <summary>From the menu it returns to the menu; on the first launch it leads into the first game.</summary>
+        bool _tutorialFirstLaunch;
+
+        void BeginTutorial(bool firstLaunch)
+        {
             overlays.HideAll();
             _tutorial = new Tutorial2048();
+            _tutorialFirstLaunch = firstLaunch;
             ShowTutorialStep();
             UpdateInput();
         }
@@ -243,14 +250,18 @@ namespace GC26._2048Nastya
             ShowTutorialStep();
         }
 
-        /// <summary>Back to the start menu with the real game (saved or new) on the board again.</summary>
+        /// <summary>
+        /// Finished or left with Esc. The real game (saved or new) comes back on the board: on the first launch
+        /// it simply starts, otherwise the start menu opens over it.
+        /// </summary>
         public void EndTutorial()
         {
             if (_tutorial == null) return;
             _tutorial = null;
             hud.ShowHint(false);
             Show(_state);
-            overlays.ShowMenu(_canContinue, "v" + Version);
+            if (_tutorialFirstLaunch) _save.TutorialDone = true;
+            else overlays.ShowMenu(_canContinue, "v" + Version);
             UpdateInput();
         }
 
@@ -290,7 +301,7 @@ namespace GC26._2048Nastya
         /// </summary>
         public void OnMoveInput(Direction2048 dir)
         {
-            if (!CanPlay) return;
+            if (!CanPlay || SplashBlocking) return;
             if (_tutorial != null) { TutorialMove(dir); return; }
             if (boardView.IsAnimating && _buffered.HasValue)
                 boardView.FinishNow(); // plays the buffered move
@@ -321,11 +332,6 @@ namespace GC26._2048Nastya
             hud.SetScore(_state.Score, _state.Best);
             hud.SetUndoAvailable(_state.CanUndo && !_state.IsOver);
             _save.SaveGame(_state); // a finished game removes the save instead
-            if (_hintVisible)
-            {
-                _hintVisible = false;
-                hud.ShowHint(false);
-            }
             PlayMoveSound();
             boardView.Play(_result, spawned, _state.Board, _onMoveShown);
             return true;
@@ -418,7 +424,7 @@ namespace GC26._2048Nastya
         /// <summary>T42: Esc or the Pause button. Toggles the pause menu; closes the "new game?" dialog first.</summary>
         public void Pause()
         {
-            if (_state == null || _exited) return;
+            if (_state == null || _exited || SplashBlocking) return;
             if (hud.IsConfirmOpen) { hud.CloseConfirm(); return; }
             if (_tutorial != null) { EndTutorial(); return; } // Esc / Pause leaves the tutorial
             if (overlays.Open == Overlays2048.Kind.Pause) { Resume(); return; }

@@ -132,13 +132,13 @@ namespace GC26._2048Nastya.Tests
         [Test]
         public void Flags_ArePersisted_WithDefaults()
         {
-            Assert.IsFalse(_store.HintShown);
+            Assert.IsFalse(_store.TutorialDone);
             Assert.IsTrue(_store.SoundOn);
-            _store.HintShown = true;
+            _store.TutorialDone = true;
             _store.SoundOn = false;
 
             var again = new SaveStore2048(_folder, Prefix);
-            Assert.IsTrue(again.HintShown);
+            Assert.IsTrue(again.TutorialDone);
             Assert.IsFalse(again.SoundOn);
         }
 

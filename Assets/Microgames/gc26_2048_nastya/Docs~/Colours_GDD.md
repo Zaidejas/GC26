@@ -94,7 +94,9 @@ Shell menu ──Begin()──► [Splash] ──► [Start menu] ──► [Gam
 ### 4.0 Splash screen
 - Every launch starts with a short splash: the title **Colours** with **2048** under it, right-aligned,
   in a left-to-right gradient Amaranth → Thulian Pink → Chalk, on the game background.
-  It stays 1.2 s and fades out in 0.4 s, revealing the start menu.
+  It stays 1.2 s and fades out in 0.4 s.
+- **The very first launch** goes from the splash straight into the tutorial (4.0.1), and when it ends the first
+  game starts at once. Every later launch shows the start menu after the splash.
 - A tap, a click or any key skips it at once.
 
 ### 4.0.1 Start menu
@@ -105,8 +107,9 @@ Shell menu ──Begin()──► [Splash] ──► [Start menu] ──► [Gam
 - **Tutorial**: a hands-on lesson on the board, not a text page. Each step shows a prepared board and one
   instruction under it; only the asked move counts (another direction just bumps the board), and there is no
   random spawn. Steps: slide left; join two 2s; join two 4s (the score grows); `2 2 2 2` → `4 4` (one merge per
-  tile per move); join two 1024s into 2048; any move finishes and returns to the start menu.
-  Esc or Pause leaves it at any time. The saved game is never touched.
+  tile per move); join two 1024s into 2048; any move finishes it.
+  From the menu it returns to the menu; on the first launch it leads into the first game.
+  Esc or Pause leaves it at any time (on the first launch this skips it for good). The saved game is never touched.
 - **Settings**: **Sound Effects: On/Off** (saved between sessions) and **Back**.
 
 ### 4.0.2 Windows and language
@@ -120,7 +123,7 @@ Shell menu ──Begin()──► [Splash] ──► [Start menu] ──► [Gam
 - **Undo** takes back the last move only (board, score and move count; the best score stays). It is greyed out
   when there is nothing to undo: in a new game, right after a resume, and right after an undo.
 - **Center:** the board, square, as large as fits the screen while leaving room for the HUD.
-- Short hint under the board on the first launch only: "Swipe or use the arrow keys to combine tiles."
+- The line under the board shows the tutorial instructions (see 4.0.1).
 
 ### 4.2 Pause menu
 - Buttons: **Resume**, **New Game**, **Sound Effects: On/Off**, **To Menu**.
@@ -203,7 +206,7 @@ A whole move must finish in **≤ 0.25 s**.
 | --- | --- |
 | Best score | When the current score exceeds it |
 | Game in progress (board, score, moves, "won" flag) | After every valid move, and on "To menu" |
-| Settings (sound on/off), "hint shown" flag | When changed |
+| Settings (sound on/off), "tutorial done" flag | When changed |
 
 ---
 
@@ -357,7 +360,9 @@ A whole move must finish in **≤ 0.25 s**.
 ### 4.0 Заставка
 - Каждый запуск начинается с короткой заставки: название **Colours**, под ним **2048** по правому краю,
   в градиенте слева направо Amaranth → Thulian Pink → Chalk, на фоне игры.
-  Она держится 1,2 с и плавно исчезает за 0,4 с, открывая стартовое меню.
+  Она держится 1,2 с и плавно исчезает за 0,4 с.
+- **Самый первый запуск** ведёт с заставки сразу в обучение (4.0.1), а после него сразу начинается первая
+  партия. При всех следующих запусках после заставки открывается стартовое меню.
 - Касание, клик или любая клавиша сразу её пропускают.
 
 ### 4.0.1 Стартовое меню
@@ -368,8 +373,9 @@ A whole move must finish in **≤ 0.25 s**.
 - **Tutorial**: обучение на практике прямо на поле, а не текстовая страница. Каждый шаг — подготовленное поле
   и одна инструкция под ним; засчитывается только нужный ход (в другую сторону поле лишь «толкается»), новые
   плитки не появляются. Шаги: сдвиг влево; соединить две 2; соединить две 4 (растёт счёт); `2 2 2 2` → `4 4`
-  (каждая плитка сливается один раз за ход); соединить две 1024 в 2048; любой ход завершает обучение и
-  возвращает в стартовое меню. Esc или Pause выходят в любой момент. Сохранённая партия не затрагивается.
+  (каждая плитка сливается один раз за ход); соединить две 1024 в 2048; любой ход завершает обучение.
+  Из меню оно возвращает в меню, а при первом запуске ведёт в первую партию.
+  Esc или Pause выходят в любой момент (при первом запуске это пропускает обучение насовсем). Сохранённая партия не затрагивается.
 - **Settings**: **Sound Effects: On/Off** (сохраняется между запусками) и **Back**.
 
 ### 4.0.2 Окна и язык
@@ -383,7 +389,7 @@ A whole move must finish in **≤ 0.25 s**.
 - **Undo** отменяет только последний ход (поле, счёт и число ходов; рекорд не меняется). Кнопка серая,
   когда отменять нечего: в новой игре, сразу после продолжения из сохранения и сразу после отмены.
 - **Центр:** поле, квадратное, максимального размера, при котором остаётся место для HUD.
-- Короткая подсказка под полем только при первом запуске: «Swipe or use the arrow keys to combine tiles» («Свайпай или жми стрелки, чтобы соединять плитки»).
+- Строка под полем показывает инструкции обучения (см. 4.0.1).
 
 ### 4.2 Меню паузы
 - Кнопки: **Resume** («Продолжить»), **New Game** («Новая игра»), **Sound Effects: On/Off** (звуковые эффекты), **To Menu** («В меню»).
@@ -466,7 +472,7 @@ A whole move must finish in **≤ 0.25 s**.
 | --- | --- |
 | Лучший счёт | Когда текущий счёт его превышает |
 | Текущая партия (поле, счёт, ходы, флаг «победил») | После каждого действительного хода и при выходе «В меню» |
-| Настройки (звук вкл/выкл), флаг «подсказка показана» | При изменении |
+| Настройки (звук вкл/выкл), флаг «обучение пройдено» | При изменении |
 
 ---
 
