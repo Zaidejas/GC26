@@ -6,17 +6,18 @@
 <title>Soaring Plane</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=Special+Elite&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=Old+Standard+TT:wght@400;700&family=PT+Mono&family=Special+Elite&display=swap" rel="stylesheet">
 <style>
   :root {
+    --ft: 'IM Fell English SC', 'Old Standard TT', Georgia, serif; --fb: 'Special Elite', 'PT Mono', 'Courier New', monospace;
     --paper: #e9dcb6; --paper-dark: #cdb98a; --ink: #3a2a18; --ink-soft: #6b5232;
     --olive: #3b4a2c; --olive-dark: #263019; --brass: #b08d48; --brass-light: #dcc082;
     --red: #8e2a1e;
   }
   html, body { margin: 0; height: 100%; background: #1c1f22; overflow: hidden; }
-  body { font-family: 'Special Elite', 'Courier New', monospace; color: var(--ink); -webkit-user-select: none; user-select: none; }
-  #wrap { position: absolute; left: 0; top: 0; width: 480px; height: 720px; transform-origin: 0 0; overflow: hidden; box-shadow: 0 0 40px rgba(0,0,0,.6); }
-  canvas#game { position: absolute; inset: 0; width: 480px; height: 720px; display: block; touch-action: none; }
+  body { font-family: var(--fb); color: var(--ink); -webkit-user-select: none; user-select: none; }
+  #wrap { position: absolute; left: 0; top: 0; width: 480px; height: 960px; transform-origin: 0 0; overflow: hidden; box-shadow: 0 0 40px rgba(0,0,0,.6); }
+  canvas#game { position: absolute; inset: 0; width: 480px; height: 960px; display: block; touch-action: none; }
   .screen { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; }
   .screen.on { display: flex; }
 
@@ -35,7 +36,7 @@
   }
   .poster .top { font-size: 12px; letter-spacing: 3px; color: var(--ink-soft); }
   .poster h1 {
-    margin: 4px 0 0; font-family: 'IM Fell English SC', Georgia, serif; font-weight: normal;
+    margin: 4px 0 0; font-family: var(--ft); font-weight: normal;
     font-size: 64px; line-height: .92; letter-spacing: 4px; color: var(--red);
     text-shadow: 2px 2px 0 var(--ink), 0 0 1px var(--ink);
   }
@@ -45,7 +46,7 @@
   .poster .sub { font-size: 13px; letter-spacing: 2px; color: var(--ink-soft); }
   .menu-buttons { margin-top: 40px; display: flex; flex-direction: column; gap: 14px; align-items: center; }
   .btn {
-    position: relative; font-family: 'IM Fell English SC', Georgia, serif; font-size: 28px; letter-spacing: 3px;
+    position: relative; font-family: var(--ft); font-size: 28px; letter-spacing: 3px;
     width: 260px; padding: 10px 0 8px; cursor: pointer; color: var(--paper);
     background: linear-gradient(#4d5d3a, var(--olive) 55%, var(--olive-dark));
     border: 2px solid var(--brass); border-radius: 6px;
@@ -55,14 +56,14 @@
   .btn:active:not(:disabled) { transform: translateY(3px); box-shadow: inset 0 0 0 2px rgba(0,0,0,.35), 0 2px 0 #1b2212; }
   .btn.big { font-size: 36px; width: 290px; padding: 12px 0 10px; background: linear-gradient(#a13a29, var(--red) 55%, #5e1a12); box-shadow: inset 0 0 0 2px rgba(0,0,0,.35), inset 0 2px 0 rgba(255,255,255,.15), 0 5px 0 #3b0f09, 0 8px 14px rgba(0,0,0,.4); }
   .btn:disabled { cursor: default; filter: grayscale(.85) brightness(.7); }
-  .btn .soon { position: absolute; right: -10px; top: -10px; font-family: 'Special Elite', monospace; font-size: 11px; letter-spacing: 1px; background: var(--paper); color: var(--red); border: 1px solid var(--red); padding: 2px 6px; transform: rotate(8deg); }
+  .btn .soon { position: absolute; right: -10px; top: -10px; font-family: var(--fb); font-size: 11px; letter-spacing: 1px; background: var(--paper); color: var(--red); border: 1px solid var(--red); padding: 2px 6px; transform: rotate(8deg); }
   .menu-stats { display: flex; gap: 22px; font-size: 16px; color: var(--paper); text-shadow: 1px 1px 2px #000; background: rgba(20,24,18,.55); padding: 6px 14px; border-radius: 4px; border: 1px solid rgba(176,141,72,.6); }
   .menu-stats b { display: inline-flex; align-items: center; gap: 5px; }
 
   /* ---------- Game over ---------- */
   #over { justify-content: center; background: rgba(15,18,20,.35); }
   .panel { width: 330px; text-align: center; padding: 18px 20px 22px; box-sizing: border-box; background: var(--paper); border: 3px double var(--ink); box-shadow: 0 0 0 6px var(--paper), 0 0 0 8px var(--ink-soft), 0 14px 30px rgba(0,0,0,.5); }
-  .panel h2 { margin: 0 0 6px; font-family: 'IM Fell English SC', Georgia, serif; font-weight: normal; font-size: 46px; color: var(--red); letter-spacing: 3px; }
+  .panel h2 { margin: 0 0 6px; font-family: var(--ft); font-weight: normal; font-size: 46px; color: var(--red); letter-spacing: 3px; }
   .panel .line { display: flex; justify-content: space-between; font-size: 18px; border-bottom: 1px dashed var(--ink-soft); padding: 6px 2px; }
   .panel .line b { display: inline-flex; gap: 5px; align-items: center; }
   .panel .newbest { color: var(--red); font-size: 15px; margin-top: 6px; min-height: 18px; letter-spacing: 1px; }
@@ -71,8 +72,8 @@
   /* ---------- Store ---------- */
   #store { background: linear-gradient(#2c3324, #1b2016); color: var(--ink); }
   .store-head { width: 100%; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; padding: 12px 14px 10px; background: linear-gradient(#4d5d3a, var(--olive-dark)); border-bottom: 3px solid var(--brass); box-shadow: 0 4px 10px rgba(0,0,0,.5); z-index: 1; }
-  .store-head h2 { margin: 0; font-family: 'IM Fell English SC', Georgia, serif; font-weight: normal; font-size: 32px; color: var(--paper); letter-spacing: 3px; text-shadow: 1px 1px 0 #000; }
-  .store-head .back { font-family: 'Special Elite', monospace; font-size: 16px; padding: 6px 10px; cursor: pointer; background: var(--paper); color: var(--ink); border: 2px solid var(--brass); border-radius: 4px; }
+  .store-head h2 { margin: 0; font-family: var(--ft); font-weight: normal; font-size: 32px; color: var(--paper); letter-spacing: 3px; text-shadow: 1px 1px 0 #000; }
+  .store-head .back { font-family: var(--fb); font-size: 16px; padding: 6px 10px; cursor: pointer; background: var(--paper); color: var(--ink); border: 2px solid var(--brass); border-radius: 4px; }
   .store-head .wallet { display: inline-flex; align-items: center; gap: 6px; font-size: 20px; color: var(--paper); text-shadow: 1px 1px 0 #000; }
   .store-list { flex: 1; width: 100%; overflow-y: auto; padding: 14px 14px 30px; box-sizing: border-box; display: flex; flex-direction: column; gap: 18px; -webkit-overflow-scrolling: touch; }
   .store-list::-webkit-scrollbar { width: 8px; } .store-list::-webkit-scrollbar-thumb { background: var(--brass); border-radius: 4px; }
@@ -80,8 +81,8 @@
   .card.selected { box-shadow: 0 0 0 4px var(--paper), 0 0 0 6px var(--red), 0 8px 16px rgba(0,0,0,.45); }
   .card canvas.preview { display: block; width: 100%; height: 150px; border-bottom: 2px solid var(--ink-soft); }
   .card .info { padding: 8px 12px 12px; }
-  .card h3 { margin: 0 0 4px; font-family: 'IM Fell English SC', Georgia, serif; font-weight: normal; font-size: 26px; color: var(--ink); display: flex; align-items: baseline; gap: 8px; }
-  .card h3 .num { font-family: 'Special Elite', monospace; font-size: 14px; color: var(--ink-soft); }
+  .card h3 { margin: 0 0 4px; font-family: var(--ft); font-weight: normal; font-size: 26px; color: var(--ink); display: flex; align-items: baseline; gap: 8px; }
+  .card h3 .num { font-family: var(--fb); font-size: 14px; color: var(--ink-soft); }
   .card .history { margin: 0 0 8px; font-size: 13px; line-height: 1.35; color: #4a3a26; }
   .card .specs { display: grid; grid-template-columns: 118px 1fr; gap: 3px 8px; font-size: 13px; margin: 0; }
   .card .specs dt { color: var(--ink-soft); }
@@ -90,7 +91,7 @@
   .card .country canvas { width: 30px; height: 20px; box-shadow: 0 0 0 1px rgba(0,0,0,.5); }
   .card .foot { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--ink-soft); }
   .card .cost { display: inline-flex; align-items: center; gap: 6px; font-size: 22px; }
-  .card .buy { font-family: 'IM Fell English SC', Georgia, serif; font-size: 22px; letter-spacing: 2px; min-width: 130px; padding: 6px 12px 4px; cursor: pointer; color: var(--paper); background: linear-gradient(#a13a29, var(--red) 60%, #5e1a12); border: 2px solid var(--brass); border-radius: 5px; text-shadow: 1px 1px 0 #000; }
+  .card .buy { font-family: var(--ft); font-size: 22px; letter-spacing: 2px; min-width: 130px; padding: 6px 12px 4px; cursor: pointer; color: var(--paper); background: linear-gradient(#a13a29, var(--red) 60%, #5e1a12); border: 2px solid var(--brass); border-radius: 5px; text-shadow: 1px 1px 0 #000; }
   .card .buy.select { background: linear-gradient(#4d5d3a, var(--olive) 55%, var(--olive-dark)); }
   .card .buy:disabled { cursor: default; filter: grayscale(.8) brightness(.8); }
   .card .need { font-size: 12px; color: var(--red); text-align: right; margin-top: 3px; }
@@ -103,7 +104,7 @@
   .panel .pair { display: flex; gap: 10px; } .panel .pair .btn { font-size: 21px; letter-spacing: 1px; }
   #levels { background: linear-gradient(#2c3324, #1b2016); color: var(--ink); }
   .tabs { width: 100%; display: flex; background: #20271a; z-index: 1; }
-  .tabs button { flex: 1; font-family: 'IM Fell English SC', Georgia, serif; font-size: 21px; letter-spacing: 2px; padding: 8px 0 6px; cursor: pointer; color: var(--paper-dark); background: #2f3826; border: 0; border-bottom: 3px solid transparent; }
+  .tabs button { flex: 1; font-family: var(--ft); font-size: 21px; letter-spacing: 2px; padding: 8px 0 6px; cursor: pointer; color: var(--paper-dark); background: #2f3826; border: 0; border-bottom: 3px solid transparent; }
   .tabs button.on { color: var(--paper); background: var(--olive); border-bottom-color: var(--brass-light); }
   .store-list { min-height: 0; } .card { flex: none; }
   .filter { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; flex: none; }
@@ -114,6 +115,41 @@
   .card.locked canvas.preview { filter: saturate(.45) brightness(.82); }
   .card .cost small { font-size: 15px; color: var(--ink-soft); }
   .note { margin: 0; text-align: center; color: var(--paper-dark); font-size: 13px; flex: none; }
+
+  /* ---------- v1.1: languages that need wider glyph coverage use one consistent font pair ---------- */
+  body.alt { --ft: 'Old Standard TT', Georgia, serif; --fb: 'PT Mono', 'Courier New', monospace; }
+  body.alt .btn, body.alt .tabs button, body.alt .card .buy, body.alt .panel h2, body.alt .store-head h2 { letter-spacing: 1px; }
+  .btn { white-space: nowrap; }
+  #menu { padding: 40px 0 34px; }
+  .menu-buttons { margin-top: 150px; }
+  .ver { position: absolute; right: 12px; bottom: 10px; font-size: 12px; color: rgba(242,234,210,.75); text-shadow: 1px 1px 2px #000; letter-spacing: 1px; pointer-events: none; }
+  .panel h2 { font-size: 40px; line-height: 1.05; }
+  .tabs button { font-size: 19px; letter-spacing: 1px; min-width: 0; white-space: nowrap; overflow: hidden; padding-left: 4px; padding-right: 4px; }
+  /* settings */
+  #settings, #tutorial { color: var(--ink); }
+  #settings { background: linear-gradient(#2c3324, #1b2016); }
+  .sect { flex: none; background: var(--paper); border: 2px solid var(--ink-soft); box-shadow: 0 0 0 4px var(--paper), 0 0 0 5px var(--ink-soft), 0 8px 16px rgba(0,0,0,.45); margin: 5px; padding: 10px 14px 14px; }
+  .sect h3 { margin: 0 0 10px; font-family: var(--ft); font-weight: normal; font-size: 26px; border-bottom: 1px dashed var(--ink-soft); padding-bottom: 4px; }
+  .langs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .langs button { display: flex; align-items: center; gap: 9px; height: 40px; padding: 0 10px; cursor: pointer; font-family: 'Old Standard TT', Georgia, serif; font-size: 18px; color: var(--ink); background: var(--paper-dark); border: 2px solid transparent; border-radius: 5px; text-align: left; }
+  .langs button.on { background: #f6eed6; border-color: var(--red); box-shadow: inset 0 0 0 1px var(--red); }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 18px; padding: 9px 0; border-bottom: 1px dashed rgba(107,82,50,.5); }
+  .row:last-child { border-bottom: 0; }
+  .row input[type=range] { flex: 1; max-width: 210px; accent-color: var(--red); height: 26px; }
+  .row .val { width: 44px; text-align: right; font-size: 15px; color: var(--ink-soft); }
+  .toggle { font-family: var(--ft); font-size: 20px; min-width: 120px; padding: 5px 12px 3px; cursor: pointer; color: var(--paper); border: 2px solid var(--brass); border-radius: 5px; text-shadow: 1px 1px 0 #000; background: linear-gradient(#4d5d3a, var(--olive) 55%, var(--olive-dark)); }
+  .toggle.off { background: linear-gradient(#a13a29, var(--red) 60%, #5e1a12); }
+  /* tutorial */
+  #tutorial { justify-content: center; background: rgba(15,18,20,.6); }
+  .tut { width: 380px; }
+  .tut canvas { display: block; width: 100%; height: 170px; margin: 6px 0 10px; border: 2px solid var(--ink-soft); box-sizing: border-box; }
+  .tut .step { font-size: 14px; letter-spacing: 2px; color: var(--ink-soft); }
+  .tut h3 { margin: 0; font-family: var(--ft); font-weight: normal; font-size: 30px; color: var(--ink); }
+  .tut p { margin: 6px 0 4px; min-height: 92px; font-size: 16px; line-height: 1.4; text-align: left; }
+  .dots { display: flex; justify-content: center; gap: 8px; margin: 6px 0 2px; }
+  .dots i { width: 10px; height: 10px; border-radius: 50%; background: var(--paper-dark); border: 1px solid var(--ink-soft); }
+  .dots i.on { background: var(--red); }
+  .skip { margin-top: 10px; background: none; border: 0; font-family: var(--fb); font-size: 15px; color: var(--ink-soft); text-decoration: underline; cursor: pointer; }
 </style>
 </head>
 <body>
@@ -122,40 +158,42 @@
 
   <div id="menu" class="screen on">
     <div class="poster">
-      <div class="top">★ GRAND AERIAL EXHIBITION ★</div>
+      <div class="top" data-i18n="exhib">★ GRAND AERIAL EXHIBITION ★</div>
       <h1>Soaring<span>Plane</span></h1>
-      <div class="rule">✠ ANNO MCMXVII ✠</div>
-      <div class="sub">Brave the world · Outfly the storm</div>
+      <div class="rule">✦ ANNO MCMXIX ✦</div>
+      <div class="sub" data-i18n="sub">Nations compete · Outfly the storm</div>
     </div>
     <div class="menu-buttons">
-      <button class="btn big" id="btnStart">Start</button>
-      <button class="btn" id="btnStore">Store</button>
-      <button class="btn" id="btnLang" disabled>Language<span class="soon">coming soon</span></button>
+      <button class="btn big" id="btnStart" data-i18n="start">Start</button>
+      <button class="btn" id="btnStore" data-i18n="store">Store</button>
+      <button class="btn" id="btnTut" data-i18n="howto">How to play</button>
+      <button class="btn" id="btnSettings" data-i18n="settings">Settings</button>
     </div>
     <div class="menu-stats">
-      <b>Best: <span id="menuBest">0</span></b>
+      <b><span data-i18n="best">Best</span>: <span id="menuBest">0</span></b>
       <b><canvas class="coin-ic" width="44" height="44"></canvas><span id="menuCoins">0</span></b>
     </div>
+    <div class="ver" id="menuVer"></div>
   </div>
 
   <div id="over" class="screen">
     <div class="panel">
-      <h2>Crashed!</h2>
+      <h2 data-i18n="over">Out of the race!</h2>
       <div class="region" id="ovRegion"></div>
-      <div class="line"><span>Score</span><b id="ovScore">0</b></div>
-      <div class="line"><span>Best here</span><b id="ovBest">0</b></div>
-      <div class="line"><span>Collected</span><b><canvas class="coin-ic" width="44" height="44"></canvas><span id="ovCoins">0</span></b></div>
-      <div class="line"><span>Treasury</span><b><canvas class="coin-ic" width="44" height="44"></canvas><span id="ovTotal">0</span></b></div>
+      <div class="line"><span data-i18n="gates">Gates passed</span><b id="ovScore">0</b></div>
+      <div class="line"><span data-i18n="bestHere">Best here</span><b id="ovBest">0</b></div>
+      <div class="line"><span data-i18n="collected">Collected</span><b><canvas class="coin-ic" width="44" height="44"></canvas><span id="ovCoins">0</span></b></div>
+      <div class="line"><span data-i18n="purse">Prize purse</span><b><canvas class="coin-ic" width="44" height="44"></canvas><span id="ovTotal">0</span></b></div>
       <div class="newbest" id="ovNew"></div>
-      <button class="btn big" id="btnRetry">Fly again</button>
-      <div class="pair"><button class="btn" id="btnRegions">Regions</button><button class="btn" id="btnMenu">Menu</button></div>
+      <button class="btn big" id="btnRetry" data-i18n="again">Fly again</button>
+      <div class="pair"><button class="btn" id="btnRegions" data-i18n="regions">Regions</button><button class="btn" id="btnMenu" data-i18n="menu">Menu</button></div>
     </div>
   </div>
 
   <div id="levels" class="screen">
     <div class="store-head">
-      <button class="back" id="btnLevelBack">◄ Back</button>
-      <h2>Regions</h2>
+      <button class="back" id="btnLevelBack" data-i18n="back">◄ Back</button>
+      <h2 data-i18n="regions">Regions</h2>
       <span class="wallet"><canvas class="coin-ic" width="44" height="44"></canvas><span id="levelCoins">0</span></span>
     </div>
     <div class="store-list" id="levelList"></div>
@@ -163,12 +201,41 @@
 
   <div id="store" class="screen">
     <div class="store-head">
-      <button class="back" id="btnBack">◄ Back</button>
-      <h2>Store</h2>
+      <button class="back" id="btnBack" data-i18n="back">◄ Back</button>
+      <h2 data-i18n="store">Store</h2>
       <span class="wallet"><canvas class="coin-ic" width="44" height="44"></canvas><span id="storeCoins">0</span></span>
     </div>
-    <div class="tabs"><button id="tabPlanes">Planes</button><button id="tabBooms">Explosions</button></div>
+    <div class="tabs"><button id="tabPlanes" data-i18n="planes">Planes</button><button id="tabBooms" data-i18n="booms">Explosions</button><button id="tabTrails" data-i18n="trails">Trails</button></div>
     <div class="store-list" id="storeList"></div>
+  </div>
+
+  <div id="settings" class="screen">
+    <div class="store-head">
+      <button class="back" id="btnSetBack" data-i18n="back">◄ Back</button>
+      <h2 data-i18n="settings">Settings</h2>
+      <span class="wallet"></span>
+    </div>
+    <div class="store-list">
+      <div class="sect"><h3 data-i18n="language">Language</h3><div class="langs" id="langGrid"></div></div>
+      <div class="sect"><h3 data-i18n="sound">Sound</h3>
+        <div class="row"><span data-i18n="sound">Sound</span><button class="toggle" id="setMute"></button></div>
+        <label class="row"><span data-i18n="music">Music</span><input type="range" id="volMusic" min="0" max="100" step="5"><span class="val" id="volMusicV"></span></label>
+        <label class="row"><span data-i18n="effects">Effects</span><input type="range" id="volFx" min="0" max="100" step="5"><span class="val" id="volFxV"></span></label>
+      </div>
+      <p class="note" id="setVer"></p>
+    </div>
+  </div>
+
+  <div id="tutorial" class="screen">
+    <div class="panel tut">
+      <div class="step" id="tutStep"></div>
+      <h3 id="tutHead"></h3>
+      <canvas id="tutCv" width="760" height="340"></canvas>
+      <p id="tutText"></p>
+      <div class="dots" id="tutDots"></div>
+      <div class="pair"><button class="btn" id="tutPrev" data-i18n="prev">Back</button><button class="btn" id="tutNext" data-i18n="next">Next</button></div>
+      <button class="skip" id="tutSkip" data-i18n="skip">Skip</button>
+    </div>
   </div>
   <button id="btnSound" aria-label="Music and sound">♪</button>
 </div>
@@ -180,9 +247,11 @@
 //  SOARING PLANE — student project, non-commercial.
 //  All aircraft, makers, stories and melodies are fictional / original.
 //  Balance: coin in 70 % of gaps + 30 % bonus coins ≈ 1.0 coin per
-//  obstacle; a coin pays 1-3 marks depending on the region.
+//  obstacle; a coin pays 1-3 marks depending on the region, times the
+//  run multiplier (+1 every 10 gates, up to x5).
 // =====================================================================
-const W = 480, H = 720;
+const VERSION = '1.1.0';
+const W = 480, H = 960;              // 1 : 2, a phone held upright
 const GROUND = H - 34;
 const GRAVITY = 1500, FLAP_V = -430, MAX_FALL = 620;
 const CLIFF_W = 92, SPACING = 270;
@@ -229,6 +298,7 @@ const COUNTRIES = {
   gr: { name: 'Greece', mark: ['#2a5fb0', WHT, '#2a5fb0'] },
   nl: { name: 'Netherlands', mark: ['#e87a1d'] },
   jp: { name: 'Empire of Japan', mark: 'sun' },
+  lt: { name: 'Lithuania', mark: [GLD, GRN, RED] },
 };
 function mark(c, k, x, y, r) {
   const m = COUNTRIES[k].mark;
@@ -361,8 +431,9 @@ function aero(c, t, o) {
   (o.nacelles || []).forEach(n => nacelle(c, n, t, o.nacCol || '#5a5a5a'));
   // markings, guns, specials
   mark(c, o.ck, ...(o.mark || [-20, -1, 3.8]));
-  if (o.gun) LN(c, [[2, top - 2.6, N - 3, top - 2.6]], '#222', 1.6);
-  if (o.rear) LN(c, [[o.rear, top - 4, o.rear - 8, top - 8]], '#222', 1.5);
+  // exhibition machines: a windscreen instead of guns, a pennant for the passenger
+  if (o.gun) PL(c, [[(o.cockpits || [-7])[0] + 3, top - 1], [(o.cockpits || [-7])[0] + 6, top - 5.5], [(o.cockpits || [-7])[0] + 7, top - 1]], 'rgba(200,225,235,.75)');
+  if (o.rear) { LN(c, [[o.rear - 2, top - 1, o.rear - 2, top - 10]], '#3a2a18', 1); PL(c, [[o.rear - 2, top - 10], [o.rear - 10, top - 8.5], [o.rear - 2, top - 7]], '#d8322a'); }
   o.extra && o.extra(c, t, T, N);
   if (o.eng) prop(c, N + ({ rotary: 7, spinner: 6, ring: 4 }[o.eng] || 5), 0, o.propLen || 15, t);
   if (o.scale) c.restore();
@@ -380,7 +451,7 @@ const LOZ_DAY = ['#5b5470', '#3f4a3a', '#6e6a8a', '#4e5b42', '#7a6a55'], LOZ_NIG
 // paint helpers for recipes
 const band = (x, w, col) => c => R(c, x, -5.6, w, 11, 0, col);
 const stripes = col => (c, t, T) => { c.save(); c.beginPath(); c.moveTo(20, -6); c.lineTo(20, 6); c.lineTo(-10, 6.2); c.lineTo(T, 1); c.lineTo(T, -2.6); c.lineTo(-10, -6.4); c.clip(); for (let x = -8; x > T; x -= 8) R(c, x - 4, -9, 4, 18, 0, col); c.restore(); };
-const bombs = c => { for (let i = 0; i < 3; i++) { c.fillStyle = '#2f3328'; c.beginPath(); c.ellipse(-8 + i * 6, 12, 1.6, 3, 0, 0, TAU); c.fill(); } };
+const bombs = c => { R(c, -11, 8.5, 16, 5, 2, '#8a6a3c'); LN(c, [[-7, 8.5, -7, 13.5], [1, 8.5, 1, 13.5]], '#5a4020', .8); R(c, -9, 9.6, 4, 1.6, .5, '#e9dcb6'); };   // mail sacks for the air-mail leg
 
 function dragonfly(c, t) {           // ultralight with two pairs of insect-like gauze wings
   c.save(); c.translate(8, 2); const BAM = '#b98f4a', G1 = 'rgba(150,215,205,.9)', G2 = 'rgba(110,185,190,.85)';
@@ -400,89 +471,98 @@ function dragonfly(c, t) {           // ultralight with two pairs of insect-like
 // ---------------------------------------------------------------------
 const BI = [[-14, 6, 30, 4.5], [-18, -20, 36, 5]], BIG = [[-18, 6, 38, 4.5], [-20, -22, 42, 5.2]], SMALL = [[-10, 6, 26, 4], [-12, -17.5, 29, 4.6]], SESQ = [[-4, 6, 15, 2.8], [-17, -19.5, 34, 5]];
 const PLANE_ROWS = [
-  ['uk_fledgling', 'uk', 'Harrowby Fledgling', 1913, 'Sparrow rotary', 80, 130, 'Trainer biplane', 'ukcoast', 'The dark-green school machine every pilot starts with. Students claim it forgives everything except cliffs.',
+  ['uk_fledgling', 'uk', 'Harrowby Fledgling', 1913, 'Sparrow rotary', 80, 130, 'School biplane', 'ukcoast', 'The dark-green school machine every pilot starts with. Students claim it forgives everything except cliffs.',
     { fus: 'box', body: '#2f4a2a', dark: '#1f3320', light: '#456b3d', eng: 'rotary', cowl: '#465044', nose: 19, wings: BI, cockpits: [-9, 2], gear: 'skid', tailS: 'comma' }],
-  ['uk_humpback', 'uk', 'Thornwick Humpback', 1917, 'Bramble rotary', 130, 186, 'Fighter biplane', 'ukcoast', 'Named for the hump hiding its guns. Turns right like a startled cat and left like a wardrobe.',
+  ['uk_humpback', 'uk', 'Thornwick Humpback', 1917, 'Bramble rotary', 130, 186, 'Racing biplane', 'ukcoast', 'Named for the hump over its fuel tank. Turns right like a startled cat and left like a wardrobe.',
     { fus: 'hump', body: '#7a6a3e', dark: '#54492b', light: '#97875a', eng: 'rotary', cowl: '#8d8d86', nose: 18, tail: -29, wings: SMALL, struts: 'N', tailS: 'round', rudder: [BLU, WHT, RED], gun: 1, cockpits: [-5], finH: 14 }],
-  ['uk_longbow', 'uk', 'Calloway Longbow', 1917, 'Pennine straight-six', 230, 178, 'Day bomber biplane', 'ukcoast', 'A long-nosed day bomber whose crew sat so far apart they spoke by speaking-tube and shouting.',
+  ['uk_longbow', 'uk', 'Calloway Longbow', 1917, 'Pennine straight-six', 230, 178, 'Long-distance tourer', 'ukcoast', 'A long-nosed tourer whose crew sat so far apart they spoke by speaking-tube and shouting.',
     { fus: 'box', body: '#5f6a45', dark: '#414a30', light: '#7b8760', eng: 'inline', nose: 27, tail: -38, wings: BIG, struts: [-14, 0, 13], cockpits: [-13, -2], rear: -13, extra: bombs, rudder: [BLU, WHT, RED], mark: [-25, -1, 3.6] }],
-  ['de_habicht', 'de', 'Steinbach St.VII Habicht', 1918, 'Donner straight-six', 185, 195, 'Fighter biplane', 'germany', 'The "Goshawk": thick wings, a white shark tail, and a habit of hanging on its propeller.',
+  ['de_habicht', 'de', 'Steinbach St.VII Habicht', 1918, 'Donner straight-six', 185, 195, 'Racing biplane', 'germany', 'The "Goshawk": thick wings, a white shark tail, and a habit of hanging on its propeller.',
     { fus: 'box', body: '#6e7448', dark: '#4e4866', light: '#8a8f60', eng: 'inline', wings: [[-14, 6, 30, 5], [-18, -21, 36, 6]], struts: 'N', loz: LOZ_DAY, wing: '#5b5470', tailS: 'shark', fin: '#eeeae0', gun: 1, paint: (c, t, T) => PL(c, [[-22, -4.4], [-22, 3.4], [T, 1], [T, -3]], '#eeeae0'), mark: [-27, -.6, 3] }],
-  ['de_dreizack', 'de', 'Steinbach St.III Dreizack', 1917, 'Wirbel rotary', 110, 165, 'Triplane fighter', 'germany', 'The "Trident" climbs on three stubby wings. Painted teal so friends could spot it above the pines.',
+  ['de_dreizack', 'de', 'Steinbach St.III Dreizack', 1917, 'Wirbel rotary', 110, 165, 'Aerobatic triplane', 'germany', 'The "Trident" climbs on three stubby wings. Painted teal so the judges could spot it above the pines.',
     { fus: 'box', body: '#2f6a6a', dark: '#1f4a4c', light: '#4a8c88', eng: 'rotary', cowl: '#d8c24a', nose: 17, tail: -28, finH: 14, wings: [[-7, 7, 21, 3.8], [-8, -5.5, 23, 3.8], [-11, -18.5, 28, 4.4]], struts: 'I', strutCol: '#1f4a4c', cabane: false, tailS: 'comma', fin: '#f0ead6', gun: 1, cockpits: [-8], mark: [-18, 0, 3.4] }],
-  ['de_hai', 'de', 'Morgenrot Hai', 1917, 'Donner straight-six', 170, 180, 'Fighter sesquiplane', 'germany', 'The "Shark" had a varnished cigar of a body and a grin the ground crew repainted every Sunday.',
+  ['de_hai', 'de', 'Morgenrot Hai', 1917, 'Donner straight-six', 170, 180, 'Racing sesquiplane', 'germany', 'The "Shark" had a varnished cigar of a body and a grin the ground crew repainted every Sunday.',
     { fus: 'round', body: '#b07a3c', dark: '#5b6a3a', light: '#8a9a58', wing: '#6f7f48', eng: 'spinner', cowl: '#8e2a1e', wings: SESQ, struts: 'V', tailS: 'shark', fin: '#4f6a4a', gun: 1, extra: (c, t, T, N) => { PL(c, [[N - 1, 1], [N - 10, 3], [N - 1, 5.2]], '#f4f1e8'); LN(c, [[N - 8, 2.8, N - 2, 1.8], [N - 5, 4, N - 4, 2]], '#8e2a1e', .8); CI(c, N - 6, -2.5, 1.5, '#f4f1e8'); CI(c, N - 5.6, -2.5, .7, '#111'); } }],
-  ['de_nachtwal', 'de', 'Wendelin Nachtwal', 1917, 'twin Donner sixes', 520, 140, 'Heavy night bomber', 'germany', 'The "Night Whale" droned so low and slow that farmers set their clocks by it.',
+  ['de_nachtwal', 'de', 'Wendelin Nachtwal', 1917, 'twin Donner sixes', 520, 140, 'Night-mail giant', 'germany', 'The "Night Whale" droned so low and slow that farmers set their clocks by it.',
     { scale: .92, fus: 'belly', body: '#2c3650', dark: '#1d263a', light: '#465274', wing: '#2c3650', loz: LOZ_NIGHT, nose: 32, tail: -46, finH: 19, wings: [[-20, 8, 42, 5], [-22, -26, 46, 5.6]], struts: [-18, 18], cabane: false, gear: 'bogie', twinTail: 1, cockpits: [26, 12, -18], rear: -18, backNac: [{ x: -8, y: -19, w: 18, h: 8, dir: -1, p: 13 }], mark: [-30, -2, 3.8], nacCol: '#3f4a5c' }],
   ['fr_libellule', 'fr', 'Montclair Libellule', 1907, 'flat-twin', 24, 85, 'Ultralight sport plane', 'paris', 'The "Dragonfly": bamboo, gauze and optimism. Its plans were printed in a Sunday newspaper for anyone to build.', null],
   ['fr_traversiere', 'fr', 'Duvallon Traversière', 1909, '3-cylinder fan', 30, 80, 'Sport monoplane', 'channel', 'Built to win a bet about crossing cold water. It did, with a tailwind and a wet pilot.',
     { fus: 'truss', body: '#a9c4d6', dark: '#e9dfc2', light: '#f7f1de', wing: '#efe6cc', stab: '#efe6cc', fin: '#a9c4d6', nose: 18, tail: -36, wings: [[-6, -9, 26, 3.4]], pylon: 1, eng: 'radial', cockpits: [-2], tailS: 'round', finH: 13, mark: [-39, -7, 2.6], propLen: 14 }],
-  ['fr_cigale', 'fr', 'Lavergne Cigale 19', 1916, 'Tourbillon rotary', 110, 168, 'Sesquiplane fighter', 'franceFront', 'The "Cicada" sang in every dive because its lower wing was barely there.',
+  ['fr_cigale', 'fr', 'Lavergne Cigale 19', 1916, 'Tourbillon rotary', 110, 168, 'Aerobatic sesquiplane', 'franceFront', 'The "Cicada" sang in every dive because its lower wing was barely there.',
     { fus: 'box', body: '#aebcc6', dark: '#8798a5', light: '#d5dfe6', eng: 'rotary', cowl: '#3f7a4a', nose: 19, tail: -31, wings: SESQ, struts: 'V', tailS: 'comma', rudder: [BLU, WHT, RED], gun: 1, paint: band(6, 4, '#3f7a4a'), cockpits: [-6] }],
-  ['fr_mistral', 'fr', 'Garance Mistral XV', 1917, 'Bourrasque V8', 220, 216, 'Fighter biplane', 'franceFront', 'Short, sturdy and fast. It could not turn well, but nobody ever caught it to check.',
+  ['fr_mistral', 'fr', 'Garance Mistral XV', 1917, 'Bourrasque V8', 220, 216, 'Racing biplane', 'franceFront', 'Short, sturdy and fast. It could not turn well, but nobody ever caught it to check.',
     { fus: 'round', body: '#d6c998', dark: '#8a7a4c', light: '#ece2bb', wing: '#8d9a5c', wingDark: '#6f7a45', eng: 'ring', cowl: '#b8261d', nose: 19, tail: -30, wings: [[-11, 6, 27, 4.2], [-12, -17, 28, 4.6]], struts: 'X', tailS: 'round', rudder: [BLU, WHT, RED], gun: 1, paint: band(8, 5, '#b8261d') }],
-  ['fr_percheron', 'fr', 'Vauclair Percheron', 1917, 'Forge V12', 300, 182, 'Bomber / reconnaissance', 'franceFront', 'A metal-framed draught horse of the sky: ugly, honest and impossible to wear out.',
+  ['fr_percheron', 'fr', 'Vauclair Percheron', 1917, 'Forge V12', 300, 182, 'Heavy cargo biplane', 'franceFront', 'A metal-framed draught horse of the sky: ugly, honest and impossible to wear out.',
     { fus: 'box', body: '#a5a9a4', dark: '#7c827d', light: '#c9cdc8', eng: 'ring', cowl: '#6a6f70', nose: 26, tail: -37, wings: [[-9, 6, 34, 4.2], [-19, -20, 36, 5]], struts: [-14, 0, 12], stagger: 6, cockpits: [-12, -2], rear: -12, extra: bombs, rudder: [BLU, WHT, RED] }],
-  ['fr_jumelle', 'fr', 'Roussel Jumelle', 1915, 'twin Tourbillon rotaries', 160, 132, 'Twin-engine scout bomber', 'franceFront', 'The "Twin" was mostly tail booms and wires; mechanics said it was knitted, not built.',
+  ['fr_jumelle', 'fr', 'Roussel Jumelle', 1915, 'twin Tourbillon rotaries', 160, 132, 'Twin-engine air-taxi', 'franceFront', 'The "Twin" was mostly tail booms and wires; mechanics said it was knitted, not built.',
     { fus: 'pod', body: '#d8cca4', dark: '#b3a67c', light: '#eee5c6', nose: 14, tail: -38, finH: 15, wings: [[-14, 7, 34, 4], [-18, -22, 42, 5]], struts: [-12, 14], cabane: false, gear: 'bogie', twinTail: 1, rudder: [BLU, WHT, RED], cockpits: [6], backNac: [{ x: 2, y: -13, w: 13, h: 8, dir: 1, p: 11 }], mark: [-5, 1, 3.4] }],
-  ['it_tritone', 'it', 'Bellandi Tritone', 1916, 'three Vesta sixes', 450, 137, 'Three-engine bomber', 'italy', 'Named after a sea god with one horn; this one has three. Crossed the Alps nightly, complaining loudly.',
+  ['it_tritone', 'it', 'Bellandi Tritone', 1916, 'three Vesta sixes', 450, 137, 'Three-engine airliner', 'italy', 'Named after a sea god with one horn; this one has three. Crossed the Alps nightly, complaining loudly.',
     { scale: .9, fus: 'pod', body: '#c9b98a', dark: '#9c8c60', light: '#e3d6ad', nose: 20, tail: -44, finH: 17, wings: [[-18, 8, 40, 4.6], [-19, -8, 42, 3.6], [-22, -27, 48, 5.6]], struts: [-16, 18], cabane: false, gear: 'bogie', twinTail: 1, rudder: [GRN, WHT, RED], cockpits: [14, 4], backNac: [{ x: -13, y: -20, w: 14, h: 8, dir: -1, p: 12 }], nacelles: [{ x: 4, y: -20, w: 16, h: 8, dir: 1, p: 12 }], mark: [-2, 0, 3.8] }],
-  ['it_scintilla', 'it', 'Corsini Scintilla', 1918, 'Vesta straight-six', 220, 220, 'Fighter biplane', 'italy', 'The "Spark" was the fastest thing over the Adriatic and knew it.',
+  ['it_scintilla', 'it', 'Corsini Scintilla', 1918, 'Vesta straight-six', 220, 220, 'Racing biplane', 'italy', 'The "Spark" was the fastest thing over the Adriatic and knew it.',
     { fus: 'round', body: '#c8b273', dark: '#8f7f4c', light: '#e2d19a', eng: 'spinner', cowl: '#b8261d', wings: SMALL, struts: 'X', tailS: 'shark', rudder: [GRN, WHT, RED], gun: 1, paint: c => { for (let i = 0; i < 5; i++) for (let j = 0; j < 3; j++) if ((i + j) % 2) R(c, -14 + i * 3.4, -4.5 + j * 3, 3.4, 3, 0, '#7a3a24'); }, mark: [-25, -1, 3] }],
-  ['us_daisy', 'us', 'Halloran Daisy', 1915, 'Prairie V8', 90, 121, 'Trainer biplane', 'usa', 'Half a nation learned to fly on a Daisy. After the war she sold rides at county fairs for a dollar.',
+  ['us_daisy', 'us', 'Halloran Daisy', 1915, 'Prairie V8', 90, 121, 'School biplane', 'usa', 'Half a nation learned to fly on a Daisy. Between races she sold rides at county fairs for a dollar.',
     { fus: 'box', body: '#e0c45c', dark: '#b3963c', light: '#f3df92', eng: 'inline', nose: 25, tail: -36, finH: 18, wings: [[-17, 6, 34, 4], [-19, -21, 38, 5]], struts: [-13, 0, 12], cockpits: [-11, 0], tailS: 'round', rudder: [RED, WHT, BLU], extra: c => { for (let i = 0; i < 8; i++) CI(c, 9 + Math.cos(i * .785) * 2.4, Math.sin(i * .785) * 2.4, 1.2, '#fff'); CI(c, 9, 0, 1.4, '#c98a1d'); } }],
-  ['us_prairiehawk', 'us', 'Whitcomb Prairie Hawk', 1918, 'Freedom V12', 400, 198, 'Reconnaissance bomber', 'usa', 'A huge engine with a small aeroplane attached. Later carried letters, melons and one calf.',
+  ['us_prairiehawk', 'us', 'Whitcomb Prairie Hawk', 1918, 'Freedom V12', 400, 198, 'Aerial survey biplane', 'usa', 'A huge engine with a small aeroplane attached. Later carried letters, melons and one calf.',
     { fus: 'belly', body: '#6a6438', dark: '#4b4728', light: '#8a8450', eng: 'ring', cowl: '#4a4a44', nose: 25, tail: -38, wings: BIG, struts: [-14, 0, 13], cockpits: [-14, -1], rear: -14, rudder: [RED, WHT, BLU], mark: [-24, -2, 4], propLen: 17 }],
-  ['us_pelican', 'us', 'Winslow Bay Pelican', 1918, 'Freedom V12 pusher', 360, 133, 'Patrol flying boat', 'usa', 'Patrolled foggy harbours with a thermos, a pigeon basket and remarkable patience.',
+  ['us_pelican', 'us', 'Winslow Bay Pelican', 1918, 'Freedom V12 pusher', 360, 133, 'Harbour flying boat', 'usa', 'Patrolled foggy harbours with a thermos, a pigeon basket and remarkable patience.',
     { fus: 'boat', body: '#7f8d99', dark: '#a9a48e', light: '#a7b4be', wing: '#d8c98c', wingDark: '#b5a76c', stab: '#b5a76c', nose: 24, tail: -42, finH: 19, gear: 'none', wings: [[-16, -10, 36, 3.8], [-20, -27, 44, 4.6]], struts: [-12, 14], cabane: false, tailS: 'round', rudder: [RED, WHT, BLU], cockpits: [17, 8], backNac: [{ x: -6, y: -21, w: 16, h: 7, dir: -1, p: 12 }], mark: [-18, 1, 3] }],
-  ['ru_strizh', 'ru', 'Zimin Z-6 Strizh', 1915, 'Tourbillon rotary', 80, 126, 'Escort fighter', 'russia', 'The "Swift" swapped wheels for skis each November and kept flying when everything else froze.',
+  ['ru_strizh', 'ru', 'Zimin Z-6 Strizh', 1915, 'Tourbillon rotary', 80, 126, 'Racing biplane', 'russia', 'The "Swift" swapped wheels for skis each November and kept flying when everything else froze.',
     { fus: 'box', body: '#cbbf98', dark: '#9c916c', light: '#e2d8b5', eng: 'rotary', cowl: '#5f7f9a', nose: 18, tail: -30, finH: 14, wings: [[-12, 6, 28, 4], [-14, -18, 31, 5]], struts: [-8, 9], gear: 'skis', tailS: 'swallow', rudder: [RED, BLU, WHT], gun: 1, cockpits: [-5] }],
-  ['ru_gagara', 'ru', 'Morozov Gagara', 1915, 'water-cooled nine', 150, 112, 'Reconnaissance flying boat', 'baltic', 'The "Loon" was happiest on rough water and once took off from a flooded parade ground.',
+  ['ru_gagara', 'ru', 'Morozov Gagara', 1915, 'water-cooled nine', 150, 112, 'Touring flying boat', 'baltic', 'The "Loon" was happiest on rough water and once took off from a flooded parade ground.',
     { fus: 'boat', body: '#8b5a2b', dark: '#bdb393', light: '#b07a40', wing: '#e3dcc2', wingDark: '#bdb393', nose: 24, tail: -42, finH: 18, gear: 'none', wings: [[-16, -10, 34, 3.5], [-18, -25, 38, 4]], struts: [-10, 12], cabane: false, tailS: 'comma', rudder: [RED, BLU, WHT], cockpits: [14, 6], backNac: [{ x: -5, y: -18, w: 14, h: 5.5, dir: -1 }], mark: [-18, 0, 2.8], extra: c => R(c, -18, -5, 4, 4, 1, '#d9d4c0') }],
-  ['ru_zhuravl', 'ru', 'Veresov Zhuravl', 1916, 'water-cooled nine', 150, 135, 'Reconnaissance biplane', 'russia', 'The "Crane" had long wings and longer legs, perfect for landing in fields nobody had mowed.',
+  ['ru_zhuravl', 'ru', 'Veresov Zhuravl', 1916, 'water-cooled nine', 150, 135, 'Survey biplane', 'russia', 'The "Crane" had long wings and longer legs, perfect for landing in fields nobody had mowed.',
     { fus: 'slim', body: '#d8d0b8', dark: '#a39c86', light: '#eee8d6', eng: 'radial', nose: 24, tail: -37, wings: [[-12, 6, 28, 4], [-22, -22, 44, 5]], struts: [-10, 0, 12], cockpits: [-11, -1], rear: -11, tailS: 'round', fin: '#4f74a6', paint: c => R(c, -18, -4.6, 3, 8, 0, '#4f74a6'), mark: [-25, -1, 2.8], wingTip: '#4f74a6' }],
-  ['at_schwalbe', 'at', 'Kranich Schwalbe', 1910, 'Alpen straight-six', 100, 97, 'Reconnaissance monoplane', 'alps', 'The "Swallow" had wings and tail cut like a real bird. Cows looked up; generals did not.',
+  ['at_schwalbe', 'at', 'Kranich Schwalbe', 1910, 'Alpen straight-six', 100, 97, 'Touring monoplane', 'alps', 'The "Swallow" had wings and tail cut like a real bird. Cows looked up; so did the judges.',
     { fus: 'slim', body: '#e6dcb8', dark: '#c4b88f', light: '#f6eed2', wing: '#d9c48a', eng: 'inline', tail: -28, wings: [[-14, -9, 32, 3]], dove: 1, pylon: 1, tailS: 'fan', cockpits: [-4], mark: [-12, 0, 3] }],
-  ['at_gams', 'at', 'Hallstein Gams', 1915, 'Alpen straight-six', 150, 138, 'Reconnaissance biplane', 'alps', 'The "Chamois": swept-back wings and a love of mountain passes no sane pilot would try.',
+  ['at_gams', 'at', 'Hallstein Gams', 1915, 'Alpen straight-six', 150, 138, 'Survey biplane', 'alps', 'The "Chamois": swept-back wings and a love of mountain passes no sane pilot would try.',
     { fus: 'round', body: '#8a5a34', dark: '#c9b98c', light: '#e6d9b2', wing: '#d8c99c', wingDark: '#b9a878', eng: 'inline', nose: 24, tail: -35, sweep: 6, wings: [[-10, 6, 28, 4], [-14, -20, 34, 4.6]], struts: [-10, 10], cockpits: [-11, -1], rear: -11, tailS: 'round', rudder: [RED, WHT, GRN], mark: [-22, -1, 3.4] }],
-  ['at_golya', 'at', 'Szarvas Gólya', 1915, 'Alpen straight-six', 145, 128, 'High-altitude scout', 'alps', 'The "Stork" drifted so high above the peaks that its crew sewed hot bricks into their coats.',
+  ['at_golya', 'at', 'Szarvas Gólya', 1915, 'Alpen straight-six', 145, 128, 'Altitude record plane', 'alps', 'The "Stork" drifted so high above the peaks that its crew sewed hot bricks into their coats.',
     { fus: 'slim', body: '#c49a5c', dark: '#e4dcc4', light: '#fbf6e8', wing: '#eee6cf', wingDark: '#d2c8aa', eng: 'inline', cowl: '#b8261d', nose: 25, tail: -38, wings: [[-8, 6, 24, 3.6], [-22, -24, 46, 5]], struts: [-12, 10], cockpits: [-12, -2], rear: -12, tailS: 'swallow', fin: '#eee6cf', wingTip: '#222' }],
-  ['at_wespe', 'at', 'Donauwerk Wespe', 1917, 'Danube straight-six', 200, 189, 'Fighter sesquiplane', 'alps', 'The "Wasp" arrived striped from the factory because someone took the name literally.',
+  ['at_wespe', 'at', 'Donauwerk Wespe', 1917, 'Danube straight-six', 200, 189, 'Racing sesquiplane', 'alps', 'The "Wasp" arrived striped from the factory because someone took the name literally.',
     { fus: 'round', body: '#e0b23a', dark: '#3a3426', light: '#f2d06c', wing: '#4a4432', wingDark: '#2f2b20', eng: 'spinner', cowl: '#222', wings: SESQ, struts: 'V', tailS: 'comma', fin: '#222', gun: 1, paint: stripes('#222'), mark: [0, 0, 3.6] }],
-  ['be_hirondelle', 'be', 'Delcour Hirondelle', 1916, 'Tourbillon rotary', 120, 184, 'Fighter biplane', 'flanders', 'Dark blue above, cream below, fork-tailed: it hunted low between the windmills.',
+  ['be_hirondelle', 'be', 'Delcour Hirondelle', 1916, 'Tourbillon rotary', 120, 184, 'Racing biplane', 'flanders', 'Dark blue above, cream below, fork-tailed: it raced low between the windmills.',
     { fus: 'hump', body: '#2c3f6a', dark: '#1e2c4c', light: '#4a5f92', belly: '#e8dfc4', eng: 'rotary', cowl: '#1e2c4c', nose: 18, tail: -30, finH: 14, wings: SMALL, struts: [-7, 9], tailS: 'swallow', rudder: [BLK, GLD, RED], gun: 1, cockpits: [-5] }],
-  ['be_observateur', 'be', 'Meuse Observateur', 1917, 'Forge V12', 285, 177, 'Reconnaissance biplane', 'flanders', 'Photographed every ditch in Flanders twice. The second album was said to be sharper.',
+  ['be_observateur', 'be', 'Meuse Observateur', 1917, 'Forge V12', 285, 177, 'Survey biplane', 'flanders', 'Photographed every ditch in Flanders twice. The second album was said to be sharper.',
     { fus: 'box', body: '#7b6b4a', dark: '#55503a', light: '#988a66', wing: '#68704a', wingDark: '#4c5438', eng: 'inline', nose: 26, tail: -36, wings: [[-10, 6, 32, 4.2], [-18, -20, 36, 5]], struts: [-13, 12], stagger: 5, cockpits: [-12, -2], rear: -12, rudder: [BLK, GLD, RED], extra: c => { R(c, -6, 6, 6, 4, 1, '#222'); CI(c, -3, 10.5, 1.8, '#9fd0e0'); } }],
-  ['be_moineau', 'be', 'Brabant Moineau', 1915, 'Sparrow rotary', 80, 128, 'Trainer biplane', 'flanders', 'The "Sparrow": small, brown, cheerful and found absolutely everywhere.',
+  ['be_moineau', 'be', 'Brabant Moineau', 1915, 'Sparrow rotary', 80, 128, 'School biplane', 'flanders', 'The "Sparrow": small, brown, cheerful and found absolutely everywhere.',
     { fus: 'box', body: '#b08a5c', dark: '#7f6140', light: '#cfac80', eng: 'rotary', cowl: '#6b4a2b', nose: 19, wings: BI, cockpits: [-9, 2], gear: 'skid', tailS: 'round', rudder: [BLK, GLD, RED] }],
-  ['tr_sahin', 'tr', 'Bosphor Şahin', 1917, 'Donner straight-six', 160, 175, 'Fighter sesquiplane', 'anatolia', 'The "Falcon" was sand-coloured, quick, and always followed by a dust cloud taller than itself.',
+  ['tr_sahin', 'tr', 'Bosphor Şahin', 1917, 'Donner straight-six', 160, 175, 'Racing sesquiplane', 'anatolia', 'The "Falcon" was sand-coloured, quick, and always followed by a dust cloud taller than itself.',
     { fus: 'round', body: '#cdb27a', dark: '#a98f5a', light: '#e4cd9c', eng: 'spinner', cowl: '#8e2a1e', wings: SESQ, struts: 'V', tailS: 'shark', fin: '#b8261d', gun: 1 }],
   ['tr_turna', 'tr', 'Anadolu Turna', 1912, '7-cylinder rotary', 70, 105, 'Parasol monoplane', 'anatolia', 'The "Crane" carried mail over the plateau with its single wing held up like a sunshade.',
     { fus: 'truss', body: '#e6dcc0', dark: '#c8bb94', light: '#f7f0da', wing: '#d8574a', stab: '#d8574a', fin: '#d8574a', eng: 'rotary', cowl: '#9a8a6a', nose: 17, tail: -35, wings: [[-11, -17, 32, 4]], parasol: 1, cockpits: [-3], tailS: 'comma', finH: 14, mark: [3, 0, 3.2] }],
-  ['bg_sokol', 'bg', 'Rila Sokol', 1917, 'Donner straight-six', 165, 176, 'Two-seat fighter', 'balkan', 'The "Hawk" guarded the rose valleys; its gunner kept a bloom tied to the rear gun.',
+  ['bg_sokol', 'bg', 'Rila Sokol', 1917, 'Donner straight-six', 165, 176, 'Two-seat sport biplane', 'balkan', 'The "Hawk" toured the rose valleys; its passenger kept a bloom tied to the rear strut.',
     { fus: 'slim', body: '#5d6b42', dark: '#7a4f38', light: '#7f8f5e', wing: '#6a5a40', wingDark: '#5d4232', eng: 'inline', nose: 23, tail: -34, wings: BI, struts: 'N', cockpits: [-11, -1], rear: -11, tailS: 'round', rudder: [WHT, GRN, RED], extra: c => { CI(c, 8, 0, 2.2, '#d85a7a'); CI(c, 8, 0, 1, '#a83a5a'); } }],
-  ['ca_loon', 'ca', 'Maple Ridge Loon', 1917, 'Prairie V8', 90, 122, 'Trainer biplane', 'canada', 'Flew off frozen lakes on skis. Students were told the ice was thick; students did not ask twice.',
+  ['ca_loon', 'ca', 'Maple Ridge Loon', 1917, 'Prairie V8', 90, 122, 'School biplane', 'canada', 'Flew off frozen lakes on skis. Students were told the ice was thick; students did not ask twice.',
     { fus: 'box', body: '#2c3038', dark: '#d9a82e', light: '#f0c860', wing: '#e2b23a', wingDark: '#b98c26', eng: 'inline', nose: 25, tail: -35, finH: 17, wings: [[-16, 6, 33, 4], [-18, -21, 37, 5]], struts: [-12, 0, 12], cockpits: [-11, 0], gear: 'skis', tailS: 'round', fin: '#f0f0ec', paint: c => { for (let i = 0; i < 6; i++) for (let j = 0; j < 2; j++) if ((i + j) % 2) R(c, 4 + i * 2.4, -4 + j * 3, 2.4, 3, 0, '#f0f0ec'); } }],
   ['ca_chickadee', 'ca', 'Kettle Lake Chickadee', 1916, 'Sparrow rotary', 100, 140, 'Aerobatic trainer', 'canada', 'Black cap, pale belly, and more loops per gallon than any machine its size.',
     { fus: 'box', body: '#8f979c', dark: '#6b7479', light: '#b6bdc1', belly: '#f0e6d0', eng: 'rotary', cowl: '#1d1d1f', nose: 19, tail: -32, wings: BI, struts: 'X', cockpits: [-9, 2], gear: 'skid', tailS: 'comma', fin: '#f0e6d0', paint: c => R(c, 0, -6, 18, 4, 0, '#1d1d1f') }],
-  ['au_kookaburra', 'au', 'Murray River Kookaburra', 1917, 'Pennine straight-six', 240, 180, 'Day bomber biplane', 'outback', 'Brown back, blue wing flashes, and enough fuel to cross a desert and regret it.',
+  ['au_kookaburra', 'au', 'Murray River Kookaburra', 1917, 'Pennine straight-six', 240, 180, 'Long-distance tourer', 'outback', 'Brown back, blue wing flashes, and enough fuel to cross a desert and regret it.',
     { fus: 'box', body: '#8a6a4a', dark: '#5f4832', light: '#a98a66', belly: '#efe6d2', wing: '#6d5640', eng: 'inline', nose: 27, tail: -37, wings: BIG, struts: [-14, 0, 13], cockpits: [-13, -2], rear: -13, wingTip: '#3f8fc4', extra: bombs, fin: '#efe6d2', rudder: [BLU, WHT, RED] }],
-  ['au_galah', 'au', 'Outback Galah', 1916, 'Sparrow rotary', 90, 134, 'Trainer biplane', 'outback', 'Pink and grey like the parrot, and about as serious.',
+  ['au_galah', 'au', 'Outback Galah', 1916, 'Sparrow rotary', 90, 134, 'School biplane', 'outback', 'Pink and grey like the parrot, and about as serious.',
     { fus: 'hump', body: '#d78a96', dark: '#8f949a', light: '#c4c8cc', wing: '#a3a8ae', wingDark: '#858a90', eng: 'rotary', cowl: '#8f949a', nose: 18, tail: -31, wings: BI, cockpits: [-7], tailS: 'round', fin: '#a3a8ae', gear: 'skid' }],
-  ['pl_husarz', 'pl', 'Wisła Husarz', 1918, 'Falconet V12', 275, 197, 'Two-seat fighter', 'poland', 'The "Hussar" wore painted feather wings behind the cockpit, exactly as any hussar should.',
+  ['pl_husarz', 'pl', 'Wisła Husarz', 1918, 'Falconet V12', 275, 197, 'Two-seat sport biplane', 'poland', 'The "Hussar" wore painted feather wings behind the cockpit, exactly as any hussar should.',
     { fus: 'belly', body: '#b5b8ba', dark: '#8a8f92', light: '#dadcdd', eng: 'ring', cowl: '#b8261d', nose: 21, tail: -33, wings: [[-13, 9, 30, 4.2], [-16, -22, 34, 5]], struts: [-10, 11], cockpits: [-11, -1], rear: -11, tailS: 'round', rudder: [WHT, RED], mark: [-23, -2, 3.2], extra: c => { c.strokeStyle = '#f7f3e6'; c.lineWidth = 1.8; for (let i = 0; i < 5; i++) { c.beginPath(); c.moveTo(-5, 3 - i * 1.6); c.quadraticCurveTo(-12, 2 - i * 2, -16 + i * .8, -4 - i * 1.2); c.stroke(); } } }],
-  ['pl_zubr', 'pl', 'Wisła Żubr', 1919, 'Pennine straight-six', 235, 172, 'Bomber biplane', 'poland', 'The "Bison" was heavy, shaggy with patches, and refused to be hurried by anyone.',
+  ['pl_zubr', 'pl', 'Wisła Żubr', 1919, 'Pennine straight-six', 235, 172, 'Cargo biplane', 'poland', 'The "Bison" was heavy, shaggy with patches, and refused to be hurried by anyone.',
     { scale: 1.04, fus: 'box', body: '#6a4a34', dark: '#4a3424', light: '#87664a', wing: '#5c5a3c', wingDark: '#454430', eng: 'radial', nose: 25, tail: -37, wings: BIG, struts: [-15, 14], cockpits: [-13, -2], rear: -13, gear: 'bogie', extra: bombs, rudder: [WHT, RED], mark: [-24, -1, 3] }],
-  ['gr_pelargos', 'gr', 'Aegean Pelargos', 1918, 'Forge V12', 300, 184, 'Reconnaissance bomber', 'greece', 'The "Stork" delivered photographs, newspapers and, on request, olives.',
+  ['gr_pelargos', 'gr', 'Aegean Pelargos', 1918, 'Forge V12', 300, 184, 'Aerial survey biplane', 'greece', 'The "Stork" delivered photographs, newspapers and, on request, olives.',
     { fus: 'box', body: '#e4e6e6', dark: '#b4bcc4', light: '#fbfbf8', wing: '#d9dee2', eng: 'ring', cowl: '#2a5fb0', nose: 26, tail: -36, wings: [[-9, 6, 33, 4.2], [-19, -20, 36, 5]], struts: [-13, 12], stagger: 6, cockpits: [-12, -2], rear: -12, paint: stripes('#2a5fb0'), mark: [6, 0, 3.6], fin: '#2a5fb0' }],
-  ['gr_glaukos', 'gr', 'Attica Glaukos', 1918, 'Pennine straight-six', 240, 165, 'Float bomber', 'greece', 'Sea-blue, float-footed, and named after a fisherman who became a god.',
+  ['gr_glaukos', 'gr', 'Attica Glaukos', 1918, 'Pennine straight-six', 240, 165, 'Racing floatplane', 'greece', 'Sea-blue, float-footed, and named after a fisherman who became a god.',
     { fus: 'slim', body: '#3f7fb8', dark: '#2c5f8e', light: '#6fa6d4', floatCol: '#e8e6da', eng: 'inline', nose: 25, tail: -36, gear: 'floats', wings: BIG, struts: [-14, 13], cockpits: [-12, -2], rear: -12, tailS: 'round', rudder: ['#2a5fb0', WHT, '#2a5fb0'] }],
-  ['nl_reiger', 'nl', 'Zuiderzee Reiger', 1918, 'Pennine straight-six', 230, 176, 'Neutral patrol biplane', 'holland', 'The "Heron" patrolled a neutral coast, mostly counting herring boats and the occasional cow.',
+  ['nl_reiger', 'nl', 'Zuiderzee Reiger', 1918, 'Pennine straight-six', 230, 176, 'Coastal survey biplane', 'holland', 'The "Heron" patrolled a neutral coast, mostly counting herring boats and the occasional cow.',
     { fus: 'slim', body: '#9aa4ac', dark: '#6f7a83', light: '#bcc5cb', wing: '#8792a0', eng: 'spinner', cowl: '#e87a1d', nose: 24, tail: -37, wings: [[-15, 6, 33, 4.2], [-19, -21, 39, 5]], struts: [-12, 0, 12], cockpits: [-11, -1], tailS: 'shark', rudder: [RED, WHT, BLU], wingTip: '#e87a1d' }],
-  ['jp_umidori', 'jp', 'Sagami Umidori', 1917, 'water-cooled nine', 200, 131, 'Reconnaissance floatplane', 'japanSea', 'The "Seabird" was craned off a converted freighter and always came back smelling of salt.',
+  ['jp_umidori', 'jp', 'Sagami Umidori', 1917, 'water-cooled nine', 200, 131, 'Touring floatplane', 'japanSea', 'The "Seabird" was craned off a converted freighter and always came back smelling of salt.',
     { fus: 'box', body: '#dcd9cb', dark: '#a9a796', light: '#f2f0e6', eng: 'radial', nose: 24, tail: -36, gear: 'floats', floatCol: '#c9c5b4', wings: BIG, struts: [-14, 0, 14], cockpits: [-10, 0], tailS: 'comma', fin: '#c0272d', paint: c => R(c, -17, -4.8, 3, 8.6, 0, '#c0272d'), mark: [-24, -1, 3] }],
-  ['jp_raiju', 'jp', 'Fujimoto Raijū', 1918, 'twin Kaminari V12s', 520, 188, 'Twin-engine bomber', 'japanLand', 'The "Thunder Beast": a smooth twin-tailed monoplane drawn years ahead of its time and flown by very brave people.',
+  ['jp_raiju', 'jp', 'Fujimoto Raijū', 1918, 'twin Kaminari V12s', 520, 188, 'Twin-engine racer', 'japanLand', 'The "Thunder Beast": a smooth twin-tailed monoplane drawn years ahead of its time and raced by very brave people.',
     { scale: .96, fus: 'round', body: '#3f5a44', dark: '#2c4032', light: '#5c7a60', nose: 30, tail: -42, finH: 16, wings: [[-15, 1, 34, 5]], gear: 'bogie', twinTail: 1, tailS: 'round', cockpits: [4, -18], rear: -18, nacelles: [{ x: 2, y: -4, w: 24, h: 10, dir: 1, p: 15 }], nacCol: '#34493a', mark: [-28, -1, 3.4], extra: c => { R(c, 24, -5, 7, 5, 2.5, 'rgba(170,200,210,.85)'); PL(c, [[-8, -5], [-16, -1], [-13, -1], [-20, 4], [-10, 0], [-13, 0]], '#e9c33a'); } }],
+  // ---- Lithuania (v1.1): all fictional machines from invented workshops in Kaunas, Vilnius and Trakai
+  ['lt_gandras', 'lt', 'Nemunas Gandras', 1919, 'Nemunas rotary', 90, 132, 'School biplane', 'lithuania', 'The "Stork": white, with black wingtips and a long red undercarriage. Like the real bird, it always comes back to the same field in spring.',
+    { fus: 'box', body: '#f1eee4', dark: '#c9c4b4', light: '#ffffff', wing: '#f4f1e8', wingDark: '#d6d1c2', eng: 'rotary', cowl: '#2a2a2a', nose: 19, wings: BI, cockpits: [-9, 2], gear: 'std', tailS: 'round', fin: '#f1eee4', rudder: ['#f2b81f', '#1f6b3a', '#b5262b'], wingTip: '#1d1d1d', strutCol: '#b5262b' }],
+  ['lt_gulbe', 'lt', 'Trakai Gulbė', 1919, 'water-cooled nine', 180, 152, 'Touring floatplane', 'lithuania', 'The "Swan" lives on the lake below the island castle and lifts off so gently that the ducks do not bother to move.',
+    { fus: 'slim', body: '#f4f2ea', dark: '#cfcabb', light: '#ffffff', wing: '#f4f2ea', wingDark: '#d8d3c4', eng: 'radial', nose: 24, tail: -36, gear: 'floats', floatCol: '#2f4a6a', wings: BIG, struts: [-14, 13], cockpits: [-10, 0], tailS: 'round', rudder: ['#f2b81f', '#1f6b3a', '#b5262b'], extra: (c, t, T, N) => PL(c, [[N + 1, -2], [N + 7, 0], [N + 1, 2]], '#e8862a') }],
+  ['lt_gediminas', 'lt', 'Vilnius Works Gediminas', 1920, 'Geležis straight-six', 260, 206, 'Racing biplane', 'lithuania', 'Named after the Grand Duke who dreamt of an iron wolf howling on a hill. Painted castle-brick red, it seems to howl on every turn of the course.',
+    { fus: 'round', body: '#9a3a2a', dark: '#6e2a1e', light: '#c0584a', wing: '#e2b23a', wingDark: '#b98c26', eng: 'spinner', cowl: '#1f6b3a', wings: SMALL, struts: 'X', tailS: 'shark', rudder: ['#f2b81f', '#1f6b3a', '#b5262b'], gun: 1, paint: band(4, 4, '#e2b23a'), mark: [-24, -1, 3.2] }],
+  ['lt_vilkas', 'lt', 'Vilnius Works Geležinis Vilkas', 1920, 'Geležis V12', 320, 232, 'Racing monoplane', 'lithuania', 'The "Iron Wolf" from the Grand Duke\'s dream: grey, lean and loud. Judges swore its howl crossed the finish line a second before it did.',
+    { fus: 'round', body: '#8a9096', dark: '#5d6369', light: '#b9bfc4', wing: '#6f767c', eng: 'spinner', cowl: '#b5262b', nose: 24, tail: -36, wings: [[-14, 2, 32, 4.4]], gear: 'std', tailS: 'shark', fin: '#5d6369', cockpits: [-8], gun: 1, mark: [-22, -1, 3], extra: (c, t, T) => { R(c, T - 4, -9, 3, 3, 0, '#f2b81f'); R(c, T - 4, -6, 3, 3, 0, '#1f6b3a'); R(c, T - 4, -3, 3, 3, 0, '#b5262b'); PL(c, [[6, -4], [13, -5.5], [10, -2.5]], '#f4f1e8'); } }],
 ];
 const PLANES = PLANE_ROWS.map(([id, ck, name, year, engine, hp, kmh, cls, scene, history, recipe]) => ({ id, ck, name, year, power: `${hp} hp (${engine})`, hp, kmh, cls, scene, history, recipe: recipe && { ...recipe, ck } }));
 const STARTER = 'uk_fledgling';
@@ -522,6 +602,18 @@ function drawFlag(c, key, w, h) {
     case 'gr': hs(Array.from({ length: 9 }, (_, i) => i % 2 ? '#f4f4f4' : '#2a5fb0')); c.fillStyle = '#2a5fb0'; c.fillRect(0, 0, h * 5 / 9, h * 5 / 9); c.fillStyle = '#f4f4f4'; c.fillRect(h * 2 / 9, 0, h / 9, h * 5 / 9); c.fillRect(0, h * 2 / 9, h * 5 / 9, h / 9); break;
     case 'nl': hs(['#b3202a', '#f4f4f4', '#1f3d8f']); break;
     case 'jp': c.fillStyle = '#f4f4f4'; c.fillRect(0, 0, w, h); CI(c, w / 2, h / 2, h * .3, '#c0272d'); break;
+    // ---- v1.1: Lithuania + modern flags used only to label the language buttons
+    case 'lt': hs(['#f2b81f', '#1f6b3a', '#b5262b']); break;
+    case 'l_de': hs(['#151515', '#d0262c', '#f2c230']); break;
+    case 'l_it': vs(['#1f8a4a', '#f4f4f4', '#cf2b37']); break;
+    case 'es': c.fillStyle = '#c8202d'; c.fillRect(0, 0, w, h); c.fillStyle = '#f6c21c'; c.fillRect(0, h / 4, w, h / 2); R(c, w * .22, h * .36, w * .11, h * .28, 1, '#a8262c'); R(c, w * .24, h * .4, w * .07, h * .12, 0, '#f6c21c'); break;
+    case 'pt': c.fillStyle = '#d0262c'; c.fillRect(0, 0, w, h); c.fillStyle = '#1f6b34'; c.fillRect(0, 0, w * .4, h); CI(c, w * .4, h / 2, h * .25, '#f2c230'); CI(c, w * .4, h / 2, h * .16, '#d0262c'); R(c, w * .4 - h * .07, h / 2 - h * .09, h * .14, h * .18, 1, '#f4f4f4'); break;
+    case 'cn': c.fillStyle = '#d8262c'; c.fillRect(0, 0, w, h); star(c, w * .17, h * .27, h * .17, '#f7d21e'); [[.33, .1], [.4, .2], [.4, .35], [.33, .45]].forEach(([x, y]) => star(c, w * x, h * y, h * .055, '#f7d21e')); break;
+    case 'kr': {
+      c.fillStyle = '#f7f7f4'; c.fillRect(0, 0, w, h); const cx = w / 2, cy = h / 2, r = h * .25;
+      c.save(); c.translate(cx, cy); c.rotate(.59); CI(c, 0, 0, r, '#1f47a0'); c.fillStyle = '#cd2e3a'; c.beginPath(); c.arc(0, 0, r, Math.PI, 0); c.fill(); CI(c, -r / 2, 0, r / 2, '#cd2e3a'); CI(c, r / 2, 0, r / 2, '#1f47a0'); c.restore();
+      for (const [x, y, a] of [[.17, .2, 2.16], [.83, .8, 2.16], [.83, .2, .98], [.17, .8, .98]]) { c.save(); c.translate(w * x, h * y); c.rotate(a); for (let i = -1; i <= 1; i++) R(c, -h * .1, i * h * .055 - h * .017, h * .2, h * .034, 0, '#151515'); c.restore(); }
+      break; }
     default: c.fillStyle = '#d8c48c'; c.fillRect(0, 0, w, h); c.strokeStyle = '#5a4020'; c.lineWidth = 1; c.beginPath(); c.arc(w / 2, h / 2, h * .34, 0, TAU); c.stroke(); PL(c, [[w / 2, h * .1], [w / 2 + h * .09, h / 2], [w / 2, h * .9], [w / 2 - h * .09, h / 2]], '#8e2a1e');
   }
 }
@@ -733,6 +825,25 @@ Object.assign(SCENES, {
     for (let i = 0; i < 40; i++) LN(c, [[i * 11, 140, i * 11 + 3, 130 + (i % 4) * 2]], '#a8863a', 1.2);
     for (const x of [270, 296]) { R(c, x, 112, 12, 5, 2, '#b8843a'); LN(c, [[x + 11, 114, x + 15, 94], [x + 2, 116, x + 2, 127], [x + 9, 116, x + 9, 127]], '#b8843a', 2.2); R(c, x + 13, 91, 7, 3.5, 1.5, '#b8843a'); }
   },
+  lithuania(c, w, h) {               // island castle of red brick on a lake, pine woods, a stork's nest
+    skyGrad(c, w, h, '#86b6dc', '#eef0e2'); skyPuff(c, 90, 28, 14, '#fff'); skyPuff(c, 360, 40, 12, '#fff');
+    hills(c, w, h, 100, 10, '#5f7f4e', 3);
+    for (let i = 0; i < 34; i++) pine(c, (i * 23) % w, 110, 20 + (i % 4) * 6, i % 2 ? '#284432' : '#335640');
+    sea(c, w, h, 110, '#5a87a6', 'rgba(255,255,255,.4)');
+    c.fillStyle = '#6f8f5a'; c.beginPath(); c.ellipse(282, 117, 82, 7, 0, 0, TAU); c.fill();
+    const brick = '#a8492f', dark = '#86391f', roof = '#6e2a1e';
+    R(c, 222, 86, 120, 30, 0, brick); for (let x = 222; x < 342; x += 8) R(c, x, 82, 5, 5, 0, brick);
+    for (const x of [214, 334]) { R(c, x, 74, 16, 42, 0, dark); PL(c, [[x - 3, 75], [x + 8, 56], [x + 19, 75]], roof); }
+    R(c, 268, 50, 34, 66, 0, brick); R(c, 286, 50, 16, 66, 0, dark); PL(c, [[264, 52], [285, 22], [306, 52]], roof); PL(c, [[285, 22], [306, 52], [290, 52]], '#5a2218');
+    for (const [x, y] of [[276, 62], [290, 62], [276, 84], [290, 84], [240, 96], [318, 96]]) R(c, x, y, 4, 7, 2, '#2a1a14');
+    R(c, 278, 102, 14, 14, 7, '#2a1a14');
+    c.globalAlpha = .28; c.save(); c.translate(0, 236); c.scale(1, -1); R(c, 222, 118, 120, 14, 0, brick); R(c, 268, 118, 34, 26, 0, brick); c.restore(); c.globalAlpha = 1;
+    LN(c, [[214, 118, 222, 118]], '#7a5a3a', 2); for (let x = 150; x < 214; x += 9) LN(c, [[x, 115, x, 121]], '#5a4028', 1.4); LN(c, [[150, 116, 214, 116]], '#8a6a46', 2);
+    // stork's nest on an old pole
+    LN(c, [[46, 140, 48, 74]], '#5a4028', 3); c.fillStyle = '#6b4c2c'; c.beginPath(); c.ellipse(48, 72, 15, 5, 0, 0, TAU); c.fill(); LN(c, [[34, 70, 62, 73], [36, 74, 60, 70]], '#8a6a46', 1.2);
+    c.fillStyle = '#f7f5ee'; c.beginPath(); c.ellipse(48, 63, 7, 4.5, -.2, 0, TAU); c.fill(); PL(c, [[42, 63], [52, 60], [56, 64], [44, 66]], '#1d1d1d');
+    LN(c, [[53, 61, 57, 53]], '#f7f5ee', 2.4); CI(c, 57.5, 52.5, 2.3, '#f7f5ee'); LN(c, [[59, 52.5, 65, 54]], '#d8432f', 1.4);
+  },
 });
 function windmill(c, x, base, s) {
   PL(c, [[x - 11 * s, base], [x - 7 * s, base - 40 * s], [x + 7 * s, base - 40 * s], [x + 11 * s, base]], '#8a6a4c'); PL(c, [[x - 9 * s, base - 39 * s], [x, base - 52 * s], [x + 9 * s, base - 39 * s]], '#4f3a2c');
@@ -834,6 +945,21 @@ const OBST = {
   japan: {                                   // pagoda  /  stacked paper lanterns
     bot(c, l) { R(c, -2.5, -4, 5, 34, 1, '#c9a23a'); for (let y = 4; y < 24; y += 6) R(c, -6, y, 12, 2.4, 1, '#c9a23a'); for (let y = 26, i = 0; y < l; y += 62, i++) { const w = Math.min(46, 32 + i * 7); R(c, -w * .68, y + 16, w * 1.36, 48, 0, '#f2e6cf'); for (const x of [-.66, -.22, .18, .58]) R(c, w * x, y + 16, 5, 48, 0, '#b5322a'); R(c, -w * .68, y + 50, w * 1.36, 7, 0, '#b5322a'); R(c, -7, y + 28, 12, 18, 1, '#ffd98a'); c.fillStyle = '#33404e'; c.beginPath(); c.moveTo(-w - 4, y + 18); c.quadraticCurveTo(-w * .6, y + 12, -w * .4, y); c.lineTo(w * .4, y); c.quadraticCurveTo(w * .6, y + 12, w + 4, y + 18); c.lineTo(w * .8, y + 21); c.lineTo(-w * .8, y + 21); c.fill(); R(c, -w * .86, y + 18, w * 1.72, 3.4, 1, '#c9a23a'); } }, botP: d => d < 24 ? 6 : d < 42 ? 16 + (d - 24) : d < 90 ? 30 : 41,
     top(c, l) { const seg = 70; LN(c, [[0, -l - 10, 0, 0]], '#2a2a2a', 3); for (let k = Math.ceil(l / seg); k >= 0; k--) { const y = -36 - k * seg, red = k % 2 === 0; R(c, -17, y - 36, 34, 8, 2, '#222'); R(c, -17, y + 28, 34, 8, 2, '#222'); c.fillStyle = red ? '#cf3a2c' : '#f6ecd4'; c.beginPath(); c.ellipse(0, y, 42, 31, 0, 0, TAU); c.fill(); c.strokeStyle = red ? 'rgba(80,10,10,.4)' : 'rgba(120,90,50,.4)'; c.lineWidth = 1.2; for (const s of [-20, -10, 0, 10, 20]) { const w = 42 * Math.sqrt(1 - (s / 31) ** 2); c.beginPath(); c.moveTo(-w, y + s); c.quadraticCurveTo(0, y + s + 4, w, y + s); c.stroke(); } CI(c, 0, y, 11, red ? '#f6ecd4' : '#cf3a2c'); c.fillStyle = 'rgba(255,240,170,.25)'; c.beginPath(); c.ellipse(-12, y - 7, 18, 13, 0, 0, TAU); c.fill(); } LN(c, [[-5, -2, -5, 5], [0, -2, 0, 7], [5, -2, 5, 5]], '#e9c33a', 1.6); }, topP: round(31) },
+  lithuania: {                               // carved oak wayside shrine with a sun-cross  /  giant hanging amber
+    bot(c, l) {
+      planks(c, -40, 92, 80, l, '#7a5634', '#4a3220', 26, true);
+      for (let y = 112; y < l; y += 52) { R(c, -42, y, 84, 6, 2, '#8a6644'); PL(c, [[0, y + 12], [16, y + 28], [0, y + 44], [-16, y + 28]], '#5d3f24'); PL(c, [[0, y + 19], [9, y + 28], [0, y + 37], [-9, y + 28]], '#9a7650'); }
+      R(c, -38, 52, 76, 44, 2, '#8a6644'); R(c, -24, 58, 48, 32, 3, '#2a1c12'); R(c, -2, 70, 4, 12, 1, '#efe3c0'); CI(c, 0, 68, 3.4, 'rgba(255,214,110,.9)'); R(c, -44, 92, 88, 6, 2, '#6b4a2c');
+      PL(c, [[0, 22], [48, 54], [-48, 54]], '#5d4030'); PL(c, [[0, 22], [48, 54], [6, 54]], '#4a3224'); for (let x = -44; x < 44; x += 8) PL(c, [[x, 54], [x + 8, 54], [x + 4, 60]], '#6b4a2c');
+      c.strokeStyle = '#2a2a2a'; c.lineWidth = 2; c.beginPath(); c.arc(0, 9, 7, 0, TAU); c.stroke(); LN(c, [[0, -2, 0, 24], [-10, 9, 10, 9]], '#2a2a2a', 2.2);
+      for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + .39; LN(c, [[Math.cos(a) * 8, 9 + Math.sin(a) * 8, Math.cos(a) * 12, 9 + Math.sin(a) * 12]], '#2a2a2a', 1.2); }
+    }, botP: d => d < 22 ? 9 : Math.min(41, 9 + (d - 22) * 1.1),
+    top(c, l) {
+      rock(c, l, -1, ['#f6c25a', '#e08a1e', '#a8560e']);
+      c.save(); c.globalAlpha = .45; for (let y = -30; y > -l; y -= 58) { c.fillStyle = '#fff1b8'; c.beginPath(); c.ellipse(-18, y, 7, 18, .2, 0, TAU); c.fill(); } c.restore();
+      for (let i = 0; i < l / 26; i++) CI(c, jit(30), -10 - Math.random() * (l - 20), 1.2 + Math.random() * 2, 'rgba(255,240,190,.6)');
+      const y = -36 - Math.random() * Math.max(0, l - 80); c.save(); c.translate(10, y); c.globalAlpha = .7; c.fillStyle = '#3a2410'; c.beginPath(); c.ellipse(0, 0, 4, 1.6, .3, 0, TAU); c.fill(); LN(c, [[-1, 0, -6, -4], [1, 0, 4, -5], [0, 1, -5, 4], [0, 1, 5, 4]], '#3a2410', .6); c.fillStyle = 'rgba(255,255,255,.5)'; c.beginPath(); c.ellipse(-2, -3, 4, 1.4, -.5, 0, TAU); c.fill(); c.restore();
+    }, topP: flat },
 };
 function column(c, y, len) { const g = c.createLinearGradient(-40, 0, 40, 0); g.addColorStop(0, '#f8f2e4'); g.addColorStop(.6, '#ddd2ba'); g.addColorStop(1, '#a89c80'); c.fillStyle = g; c.fillRect(-38, y, 76, len); for (let x = -32; x < 36; x += 11) LN(c, [[x, y, x, y + len]], 'rgba(110,95,65,.35)', 2.2); for (let yy = y + 90; yy < y + len; yy += 90) LN(c, [[-38, yy, 38, yy]], 'rgba(80,65,40,.4)', 1.4); }
 
@@ -848,9 +974,9 @@ function makeSprite(fn, len, dir) {
 // =====================================================================
 const SKY_STD = [['#4a90d9', '#c6e5f6'], ['#686e76', '#a8acb0'], ['#181c24', '#3e444e']];
 const REGIONS = [
-  { id: 'cliffs', flag: null, name: 'Grey Cliffs', place: 'Training range', cost: 0, value: 1, scene: 'cliffs', weather: 'thunder', wname: 'Thunderstorm', obs: 'Grey rock cliffs', sky: SKY_STD, ground: ['#5c6066', '#3f4348'],
-    text: 'Where every pilot earns the right to leave.' },
-  { id: 'france', flag: 'fr', name: 'France', place: 'Champagne front', cost: 120, value: 1, scene: 'franceFront', weather: 'downpour', wname: 'Downpour & distant guns', obs: 'Château turrets · observation balloons', sky: [['#6fa8d8', '#f0e6cc'], ['#7f8680', '#b5b3a6'], ['#2c3238', '#5a5c58']], ground: ['#7d7346', '#57502f'],
+  { id: 'cliffs', flag: null, name: 'Grey Cliffs', place: 'Qualifying course', cost: 0, value: 1, scene: 'cliffs', weather: 'thunder', wname: 'Thunderstorm', obs: 'Grey rock cliffs', sky: SKY_STD, ground: ['#5c6066', '#3f4348'],
+    text: 'Where every pilot qualifies for the exhibition.' },
+  { id: 'france', flag: 'fr', name: 'France', place: 'Champagne vineyards', cost: 120, value: 1, scene: 'franceFront', weather: 'downpour', wname: 'Downpour & distant fireworks', obs: 'Château turrets · tethered balloons', sky: [['#6fa8d8', '#f0e6cc'], ['#7f8680', '#b5b3a6'], ['#2c3238', '#5a5c58']], ground: ['#7d7346', '#57502f'],
     text: 'Vineyards, poplars, and a horizon that rumbles after dark.' },
   { id: 'germany', flag: 'de', name: 'German Empire', place: 'Rhine valley', cost: 200, value: 1, scene: 'germany', weather: 'fog', wname: 'Fog & searchlights', obs: 'Castle keeps · airship masts', sky: [['#7aa2c4', '#e2e6dc'], ['#7d868c', '#b0b5b2'], ['#39424a', '#7a8284']], ground: ['#4c5a3c', '#34402a'],
     text: 'River fog hides the castles. Searchlights hide nothing.' },
@@ -862,11 +988,13 @@ const REGIONS = [
     text: 'Red brick, white fields, and a wind with no manners.' },
   { id: 'italy', flag: 'it', name: 'Italy', place: 'Bay of the volcano', cost: 720, value: 2, scene: 'italy', weather: 'ash', wname: 'Eruption & ash fall', obs: 'Marble columns', sky: [['#6cb0dc', '#fae6c0'], ['#8b7a70', '#c4ab94'], ['#2c2024', '#6a3a2c']], ground: ['#8a7a4c', '#5d5232'],
     text: 'Ruins below, cypress above, and a mountain in a bad mood.' },
-  { id: 'russia', flag: 'ru', name: 'Russia', place: 'Northern taiga', cost: 900, value: 2, scene: 'russia', weather: 'blizzard', wname: 'Night blizzard & aurora', obs: 'Log watch-towers · giant icicles', sky: [['#92aecb', '#e8eef4'], ['#75808f', '#b3bcc6'], ['#182236', '#46566c']], ground: ['#eef3f7', '#b5c4d2'],
+  { id: 'russia', flag: 'ru', name: 'Russia', place: 'Northern taiga', cost: 900, value: 2, scene: 'russia', weather: 'blizzard', wname: 'Night blizzard & aurora', obs: 'Log towers · giant icicles', sky: [['#92aecb', '#e8eef4'], ['#75808f', '#b3bcc6'], ['#182236', '#46566c']], ground: ['#eef3f7', '#b5c4d2'],
     text: 'The sky dances green. The snow does not care.' },
+  { id: 'lithuania', flag: 'lt', name: 'Lithuania', place: 'Lakes of Trakai', cost: 1000, value: 2, scene: 'lithuania', weather: 'squall', wname: 'Baltic squall & oak leaves', obs: 'Carved wayside shrines · giant amber', sky: [['#78aee0', '#eef0e0'], ['#7c8890', '#b7bdb8'], ['#26303a', '#5c6a6c']], ground: ['#5f8a4a', '#46703a'],
+    text: 'Island castles, storks on every chimney, and amber swinging in the wind.' },
   { id: 'ottoman', flag: 'tr', name: 'Ottoman Empire', place: 'Anatolian plateau', cost: 1100, value: 2, scene: 'anatolia', weather: 'sand', wname: 'Sandstorm', obs: 'Fairy chimneys · mosaic lanterns', sky: [['#5fb0d8', '#fbe6c0'], ['#c0a070', '#e0c898'], ['#8a5f34', '#c08e54']], ground: ['#cfa26c', '#a67e4c'],
     text: 'Stone chimneys, coloured glass, and a wall of sand.' },
-  { id: 'usa', flag: 'us', name: 'United States', place: 'Great Plains airfields', cost: 1350, value: 3, scene: 'usa', weather: 'tornado', wname: 'Dust & tornado', obs: 'Water towers · rail trestles', sky: [['#5fa8e0', '#f4e6bf'], ['#8a8a74', '#bdb58e'], ['#3c4034', '#7d7450']], ground: ['#c0994a', '#8f6f32'],
+  { id: 'usa', flag: 'us', name: 'United States', place: 'Great Plains air fair', cost: 1350, value: 3, scene: 'usa', weather: 'tornado', wname: 'Dust & tornado', obs: 'Water towers · rail trestles', sky: [['#5fa8e0', '#f4e6bf'], ['#8a8a74', '#bdb58e'], ['#3c4034', '#7d7450']], ground: ['#c0994a', '#8f6f32'],
     text: 'Barnstorming country, until the sky starts to spin.' },
   { id: 'africa', flag: 'africa', name: 'Africa', place: 'Eastern savanna', cost: 1600, value: 3, scene: 'savanna', weather: 'tropic', wname: 'Tropical thunderstorm', obs: 'Baobabs · sandstone & vines', sky: [['#4aa6d8', '#fbdf9c'], ['#8f7a5c', '#d0ae74'], ['#2a2230', '#6a4a3c']], ground: ['#c89a46', '#96702e'],
     text: 'Golden grass under a storm that arrives like a drum.' },
@@ -892,19 +1020,20 @@ const WEATHER = {   // n: particles, v: [vx, vy], k: kind, veil: colour+alpha
   sand:     { n: 230, v: [-760, 60], k: 'sand', dust: '196,146,84', veil: [190, 138, 78, .22], wind: .6 },
   tornado:  { n: 130, v: [-520, 40], k: 'sand', dust: '150,130,84', funnel: 1, veil: [70, 64, 40, .16], wind: .65, dark: 1 },
   tropic:   { n: 190, v: [-90, 900], k: 'rain', bolts: 1, veil: [24, 12, 22, .18], wind: .2, dark: 1 },
-  typhoon:  { n: 210, v: [-640, 700], k: 'rain', petals: 46, veil: [20, 24, 40, .16], wind: .6, dark: 1 },
+  typhoon:  { n: 210, v: [-640, 700], k: 'rain', petals: 46, petalBase: .3, veil: [20, 24, 40, .16], wind: .6, dark: 1 },
+  squall:   { n: 170, v: [-480, 760], k: 'rain', bolts: 1, petals: 34, petalBase: .12, leaf: 1, veil: [22, 30, 34, .16], wind: .55, dark: 1 },
 };
 
 // =====================================================================
 //  EXPLOSIONS — one class, several recipes. Used in flight and, animated,
-//  in the store's "Explosions" tab.
+//  in the store's "Explosions" tab. (Exhibition crashes are spectacular, never sad.)
 // =====================================================================
 const BOOMS = [
-  { id: 'standard', name: 'Standard Issue', cost: 0, text: 'A plain, honest ball of fire and smoke. Supplied free with every aeroplane.' },
+  { id: 'standard', name: 'Standard', cost: 0, text: 'A plain, honest ball of fire and smoke. Supplied free with every aeroplane.' },
   { id: 'oil', name: 'Oil Smoke', cost: 80, text: 'A slow, greasy black column that mechanics can identify from three fields away.' },
   { id: 'shock', name: 'Shockwave', cost: 160, text: 'A white flash and two rings that shove the clouds aside.' },
   { id: 'comic', name: 'Penny Comic', cost: 260, text: 'Straight from a one-penny picture paper, lettering included.' },
-  { id: 'fireworks', name: 'Victory Fireworks', cost: 400, text: 'Three coloured shells, because any landing may be celebrated.' },
+  { id: 'fireworks', name: 'Finale Fireworks', cost: 400, text: 'Three coloured shells, as at the closing ceremony of every exhibition.' },
   { id: 'electric', name: 'Magneto Burst', cost: 550, text: 'Blue sparks crackling out of an over-excited magneto.' },
   { id: 'feathers', name: 'Pillow Fight', cost: 700, text: 'The cargo turned out to be mattresses. Soft, white and undignified.' },
   { id: 'silver', name: 'Silver Rain', cost: 900, text: 'A shower of shining marks. Decorative only: the bank counts them first.' },
@@ -981,14 +1110,75 @@ class Boom {
 }
 
 // =====================================================================
+//  TRAILS (v1.1) — smoke behind the plane. Used in flight, behind the
+//  menu plane and, animated, in the store's third tab.
+// =====================================================================
+const TRAILS = [
+  { id: 'standard', name: 'Exhaust Smoke', cost: 0, kind: 'puff', cols: ['136,138,140'], size: 1, text: 'A thin grey wisp from a hard-working engine. Comes with every aeroplane.' },
+  { id: 'white', name: 'Exhibition White', cost: 120, kind: 'puff', cols: ['252,252,248'], size: 1.35, text: 'Thick white smoke that the whole grandstand can follow around the course.' },
+  { id: 'candy', name: 'Candy Floss', cost: 240, kind: 'puff', cols: ['255,150,196', '140,206,255', '255,236,150'], size: 1.2, text: 'Pink, sky-blue and lemon puffs that smell faintly of the fairground.' },
+  { id: 'tricolour', name: 'Tricolour Ribbon', cost: 380, kind: 'ribbon', cols: ['#d8322a', '#f6f3ea', '#2a55b8'], text: 'Three clean stripes of red, white and blue for the parade lap.' },
+  { id: 'sash', name: 'Lithuanian Sash', cost: 520, kind: 'ribbon', cols: ['#f2b81f', '#1f8a4a', '#c8262c'], text: 'Yellow, green and red, woven across the sky like a festival sash.' },
+  { id: 'gold', name: 'Golden Sparks', cost: 680, kind: 'spark', cols: ['#ffe27a', '#ffb13a', '#fff6c8'], text: 'A shower of golden sparks, as if the propeller were made of fireworks.' },
+  { id: 'confetti', name: 'Confetti Parade', cost: 850, kind: 'confetti', cols: ['#e8423a', '#f2c230', '#3aa05a', '#3a7ae8', '#c25ad8', '#ff8a3a'], text: 'Paper confetti in every colour. The street sweepers below are not amused.' },
+  { id: 'rainbow', name: 'Rainbow', cost: 1050, kind: 'ribbon', cols: ['#e8423a', '#ff8a3a', '#f2d23a', '#4ab85a', '#3aa6e8', '#4a5ad8', '#9a4ad8'], text: 'All seven colours at once. Strictly for champions and show-offs.' },
+  { id: 'comet', name: 'Comet Tail', cost: 1300, kind: 'glow', cols: ['#bfe6ff', '#ffffff'], text: 'A glowing blue-white tail, in honour of the great comet of 1910.' },
+];
+const TRAIL_BY_ID = Object.fromEntries(TRAILS.map(t => [t.id, t]));
+class Trail {
+  constructor(id) { this.def = TRAIL_BY_ID[id] || TRAILS[0]; this.pts = []; this.acc = 0; this.n = 0; }
+  // x, y: emitter (plane tail); drift: how fast the world slides left; emit: plane is flying
+  update(dt, x, y, drift, emit) {
+    const d = this.def, P = this.pts;
+    for (const p of P) { p.age += dt; p.x += (p.vx - drift) * dt; p.y += p.vy * dt; if (p.g) p.vy += p.g * dt; if (p.drag) { const k = Math.exp(-p.drag * dt); p.vx *= k; p.vy *= k; } p.rot += (p.vr || 0) * dt; }
+    this.pts = P.filter(p => p.age < p.life);
+    if (!emit) { this.last = null; return; }
+    const add = o => this.pts.push({ x, y, vx: 0, vy: 0, age: 0, rot: rnd(0, TAU), seed: this.n++, ...o });
+    if (d.kind === 'ribbon' || d.kind === 'glow') add({ life: d.kind === 'glow' ? .55 : .8, brk: !this.last });
+    this.last = { x, y };
+    this.acc += dt; const every = { puff: .028, spark: .012, confetti: .03, glow: .05, ribbon: 1 }[d.kind];
+    while (this.acc > every) {
+      this.acc -= every;
+      if (d.kind === 'puff') add({ vx: rnd(-10, 10), vy: rnd(-14, 6), life: rnd(.7, 1.1), r: rnd(3, 5) * d.size, col: d.cols[this.n % d.cols.length] });
+      else if (d.kind === 'spark') add({ vx: rnd(-40, 40), vy: rnd(-70, 30), g: 140, life: rnd(.35, .7), r: rnd(1.2, 2.4), col: d.cols[this.n % d.cols.length] });
+      else if (d.kind === 'confetti') add({ vx: rnd(-30, 30), vy: rnd(-60, 10), g: 90, drag: 1.4, vr: rnd(-9, 9), life: rnd(.8, 1.3), r: rnd(2.4, 3.8), col: d.cols[this.n % d.cols.length] });
+      else if (d.kind === 'glow') add({ vx: rnd(-20, 20), vy: rnd(-20, 20), life: rnd(.3, .6), r: rnd(1, 2), spark: 1 });
+    }
+  }
+  draw(c) {
+    const d = this.def, P = this.pts; if (!P.length) return; c.save();
+    if (d.kind === 'puff') for (const p of P) { const k = p.age / p.life; c.globalAlpha = (1 - k) * .55; CI(c, p.x, p.y, p.r * (1 + k * 2.2), `rgb(${p.col})`); }
+    else if (d.kind === 'ribbon' || d.kind === 'glow') {
+      const band = d.kind === 'glow' ? 0 : d.cols.length > 3 ? 2.1 : 3, line = P.filter(p => !p.spark), n = d.cols.length;
+      const wav = p => Math.sin(p.seed * .35 - p.age * 9) * p.age * 7;
+      if (d.kind === 'glow') { c.globalCompositeOperation = 'lighter'; for (const [w, a, col] of [[12, .18, d.cols[0]], [6, .35, d.cols[0]], [2.4, .9, d.cols[1]]]) { c.strokeStyle = col; c.lineCap = 'round'; for (let i = 1; i < line.length; i++) { const p = line[i - 1], q = line[i]; if (q.brk) continue; const k = q.age / q.life; c.globalAlpha = a * (1 - k); c.lineWidth = w * (1 - k * .6); c.beginPath(); c.moveTo(p.x, p.y + wav(p)); c.lineTo(q.x, q.y + wav(q)); c.stroke(); } } }
+      else for (let b = 0; b < n; b++) {
+        const off = (b - (n - 1) / 2) * band; c.strokeStyle = d.cols[b]; c.lineWidth = band + .7; c.lineCap = 'butt';
+        for (let i = 1; i < line.length; i++) { const p = line[i - 1], q = line[i]; if (q.brk) continue; c.globalAlpha = Math.max(0, 1 - q.age / q.life); c.beginPath(); c.moveTo(p.x, p.y + off + wav(p)); c.lineTo(q.x, q.y + off + wav(q)); c.stroke(); }
+      }
+      c.globalCompositeOperation = 'source-over';
+      for (const p of P) if (p.spark) { c.globalAlpha = 1 - p.age / p.life; CI(c, p.x, p.y, p.r, '#ffffff'); }
+    }
+    else if (d.kind === 'spark') for (const p of P) { const k = p.age / p.life; c.globalAlpha = 1 - k; CI(c, p.x, p.y, p.r * (1 - k * .4), p.col); if (p.seed % 5 === 0) LN(c, [[p.x - 3, p.y, p.x + 3, p.y], [p.x, p.y - 3, p.x, p.y + 3]], '#fff8d8', .8); }
+    else if (d.kind === 'confetti') for (const p of P) { c.globalAlpha = Math.min(1, (1 - p.age / p.life) * 2); c.save(); c.translate(p.x, p.y); c.rotate(p.rot); c.scale(1, Math.abs(Math.cos(p.rot * 1.3)) + .2); R(c, -p.r, -p.r * .6, p.r * 2, p.r * 1.2, 0, p.col); c.restore(); }
+    c.restore();
+  }
+}
+// tail position of a plane drawn at (x, y) with rotation a and scale s
+const tailOf = (x, y, a, s = 1) => [x - Math.cos(a) * 30 * s, y - Math.sin(a) * 30 * s];
+
+// =====================================================================
 //  AUDIO — everything is synthesised; all melodies are original and
 //  written as scale degrees ('.' = rest, '-' = hold previous note)
 // =====================================================================
 const SCALES = { major: [0, 2, 4, 5, 7, 9, 11], minor: [0, 2, 3, 5, 7, 8, 10], dorian: [0, 2, 3, 5, 7, 9, 10], harm: [0, 2, 3, 5, 7, 8, 11], mixo: [0, 2, 4, 5, 7, 9, 10], hijaz: [0, 1, 4, 5, 7, 8, 10], pent: [0, 2, 4, 7, 9], hira: [0, 2, 3, 7, 8] };
 // steps per bar: n. bass = chord root (scale degree) per bar. style: oom | waltz | drone | walk | pulse
 const TRACKS = {
-  menu: { bpm: 100, n: 8, root: 50, scale: 'dorian', lead: 'brass', style: 'oom', drum: 'march', bass: [0, 0, 3, 4, 0, 5, 4, 0],
-    mel: '0 - 0 2 4 - 2 - | 4 - 5 4 2 - . . | 3 - 3 5 7 - 5 - | 4 - 3 2 1 - . . | 0 - 0 2 4 - 4 5 | 7 - 6 5 4 - 2 - | 4 - 3 - 1 - 2 1 | 0 - - - . . . .' },
+  // v1.1: the menu theme is slower, minor and darker: a muted horn over a slow tolling bass
+  menu: { bpm: 80, n: 8, root: 45, scale: 'minor', lead: 'horn', style: 'dirge', drum: 'toll', bass: [0, 0, 5, 4, 3, 0, 4, 0],
+    mel: '0 - - 2 3 - 2 - | 1 - - 0 -1 - . . | 0 - - 2 3 - 4 - | 5 - 4 - 3 - . . | 4 - - 3 2 - 3 - | 2 - 1 - 0 - -1 - | 0 - 2 - 1 - -1 - | 0 - - - . . . .' },
+  lithuania: { bpm: 96, n: 8, root: 50, scale: 'dorian', lead: 'kankles', lead2: 'birbyne', canon: 8, style: 'drone', drum: 'hand', bass: [0, 0, 3, 0, 0, 4, 3, 0],
+    mel: '0 - 1 2 - 1 0 - | 2 - 3 4 - 3 2 - | 1 - 2 3 - 2 1 - | 0 - - - -1 - . . | 4 - 4 3 2 - 3 4 | 5 - 4 3 2 - 1 - | 2 - 1 0 - 1 2 - | 0 - - - . . . .' },
   cliffs: { bpm: 112, n: 8, root: 48, scale: 'major', lead: 'brass', style: 'oom', drum: 'march', bass: [0, 0, 4, 0, 3, 0, 4, 0],
     mel: '0 . 0 1 2 - 4 - | 2 - 1 0 2 - . . | 1 . 1 2 4 - 6 - | 4 - 2 - 0 - . . | 5 - 5 4 3 - 5 - | 4 - 2 4 7 - 4 - | 6 - 4 - 1 - 4 - | 7 - - - 0 - . .' },
   france: { bpm: 168, n: 6, root: 52, scale: 'harm', lead: 'accordion', style: 'waltz', bass: [0, 0, 3, 0, 4, 4, 0, 0],
@@ -1018,9 +1208,10 @@ const VOICES = {   // wave(s), attack, decay(s), sustain?, cutoff, tremolo
   brass: { w: ['sawtooth'], a: .03, d: .32, cut: 1500, g: .16 }, tuba: { w: ['sawtooth', 'square'], a: .03, d: .26, cut: 900, g: .15 }, accordion: { w: ['sawtooth', 'square'], det: 9, a: .04, d: .34, cut: 1900, g: .09, oct: 1 },
   whistle: { w: ['sine', 'triangle'], a: .02, d: .24, cut: 5000, g: .13, oct: 1 }, zither: { w: ['triangle'], a: .004, d: .7, cut: 4200, g: .2, oct: 1 }, fiddle: { w: ['sawtooth'], det: 5, a: .05, d: .32, cut: 2600, g: .09, oct: 1, vib: 1 },
   mandolin: { w: ['triangle', 'sawtooth'], a: .004, d: .22, cut: 3600, g: .1, oct: 1, trem: 1 }, balalaika: { w: ['triangle', 'square'], a: .004, d: .26, cut: 2600, g: .12, oct: 1, trem: 1 }, oud: { w: ['sawtooth'], a: .004, d: .42, cut: 1500, g: .17 },
+  horn: { w: ['sawtooth', 'triangle'], a: .07, d: .7, cut: 820, g: .16 }, kankles: { w: ['triangle', 'sine'], a: .003, d: 1.1, cut: 3000, g: .18, oct: 1 }, birbyne: { w: ['square', 'triangle'], a: .05, d: .32, cut: 1300, g: .045, oct: 1, vib: 1 },
   banjo: { w: ['sawtooth', 'triangle'], a: .002, d: .2, cut: 3800, g: .12, oct: 1 }, kalimba: { w: ['sine', 'triangle'], a: .002, d: .5, cut: 3200, g: .22, oct: 1 }, koto: { w: ['triangle', 'sawtooth'], a: .003, d: .9, cut: 2400, g: .15 },
 };
-const DRUMS = { march: { k: [0, 4], s: [2, 6, 7] }, jig: { k: [0, 3], h: [2, 5] }, tamb: { h: [0, 1, 2, 3, 4, 5], k: [0, 3] }, bells: { h: [0, 2, 4, 6] }, hand: { k: [0, 3], s: [6], h: [2, 5] }, shuffle: { k: [0, 4], h: [2, 3, 6, 7], s: [4] }, djembe: { k: [0, 3, 6], s: [2, 5], h: [1, 4, 7] }, taiko: { k: [0, 5] } };
+const DRUMS = { march: { k: [0, 4], s: [2, 6, 7] }, jig: { k: [0, 3], h: [2, 5] }, tamb: { h: [0, 1, 2, 3, 4, 5], k: [0, 3] }, bells: { h: [0, 2, 4, 6] }, hand: { k: [0, 3], s: [6], h: [2, 5] }, shuffle: { k: [0, 4], h: [2, 3, 6, 7], s: [4] }, djembe: { k: [0, 3, 6], s: [2, 5], h: [1, 4, 7] }, taiko: { k: [0, 5] }, toll: { k: [0] } };
 Object.values(TRACKS).forEach(t => { t.steps = t.mel.replace(/\|/g, ' ').trim().split(/\s+/); });
 
 const Sound = {
@@ -1030,14 +1221,16 @@ const Sound = {
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
     const x = this.ctx = new AC(); this.master = x.createGain(); this.master.gain.value = this.on ? .9 : 0;
     const comp = x.createDynamicsCompressor(); this.master.connect(comp); comp.connect(x.destination);
-    this.music = x.createGain(); this.music.gain.value = 1; this.music.connect(this.master);
-    this.fx = x.createGain(); this.fx.gain.value = .8; this.fx.connect(this.master);
+    this.music = x.createGain(); this.music.gain.value = this.musicVol; this.music.connect(this.master);
+    this.fx = x.createGain(); this.fx.gain.value = .8 * this.fxVol; this.fx.connect(this.master);
     const len = x.sampleRate * 2, b = this.noiseBuf = x.createBuffer(1, len, x.sampleRate), d = b.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
     const src = x.createBufferSource(); src.buffer = b; src.loop = true; this.windF = x.createBiquadFilter(); this.windF.type = 'bandpass'; this.windF.frequency.value = 420; this.windF.Q.value = .6; this.windG = x.createGain(); this.windG.gain.value = 0; src.connect(this.windF); this.windF.connect(this.windG); this.windG.connect(this.fx); src.start();
     this.timer = setInterval(() => this.schedule(), 60);
     if (this.want) this.play(this.want);
   },
+  musicVol: 1, fxVol: 1,
   setOn(v) { this.on = v; if (this.ctx) this.master.gain.setTargetAtTime(v ? .9 : 0, this.ctx.currentTime, .05); },
+  setVolumes(m, f) { this.musicVol = m; this.fxVol = f; if (this.ctx) { this.music.gain.setTargetAtTime(m, this.ctx.currentTime, .05); this.fx.gain.setTargetAtTime(.8 * f, this.ctx.currentTime, .05); } },
   play(id) { this.want = id; if (!this.ctx || this.track === id) return; this.track = id; this.i = 0; this.next = this.ctx.currentTime + .12; },
   wind(v) { if (this.ctx) this.windG.gain.setTargetAtTime(v, this.ctx.currentTime, .4); },
   hz(t, deg, oct = 0) { const s = SCALES[t.scale], n = s.length, o = Math.floor(deg / n); return 440 * Math.pow(2, (t.root + s[deg - o * n] + 12 * (o + oct) - 69) / 12); },
@@ -1056,10 +1249,12 @@ const Sound = {
   step(at) {
     const t = TRACKS[this.track], total = t.steps.length, i = this.i % total, s8 = 30 / t.bpm, n = t.n, bar = Math.floor(i / n) % t.bass.length, st = i % n, v = VOICES[t.lead], tok = t.steps[i];
     if (tok !== '.' && tok !== '-') { let len = 1; while (i + len < total && t.steps[i + len] === '-') len++; this.note(v, this.hz(t, +tok, v.oct || 0), at, len * s8); }
+    if (t.canon && this.i >= t.canon) { const j = (i - t.canon + total) % total, tk = t.steps[j], v2 = VOICES[t.lead2]; if (tk !== '.' && tk !== '-') this.note(v2, this.hz(t, +tk, (v2.oct || 0) - 1), at, s8 * 1.5); }   // a second voice answering one bar later
     const root = t.bass[bar], B = { w: ['triangle'], a: .008, d: .3, cut: 700, g: .24 }, C = { w: ['triangle'], a: .01, d: .18, cut: 1600, g: .06 }, chord = k => [0, 2, 4].forEach(d => this.note(C, this.hz(t, root + d, k), at, s8));
     if (t.style === 'oom') { if (st === 0) this.note(B, this.hz(t, root, -1), at, s8 * 1.6); if (st === 4) this.note(B, this.hz(t, root + (t.scale === 'pent' ? 3 : 4), -2), at, s8 * 1.6); if (st === 2 || st === 6) chord(0); }
     else if (t.style === 'waltz') { if (st === 0) this.note(B, this.hz(t, root, -1), at, s8 * 1.8); if (st === 2 || st === 4) chord(0); }
     else if (t.style === 'walk') { if (st === 0 || st === 3) this.note(B, this.hz(t, root + (st ? 2 : 0), -1), at, s8 * 2); if (st === 2 || st === 5) chord(0); }
+    else if (t.style === 'dirge') { if (st === 0) this.note({ w: ['triangle', 'sine'], a: .05, d: 1.4, cut: 520, g: .2 }, this.hz(t, root, -1), at, s8 * n); if (st === 4) [0, 2, 4].forEach(dd => this.note({ w: ['triangle'], a: .2, d: .9, cut: 900, g: .035 }, this.hz(t, root + dd, 0), at, s8 * 4)); }
     else if (t.style === 'pulse') { if (st === 0 || st === 3 || st === 6) this.note(B, this.hz(t, root + (st === 6 ? 2 : 0), -1), at, s8 * 1.4); }
     else if (st === 0) { this.note({ w: ['sine', 'triangle'], a: .12, d: 1.6, cut: 900, g: .13 }, this.hz(t, root, -1), at, s8 * n); this.note({ w: ['sine'], a: .12, d: 1.6, cut: 900, g: .07 }, this.hz(t, root, 0), at, s8 * n); }
     const d = DRUMS[t.drum]; if (d) { if (d.k && d.k.includes(st)) this.thump(at, t.drum === 'taiko' ? 90 : 130, t.drum === 'taiko' ? .5 : .16, t.drum === 'taiko' ? .5 : .3); if (d.s && d.s.includes(st)) this.noise(at, .09, 2400, .09, 'bandpass'); if (d.h && d.h.includes(st)) this.noise(at, .04, 7000, .045, 'highpass'); }
@@ -1079,9 +1274,164 @@ const Sound = {
 document.addEventListener('visibilitychange', () => { if (Sound.ctx) document.hidden ? Sound.ctx.suspend() : Sound.ctx.resume(); });
 
 // =====================================================================
-//  SAVE DATA  (version 2; converts saves from the first version)
+//  LANGUAGES (v1.1). Interface text is translated; aircraft names and
+//  their stories stay in English, like the labels of a museum catalogue.
 // =====================================================================
-const save = { v: 2, coins: 0, best: 0, owned: [STARTER], sel: STARTER, booms: ['standard'], boom: 'standard', regions: ['cliffs'], region: 'cliffs', bests: {}, sound: true };
+const LANGS = [
+  ['en', 'English', 'uk'], ['es', 'Español', 'es'], ['de', 'Deutsch', 'l_de'], ['ru', 'Русский', 'ru', 1], ['ja', '日本語', 'jp', 1], ['fr', 'Français', 'fr'], ['pt', 'Português', 'pt'],
+  ['it', 'Italiano', 'l_it'], ['tr', 'Türkçe', 'tr', 1], ['nl', 'Nederlands', 'nl'], ['zh', '中文', 'cn', 1], ['ko', '한국어', 'kr', 1], ['lt', 'Lietuvių', 'lt', 1],
+];
+const I18N = {
+  en: { exhib: '★ GRAND AERIAL EXHIBITION ★', sub: 'Nations compete · Outfly the storm', start: 'Start', store: 'Store', howto: 'How to play', settings: 'Settings', best: 'Best',
+    over: 'Out of the race!', gates: 'Gates passed', bestHere: 'Best here', collected: 'Collected', purse: 'Prize purse', newRecord: '★ New record! ★', again: 'Fly again', regions: 'Regions', menu: 'Menu', back: '◄ Back',
+    planes: 'Planes', trails: 'Trails', booms: 'Explosions', all: 'All', country: 'Country', firstFlight: 'First flight', power: 'Engine power', speed: 'Top speed', cls: 'Class',
+    obstacles: 'Obstacles', storm: 'Storm', coinValue: 'Each coin', bestScore: 'Best score', buy: 'Buy', need: 'need {n} more', select: 'Select', inUse: 'In use', owned: 'Purchased', hangar: 'In your hangar', included: 'Included', free: 'Free', takeOff: 'Take off',
+    fictional: 'All aircraft, makers and stories are fictional.', tap: 'Tap or press Space to climb', gatesHint: 'Fly through the gates, collect silver', worth: 'Coin value here: ×{n}', multUp: 'Coins ×{n}!',
+    language: 'Language', sound: 'Sound', music: 'Music', effects: 'Effects', on: 'On', off: 'Off', version: 'Version {v}',
+    t1h: 'Climb', t1: 'Tap the screen or press Space to open the throttle and climb. Let go and the plane glides down.',
+    t2h: 'Gates', t2: 'Fly through the gap between the columns. Every gate is one point. Touch a column or the ground and you are out of the race.',
+    t3h: 'Silver & multiplier', t3: 'Collect silver coins. Every 10 gates the coin multiplier grows: ×2, ×3… up to ×5.',
+    t4h: 'Weather', t4: 'After 25 gates every region brings its own storm. Stay calm and keep flying.',
+    t5h: 'Prizes', t5: 'Spend your silver in the Store on new regions, planes, smoke trails and explosions.', next: 'Next', prev: 'Back', done: 'Let’s fly!', skip: 'Skip' },
+  es: { exhib: '★ GRAN EXPOSICIÓN AÉREA ★', sub: 'Las naciones compiten · Vence a la tormenta', start: 'Empezar', store: 'Tienda', howto: 'Cómo jugar', settings: 'Ajustes', best: 'Récord',
+    over: '¡Fuera de la carrera!', gates: 'Puertas superadas', bestHere: 'Récord aquí', collected: 'Recogido', purse: 'Bolsa de premios', newRecord: '★ ¡Nuevo récord! ★', again: 'Volar otra vez', regions: 'Regiones', menu: 'Menú', back: '◄ Atrás',
+    planes: 'Aviones', trails: 'Estelas', booms: 'Explosiones', all: 'Todos', country: 'País', firstFlight: 'Primer vuelo', power: 'Potencia', speed: 'Velocidad máx.', cls: 'Clase',
+    obstacles: 'Obstáculos', storm: 'Tormenta', coinValue: 'Cada moneda', bestScore: 'Mejor puntuación', buy: 'Comprar', need: 'faltan {n}', select: 'Elegir', inUse: 'En uso', owned: 'Comprado', hangar: 'En tu hangar', included: 'Incluido', free: 'Gratis', takeOff: 'Despegar',
+    fictional: 'Todos los aviones, fabricantes e historias son ficticios.', tap: 'Toca o pulsa Espacio para subir', gatesHint: 'Cruza las puertas, recoge plata', worth: 'Valor de moneda aquí: ×{n}', multUp: '¡Monedas ×{n}!',
+    language: 'Idioma', sound: 'Sonido', music: 'Música', effects: 'Efectos', on: 'Activado', off: 'Desactivado', version: 'Versión {v}',
+    t1h: 'Subir', t1: 'Toca la pantalla o pulsa Espacio para acelerar y subir. Suelta y el avión baja planeando.',
+    t2h: 'Puertas', t2: 'Vuela por el hueco entre las columnas. Cada puerta es un punto. Si tocas una columna o el suelo, quedas fuera de la carrera.',
+    t3h: 'Plata y multiplicador', t3: 'Recoge monedas de plata. Cada 10 puertas crece el multiplicador: ×2, ×3… hasta ×5.',
+    t4h: 'Clima', t4: 'Tras 25 puertas cada región trae su propia tormenta. Mantén la calma y sigue volando.',
+    t5h: 'Premios', t5: 'Gasta tu plata en la Tienda en regiones, aviones, estelas de humo y explosiones.', next: 'Siguiente', prev: 'Atrás', done: '¡A volar!', skip: 'Omitir' },
+  de: { exhib: '★ GROSSE FLUGAUSSTELLUNG ★', sub: 'Nationen im Wettstreit · Dem Sturm davonfliegen', start: 'Start', store: 'Laden', howto: 'Anleitung', settings: 'Einstellungen', best: 'Rekord',
+    over: 'Aus dem Rennen!', gates: 'Tore passiert', bestHere: 'Rekord hier', collected: 'Gesammelt', purse: 'Preisgeld', newRecord: '★ Neuer Rekord! ★', again: 'Nochmal fliegen', regions: 'Regionen', menu: 'Menü', back: '◄ Zurück',
+    planes: 'Flugzeuge', trails: 'Rauchspuren', booms: 'Explosionen', all: 'Alle', country: 'Land', firstFlight: 'Erstflug', power: 'Motorleistung', speed: 'Höchstgeschw.', cls: 'Klasse',
+    obstacles: 'Hindernisse', storm: 'Sturm', coinValue: 'Pro Münze', bestScore: 'Bestwert', buy: 'Kaufen', need: 'noch {n}', select: 'Wählen', inUse: 'Aktiv', owned: 'Gekauft', hangar: 'In deinem Hangar', included: 'Inklusive', free: 'Gratis', takeOff: 'Abheben',
+    fictional: 'Alle Flugzeuge, Hersteller und Geschichten sind erfunden.', tap: 'Tippen oder Leertaste zum Steigen', gatesHint: 'Flieg durch die Tore, sammle Silber', worth: 'Münzwert hier: ×{n}', multUp: 'Münzen ×{n}!',
+    language: 'Sprache', sound: 'Ton', music: 'Musik', effects: 'Effekte', on: 'An', off: 'Aus', version: 'Version {v}',
+    t1h: 'Steigen', t1: 'Tippe auf den Bildschirm oder drücke die Leertaste, um Gas zu geben und zu steigen. Lass los, und das Flugzeug gleitet hinab.',
+    t2h: 'Tore', t2: 'Fliege durch die Lücke zwischen den Säulen. Jedes Tor bringt einen Punkt. Berührst du eine Säule oder den Boden, bist du aus dem Rennen.',
+    t3h: 'Silber & Multiplikator', t3: 'Sammle Silbermünzen. Alle 10 Tore steigt der Multiplikator: ×2, ×3 … bis ×5.',
+    t4h: 'Wetter', t4: 'Nach 25 Toren bringt jede Region ihren eigenen Sturm. Ruhig bleiben und weiterfliegen.',
+    t5h: 'Preise', t5: 'Gib dein Silber im Laden für Regionen, Flugzeuge, Rauchspuren und Explosionen aus.', next: 'Weiter', prev: 'Zurück', done: 'Los geht’s!', skip: 'Überspringen' },
+  ru: { exhib: '★ БОЛЬШАЯ АВИАЦИОННАЯ ВЫСТАВКА ★', sub: 'Страны соревнуются · Обгони бурю', start: 'Старт', store: 'Магазин', howto: 'Как играть', settings: 'Настройки', best: 'Рекорд',
+    over: 'Выбыл из гонки!', gates: 'Пройдено ворот', bestHere: 'Рекорд здесь', collected: 'Собрано', purse: 'Призовой фонд', newRecord: '★ Новый рекорд! ★', again: 'Лететь снова', regions: 'Регионы', menu: 'Меню', back: '◄ Назад',
+    planes: 'Самолёты', trails: 'Шлейфы', booms: 'Взрывы', all: 'Все', country: 'Страна', firstFlight: 'Первый полёт', power: 'Мощность', speed: 'Макс. скорость', cls: 'Класс',
+    obstacles: 'Препятствия', storm: 'Буря', coinValue: 'Монета', bestScore: 'Лучший счёт', buy: 'Купить', need: 'не хватает {n}', select: 'Выбрать', inUse: 'Выбрано', owned: 'Куплено', hangar: 'В ангаре', included: 'В комплекте', free: 'Бесплатно', takeOff: 'Взлёт',
+    fictional: 'Все самолёты, производители и истории вымышлены.', tap: 'Нажми или пробел, чтобы набрать высоту', gatesHint: 'Пролетай ворота, собирай серебро', worth: 'Ценность монет здесь: ×{n}', multUp: 'Монеты ×{n}!',
+    language: 'Язык', sound: 'Звук', music: 'Музыка', effects: 'Эффекты', on: 'Вкл', off: 'Выкл', version: 'Версия {v}',
+    t1h: 'Набор высоты', t1: 'Нажми на экран или пробел — мотор взревёт, и самолёт поднимется. Отпусти — и он плавно снижается.',
+    t2h: 'Ворота', t2: 'Пролетай в просвет между колоннами. Каждые ворота — одно очко. Коснёшься колонны или земли — выбываешь из гонки.',
+    t3h: 'Серебро и множитель', t3: 'Собирай серебряные монеты. Каждые 10 ворот множитель растёт: ×2, ×3… до ×5.',
+    t4h: 'Погода', t4: 'После 25 ворот в каждом регионе начинается своя буря. Не паникуй и лети дальше.',
+    t5h: 'Призы', t5: 'Трать серебро в магазине на регионы, самолёты, дымовые шлейфы и взрывы.', next: 'Далее', prev: 'Назад', done: 'Полетели!', skip: 'Пропустить' },
+  ja: { exhib: '★ 大航空博覧会 ★', sub: '国々が競う · 嵐を飛び越えろ', start: 'スタート', store: 'ショップ', howto: '遊び方', settings: '設定', best: 'ベスト',
+    over: 'レース脱落！', gates: '通過ゲート', bestHere: 'この地のベスト', collected: '獲得', purse: '賞金', newRecord: '★ 新記録！ ★', again: 'もう一度飛ぶ', regions: '地域', menu: 'メニュー', back: '◄ 戻る',
+    planes: '飛行機', trails: 'スモーク', booms: '爆発', all: 'すべて', country: '国', firstFlight: '初飛行', power: 'エンジン出力', speed: '最高速度', cls: '種別',
+    obstacles: '障害物', storm: '嵐', coinValue: 'コイン1枚', bestScore: 'ベストスコア', buy: '購入', need: 'あと{n}', select: '選択', inUse: '使用中', owned: '購入済み', hangar: '格納庫にあり', included: '標準装備', free: '無料', takeOff: '離陸',
+    fictional: '登場する飛行機・メーカー・物語はすべて架空です。', tap: 'タップかスペースキーで上昇', gatesHint: 'ゲートをくぐり、銀貨を集めよう', worth: 'ここでのコイン価値：×{n}', multUp: 'コイン×{n}！',
+    language: '言語', sound: 'サウンド', music: '音楽', effects: '効果音', on: 'オン', off: 'オフ', version: 'バージョン {v}',
+    t1h: '上昇', t1: '画面をタップするかスペースキーを押すとエンジンが吹き上がり上昇します。離すと機体はゆっくり降下します。',
+    t2h: 'ゲート', t2: '柱と柱のすき間を通り抜けよう。ゲート1つで1点。柱や地面に触れるとレース脱落です。',
+    t3h: '銀貨と倍率', t3: '銀貨を集めよう。ゲート10個ごとに倍率が上がります：×2、×3…最大×5。',
+    t4h: '天候', t4: 'ゲート25個を過ぎると、地域ごとの嵐がやって来ます。落ち着いて飛び続けよう。',
+    t5h: '賞品', t5: 'ショップで銀貨を使い、新しい地域・飛行機・スモーク・爆発を手に入れよう。', next: '次へ', prev: '戻る', done: '飛ぼう！', skip: 'スキップ' },
+  fr: { exhib: '★ GRANDE EXPOSITION AÉRIENNE ★', sub: 'Les nations s’affrontent · Devancez l’orage', start: 'Jouer', store: 'Boutique', howto: 'Comment jouer', settings: 'Réglages', best: 'Record',
+    over: 'Hors course !', gates: 'Portes franchies', bestHere: 'Record ici', collected: 'Récolté', purse: 'Bourse des prix', newRecord: '★ Nouveau record ! ★', again: 'Rejouer', regions: 'Régions', menu: 'Menu', back: '◄ Retour',
+    planes: 'Avions', trails: 'Traînées', booms: 'Explosions', all: 'Tous', country: 'Pays', firstFlight: 'Premier vol', power: 'Puissance', speed: 'Vitesse max.', cls: 'Catégorie',
+    obstacles: 'Obstacles', storm: 'Tempête', coinValue: 'Par pièce', bestScore: 'Meilleur score', buy: 'Acheter', need: 'encore {n}', select: 'Choisir', inUse: 'En service', owned: 'Acheté', hangar: 'Dans votre hangar', included: 'Inclus', free: 'Gratuit', takeOff: 'Décoller',
+    fictional: 'Tous les avions, constructeurs et récits sont fictifs.', tap: 'Touchez ou appuyez sur Espace pour monter', gatesHint: 'Passez les portes, ramassez l’argent', worth: 'Valeur des pièces ici : ×{n}', multUp: 'Pièces ×{n} !',
+    language: 'Langue', sound: 'Son', music: 'Musique', effects: 'Effets', on: 'Activé', off: 'Coupé', version: 'Version {v}',
+    t1h: 'Monter', t1: 'Touchez l’écran ou appuyez sur Espace pour mettre les gaz et monter. Relâchez, et l’avion redescend en planant.',
+    t2h: 'Portes', t2: 'Passez dans l’espace entre les colonnes. Chaque porte vaut un point. Touchez une colonne ou le sol, et vous êtes hors course.',
+    t3h: 'Argent et multiplicateur', t3: 'Ramassez les pièces d’argent. Toutes les 10 portes, le multiplicateur grimpe : ×2, ×3… jusqu’à ×5.',
+    t4h: 'Météo', t4: 'Après 25 portes, chaque région déchaîne sa propre tempête. Gardez votre calme et volez.',
+    t5h: 'Prix', t5: 'Dépensez votre argent à la Boutique : régions, avions, traînées de fumée et explosions.', next: 'Suivant', prev: 'Retour', done: 'En vol !', skip: 'Passer' },
+  pt: { exhib: '★ GRANDE EXPOSIÇÃO AÉREA ★', sub: 'As nações competem · Vence a tempestade', start: 'Iniciar', store: 'Loja', howto: 'Como jogar', settings: 'Definições', best: 'Recorde',
+    over: 'Fora da corrida!', gates: 'Portões passados', bestHere: 'Recorde aqui', collected: 'Recolhido', purse: 'Bolsa de prémios', newRecord: '★ Novo recorde! ★', again: 'Voar outra vez', regions: 'Regiões', menu: 'Menu', back: '◄ Voltar',
+    planes: 'Aviões', trails: 'Rastos', booms: 'Explosões', all: 'Todos', country: 'País', firstFlight: 'Primeiro voo', power: 'Potência', speed: 'Velocidade máx.', cls: 'Classe',
+    obstacles: 'Obstáculos', storm: 'Tempestade', coinValue: 'Cada moeda', bestScore: 'Melhor pontuação', buy: 'Comprar', need: 'faltam {n}', select: 'Escolher', inUse: 'Em uso', owned: 'Comprado', hangar: 'No teu hangar', included: 'Incluído', free: 'Grátis', takeOff: 'Descolar',
+    fictional: 'Todos os aviões, fabricantes e histórias são fictícios.', tap: 'Toca ou carrega em Espaço para subir', gatesHint: 'Passa pelos portões, apanha prata', worth: 'Valor da moeda aqui: ×{n}', multUp: 'Moedas ×{n}!',
+    language: 'Idioma', sound: 'Som', music: 'Música', effects: 'Efeitos', on: 'Ligado', off: 'Desligado', version: 'Versão {v}',
+    t1h: 'Subir', t1: 'Toca no ecrã ou carrega em Espaço para acelerar e subir. Larga e o avião desce a planar.',
+    t2h: 'Portões', t2: 'Voa pelo espaço entre as colunas. Cada portão vale um ponto. Se tocares numa coluna ou no chão, ficas fora da corrida.',
+    t3h: 'Prata e multiplicador', t3: 'Apanha moedas de prata. A cada 10 portões o multiplicador cresce: ×2, ×3… até ×5.',
+    t4h: 'Tempo', t4: 'Depois de 25 portões, cada região traz a sua própria tempestade. Mantém a calma e continua a voar.',
+    t5h: 'Prémios', t5: 'Gasta a tua prata na Loja em regiões, aviões, rastos de fumo e explosões.', next: 'Seguinte', prev: 'Voltar', done: 'A voar!', skip: 'Saltar' },
+  it: { exhib: '★ GRANDE ESPOSIZIONE AEREA ★', sub: 'Le nazioni in gara · Supera la tempesta', start: 'Inizia', store: 'Negozio', howto: 'Come si gioca', settings: 'Impostazioni', best: 'Record',
+    over: 'Fuori gara!', gates: 'Porte superate', bestHere: 'Record qui', collected: 'Raccolto', purse: 'Montepremi', newRecord: '★ Nuovo record! ★', again: 'Vola ancora', regions: 'Regioni', menu: 'Menu', back: '◄ Indietro',
+    planes: 'Aerei', trails: 'Scie', booms: 'Esplosioni', all: 'Tutti', country: 'Paese', firstFlight: 'Primo volo', power: 'Potenza', speed: 'Velocità max', cls: 'Categoria',
+    obstacles: 'Ostacoli', storm: 'Tempesta', coinValue: 'Ogni moneta', bestScore: 'Miglior punteggio', buy: 'Compra', need: 'mancano {n}', select: 'Scegli', inUse: 'In uso', owned: 'Acquistato', hangar: 'Nel tuo hangar', included: 'Incluso', free: 'Gratis', takeOff: 'Decolla',
+    fictional: 'Tutti gli aerei, i costruttori e le storie sono inventati.', tap: 'Tocca o premi Spazio per salire', gatesHint: 'Passa tra le porte, raccogli argento', worth: 'Valore moneta qui: ×{n}', multUp: 'Monete ×{n}!',
+    language: 'Lingua', sound: 'Audio', music: 'Musica', effects: 'Effetti', on: 'Attivo', off: 'Spento', version: 'Versione {v}',
+    t1h: 'Salire', t1: 'Tocca lo schermo o premi Spazio per dare gas e salire. Lascia andare e l’aereo scende planando.',
+    t2h: 'Porte', t2: 'Vola nello spazio tra le colonne. Ogni porta vale un punto. Se tocchi una colonna o il suolo sei fuori gara.',
+    t3h: 'Argento e moltiplicatore', t3: 'Raccogli le monete d’argento. Ogni 10 porte il moltiplicatore cresce: ×2, ×3… fino a ×5.',
+    t4h: 'Meteo', t4: 'Dopo 25 porte ogni regione scatena la sua tempesta. Mantieni la calma e continua a volare.',
+    t5h: 'Premi', t5: 'Spendi il tuo argento nel Negozio per regioni, aerei, scie di fumo ed esplosioni.', next: 'Avanti', prev: 'Indietro', done: 'Si vola!', skip: 'Salta' },
+  tr: { exhib: '★ BÜYÜK HAVACILIK SERGİSİ ★', sub: 'Milletler yarışıyor · Fırtınayı geç', start: 'Başla', store: 'Mağaza', howto: 'Nasıl oynanır', settings: 'Ayarlar', best: 'Rekor',
+    over: 'Yarış dışı!', gates: 'Geçilen kapı', bestHere: 'Buradaki rekor', collected: 'Toplanan', purse: 'Ödül kesesi', newRecord: '★ Yeni rekor! ★', again: 'Yeniden uç', regions: 'Bölgeler', menu: 'Menü', back: '◄ Geri',
+    planes: 'Uçaklar', trails: 'Duman izleri', booms: 'Patlamalar', all: 'Tümü', country: 'Ülke', firstFlight: 'İlk uçuş', power: 'Motor gücü', speed: 'Azami hız', cls: 'Sınıf',
+    obstacles: 'Engeller', storm: 'Fırtına', coinValue: 'Her sikke', bestScore: 'En iyi skor', buy: 'Satın al', need: '{n} eksik', select: 'Seç', inUse: 'Kullanımda', owned: 'Satın alındı', hangar: 'Hangarında', included: 'Dahil', free: 'Ücretsiz', takeOff: 'Kalkış',
+    fictional: 'Tüm uçaklar, üreticiler ve hikâyeler hayal ürünüdür.', tap: 'Yükselmek için dokun ya da Boşluk tuşuna bas', gatesHint: 'Kapılardan geç, gümüş topla', worth: 'Buradaki sikke değeri: ×{n}', multUp: 'Sikke ×{n}!',
+    language: 'Dil', sound: 'Ses', music: 'Müzik', effects: 'Efektler', on: 'Açık', off: 'Kapalı', version: 'Sürüm {v}',
+    t1h: 'Yüksel', t1: 'Ekrana dokun ya da Boşluk tuşuna bas: motor gazlanır ve uçak yükselir. Bırakınca süzülerek alçalır.',
+    t2h: 'Kapılar', t2: 'Sütunların arasındaki boşluktan geç. Her kapı bir puan. Sütuna ya da yere değersen yarış dışı kalırsın.',
+    t3h: 'Gümüş ve çarpan', t3: 'Gümüş sikkeleri topla. Her 10 kapıda çarpan büyür: ×2, ×3… en çok ×5.',
+    t4h: 'Hava durumu', t4: '25 kapıdan sonra her bölge kendi fırtınasını getirir. Sakin kal, uçmaya devam et.',
+    t5h: 'Ödüller', t5: 'Gümüşünü mağazada yeni bölgeler, uçaklar, duman izleri ve patlamalar için harca.', next: 'İleri', prev: 'Geri', done: 'Haydi uçalım!', skip: 'Geç' },
+  nl: { exhib: '★ GROTE LUCHTVAARTSHOW ★', sub: 'Naties strijden · Vlieg de storm voorbij', start: 'Start', store: 'Winkel', howto: 'Speluitleg', settings: 'Instellingen', best: 'Record',
+    over: 'Uit de race!', gates: 'Poorten gehaald', bestHere: 'Record hier', collected: 'Verzameld', purse: 'Prijzenpot', newRecord: '★ Nieuw record! ★', again: 'Opnieuw vliegen', regions: 'Regio’s', menu: 'Menu', back: '◄ Terug',
+    planes: 'Vliegtuigen', trails: 'Rooksporen', booms: 'Explosies', all: 'Alle', country: 'Land', firstFlight: 'Eerste vlucht', power: 'Motorvermogen', speed: 'Topsnelheid', cls: 'Klasse',
+    obstacles: 'Obstakels', storm: 'Storm', coinValue: 'Per munt', bestScore: 'Beste score', buy: 'Kopen', need: 'nog {n}', select: 'Kiezen', inUse: 'In gebruik', owned: 'Gekocht', hangar: 'In je hangar', included: 'Inbegrepen', free: 'Gratis', takeOff: 'Opstijgen',
+    fictional: 'Alle vliegtuigen, bouwers en verhalen zijn verzonnen.', tap: 'Tik of druk op spatie om te stijgen', gatesHint: 'Vlieg door de poorten, verzamel zilver', worth: 'Muntwaarde hier: ×{n}', multUp: 'Munten ×{n}!',
+    language: 'Taal', sound: 'Geluid', music: 'Muziek', effects: 'Effecten', on: 'Aan', off: 'Uit', version: 'Versie {v}',
+    t1h: 'Stijgen', t1: 'Tik op het scherm of druk op spatie om gas te geven en te stijgen. Laat los en het vliegtuig zweeft omlaag.',
+    t2h: 'Poorten', t2: 'Vlieg door de opening tussen de zuilen. Elke poort is één punt. Raak je een zuil of de grond, dan lig je uit de race.',
+    t3h: 'Zilver en vermenigvuldiger', t3: 'Verzamel zilveren munten. Elke 10 poorten groeit de vermenigvuldiger: ×2, ×3… tot ×5.',
+    t4h: 'Weer', t4: 'Na 25 poorten brengt elke regio zijn eigen storm. Blijf kalm en blijf vliegen.',
+    t5h: 'Prijzen', t5: 'Besteed je zilver in de winkel aan regio’s, vliegtuigen, rooksporen en explosies.', next: 'Volgende', prev: 'Terug', done: 'Vliegen maar!', skip: 'Overslaan' },
+  zh: { exhib: '★ 盛大航空博览会 ★', sub: '各国同场竞技 · 飞越风暴', start: '开始', store: '商店', howto: '玩法说明', settings: '设置', best: '最佳',
+    over: '退出比赛！', gates: '通过关门', bestHere: '本地最佳', collected: '收集', purse: '奖金', newRecord: '★ 新纪录！ ★', again: '再飞一次', regions: '地区', menu: '菜单', back: '◄ 返回',
+    planes: '飞机', trails: '烟迹', booms: '爆炸', all: '全部', country: '国家', firstFlight: '首飞', power: '发动机功率', speed: '最高速度', cls: '类别',
+    obstacles: '障碍', storm: '风暴', coinValue: '每枚硬币', bestScore: '最高分', buy: '购买', need: '还差{n}', select: '选择', inUse: '使用中', owned: '已购买', hangar: '已在机库', included: '标配', free: '免费', takeOff: '起飞',
+    fictional: '所有飞机、制造商和故事均为虚构。', tap: '点击或按空格键爬升', gatesHint: '穿过关门，收集银币', worth: '本地硬币价值：×{n}', multUp: '硬币×{n}！',
+    language: '语言', sound: '声音', music: '音乐', effects: '音效', on: '开', off: '关', version: '版本 {v}',
+    t1h: '爬升', t1: '点击屏幕或按空格键，发动机加力，飞机爬升。松开后飞机会缓缓滑降。',
+    t2h: '关门', t2: '从两根柱子之间的空隙飞过。每通过一道关门得一分。碰到柱子或地面就会退出比赛。',
+    t3h: '银币与倍数', t3: '收集银币。每通过10道关门，硬币倍数增加：×2、×3……最高×5。',
+    t4h: '天气', t4: '通过25道关门后，每个地区都会迎来自己的风暴。保持冷静，继续飞行。',
+    t5h: '奖品', t5: '在商店用银币购买新地区、飞机、烟迹和爆炸效果。', next: '下一步', prev: '返回', done: '起飞吧！', skip: '跳过' },
+  ko: { exhib: '★ 대 항공 박람회 ★', sub: '각국이 겨룬다 · 폭풍을 앞질러라', start: '시작', store: '상점', howto: '게임 방법', settings: '설정', best: '최고',
+    over: '레이스 탈락!', gates: '통과한 게이트', bestHere: '이곳 최고 기록', collected: '획득', purse: '상금', newRecord: '★ 신기록! ★', again: '다시 비행', regions: '지역', menu: '메뉴', back: '◄ 뒤로',
+    planes: '비행기', trails: '연기 꼬리', booms: '폭발', all: '전체', country: '국가', firstFlight: '첫 비행', power: '엔진 출력', speed: '최고 속도', cls: '분류',
+    obstacles: '장애물', storm: '폭풍', coinValue: '동전 하나', bestScore: '최고 점수', buy: '구매', need: '{n} 부족', select: '선택', inUse: '사용 중', owned: '구매함', hangar: '격납고에 있음', included: '기본 제공', free: '무료', takeOff: '이륙',
+    fictional: '모든 비행기, 제작사, 이야기는 허구입니다.', tap: '탭하거나 스페이스를 눌러 상승', gatesHint: '게이트를 통과하고 은화를 모으세요', worth: '이곳 동전 가치: ×{n}', multUp: '동전 ×{n}!',
+    language: '언어', sound: '소리', music: '음악', effects: '효과음', on: '켜짐', off: '꺼짐', version: '버전 {v}',
+    t1h: '상승', t1: '화면을 탭하거나 스페이스를 누르면 엔진이 힘을 내며 상승합니다. 손을 떼면 비행기가 천천히 내려갑니다.',
+    t2h: '게이트', t2: '기둥 사이의 틈으로 날아가세요. 게이트 하나에 1점입니다. 기둥이나 땅에 닿으면 레이스에서 탈락합니다.',
+    t3h: '은화와 배수', t3: '은화를 모으세요. 게이트 10개마다 배수가 커집니다: ×2, ×3… 최대 ×5.',
+    t4h: '날씨', t4: '게이트 25개를 지나면 지역마다 고유한 폭풍이 몰려옵니다. 침착하게 계속 비행하세요.',
+    t5h: '상품', t5: '상점에서 은화로 새 지역, 비행기, 연기 꼬리, 폭발 효과를 사세요.', next: '다음', prev: '이전', done: '날아가자!', skip: '건너뛰기' },
+  lt: { exhib: '★ DIDŽIOJI AVIACIJOS PARODA ★', sub: 'Tautos varžosi · Aplenk audrą', start: 'Pradėti', store: 'Parduotuvė', howto: 'Kaip žaisti', settings: 'Nustatymai', best: 'Rekordas',
+    over: 'Iškritai iš lenktynių!', gates: 'Įveikti vartai', bestHere: 'Rekordas čia', collected: 'Surinkta', purse: 'Prizų fondas', newRecord: '★ Naujas rekordas! ★', again: 'Skristi dar kartą', regions: 'Regionai', menu: 'Meniu', back: '◄ Atgal',
+    planes: 'Lėktuvai', trails: 'Dūmų pėdsakai', booms: 'Sprogimai', all: 'Visi', country: 'Šalis', firstFlight: 'Pirmasis skrydis', power: 'Variklio galia', speed: 'Didž. greitis', cls: 'Klasė',
+    obstacles: 'Kliūtys', storm: 'Audra', coinValue: 'Viena moneta', bestScore: 'Geriausias rezultatas', buy: 'Pirkti', need: 'trūksta {n}', select: 'Rinktis', inUse: 'Naudojamas', owned: 'Nupirkta', hangar: 'Tavo angare', included: 'Įskaičiuota', free: 'Nemokamai', takeOff: 'Kilti',
+    fictional: 'Visi lėktuvai, gamintojai ir istorijos yra išgalvoti.', tap: 'Bakstelėk arba spausk tarpą, kad kiltum', gatesHint: 'Skrisk pro vartus, rink sidabrą', worth: 'Monetos vertė čia: ×{n}', multUp: 'Monetos ×{n}!',
+    language: 'Kalba', sound: 'Garsas', music: 'Muzika', effects: 'Efektai', on: 'Įjungta', off: 'Išjungta', version: 'Versija {v}',
+    t1h: 'Kilimas', t1: 'Bakstelėk ekraną arba spausk tarpo klavišą – variklis suūžia ir lėktuvas kyla. Atleisk, ir jis sklandžiai leidžiasi.',
+    t2h: 'Vartai', t2: 'Skrisk pro tarpą tarp kolonų. Kiekvieni vartai – vienas taškas. Palietęs koloną ar žemę, iškrenti iš lenktynių.',
+    t3h: 'Sidabras ir daugiklis', t3: 'Rink sidabrines monetas. Kas 10 vartų daugiklis auga: ×2, ×3… iki ×5.',
+    t4h: 'Orai', t4: 'Po 25 vartų kiekviename regione kyla sava audra. Išlik ramus ir skrisk toliau.',
+    t5h: 'Prizai', t5: 'Išleisk sidabrą parduotuvėje naujiems regionams, lėktuvams, dūmų pėdsakams ir sprogimams.', next: 'Toliau', prev: 'Atgal', done: 'Skrendam!', skip: 'Praleisti' },
+};
+function T(key, vars) { const s = (I18N[save.lang] || I18N.en)[key] ?? I18N.en[key] ?? key; return vars ? s.replace(/\{(\w+)\}/g, (_, k) => vars[k]) : s; }
+
+// =====================================================================
+//  SAVE DATA  (version 3; converts saves from versions 1 and 2)
+// =====================================================================
+const save = { v: 3, coins: 0, best: 0, owned: [STARTER], sel: STARTER, booms: ['standard'], boom: 'standard', trails: ['standard'], trail: 'standard', regions: ['cliffs'], region: 'cliffs', bests: {}, sound: true, music: 80, fx: 90, lang: null, tutSeen: false };
 const OLD_IDS = { po2: 'uk_fledgling', demoiselle: 'fr_libellule', bleriot: 'fr_traversiere', taube: 'at_schwalbe', rogo: 'jp_umidori', s16: 'ru_strizh', jenny: 'us_daisy', m9: 'ru_gagara', nieuport: 'fr_cigale', ki1: 'jp_raiju', fokker: 'de_habicht' };
 function loadSave(s) {
   if (!s || typeof s !== 'object') return;
@@ -1090,10 +1440,14 @@ function loadSave(s) {
   save.coins = Math.max(0, Math.floor(+s.coins || 0)); save.best = +s.best || 0; save.bests = s.bests && typeof s.bests === 'object' ? s.bests : {}; save.sound = s.sound !== false;
   save.owned = list(s.owned, PLANE_BY_ID, STARTER); save.booms = list(s.booms, BOOM_BY_ID, 'standard'); save.regions = list(s.regions, REGION_BY_ID, 'cliffs');
   save.sel = save.owned.includes(s.sel) ? s.sel : STARTER; save.boom = save.booms.includes(s.boom) ? s.boom : 'standard'; save.region = save.regions.includes(s.region) ? s.region : 'cliffs';
+  save.trails = list(s.trails, TRAIL_BY_ID, 'standard'); save.trail = save.trails.includes(s.trail) ? s.trail : 'standard';
+  const vol = (v, d) => v !== null && v !== undefined && Number.isFinite(+v) ? Math.max(0, Math.min(100, Math.round(+v))) : d; save.music = vol(s.music, 80); save.fx = vol(s.fx, 90);
+  save.lang = I18N[s.lang] ? s.lang : null; save.tutSeen = !!s.tutSeen || (+s.best || 0) > 0;   // players from v1.0 skip the automatic tutorial
 }
 try { loadSave(JSON.parse(localStorage.getItem('soaringPlaneSave') || 'null')); } catch (e) {}
 function persist() { try { localStorage.setItem('soaringPlaneSave', JSON.stringify(save)); } catch (e) {} }
-Sound.on = save.sound;
+if (!save.lang) { const nav = String((navigator.languages && navigator.languages[0]) || navigator.language || 'en').toLowerCase().slice(0, 2); save.lang = I18N[nav] ? nav : 'en'; }
+Sound.on = save.sound; Sound.musicVol = save.music / 100; Sound.fxVol = save.fx / 100;
 
 // =====================================================================
 //  GAME CANVAS
@@ -1113,9 +1467,10 @@ function wmix(arr, w) { const i = w <= 1 ? 0 : 1, t = w <= 1 ? w : w - 1, a = ar
 // Weather: 0 clear, 1 overcast, 2 = the region's own storm
 function targetWeather(score) { return score < 15 ? 0 : score < 25 ? (score - 15) / 10 : 2; }
 
-const G = { state: 'menu', region: REGIONS[0], plane: null, obs: [], coins: [], sparks: [], pops: [], bolts: [], drops: [], petals: [], boom: null, score: 0, runCoins: 0, time: 0, flash: 0, hit: 0, shake: 0, weather: 0, scroll: 0, gun: 0, gunX: 0, overShown: false };
-const far = Array.from({ length: 7 }, () => ({ x: rnd(0, W), y: rnd(30, 330), r: rnd(28, 46), s: rnd(10, 18) }));
-const near = Array.from({ length: 5 }, () => ({ x: rnd(0, W), y: rnd(40, 400), r: rnd(40, 64), s: rnd(28, 40) }));
+const G = { state: 'menu', region: REGIONS[0], plane: null, obs: [], coins: [], sparks: [], pops: [], bolts: [], drops: [], petals: [], boom: null, trail: null, score: 0, runCoins: 0, mult: 1, time: 0, flash: 0, hit: 0, shake: 0, weather: 0, scroll: 0, gun: 0, gunX: 0, overShown: false };
+const FAR_Y = [30, H * .46], NEAR_Y = [40, H * .56];
+const far = Array.from({ length: 9 }, () => ({ x: rnd(0, W), y: rnd(...FAR_Y), r: rnd(28, 46), s: rnd(10, 18) }));
+const near = Array.from({ length: 6 }, () => ({ x: rnd(0, W), y: rnd(...NEAR_Y), r: rnd(40, 64), s: rnd(28, 40) }));
 const fogs = Array.from({ length: 12 }, (_, i) => ({ x: rnd(-60, W + 60), y: rnd(80, GROUND), w: rnd(130, 240), h: rnd(26, 60), s: rnd(22, 70), front: i % 3 === 0 }));
 const TILE_W = 880, TILE_H = 300; let tile = null, tileOf = null;
 function landscape(region) {
@@ -1127,11 +1482,17 @@ function eachTile(f) { const off = (G.scroll * .22) % (TILE_W * 2); for (let k =
 
 function reset() {
   G.region = REGION_BY_ID[save.region] || REGIONS[0]; G.plane = { x: 120, y: H / 2 - 20, vy: 0, angle: 0, prop: 0 };
-  Object.assign(G, { obs: [], coins: [], sparks: [], pops: [], bolts: [], drops: [], petals: [], boom: null, score: 0, runCoins: 0, time: 0, weather: 0, flash: 0, hit: 0, shake: 0, overShown: false, gun: 0 });
+  Object.assign(G, { obs: [], coins: [], sparks: [], pops: [], bolts: [], drops: [], petals: [], boom: null, score: 0, runCoins: 0, mult: 1, time: 0, weather: 0, flash: 0, hit: 0, shake: 0, overShown: false, gun: 0 });
+  G.trail = new Trail(save.trail);
   for (let i = 0; i < 3; i++) spawn(W + 160 + i * SPACING);
 }
+// The taller 1:2 screen would allow huge jumps between gates, so each gap stays within MAX_SHIFT of the previous one
+const MAX_SHIFT = 290;
+const coinMult = score => Math.min(5, 1 + Math.floor(score / 10));
 function spawn(x) {
-  const gap = Math.max(158, 196 - G.score * 1.1), margin = 80, gapTop = margin + Math.random() * (GROUND - margin * 2 - gap), gapBot = gapTop + gap, o = OBST[G.region.id];
+  const gap = Math.max(158, 196 - G.score * 1.1), margin = 80, pr = G.obs[G.obs.length - 1], pc = pr ? (pr.gapTop + pr.gapBot) / 2 : H / 2 - 20;
+  const lo = Math.max(margin, pc - MAX_SHIFT - gap / 2), hi = Math.min(GROUND - margin - gap, pc + MAX_SHIFT - gap / 2);
+  const gapTop = lo + Math.random() * Math.max(0, hi - lo), gapBot = gapTop + gap, o = OBST[G.region.id];
   G.obs.push({ x, gapTop, gapBot, passed: false, top: makeSprite(o.top, gapTop + 12, -1), bot: makeSprite(o.bot, GROUND - gapBot + 4, 1) });
   if (Math.random() < .7) G.coins.push({ x, y: gapTop + gap / 2 + rnd(-gap * .2, gap * .2), spin: rnd(0, TAU) });
   if (Math.random() < .3) { const pr = G.obs[G.obs.length - 2], py = pr ? (pr.gapTop + pr.gapBot) / 2 : H / 2; G.coins.push({ x: x - SPACING / 2, y: (py + gapTop + gap / 2) / 2, spin: rnd(0, TAU) }); }
@@ -1171,33 +1532,34 @@ function update(dt) {
   G.time += dt; const p = G.plane, speed = 150 + Math.min(G.score, 40) * 1.5, moving = G.state !== 'over'; p.prop += dt * 42; if (moving) G.scroll += speed * dt;
   const tw = G.state === 'menu' ? 0 : targetWeather(G.score); G.weather += Math.sign(tw - G.weather) * Math.min(Math.abs(tw - G.weather), dt * (tw > 1.5 ? .7 : .35));
   const e = eventLevel(), wx = WEATHER[G.region.weather], gust = 1 + .35 * Math.sin(G.time * 1.7) + .2 * Math.sin(G.time * 4.3);
-  far.forEach(h => { if (moving) h.x -= h.s * dt; if (h.x < -h.r * 3) { h.x = W + h.r * 3; h.y = rnd(30, 330); } });
-  near.forEach(h => { if (moving) h.x -= h.s * dt; if (h.x < -h.r * 3) { h.x = W + h.r * 3; h.y = rnd(40, 400); } });
+  far.forEach(h => { if (moving) h.x -= h.s * dt; if (h.x < -h.r * 3) { h.x = W + h.r * 3; h.y = rnd(...FAR_Y); } });
+  near.forEach(h => { if (moving) h.x -= h.s * dt; if (h.x < -h.r * 3) { h.x = W + h.r * 3; h.y = rnd(...NEAR_Y); } });
   if (wx.fog) fogs.forEach(f => { f.x -= f.s * dt; if (f.x < -f.w) { f.x = W + f.w; f.y = rnd(80, GROUND); } });
   // background lightning — decoration only, behind the obstacles
   if (wx.bolts && e > .4 && Math.random() < dt * 1.1 * e) { G.bolts.push(makeBolt()); G.flash = .8; Sound.thunder(); }
   G.bolts.forEach(b => { b.life -= dt; }); G.bolts = G.bolts.filter(b => b.life > 0);
-  G.gun -= dt * 2.5; if (wx.guns && e > .2 && G.gun < 0 && Math.random() < dt * 1.6) { G.gun = 1; G.gunX = rnd(20, W - 20); }
+  G.gun -= dt * 2.5; if (wx.guns && e > .2 && G.gun < 0 && Math.random() < dt * 1.6) { G.gun = 1; G.gunX = rnd(20, W - 20); G.gunCol = ['255,190,90', '255,120,150', '150,200,255', '190,255,150'][Math.random() * 4 | 0]; }
   for (const k of ['flash', 'hit']) if (G[k] > 0) G[k] -= dt * 3; if (G.shake > 0) G.shake -= dt;
   // particles
   const want = Math.round(wx.n * e); while (G.drops.length < want) G.drops.push({ x: rnd(-40, W + 260), y: rnd(-60, H), z: rnd(.55, 1.25), w: rnd(0, TAU) }); if (G.drops.length > want) G.drops.length = want;
   const [vx, vy] = wx.v; for (const d of G.drops) { d.x += vx * d.z * (wx.wind > .3 ? gust : 1) * dt + (wx.k === 'snow' || wx.k === 'ash' ? Math.sin(G.time * 2 + d.w) * 22 * dt : 0); d.y += vy * d.z * dt + (wx.k === 'sand' ? Math.sin(G.time * 3 + d.w) * 40 * dt : 0); if (d.y > H + 10) { d.y = rnd(-40, 0); d.x = rnd(0, W + 260); } if (d.x < -50) { d.x = W + rnd(10, 60); d.y = rnd(-40, H); } }
-  const wantP = Math.round((wx.petals || 0) * Math.max(e, G.region.id === 'japan' ? .3 : 0)); while (G.petals.length < wantP) G.petals.push({ x: rnd(0, W), y: rnd(0, H), z: rnd(.6, 1.3), w: rnd(0, TAU) });
+  const wantP = Math.round((wx.petals || 0) * Math.max(e, wx.petalBase || 0)); if (G.petals.length > wantP) G.petals.length = wantP; while (G.petals.length < wantP) G.petals.push({ x: rnd(0, W), y: rnd(0, H), z: rnd(.6, 1.3), w: rnd(0, TAU) });
   for (const q of G.petals) { q.x -= (70 + 360 * e * gust) * q.z * dt; q.y += (36 + 60 * e) * q.z * dt; q.w += dt * 5; if (q.x < -10 || q.y > H) { q.x = W + rnd(0, 80); q.y = rnd(-60, H * .8); } }
   Sound.wind(G.state === 'menu' ? 0 : e * wx.wind * .42);
   G.coins.forEach(cn => { cn.spin += dt * 4; }); G.sparks.forEach(s => { s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt; }); G.sparks = G.sparks.filter(s => s.life > 0); G.pops.forEach(s => { s.y -= 46 * dt; s.life -= dt; }); G.pops = G.pops.filter(s => s.life > 0);
   if (G.boom) { G.boom.update(dt); if (G.boom.done) G.boom = null; }
+  if (G.trail) { const [tx, ty] = tailOf(p.x, p.y, p.angle); G.trail.update(dt, tx, ty, moving ? speed : 0, G.state !== 'over'); }
 
-  if (G.state === 'menu') { p.x = W / 2 + 10; p.y = 318 + Math.sin(G.time * 2.2) * 9; p.angle = Math.sin(G.time * 2.2) * .05; return; }
+  if (G.state === 'menu') { p.x = W / 2 + 10; p.y = MENU_PLANE_Y + Math.sin(G.time * 2.2) * 9; p.angle = Math.sin(G.time * 2.2) * .05; return; }
   if (G.state === 'ready') { p.y = H / 2 - 20 + Math.sin(G.time * 3) * 10; p.angle = Math.sin(G.time * 3) * .05; return; }
   if (G.state === 'over') { if (!G.overShown && G.time > 1.5) { G.overShown = true; showOver(); } return; }
 
   p.vy = Math.min(p.vy + GRAVITY * dt, MAX_FALL); p.y += p.vy * dt; p.angle += (clamp(p.vy / 500, -.45, 1.2) - p.angle) * Math.min(1, dt * 8);
   if (p.y < 12) { p.y = 12; p.vy = 0; } if (p.y > GROUND - 14) { p.y = GROUND - 14; crash(); return; }
-  for (const o of G.obs) { o.x -= speed * dt; if (!o.passed && o.x + CLIFF_W / 2 < p.x - 20) { o.passed = true; G.score++; } }
+  for (const o of G.obs) { o.x -= speed * dt; if (!o.passed && o.x + CLIFF_W / 2 < p.x - 20) { o.passed = true; G.score++; const m = coinMult(G.score); if (m > G.mult) { G.mult = m; G.pops.push({ x: W / 2, y: 150, life: 1.4, s: T('multUp', { n: m }), size: 30 }); Sound.coin(); } } }
   for (const cn of G.coins) {
     cn.x -= speed * dt;
-    if (Math.hypot(cn.x - p.x, cn.y - p.y) < 28) { cn.taken = true; const v = G.region.value; G.runCoins += v; save.coins += v; Sound.coin(); G.pops.push({ x: cn.x, y: cn.y - 12, life: .8, s: '+' + v }); for (let i = 0; i < 10; i++) { const a = rnd(0, TAU), q = rnd(60, 160); G.sparks.push({ x: cn.x, y: cn.y, vx: Math.cos(a) * q, vy: Math.sin(a) * q, life: rnd(.25, .5) }); } }
+    if (Math.hypot(cn.x - p.x, cn.y - p.y) < 28) { cn.taken = true; const v = G.region.value * G.mult; G.runCoins += v; save.coins += v; Sound.coin(); G.pops.push({ x: cn.x, y: cn.y - 12, life: .8, s: '+' + v }); for (let i = 0; i < 10; i++) { const a = rnd(0, TAU), q = rnd(60, 160); G.sparks.push({ x: cn.x, y: cn.y, vx: Math.cos(a) * q, vy: Math.sin(a) * q, life: rnd(.25, .5) }); } }
   }
   G.coins = G.coins.filter(cn => !cn.taken && cn.x > -40); if (G.obs[0].x < -CLIFF_W) G.obs.shift();
   const lastO = G.obs[G.obs.length - 1]; if (lastO.x < W + 160 - SPACING) spawn(lastO.x + SPACING);
@@ -1218,7 +1580,7 @@ function stormBackdrop(wx, e) {
   if (wx.aurora) for (let k = 0; k < 3; k++) { const g = ctx.createLinearGradient(0, 60 + k * 30, 0, 300 + k * 30); const col = ['90,255,170', '90,220,255', '190,120,255'][k]; g.addColorStop(0, `rgba(${col},0)`); g.addColorStop(.35, `rgba(${col},${.42 * e})`); g.addColorStop(1, `rgba(${col},0)`); ctx.fillStyle = g; ctx.beginPath(); for (let x = 0; x <= W; x += 16) ctx.lineTo(x, 70 + k * 34 + Math.sin(x * .014 + G.time * .7 + k) * 34); for (let x = W; x >= 0; x -= 16) ctx.lineTo(x, 280 + k * 30 + Math.sin(x * .018 + G.time * .5 + k * 2) * 30); ctx.fill(); }
   for (const b of G.bolts) { ctx.globalAlpha = b.life > .3 ? 1 : (Math.random() < .5 ? .9 : .25); ctx.strokeStyle = '#f4f6ff'; ctx.shadowColor = '#b8c8ff'; ctx.shadowBlur = 18; ctx.lineJoin = 'round'; ctx.lineWidth = 3.2; ctx.beginPath(); b.main.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke(); ctx.lineWidth = 1.4; b.branches.forEach(br => { ctx.beginPath(); br.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke(); }); }
   ctx.globalAlpha = 1; ctx.shadowBlur = 0;
-  if (wx.guns && G.gun > 0) { const g = ctx.createRadialGradient(G.gunX, GROUND - 130, 4, G.gunX, GROUND - 130, 130); g.addColorStop(0, `rgba(255,190,90,${G.gun * .8})`); g.addColorStop(1, 'rgba(255,150,60,0)'); ctx.fillStyle = g; ctx.fillRect(0, GROUND - 280, W, 280); }
+  if (wx.guns && G.gun > 0) { const g = ctx.createRadialGradient(G.gunX, GROUND - 130, 4, G.gunX, GROUND - 130, 130); g.addColorStop(0, `rgba(${G.gunCol || '255,190,90'},${G.gun * .8})`); g.addColorStop(1, `rgba(${G.gunCol || '255,190,90'},0)`); ctx.fillStyle = g; ctx.fillRect(0, GROUND - 280, W, 280); }
   if (wx.beams) for (const k of [0, 1]) { const bx = 110 + k * 250, a = -Math.PI / 2 + Math.sin(G.time * .6 + k * 2.2) * .55; const g = ctx.createLinearGradient(bx, GROUND, bx + Math.cos(a) * 640, GROUND + Math.sin(a) * 640); g.addColorStop(0, `rgba(255,250,215,${.5 * e})`); g.addColorStop(1, 'rgba(255,250,215,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(bx - 4, GROUND); ctx.lineTo(bx + Math.cos(a - .09) * 680, GROUND + Math.sin(a - .09) * 680); ctx.lineTo(bx + Math.cos(a + .09) * 680, GROUND + Math.sin(a + .09) * 680); ctx.lineTo(bx + 4, GROUND); ctx.fill(); }
   if (wx.funnel) { const fx = 330 + Math.sin(G.time * .35) * 70; for (let i = 0; i < 30; i++) { const k = i / 29, y = GROUND - 30 - k * 420, ww = 12 + k * k * 110; ctx.globalAlpha = .62 * e; ctx.fillStyle = i % 2 ? '#3b382c' : '#6b6450'; ctx.beginPath(); ctx.ellipse(fx + Math.sin(G.time * 3 - k * 6) * (6 + 16 * (1 - k)) + k * 40, y, ww, 24 + k * 16, 0, 0, TAU); ctx.fill(); } ctx.globalAlpha = .5 * e; for (let i = 0; i < 8; i++) puff(ctx, fx + Math.cos(G.time * 4 + i) * 34, GROUND - 24 + Math.sin(i * 2) * 10, 12, '#8a8060'); ctx.globalAlpha = 1; }
   ctx.restore();
@@ -1242,13 +1604,19 @@ function drawParticles(wx) {
     else if (wx.k === 'snow') { ctx.fillStyle = 'rgba(255,255,255,.88)'; ctx.beginPath(); for (const d of D) { ctx.moveTo(d.x + 3, d.y); ctx.arc(d.x, d.y, 2.3 * d.z, 0, TAU); } ctx.fill(); }
     else if (wx.k === 'ash') for (let i = 0; i < D.length; i++) { const d = D[i]; if (i % 4) { ctx.fillStyle = 'rgba(190,180,174,.75)'; ctx.fillRect(d.x, d.y, 3 * d.z, 2 * d.z); } else CI(ctx, d.x, d.y, 1.8 * d.z, Math.sin(G.time * 6 + d.w) > 0 ? '#ffb13a' : '#e8582a'); }
   }
-  for (const q of G.petals) { ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(q.w); ctx.fillStyle = q.z > 1 ? '#f9c6d4' : '#f2a6bc'; ctx.beginPath(); ctx.ellipse(0, 0, 4.4 * q.z, 2.2 * q.z, 0, 0, TAU); ctx.fill(); ctx.restore(); }
+  for (const q of G.petals) {
+    ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(q.w);
+    if (wx.leaf) { const s = 1.5 * q.z; ctx.fillStyle = ['#b8742a', '#8a5a22', '#c8962e', '#6f7a2e'][(q.z * 10 | 0) % 4]; ctx.beginPath(); ctx.ellipse(0, 0, 5 * s, 2.6 * s, 0, 0, TAU); ctx.fill(); for (const d of [-1, 1]) { ctx.beginPath(); ctx.arc(d * 2.4 * s, 0, 2.2 * s, 0, TAU); ctx.fill(); } LN(ctx, [[-6 * s, 0, 5 * s, 0]], 'rgba(60,35,10,.5)', .7); }
+    else { ctx.fillStyle = q.z > 1 ? '#f9c6d4' : '#f2a6bc'; ctx.beginPath(); ctx.ellipse(0, 0, 4.4 * q.z, 2.2 * q.z, 0, 0, TAU); ctx.fill(); }
+    ctx.restore();
+  }
 }
 function drawGround() {
   const [a, b] = G.region.ground; ctx.fillStyle = a; ctx.fillRect(0, GROUND, W, H - GROUND); ctx.fillStyle = b; const off = G.scroll % 46; for (let x = -off; x < W + 46; x += 46) { ctx.beginPath(); ctx.ellipse(x, GROUND + 8, 16, 5, 0, 0, TAU); ctx.fill(); ctx.beginPath(); ctx.ellipse(x + 24, GROUND + 22, 12, 4, 0, 0, TAU); ctx.fill(); } ctx.fillStyle = 'rgba(255,255,255,.2)'; ctx.fillRect(0, GROUND, W, 2.5);
 }
-const FELL = "'IM Fell English SC', Georgia, serif", ELITE = "'Special Elite', 'Courier New', monospace";
-function text(str, x, y, size, font = FELL, align = 'center') { ctx.font = `${size}px ${font}`; ctx.textAlign = align; ctx.textBaseline = 'alphabetic'; ctx.lineWidth = size / 6; ctx.strokeStyle = 'rgba(25,20,12,.85)'; ctx.lineJoin = 'round'; ctx.strokeText(str, x, y); ctx.fillStyle = '#f2ead2'; ctx.fillText(str, x, y); }
+let FELL = "'IM Fell English SC', 'Old Standard TT', Georgia, serif", ELITE = "'Special Elite', 'PT Mono', 'Courier New', monospace";
+const MENU_PLANE_Y = 372;
+function text(str, x, y, size, font = FELL, align = 'center', maxW = W - 36) { ctx.font = `${size}px ${font}`; const mw = ctx.measureText(str).width; if (mw > maxW) { size = Math.max(10, Math.floor(size * maxW / mw)); ctx.font = `${size}px ${font}`; } ctx.textAlign = align; ctx.textBaseline = 'alphabetic'; ctx.lineWidth = size / 6; ctx.strokeStyle = 'rgba(25,20,12,.85)'; ctx.lineJoin = 'round'; ctx.strokeText(str, x, y); ctx.fillStyle = '#f2ead2'; ctx.fillText(str, x, y); }
 function draw() {
   const e = eventLevel(), wx = WEATHER[G.region.weather], p = G.plane;
   ctx.save(); if (G.shake > 0) ctx.translate(rnd(-5, 5) * G.shake * 2, rnd(-5, 5) * G.shake * 2);
@@ -1257,33 +1625,45 @@ function draw() {
   for (const cn of G.coins) drawCoin(ctx, cn.x, cn.y + Math.sin(cn.spin * .5) * 3, 12, cn.spin);
   ctx.fillStyle = '#f4f7fa'; for (const s of G.sparks) { ctx.globalAlpha = clamp(s.life * 2, 0, 1); ctx.fillRect(s.x - 1.5, s.y - 1.5, 3, 3); } ctx.globalAlpha = 1;
   drawGround();
-  if (G.state !== 'over') { if (e > 0 && wx.dark) { const gl = ctx.createRadialGradient(p.x, p.y, 6, p.x, p.y, 62); gl.addColorStop(0, `rgba(255,240,205,${.34 * e})`); gl.addColorStop(1, 'rgba(255,240,205,0)'); ctx.fillStyle = gl; ctx.fillRect(p.x - 62, p.y - 62, 124, 124); } ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.angle); drawPlane(ctx, save.sel, p.prop); ctx.restore(); }
+  if (G.state !== 'over') { if (e > 0 && wx.dark) { const gl = ctx.createRadialGradient(p.x, p.y, 6, p.x, p.y, 62); gl.addColorStop(0, `rgba(255,240,205,${.34 * e})`); gl.addColorStop(1, 'rgba(255,240,205,0)'); ctx.fillStyle = gl; ctx.fillRect(p.x - 62, p.y - 62, 124, 124); } if (G.trail) G.trail.draw(ctx); ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.angle); drawPlane(ctx, save.sel, p.prop); ctx.restore(); } else if (G.trail) G.trail.draw(ctx);
   drawParticles(wx); if (wx.fog) drawFog(e, true);
   if (e > 0) { const [r, g, b, a] = wx.veil; ctx.fillStyle = `rgba(${r},${g},${b},${a * e})`; ctx.fillRect(0, 0, W, H); }
   if (G.boom) G.boom.draw(ctx);
   ctx.restore();
   if (G.flash > 0) { ctx.fillStyle = `rgba(225,232,255,${Math.min(G.flash, 1) * .3})`; ctx.fillRect(0, 0, W, H); }
   if (G.hit > 0) { ctx.fillStyle = `rgba(255,250,235,${G.hit * .5})`; ctx.fillRect(0, 0, W, H); }
-  for (const s of G.pops) { ctx.globalAlpha = clamp(s.life * 2, 0, 1); text(s.s, s.x, s.y, 20, ELITE); } ctx.globalAlpha = 1;
+  for (const s of G.pops) { ctx.globalAlpha = clamp(s.life * 2, 0, 1); text(s.s, s.x, s.y, s.size || 20, s.size ? FELL : ELITE); } ctx.globalAlpha = 1;
   if (G.state !== 'menu') {
     if (G.state !== 'ready') text(String(G.score), W / 2, 86, 64);
     ctx.fillStyle = 'rgba(20,24,18,.5)'; ctx.beginPath(); ctx.roundRect(W - 106, 14, 92, 34, 6); ctx.fill(); drawCoin(ctx, W - 88, 31, 11, 0); text(String(G.runCoins), W - 24, 41, 26, ELITE, 'right');
+    if (G.mult > 1) { ctx.fillStyle = 'rgba(142,42,30,.78)'; ctx.beginPath(); ctx.roundRect(W - 106, 52, 92, 26, 6); ctx.fill(); text('×' + G.mult, W - 60, 72, 22, ELITE); }
   }
-  if (G.state === 'ready') { text(G.region.name, W / 2, 168, 46); text(G.region.place, W / 2, 198, 18, ELITE); text('Tap or press Space to climb', W / 2, H / 2 + 80, 22, ELITE); text(G.region.value > 1 ? `Coins here are worth ${G.region.value} marks` : 'Mind the obstacles, collect silver', W / 2, H / 2 + 112, 17, ELITE); }
+  if (G.state === 'ready') { text(G.region.name, W / 2, 168, 46); text(G.region.place, W / 2, 198, 18, ELITE); text(T('tap'), W / 2, H / 2 + 80, 22, ELITE); text(G.region.value > 1 ? T('worth', { n: G.region.value }) : T('gatesHint'), W / 2, H / 2 + 112, 17, ELITE); }
 }
 
 // =====================================================================
 //  UI
 // =====================================================================
 const $ = id => document.getElementById(id);
-let screenId = 'menu', storeTab = 'planes', planeFilter = 'all', boomCards = [];
-function show(id) { screenId = id; document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id)); if (document.activeElement) document.activeElement.blur(); $('btnSound').style.display = id === 'store' || id === 'levels' ? 'none' : ''; }
+let screenId = 'menu', storeTab = 'planes', planeFilter = 'all', boomCards = [], trailCards = [];
+const NO_SOUND_BTN = new Set(['store', 'levels', 'settings', 'tutorial']);
+// long translations: shrink a button's text until it fits on one line
+function fitButtons(root) { root.querySelectorAll('.btn, .tabs button, .toggle').forEach(b => { b.style.fontSize = ''; let fs = parseFloat(getComputedStyle(b).fontSize), guard = 0; while (b.scrollWidth > b.clientWidth + 1 && fs > 11 && guard++ < 40) { fs -= 1; b.style.fontSize = fs + 'px'; } }); }
+function show(id) { screenId = id; document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id)); if (document.activeElement) document.activeElement.blur(); $('btnSound').style.display = NO_SOUND_BTN.has(id) ? 'none' : ''; const el = id && $(id); if (el) fitButtons(el); }
+function applyLang() {
+  const alt = !!(LANGS.find(l => l[0] === save.lang) || [])[3];
+  document.body.classList.toggle('alt', alt); document.documentElement.lang = save.lang;
+  FELL = alt ? "'Old Standard TT', Georgia, serif" : "'IM Fell English SC', 'Old Standard TT', Georgia, serif";
+  ELITE = alt ? "'PT Mono', 'Courier New', monospace" : "'Special Elite', 'PT Mono', 'Courier New', monospace";
+  document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = T(el.dataset.i18n); });
+  $('menuVer').textContent = 'v' + VERSION; $('setVer').textContent = T('version', { v: VERSION }) + ' · Soaring Plane';
+}
 const coinTag = '<canvas class="coin-ic" width="44" height="44"></canvas>';
 function paintCoins(root = document) { root.querySelectorAll('canvas.coin-ic').forEach(cv => { const c = cv.getContext('2d'); c.clearRect(0, 0, 44, 44); drawCoin(c, 22, 22, 20, 0); }); }
 function refreshMoney() { for (const id of ['menuCoins', 'storeCoins', 'levelCoins', 'ovTotal']) $(id).textContent = save.coins; $('menuBest').textContent = save.best; $('btnSound').textContent = save.sound ? '♪' : '♪̸'; $('btnSound').classList.toggle('off', !save.sound); }
 function toMenu() { save.region = REGION_BY_ID[save.region] ? save.region : 'cliffs'; reset(); G.state = 'menu'; refreshMoney(); show('menu'); Sound.play('menu'); }
 function startGame() { reset(); G.state = 'ready'; show(null); Sound.play(G.region.id); }
-function showOver() { $('ovRegion').textContent = G.region.name; $('ovScore').textContent = G.score; $('ovBest').textContent = save.bests[G.region.id] || 0; $('ovCoins').textContent = G.runCoins; $('ovNew').textContent = G.newBest && G.score > 0 ? '★ New record! ★' : ''; refreshMoney(); show('over'); }
+function showOver() { $('ovRegion').textContent = G.region.name; $('ovScore').textContent = G.score; $('ovBest').textContent = save.bests[G.region.id] || 0; $('ovCoins').textContent = G.runCoins; $('ovNew').textContent = G.newBest && G.score > 0 ? T('newRecord') : ''; refreshMoney(); show('over'); }
 function flagCanvas(key, w = 30, h = 20) { const fc = document.createElement('canvas'); fc.width = w * 2; fc.height = h * 2; fc.className = 'flag'; fc.style.width = w + 'px'; fc.style.height = h + 'px'; const c = fc.getContext('2d'); c.scale(2, 2); drawFlag(c, key, w, h); return fc; }
 // previews are painted only when a card scrolls into view
 const lazy = new IntersectionObserver(es => es.forEach(x => { if (x.isIntersecting && x.target._paint) { x.target._paint(); x.target._paint = null; lazy.unobserve(x.target); } }));
@@ -1295,64 +1675,158 @@ function footer(info, cost, owned, selected, labels, buy, select) {
   const f = document.createElement('div'); f.className = 'foot'; f.innerHTML = `<span class="cost">${owned ? `<small>${labels.owned}</small>` : coinTag + cost}</span><div><button class="buy"></button><div class="need"></div></div>`;
   const b = f.querySelector('.buy');
   if (owned) { b.classList.add('select'); b.textContent = selected ? labels.active : labels.select; b.disabled = selected && !labels.always; b.onclick = select; }
-  else { b.textContent = 'Buy'; b.disabled = save.coins < cost; if (b.disabled) f.querySelector('.need').textContent = `need ${cost - save.coins} more`; b.onclick = () => { if (save.coins < cost) return; save.coins -= cost; buy(); persist(); Sound.coin(); refreshMoney(); }; }
+  else { b.textContent = T('buy'); b.disabled = save.coins < cost; if (b.disabled) f.querySelector('.need').textContent = T('need', { n: cost - save.coins }); b.onclick = () => { if (save.coins < cost) return; save.coins -= cost; buy(); persist(); Sound.coin(); refreshMoney(); }; }
   info.appendChild(f);
 }
 function keepScroll(list, build) { const t = list.scrollTop; build(); list.scrollTop = t; }
+function card(selected, extra = '') { const el = document.createElement('div'); el.className = 'card' + (selected ? ' selected' : '') + extra; return el; }
+const ITEM_LABELS = cost => ({ owned: cost ? T('owned') : T('included'), active: T('inUse'), select: T('select') });
 function buildPlanes() {
-  const list = $('storeList'); list.innerHTML = ''; boomCards = [];
-  const bar = document.createElement('div'); bar.className = 'filter'; const chip = (key, label) => { const b = document.createElement('button'); b.title = label; b.setAttribute('aria-label', label); if (key === 'all') b.textContent = 'All'; else b.appendChild(flagCanvas(key, 27, 18)); b.classList.toggle('on', planeFilter === key); b.onclick = () => { planeFilter = key; buildPlanes(); $('storeList').scrollTop = 0; }; bar.appendChild(b); }; chip('all', 'All countries'); Object.entries(COUNTRIES).forEach(([k, v]) => chip(k, v.name)); list.appendChild(bar);
-  PLANES.filter(p => planeFilter === 'all' || p.ck === planeFilter).forEach(pl => {
-    const owned = save.owned.includes(pl.id), selected = save.sel === pl.id, card = document.createElement('div'); card.className = 'card' + (selected ? ' selected' : ''); card.appendChild(preview(c => planePreview(c, pl)));
-    const info = document.createElement('div'); info.className = 'info'; info.innerHTML = `<h3>${pl.name}</h3><p class="history">${pl.history}</p><dl class="specs"><dt>Country</dt><dd class="country"></dd><dt>First flight</dt><dd>${pl.year}</dd><dt>Engine power</dt><dd>${pl.power}</dd><dt>Top speed</dt><dd>${pl.kmh} km/h</dd><dt>Class</dt><dd>${pl.cls}</dd></dl>`;
+  const list = $('storeList'); list.innerHTML = ''; boomCards = []; trailCards = [];
+  const bar = document.createElement('div'); bar.className = 'filter'; const chip = (key, label) => { const b = document.createElement('button'); b.title = label; b.setAttribute('aria-label', label); if (key === 'all') b.textContent = T('all'); else b.appendChild(flagCanvas(key, 27, 18)); b.classList.toggle('on', planeFilter === key); b.onclick = () => { planeFilter = key; buildPlanes(); $('storeList').scrollTop = 0; }; bar.appendChild(b); }; chip('all', T('all')); Object.entries(COUNTRIES).forEach(([k, v]) => chip(k, v.name)); list.appendChild(bar);
+  // v1.1: cheapest first, so the list reads as a ladder of prices
+  [...PLANES].sort((a, b) => a.cost - b.cost || a.name.localeCompare(b.name)).filter(p => planeFilter === 'all' || p.ck === planeFilter).forEach(pl => {
+    const owned = save.owned.includes(pl.id), selected = save.sel === pl.id, el = card(selected); el.appendChild(preview(c => planePreview(c, pl)));
+    const info = document.createElement('div'); info.className = 'info'; info.innerHTML = `<h3>${pl.name}</h3><p class="history">${pl.history}</p><dl class="specs"><dt>${T('country')}</dt><dd class="country"></dd><dt>${T('firstFlight')}</dt><dd>${pl.year}</dd><dt>${T('power')}</dt><dd>${pl.power}</dd><dt>${T('speed')}</dt><dd>${pl.kmh} km/h</dd><dt>${T('cls')}</dt><dd>${pl.cls}</dd></dl>`;
     const cdd = info.querySelector('.country'); cdd.appendChild(flagCanvas(pl.ck)); cdd.appendChild(document.createTextNode(COUNTRIES[pl.ck].name));
-    footer(info, pl.cost, owned, selected, { owned: pl.cost ? 'In your hangar' : 'Standard issue', active: 'In service', select: 'Select' }, () => { save.owned.push(pl.id); save.sel = pl.id; keepScroll(list, buildPlanes); }, () => { save.sel = pl.id; persist(); keepScroll(list, buildPlanes); });
-    card.appendChild(info); list.appendChild(card);
+    footer(info, pl.cost, owned, selected, { ...ITEM_LABELS(pl.cost), owned: pl.cost ? T('hangar') : T('included') }, () => { save.owned.push(pl.id); save.sel = pl.id; keepScroll(list, buildPlanes); }, () => { save.sel = pl.id; persist(); keepScroll(list, buildPlanes); });
+    el.appendChild(info); list.appendChild(el);
   });
-  const note = document.createElement('p'); note.className = 'note'; note.textContent = 'All aircraft, makers and stories are fictional.'; list.appendChild(note); paintCoins(list);
+  const note = document.createElement('p'); note.className = 'note'; note.textContent = T('fictional'); list.appendChild(note); paintCoins(list);
 }
+function liveCanvas(el) { const cv = document.createElement('canvas'); cv.className = 'preview'; cv.width = 440; cv.height = 150; el.appendChild(cv); return cv; }
 function buildBooms() {
-  const list = $('storeList'); list.innerHTML = ''; boomCards = [];
+  const list = $('storeList'); list.innerHTML = ''; boomCards = []; trailCards = [];
   BOOMS.forEach((bm, i) => {
-    const owned = save.booms.includes(bm.id), selected = save.boom === bm.id, card = document.createElement('div'); card.className = 'card' + (selected ? ' selected' : ''); const cv = document.createElement('canvas'); cv.className = 'preview'; cv.width = 440; cv.height = 150; card.appendChild(cv); boomCards.push({ cv, id: bm.id, t: -i * .25, boom: null });
+    const owned = save.booms.includes(bm.id), selected = save.boom === bm.id, el = card(selected); boomCards.push({ cv: liveCanvas(el), id: bm.id, t: -i * .25, boom: null });
     const info = document.createElement('div'); info.className = 'info'; info.innerHTML = `<h3>${bm.name}</h3><p class="history">${bm.text}</p>`;
-    footer(info, bm.cost, owned, selected, { owned: bm.cost ? 'Purchased' : 'Standard issue', active: 'In use', select: 'Select' }, () => { save.booms.push(bm.id); save.boom = bm.id; keepScroll(list, buildBooms); }, () => { save.boom = bm.id; persist(); keepScroll(list, buildBooms); });
-    card.appendChild(info); list.appendChild(card);
+    footer(info, bm.cost, owned, selected, ITEM_LABELS(bm.cost), () => { save.booms.push(bm.id); save.boom = bm.id; keepScroll(list, buildBooms); }, () => { save.boom = bm.id; persist(); keepScroll(list, buildBooms); });
+    el.appendChild(info); list.appendChild(el);
   });
   paintCoins(list);
 }
+function buildTrails() {
+  const list = $('storeList'); list.innerHTML = ''; boomCards = []; trailCards = [];
+  TRAILS.forEach((tr, i) => {
+    const owned = save.trails.includes(tr.id), selected = save.trail === tr.id, el = card(selected), trail = new Trail(tr.id); prewarm(trail, i * .9, 280, 76, 1.15); trailCards.push({ cv: liveCanvas(el), trail, t: i * .9 });
+    const info = document.createElement('div'); info.className = 'info'; info.innerHTML = `<h3>${tr.name}</h3><p class="history">${tr.text}</p>`;
+    footer(info, tr.cost, owned, selected, ITEM_LABELS(tr.cost), () => { save.trails.push(tr.id); save.trail = tr.id; keepScroll(list, buildTrails); }, () => { save.trail = tr.id; persist(); keepScroll(list, buildTrails); });
+    el.appendChild(info); list.appendChild(el);
+  });
+  paintCoins(list);
+}
+function visibleCards(cards, f) { const list = $('storeList'), top = list.scrollTop, bot = top + list.clientHeight; for (const b of cards) { const y = b.cv.parentElement.offsetTop - list.offsetTop; if (y + 160 >= top && y <= bot) f(b); } }
 function animateBooms(dt) {
-  const list = $('storeList'), top = list.scrollTop, bot = top + list.clientHeight;
-  for (const b of boomCards) {
-    const y = b.cv.parentElement.offsetTop - list.offsetTop; if (y + 160 < top || y > bot) continue; b.t += dt; const c = b.cv.getContext('2d'), k = b.t % 3.1, x = 60 + Math.min(1, k / .8) * 160;
+  visibleCards(boomCards, b => {
+    b.t += dt; const c = b.cv.getContext('2d'), k = b.t % 3.1, x = 60 + Math.min(1, k / .8) * 160;
     if (b.t > 0 && k >= .8 && !b.boom && !b.fired) { b.boom = new Boom(b.id, 220, 84); b.fired = true; } if (k < .8) { b.fired = false; b.boom = null; }
     skyGrad(c, 440, 150, '#5b87b0', '#cfe0ea'); puff(c, 80, 44, 14, 'rgba(255,255,255,.8)'); puff(c, 360, 60, 16, 'rgba(255,255,255,.8)'); rockPreview(c); if (k < .8) { c.save(); c.translate(x, 84); c.scale(1.1, 1.1); drawPlane(c, save.sel, b.t * 40); c.restore(); } if (b.boom) { b.boom.update(dt); b.boom.draw(c); }
-  }
+  });
 }
+// a plane hovering in mid-air while the sky slides past, so the trail streams out behind it
+const flightPose = (t, px, py0, s, amp) => { const py = py0 + Math.sin(t * 2.1) * amp, a = Math.atan2(Math.cos(t * 2.1) * amp * 2.1, 170) * .9; return [py, a, ...tailOf(px, py, a, s)]; };
+function prewarm(trail, t0, px, py0, s, amp = 24) { for (let k = 60; k > 0; k--) { const [, , tx, ty] = flightPose(t0 - k / 60, px, py0, s, amp); trail.update(1 / 60, tx, ty, 170, true); } }
+function skyFlight(c, w, h, t, trail, dt, px, py0, s, amp = 24) {
+  const [py, a, tx, ty] = flightPose(t, px, py0, s, amp);
+  if (trail) trail.update(dt, tx, ty, 170, true);
+  skyGrad(c, w, h, '#6a9ecb', '#e4eef2'); for (let k = 0; k < 3; k++) puff(c, w + 60 - ((t * 45 + k * 230) % (w + 160)), 30 + k * 34, 12 + k * 2, 'rgba(255,255,255,.85)');
+  if (trail) trail.draw(c); c.save(); c.translate(px, py); c.rotate(a); c.scale(s, s); drawPlane(c, save.sel, t * 40); c.restore(); return py;
+}
+function animateTrails(dt) { visibleCards(trailCards, b => { if (b.idle > .1) prewarm(b.trail, b.t, 280, 76, 1.15); b.idle = 0; b.t += dt; skyFlight(b.cv.getContext('2d'), 440, 150, b.t, b.trail, dt, 280, 76, 1.15); }); for (const b of trailCards) b.idle = (b.idle || 0) + dt; }
 function rockPreview(c) { PL(c, [[238, 150], [242, 110], [236, 76], [246, 40], [240, 0], [440, 0], [440, 150]], '#7a7f85'); PL(c, [[262, 150], [266, 100], [258, 60], [268, 0], [440, 0], [440, 150]], '#62676d'); LN(c, [[240, 30, 440, 46], [240, 70, 440, 88], [242, 112, 440, 132]], 'rgba(30,32,36,.3)', 2); }
-function openStore(tab) { storeTab = tab || storeTab; $('tabPlanes').classList.toggle('on', storeTab === 'planes'); $('tabBooms').classList.toggle('on', storeTab === 'booms'); storeTab === 'planes' ? buildPlanes() : buildBooms(); $('storeList').scrollTop = 0; refreshMoney(); show('store'); }
+function openStore(tab) {
+  storeTab = tab || storeTab; for (const [id, k] of [['tabPlanes', 'planes'], ['tabBooms', 'booms'], ['tabTrails', 'trails']]) $(id).classList.toggle('on', storeTab === k);
+  ({ planes: buildPlanes, booms: buildBooms, trails: buildTrails })[storeTab](); $('storeList').scrollTop = 0; refreshMoney(); show('store');
+}
 function buildLevels() {
   const list = $('levelList'); list.innerHTML = '';
   REGIONS.forEach(r => {
-    const owned = save.regions.includes(r.id), selected = save.region === r.id, card = document.createElement('div'); card.className = 'card' + (selected ? ' selected' : '') + (owned ? '' : ' locked'); card.appendChild(preview(c => regionPreview(c, r)));
-    const info = document.createElement('div'); info.className = 'info'; info.innerHTML = `<h3><span class="fl"></span>${r.name}<span class="num">${r.place}</span></h3><p class="history">${r.text}</p><dl class="specs"><dt>Obstacles</dt><dd>${r.obs}</dd><dt>Storm</dt><dd>${r.wname}</dd><dt>Each coin</dt><dd>${r.value} mark${r.value > 1 ? 's' : ''}</dd><dt>Best score</dt><dd>${save.bests[r.id] || 0}</dd></dl>`;
+    const owned = save.regions.includes(r.id), selected = save.region === r.id, el = card(selected, owned ? '' : ' locked'); el.appendChild(preview(c => regionPreview(c, r)));
+    const info = document.createElement('div'); info.className = 'info'; info.innerHTML = `<h3><span class="fl"></span>${r.name}<span class="num">${r.place}</span></h3><p class="history">${r.text}</p><dl class="specs"><dt>${T('obstacles')}</dt><dd>${r.obs}</dd><dt>${T('storm')}</dt><dd>${r.wname}</dd><dt>${T('coinValue')}</dt><dd>×${r.value}</dd><dt>${T('bestScore')}</dt><dd>${save.bests[r.id] || 0}</dd></dl>`;
     if (r.flag) info.querySelector('.fl').appendChild(flagCanvas(r.flag));
-    footer(info, r.cost, owned, selected, { owned: r.cost ? 'Purchased' : 'Free', active: 'Take off', select: 'Take off', always: true }, () => { save.regions.push(r.id); save.region = r.id; keepScroll(list, buildLevels); }, () => { save.region = r.id; persist(); startGame(); });
-    card.appendChild(info); list.appendChild(card);
+    footer(info, r.cost, owned, selected, { owned: r.cost ? T('owned') : T('free'), active: T('takeOff'), select: T('takeOff'), always: true }, () => { save.regions.push(r.id); save.region = r.id; keepScroll(list, buildLevels); }, () => { save.region = r.id; persist(); startGame(); });
+    el.appendChild(info); list.appendChild(el);
   });
   paintCoins(list);
 }
 function openLevels() { buildLevels(); refreshMoney(); show('levels'); $('levelList').scrollTop = 0; const sel = $('levelList').querySelector('.selected'); if (sel) $('levelList').scrollTop = Math.max(0, sel.offsetTop - $('levelList').offsetTop - 10); }
 
-$('btnStart').onclick = openLevels; $('btnStore').onclick = () => openStore('planes'); $('tabPlanes').onclick = () => openStore('planes'); $('tabBooms').onclick = () => openStore('booms');
-$('btnBack').onclick = toMenu; $('btnLevelBack').onclick = toMenu; $('btnRetry').onclick = startGame; $('btnRegions').onclick = () => { toMenu(); openLevels(); }; $('btnMenu').onclick = toMenu;
-$('btnSound').onclick = () => { save.sound = !save.sound; Sound.setOn(save.sound); persist(); refreshMoney(); $('btnSound').blur(); };
+// ---- Settings (v1.1): language, sound on/off, music and effects volume
+function toggleSound() { save.sound = !save.sound; Sound.setOn(save.sound); persist(); refreshMoney(); }
+function buildSettings() {
+  const g = $('langGrid'); g.innerHTML = '';
+  LANGS.forEach(([code, name, flag]) => {
+    const b = document.createElement('button'); b.className = save.lang === code ? 'on' : ''; b.lang = code; b.setAttribute('aria-pressed', save.lang === code);
+    b.appendChild(flagCanvas(flag, 30, 20)); const s = document.createElement('span'); s.textContent = name; b.appendChild(s);
+    b.onclick = () => { save.lang = code; persist(); applyLang(); buildSettings(); fitButtons($('settings')); }; g.appendChild(b);
+  });
+  const m = $('setMute'); m.textContent = save.sound ? T('on') : T('off'); m.classList.toggle('off', !save.sound);
+  $('volMusic').value = save.music; $('volFx').value = save.fx; $('volMusicV').textContent = save.music + '%'; $('volFxV').textContent = save.fx + '%';
+}
+function openSettings() { buildSettings(); show('settings'); }
+function bindVolume(id, key) {
+  const el = $(id); el.oninput = () => { save[key] = +el.value; $(id + 'V').textContent = save[key] + '%'; Sound.setVolumes(save.music / 100, save.fx / 100); };
+  el.onchange = () => { persist(); if (key === 'fx') Sound.coin(); };
+}
+bindVolume('volMusic', 'music'); bindVolume('volFx', 'fx');
+$('setMute').onclick = () => { toggleSound(); buildSettings(); };
+
+// ---- Tutorial (v1.1): five illustrated steps, shown once automatically to new players
+const TUT_STEPS = 5; let tutStep = 0, tutT = 0, tutTrail = null, tutRocks = null;
+function openTutorial() { tutStep = 0; tutT = 0; tutTrail = new Trail(save.trail); renderTut(); show('tutorial'); }
+function renderTut() {
+  $('tutStep').textContent = `${tutStep + 1} / ${TUT_STEPS}`; $('tutHead').textContent = T(`t${tutStep + 1}h`); $('tutText').textContent = T(`t${tutStep + 1}`);
+  $('tutDots').innerHTML = Array.from({ length: TUT_STEPS }, (_, i) => `<i class="${i === tutStep ? 'on' : ''}"></i>`).join('');
+  $('tutPrev').disabled = tutStep === 0; $('tutNext').textContent = tutStep === TUT_STEPS - 1 ? T('done') : T('next'); fitButtons($('tutorial'));
+}
+function closeTutorial() { save.tutSeen = true; persist(); show('menu'); }
+$('tutPrev').onclick = () => { if (tutStep > 0) { tutStep--; tutT = 0; renderTut(); } };
+$('tutNext').onclick = () => { if (tutStep < TUT_STEPS - 1) { tutStep++; tutT = 0; tutTrail = new Trail(save.trail); renderTut(); } else closeTutorial(); };
+$('tutSkip').onclick = closeTutorial;
+function animateTut(dt) {
+  tutT += dt; const t = tutT, w = 380, h = 170, c = $('tutCv').getContext('2d'); c.setTransform(2, 0, 0, 2, 0, 0);
+  const plane = (x, y, a, s = 1.3) => { c.save(); c.translate(x, y); c.rotate(a); c.scale(s, s); drawPlane(c, save.sel, t * 40); c.restore(); };
+  const label = (s, x, y, size = 18) => { c.font = `${size}px ${FELL}`; c.textAlign = 'center'; c.lineWidth = 4; c.lineJoin = 'round'; c.strokeStyle = 'rgba(25,20,12,.8)'; c.strokeText(s, x, y); c.fillStyle = '#f2ead2'; c.fillText(s, x, y); };
+  if (tutStep === 0) {                                   // a tap makes a hop
+    skyGrad(c, w, h, '#6a9ecb', '#e4eef2'); puff(c, 70, 34, 12, 'rgba(255,255,255,.9)'); c.fillStyle = '#7f9a5a'; c.fillRect(0, h - 12, w, 12);
+    const f = (t % .8) / .8, y = 104 - 120 * f * (1 - f); plane(150, y, -(1 - 2 * f) * .4);
+    c.strokeStyle = `rgba(142,42,30,${1 - f})`; c.lineWidth = 3; c.beginPath(); c.arc(300, 92, 8 + f * 26, 0, TAU); c.stroke(); if (f < .25) CI(c, 300, 92, 7, '#8e2a1e');
+    LN(c, [[214, y + 10, 214, y - 14], [207, y - 6, 214, y - 14], [221, y - 6, 214, y - 14]], 'rgba(255,255,255,.9)', 3);
+  } else if (tutStep === 1) {                            // columns scroll past; each passed gate counts
+    skyGrad(c, w, h, '#6a9ecb', '#e4eef2'); if (!tutRocks) tutRocks = { top: makeSprite(OBST.cliffs.top, 130, -1), bot: makeSprite(OBST.cliffs.bot, 130, 1) };
+    const sp = 70, gap = 74, gy = 52, period = 190, s = .5, tp = tutRocks.top, bt = tutRocks.bot;
+    for (let k = 0; k < 3; k++) { const x = w + 40 - ((t * sp + k * period) % (period * 3)); c.drawImage(tp.cv, x - tp.w * s / 2, gy - tp.h * s + tp.pad * s, tp.w * s, tp.h * s); c.drawImage(bt.cv, x - bt.w * s / 2, gy + gap - bt.pad * s, bt.w * s, bt.h * s); }
+    plane(110, gy + gap / 2 + Math.sin(t * 3) * 6, Math.sin(t * 3) * .06, 1.1); label(String(Math.floor((t * sp + 50) / period)), w / 2, 34, 30);
+  } else if (tutStep === 2) {                            // coins and the growing multiplier
+    skyGrad(c, w, h, '#6a9ecb', '#e4eef2'); puff(c, 300, 30, 12, 'rgba(255,255,255,.9)');
+    for (let k = 0; k < 5; k++) { const x = w + 20 - ((t * 110 + k * 80) % 400); if (x > 132) drawCoin(c, x, 92 + Math.sin(k * 1.7) * 10, 10, t * 4 + k); }
+    plane(110, 92 + Math.sin(t * 3) * 5, 0, 1.2); const m = 1 + Math.floor(t / 1.4) % 5;
+    c.fillStyle = 'rgba(142,42,30,.85)'; c.beginPath(); c.roundRect(w - 96, 12, 82, 34, 6); c.fill(); label('×' + m, w - 55, 37, 26);
+  } else if (tutStep === 3) {                            // a regional storm
+    skyGrad(c, w, h, '#2a3140', '#5a6270'); for (let k = 0; k < 3; k++) puff(c, 60 + k * 130, 30 + (k % 2) * 14, 18, 'rgba(70,76,88,.95)');
+    if (t % 2.2 < .12) { c.fillStyle = 'rgba(230,236,255,.5)'; c.fillRect(0, 0, w, h); LN(c, [[260, 0, 248, 40], [248, 40, 266, 70], [266, 70, 252, 110]], '#f4f6ff', 2.4); }
+    plane(140, 96 + Math.sin(t * 2.5) * 10, Math.sin(t * 2.5) * .08, 1.25);
+    c.strokeStyle = 'rgba(205,215,232,.6)'; c.lineWidth = 1.2; c.beginPath(); for (let i = 0; i < 70; i++) { const x = ((i * 53 - t * 240) % (w + 60) + w + 60) % (w + 60), y = (i * 37 + t * 600) % h; c.moveTo(x, y); c.lineTo(x - 5, y + 14); } c.stroke();
+  } else {                                               // prizes: the plane shows off its trail
+    skyFlight(c, w, h, t, tutTrail, dt, 230, 92, 1.3, 30);
+    for (let k = 0; k < 3; k++) drawCoin(c, 34 + k * 8, 140 - k * 6, 12, t * 2 + k);
+  }
+}
+
+$('btnStart').onclick = openLevels; $('btnStore').onclick = () => openStore('planes'); $('btnTut').onclick = openTutorial; $('btnSettings').onclick = openSettings;
+$('tabPlanes').onclick = () => openStore('planes'); $('tabBooms').onclick = () => openStore('booms'); $('tabTrails').onclick = () => openStore('trails');
+$('btnBack').onclick = toMenu; $('btnLevelBack').onclick = toMenu; $('btnSetBack').onclick = toMenu; $('btnRetry').onclick = startGame; $('btnRegions').onclick = () => { toMenu(); openLevels(); }; $('btnMenu').onclick = toMenu;
+$('btnSound').onclick = () => { toggleSound(); $('btnSound').blur(); };
 
 let last = performance.now();
-function frame(now) { const dt = clamp((now - last) / 1000, 0, 1 / 30); last = now; update(dt); draw(); if (screenId === 'store' && storeTab === 'booms') animateBooms(dt); requestAnimationFrame(frame); }
-if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => paintCoins());
-if (location.hash === '#debug') window.__soaring = { G, save, REGIONS, PLANES, BOOMS, OBST, WEATHER, SCENES, TRACKS, Boom, Sound, drawPlane, drawFlag, spawn, makeSprite, update, draw, startGame, toMenu, openStore, openLevels, COUNTRIES, collides, loadSave, persist, regionPreview, planePreview };
-paintCoins(); toMenu(); requestAnimationFrame(frame);
+function frame(now) {
+  const dt = clamp((now - last) / 1000, 0, 1 / 30); last = now; update(dt); draw();
+  if (screenId === 'store' && storeTab === 'booms') animateBooms(dt); if (screenId === 'store' && storeTab === 'trails') animateTrails(dt); if (screenId === 'tutorial') animateTut(dt);
+  requestAnimationFrame(frame);
+}
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { paintCoins(); const el = screenId && $(screenId); if (el) fitButtons(el); });
+if (location.hash === '#debug') window.__soaring = { G, save, REGIONS, PLANES, BOOMS, TRAILS, OBST, WEATHER, SCENES, TRACKS, I18N, LANGS, Boom, Trail, Sound, drawPlane, drawFlag, spawn, makeSprite, update, draw, startGame, toMenu, openStore, openLevels, openSettings, openTutorial, applyLang, COUNTRIES, collides, loadSave, persist, regionPreview, planePreview, coinMult };
+applyLang(); paintCoins(); toMenu(); if (!save.tutSeen) openTutorial(); requestAnimationFrame(frame);
 })();
 </script>
 </body>
