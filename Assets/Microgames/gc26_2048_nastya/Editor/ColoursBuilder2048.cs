@@ -532,6 +532,12 @@ namespace GC26._2048Nastya.EditorTools
             Wire(overlays, "debugResetButton", DialogButton(debugDialog, 2, 4, "ResetButton", "Reset All Progress"));
             Wire(overlays, "debugBackButton", DialogButton(debugDialog, 3, 4, "BackButton", "Back"));
 
+            // End of the tutorial (GDD 4.0.1)
+            var goal = OverlayPanel(root.transform, "GoalPanel", "Make 2048!", 1, 150f, out var goalDialog,
+                "Join tiles until one of them reaches 2048.\nTip: keep your biggest tile in a corner.");
+            Wire(overlays, "goalPanel", goal);
+            Wire(overlays, "goalButton", DialogButton(goalDialog, 0, 1, "GoButton", "Let's Go"));
+
             // Win (T40)
             var win = OverlayPanel(root.transform, "WinPanel", "You made 2048!", 2, 90f, out var winDialog,
                 "Keep going for a bigger tile?");

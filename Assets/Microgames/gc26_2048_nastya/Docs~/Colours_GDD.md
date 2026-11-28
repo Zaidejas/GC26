@@ -67,7 +67,7 @@ The goal is to build a **2048** tile. The game ends when the board is full and n
 
 ### 2.6 Levels and characters
 - **Levels:** none. There is one endless board; difficulty grows by itself as the board fills up and the tiles get
-  bigger. The hands-on tutorial (4.0.1) is the only prepared "level".
+  bigger. The tutorial (4.0.1) is just the first game with comments.
 - **Characters:** none. The tiles are the only actors; their colour and glow show how far the player has come.
 
 ## 3. Controls
@@ -109,12 +109,12 @@ Shell menu ──Begin()──► [Splash] ──► [Start menu] ──► [Gam
   The game version (for example `v1.0.0`) is shown at the bottom.
 - **Continue** is available only when a saved game was loaded; it returns to that board.
 - **New Game** starts a fresh game; when a saved game exists it first asks "Start a new game?".
-- **Tutorial**: a hands-on lesson on the board, not a text page. Each step shows a prepared board and one
-  instruction under it; only the asked move counts (another direction just bumps the board), and there is no
-  random spawn. Steps: slide left; join two 2s; join two 4s (the score grows); `2 2 2 2` → `4 4` (one merge per
-  tile per move); join two 1024s into 2048; any move finishes it.
-  From the menu it returns to the menu; on the first launch it leads into the first game.
-  Esc or Pause leaves it at any time (on the first launch this skips it for good). The saved game is never touched.
+- **Tutorial**: the start of a real game with comments, not a separate lesson. The board, the moves and the
+  new tiles are the real game; nothing is prepared or restricted. A comment under the board explains what just
+  happened: tiles slide to the side you swipe; a new 2 or 4 appears after every move; two equal tiles merge;
+  each merge adds to the score. After the last comment a **"Make 2048!"** window appears; **Let's Go** closes it
+  and the player goes on with the same game alone. On the very first launch this is how the first game starts;
+  from the menu it starts a new game with comments (it asks first when a saved game would be lost).
 - **Settings**: **Sound Effects: On/Off** (saved between sessions), **Debug Menu** and **Back**.
 - **Debug Menu**: test boards one move from 2048 and one move from game over, **Reset All Progress**
   (asks first; deletes the saved game, best score and settings, then starts like the first launch) and **Back**.
@@ -132,7 +132,7 @@ Shell menu ──Begin()──► [Splash] ──► [Start menu] ──► [Gam
 - **Undo** takes back the last move only (board, score and move count; the best score stays). It is greyed out
   when there is nothing to undo: in a new game, right after a resume, and right after an undo.
 - **Center:** the board, square, as large as fits the screen while leaving room for the HUD.
-- The line under the board shows the tutorial instructions (see 4.0.1).
+- The line under the board shows the tutorial comments (see 4.0.1).
 
 ### 4.2 Pause menu
 - Buttons: **Resume**, **New Game**, **Sound Effects: On/Off**, **To Menu**.
@@ -342,7 +342,7 @@ A whole move must finish in **≤ 0.25 s**.
 
 ### 2.6 Уровни и персонажи
 - **Уровни:** нет. Есть одно бесконечное поле; сложность растёт сама, когда поле заполняется и плитки
-  становятся больше. Единственный подготовленный «уровень» — обучение на практике (4.0.1).
+  становятся больше. Обучение (4.0.1) — это просто первая партия с комментариями.
 - **Персонажи:** нет. Действующие лица — сами плитки; их цвет и свечение показывают, как далеко продвинулся игрок.
 
 ## 3. Управление
@@ -384,12 +384,12 @@ A whole move must finish in **≤ 0.25 s**.
   **Tutorial** (обучение), **Settings** (настройки), **Quit** (выход). Внизу — версия игры (например `v1.0.0`).
 - **Continue** доступна, только если загружена сохранённая партия; возвращает к ней.
 - **New Game** начинает новую партию; если есть сохранённая, сначала спрашивает «Start a new game?».
-- **Tutorial**: обучение на практике прямо на поле, а не текстовая страница. Каждый шаг — подготовленное поле
-  и одна инструкция под ним; засчитывается только нужный ход (в другую сторону поле лишь «толкается»), новые
-  плитки не появляются. Шаги: сдвиг влево; соединить две 2; соединить две 4 (растёт счёт); `2 2 2 2` → `4 4`
-  (каждая плитка сливается один раз за ход); соединить две 1024 в 2048; любой ход завершает обучение.
-  Из меню оно возвращает в меню, а при первом запуске ведёт в первую партию.
-  Esc или Pause выходят в любой момент (при первом запуске это пропускает обучение насовсем). Сохранённая партия не затрагивается.
+- **Tutorial**: начало настоящей партии с комментариями, а не отдельный урок. Поле, ходы и новые плитки —
+  настоящая игра, ничего не подготовлено и не ограничено. Комментарий под полем объясняет, что сейчас произошло:
+  плитки сдвигаются в сторону свайпа; после каждого хода появляется 2 или 4; две равные плитки сливаются;
+  каждое слияние добавляет очки. После последнего комментария появляется окно **«Make 2048!»**; **Let's Go**
+  закрывает его, и игрок продолжает ту же партию сам. При самом первом запуске так начинается первая партия;
+  из меню обучение начинает новую партию с комментариями (сначала спрашивает, если сохранённая партия пропадёт).
 - **Settings**: **Sound Effects: On/Off** (сохраняется между запусками), **Debug Menu** и **Back**.
 - **Debug Menu** (отладка): тестовые поля «один ход до 2048» и «один ход до конца игры», **Reset All Progress**
   (сначала спрашивает; удаляет сохранение, рекорд и настройки и запускает игру как в первый раз) и **Back**.
@@ -407,7 +407,7 @@ A whole move must finish in **≤ 0.25 s**.
 - **Undo** отменяет только последний ход (поле, счёт и число ходов; рекорд не меняется). Кнопка серая,
   когда отменять нечего: в новой игре, сразу после продолжения из сохранения и сразу после отмены.
 - **Центр:** поле, квадратное, максимального размера, при котором остаётся место для HUD.
-- Строка под полем показывает инструкции обучения (см. 4.0.1).
+- Строка под полем показывает комментарии обучения (см. 4.0.1).
 
 ### 4.2 Меню паузы
 - Кнопки: **Resume** («Продолжить»), **New Game** («Новая игра»), **Sound Effects: On/Off** (звуковые эффекты), **To Menu** («В меню»).

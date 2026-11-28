@@ -316,8 +316,19 @@ namespace GC26._2048Nastya.Tests
             AssertViewMatchesModel(game, "after the relaunch");
         }
 
+        /// <summary>Plays the board until the tutorial comment changes (real moves, real spawns).</summary>
+        IEnumerator PlayUntilCommentChanges(Game2048Nastya game)
+        {
+            var step = game.Tutorial.Current;
+            for (int i = 0; i < 40 && game.Tutorial != null && game.Tutorial.Current == step; i++)
+            {
+                game.OnMoveInput((Direction2048)(i % 4));
+                yield return WaitIdle(1f);
+            }
+        }
+
         [UnityTest]
-        public IEnumerator FirstLaunch_StartsWithTheTutorial_ThenTheFirstGame()
+        public IEnumerator FirstLaunch_TheFirstGameStartsWithComments_ThenMake2048()
         {
             var game = UnityEngine.Object.FindAnyObjectByType<Game2048Nastya>();
             var hud = UnityEngine.Object.FindAnyObjectByType<Hud2048>();
@@ -326,30 +337,55 @@ namespace GC26._2048Nastya.Tests
             Game2048Nastya.TestSkipSplash = false;
             game.ExitToMenu(); // standalone: launching again, still the first launch
             yield return null;
-            Assert.IsNotNull(game.Tutorial, "the tutorial starts right after the splash");
+            Assert.IsNotNull(game.Tutorial, "the first game starts with comments");
             Assert.IsFalse(Overlays().IsOpen, "no start menu on the first launch");
 
-            // Keys pressed to skip the splash do nothing in the tutorial: Esc does not skip it, a move does not count.
+            // Keys pressed to skip the splash do nothing: Esc does not pause, a move does not count.
             var splash = UnityEngine.Object.FindAnyObjectByType<Splash2048>(FindObjectsInactive.Include);
             Assert.IsTrue(splash.IsBlocking);
             game.Pause();
-            game.OnMoveInput(game.Tutorial.Current.Expected.Value);
-            Assert.IsNotNull(game.Tutorial, "Esc on the splash does not skip the tutorial");
-            Assert.AreEqual(0, game.Tutorial.Index, "a key on the splash is not a tutorial move");
-            Assert.IsFalse(_store.TutorialDone);
+            game.OnMoveInput(Direction2048.Left);
+            Assert.AreEqual(0, game.State.Moves);
+            Assert.IsFalse(Overlays().IsOpen);
             splash.Skip();
 
-            while (!game.Tutorial.IsLastStep)
-            {
-                game.OnMoveInput(game.Tutorial.Current.Expected.Value);
-                yield return WaitIdle(1f);
-            }
-            game.OnMoveInput(Direction2048.Left); // finishes it
+            Assert.AreEqual(Tutorial2048.Step.Move, game.Tutorial.Current);
+            Assert.AreEqual(Tutorial2048.TextFor(Tutorial2048.Step.Move), hud.HintText);
 
+            // It is the real game: every move counts and new tiles appear.
+            SetBoard(game, // a known board, so the tile count does not depend on the random start
+                0, 0, 0, 2,
+                0, 0, 0, 0,
+                0, 0, 4, 0,
+                0, 0, 0, 0);
+            game.OnMoveInput(Direction2048.Left);
+            yield return WaitIdle(1f);
+            Assert.AreEqual(Tutorial2048.Step.NewTile, game.Tutorial.Current);
+            Assert.AreEqual(1, game.State.Moves, "the tutorial move is a real move");
+            Assert.AreEqual(3, ModelTiles(game.State), "two start tiles + one new tile");
+
+            // A ready merge, so the test does not depend on random spawns.
+            SetBoard(game,
+                2, 2, 0, 0,
+                0, 0, 0, 0,
+                0, 0, 0, 0,
+                0, 0, 0, 0);
+            game.OnMoveInput(Direction2048.Left);
+            yield return WaitIdle(1f);
+            Assert.AreEqual(Tutorial2048.Step.Score, game.Tutorial.Current, "a merge skips the merge comment");
+            Assert.AreEqual(4, game.State.Score);
+
+            yield return PlayUntilCommentChanges(game);
+            Assert.AreEqual(Overlays2048.Kind.Goal, Overlays().Open, "\"Make 2048!\" closes the tutorial");
+            Assert.IsFalse(game.CanPlay);
+            int moves = game.State.Moves;
+
+            game.FinishTutorial(); // "Let's Go"
             Assert.IsNull(game.Tutorial);
-            Assert.IsFalse(Overlays().IsOpen, "the first game goes on right away");
-            Assert.IsTrue(game.CanPlay);
+            Assert.IsFalse(Overlays().IsOpen);
             Assert.IsFalse(hud.IsHintVisible);
+            Assert.IsTrue(game.CanPlay, "the same game goes on, now on their own");
+            Assert.AreEqual(moves, game.State.Moves);
             Assert.IsTrue(_store.TutorialDone);
 
             game.ExitToMenu(); // the next launch opens the start menu
@@ -359,19 +395,19 @@ namespace GC26._2048Nastya.Tests
         }
 
         [UnityTest]
-        public IEnumerator FirstLaunch_EscSkipsTheTutorialIntoTheGame()
+        public IEnumerator FirstLaunch_EscPausesLikeInAnyGame()
         {
             var game = UnityEngine.Object.FindAnyObjectByType<Game2048Nastya>();
             Game2048Nastya.TestSkipSplash = false;
             game.ExitToMenu();
             yield return null;
-            Assert.IsNotNull(game.Tutorial);
             SkipSplash();
 
             game.Pause();
-            Assert.IsNull(game.Tutorial);
+            Assert.AreEqual(Overlays2048.Kind.Pause, Overlays().Open);
+            Assert.IsNotNull(game.Tutorial, "pausing does not end the tutorial");
+            game.Pause();
             Assert.IsTrue(game.CanPlay);
-            Assert.IsTrue(_store.TutorialDone, "skipping counts, it does not come back");
         }
 
         [UnityTest]
@@ -618,7 +654,7 @@ namespace GC26._2048Nastya.Tests
         }
 
         [UnityTest]
-        public IEnumerator Tutorial_IsPlayedOnTheBoard_AndLeavesTheSavedGameAlone()
+        public IEnumerator MenuTutorial_AsksFirst_ThenANewGameWithComments()
         {
             var game = UnityEngine.Object.FindAnyObjectByType<Game2048Nastya>();
             var hud = UnityEngine.Object.FindAnyObjectByType<Hud2048>();
@@ -629,47 +665,19 @@ namespace GC26._2048Nastya.Tests
                 0, 0, 0, 0);
             Assert.IsTrue(game.Move(Direction2048.Left));
             game.FinishAnimation();
-            var saved = game.State.Board.ToValues();
-            int savedMoves = game.State.Moves;
             yield return RelaunchWithMenu(game);
             SkipSplash();
 
             game.StartTutorial();
+            Assert.IsTrue(hud.IsConfirmOpen, "a saved game would be lost");
+            Assert.IsNull(game.Tutorial);
+
+            hud.ConfirmYes();
             Assert.IsNotNull(game.Tutorial);
-            Assert.IsFalse(Overlays().IsOpen, "the tutorial is played on the board");
+            Assert.IsFalse(Overlays().IsOpen);
+            Assert.AreEqual(0, game.State.Moves, "a new game");
+            Assert.AreEqual(2, ModelTiles(game.State));
             Assert.IsTrue(hud.IsHintVisible);
-            Assert.AreEqual(Tutorial2048.Steps[0].Text, hud.HintText);
-
-            game.OnMoveInput(Direction2048.Right); // not the asked move
-            Assert.AreEqual(0, game.Tutorial.Index);
-
-            while (!game.Tutorial.IsLastStep)
-            {
-                int step = game.Tutorial.Index;
-                game.OnMoveInput(game.Tutorial.Current.Expected.Value);
-                yield return WaitIdle(1f);
-                Assert.AreEqual(step + 1, game.Tutorial.Index);
-                Assert.AreEqual(game.Tutorial.Current.Text, hud.HintText);
-            }
-
-            game.OnMoveInput(Direction2048.Up); // any move finishes it
-            Assert.IsNull(game.Tutorial);
-            Assert.AreEqual(Overlays2048.Kind.Menu, Overlays().Open);
-            CollectionAssert.AreEqual(saved, game.State.Board.ToValues(), "the real game is untouched");
-            Assert.AreEqual(savedMoves, game.State.Moves);
-            Assert.IsTrue(_store.HasGame);
-        }
-
-        [UnityTest]
-        public IEnumerator Tutorial_EscLeavesToTheMenu()
-        {
-            var game = UnityEngine.Object.FindAnyObjectByType<Game2048Nastya>();
-            yield return RelaunchWithMenu(game);
-            SkipSplash();
-            game.StartTutorial();
-            game.Pause();
-            Assert.IsNull(game.Tutorial);
-            Assert.AreEqual(Overlays2048.Kind.Menu, Overlays().Open);
         }
 
         [UnityTest]

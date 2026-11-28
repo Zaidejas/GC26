@@ -2,52 +2,52 @@ using NUnit.Framework;
 
 namespace GC26._2048Nastya.Tests
 {
-    /// <summary>The hands-on tutorial: every step's asked move works on its board, other moves are refused.</summary>
+    /// <summary>The tutorial comments follow the real game: move, new tile, merge, score, then "Make 2048!".</summary>
     public class Tutorial2048Tests
     {
-        [Test]
-        public void EveryStep_AskedMoveIsValid_AndTheLastEndsTheTutorial()
+        static MoveResult2048 Move(bool merged)
         {
-            var tutorial = new Tutorial2048();
-            var result = new MoveResult2048();
-            int guard = 0;
-            while (!tutorial.IsLastStep && guard++ < 20)
-            {
-                var asked = tutorial.Current.Expected.Value;
-                Assert.IsTrue(tutorial.TryMove(asked, result), $"step {tutorial.Index}: {asked} must move tiles");
-                tutorial.Advance();
-            }
-            Assert.IsTrue(tutorial.IsLastStep);
-            Assert.AreEqual(Tutorial2048.Steps.Count - 1, tutorial.Index);
-            Assert.AreEqual(2048, tutorial.Board.MaxValue(), "the tutorial ends with a 2048 tile");
+            var r = new MoveResult2048 { Moved = true };
+            if (merged) r.Merges.Add(new TileMerge2048(1, 2, new Tile2048(3, 4), 0, 0));
+            return r;
         }
 
         [Test]
-        public void WrongDirection_ChangesNothing()
+        public void Comments_FollowTheMoves_ToTheGoal()
         {
-            var tutorial = new Tutorial2048(); // step 0 asks for Left
-            var before = tutorial.Board.ToValues();
-            Assert.IsFalse(tutorial.TryMove(Direction2048.Right, new MoveResult2048()));
-            CollectionAssert.AreEqual(before, tutorial.Board.ToValues());
-            Assert.AreEqual(0, tutorial.Index);
+            var t = new Tutorial2048();
+            Assert.AreEqual(Tutorial2048.Step.Move, t.Current);
+
+            Assert.IsTrue(t.OnValidMove(Move(merged: false)));
+            Assert.AreEqual(Tutorial2048.Step.NewTile, t.Current);
+
+            Assert.IsTrue(t.OnValidMove(Move(merged: false)));
+            Assert.AreEqual(Tutorial2048.Step.Merge, t.Current);
+
+            Assert.IsFalse(t.OnValidMove(Move(merged: false)), "waits until the player merges");
+            Assert.AreEqual(Tutorial2048.Step.Merge, t.Current);
+
+            Assert.IsTrue(t.OnValidMove(Move(merged: true)));
+            Assert.AreEqual(Tutorial2048.Step.Score, t.Current);
+
+            Assert.IsTrue(t.OnValidMove(Move(merged: false)));
+            Assert.IsTrue(t.ReachedGoal);
         }
 
         [Test]
-        public void MergeOncePerMove_Step()
+        public void EarlyMerge_SkipsTheMergeComment()
         {
-            var tutorial = new Tutorial2048();
-            var result = new MoveResult2048();
-            while (!tutorial.Current.Text.Contains("once")) // the "merges only once per move" step
-            {
-                tutorial.TryMove(tutorial.Current.Expected.Value, result);
-                tutorial.Advance();
-            }
-            tutorial.TryMove(Direction2048.Left, result); // 2 2 2 2
-            CollectionAssert.AreEqual(new[] { 4, 4, 0, 0 }, new[]
-            {
-                tutorial.Board.ToValues()[0], tutorial.Board.ToValues()[1],
-                tutorial.Board.ToValues()[2], tutorial.Board.ToValues()[3],
-            });
+            var t = new Tutorial2048();
+            t.OnValidMove(Move(merged: false));     // → NewTile
+            t.OnValidMove(Move(merged: true));      // already merged
+            Assert.AreEqual(Tutorial2048.Step.Score, t.Current);
+        }
+
+        [Test]
+        public void EveryStep_HasAComment()
+        {
+            foreach (Tutorial2048.Step step in System.Enum.GetValues(typeof(Tutorial2048.Step)))
+                Assert.IsFalse(string.IsNullOrWhiteSpace(Tutorial2048.TextFor(step)), step.ToString());
         }
     }
 }

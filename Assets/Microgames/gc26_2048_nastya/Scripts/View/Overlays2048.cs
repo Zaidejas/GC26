@@ -14,7 +14,7 @@ namespace GC26._2048Nastya
     /// </summary>
     public sealed class Overlays2048 : MonoBehaviour
     {
-        public enum Kind { None, Win, GameOver, Pause, Menu, Settings, Debug }
+        public enum Kind { None, Win, GameOver, Pause, Menu, Settings, Debug, Goal }
 
         [Header("Start menu")]
         [SerializeField] CanvasGroup menuPanel;
@@ -38,6 +38,10 @@ namespace GC26._2048Nastya
         [SerializeField] Button debugAlmostOverButton;
         [SerializeField] Button debugResetButton;
         [SerializeField] Button debugBackButton;
+
+        [Header("End of the tutorial: \"Make 2048!\"")]
+        [SerializeField] CanvasGroup goalPanel;
+        [SerializeField] Button goalButton;
 
         [Header("Win: \"You made 2048!\"")]
         [SerializeField] CanvasGroup winPanel;
@@ -80,6 +84,8 @@ namespace GC26._2048Nastya
         public event Action DebugAlmostWinClicked;
         public event Action DebugAlmostOverClicked;
         public event Action DebugResetClicked;
+        /// <summary>"Let's Go" on the "Make 2048!" window at the end of the tutorial.</summary>
+        public event Action GoalClosed;
 
         public Kind Open { get; private set; }
         public bool IsOpen => Open != Kind.None;
@@ -111,6 +117,7 @@ namespace GC26._2048Nastya
             debugAlmostOverButton.onClick.AddListener(() => DebugAlmostOverClicked?.Invoke());
             debugResetButton.onClick.AddListener(() => DebugResetClicked?.Invoke());
             debugBackButton.onClick.AddListener(ShowSettings);
+            goalButton.onClick.AddListener(() => GoalClosed?.Invoke());
             HideAll();
         }
 
@@ -127,6 +134,7 @@ namespace GC26._2048Nastya
         public void ShowDebug() => Show(Kind.Debug, debugPanel, 0f);
 
         public void ShowWin() => Show(Kind.Win, winPanel, fadeIn);
+        public void ShowGoal() => Show(Kind.Goal, goalPanel, fadeIn);
 
         public void ShowGameOver(int score, int best)
         {
@@ -151,7 +159,7 @@ namespace GC26._2048Nastya
             Open = Kind.None;
         }
 
-        CanvasGroup[] Panels() => new[] { menuPanel, settingsPanel, debugPanel, winPanel, gameOverPanel, pausePanel };
+        CanvasGroup[] Panels() => new[] { menuPanel, settingsPanel, debugPanel, goalPanel, winPanel, gameOverPanel, pausePanel };
 
         void Show(Kind kind, CanvasGroup panel, float duration)
         {

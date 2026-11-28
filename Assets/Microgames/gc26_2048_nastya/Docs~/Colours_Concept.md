@@ -20,8 +20,8 @@ ahead: keep the big tile in a corner and build towards it.
 
 - **Mediterranean Coast palette:** calm natural tones for small tiles (chalk, sea sage, olive) that turn into
   bright berry colours with a soft glow for big ones; 2048 pulses.
-- **Hands-on tutorial:** the first launch teaches the rules on real boards, one move at a time, then the first
-  game starts.
+- **Tutorial inside the game:** the first game starts with short comments under the board that explain each
+  rule as it happens; then a "Make 2048!" window, and the player goes on alone.
 - **Feel:** short slide, merge and spawn animations, a bump on an invalid move, and our own generated sounds
   whose pitch rises with the tile value.
 - **Comfort:** undo of one move, resume of an unfinished game, sound on/off, safe area for phones with a notch.
@@ -47,5 +47,4 @@ New Game, Pause) → win / game over / pause windows. Details are in the GDD.
 числом, счёт растёт. После каждого хода появляется 2 или 4. Цель — плитка 2048; игра заканчивается, когда
 поле заполнено и ничего не сливается. Правила понятны за десять секунд, но каждый ход требует думать наперёд.
 
-**Своё:** палитра «Средиземноморский берег» со свечением старших плиток, обучение на практике при первом
-запуске, собственные сгенерированные звуки, отмена хода, продолжение партии, безопасная зона для телефонов.
+**Своё:** палитра «Средиземноморский берег» со свечением старших плиток, первая партия с комментариями вместо отдельного обучения, собственные сгенерированные звуки, отмена хода, продолжение партии, безопасная зона для телефонов.
