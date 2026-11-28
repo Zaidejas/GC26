@@ -22,7 +22,11 @@ namespace GC26._2048Nastya.EditorTools
         const string Root = "Assets/Microgames/gc26_2048_nastya";
         const string SpritePath = Root + "/Art/gc26_2048_nastya_RoundedRect.png";
         const string GlowSpritePath = Root + "/Art/gc26_2048_nastya_Glow.png";
-        const string UndoIconPath = Root + "/Art/gc26_2048_nastya_UndoIcon.png"; // drawn by Docs~/generate_undo_icon.py
+        // Icons drawn by Docs~/generate_icons.py
+        const string UndoIconPath = Root + "/Art/gc26_2048_nastya_UndoIcon.png";
+        const string NewGameIconPath = Root + "/Art/gc26_2048_nastya_NewGameIcon.png";
+        const string PauseIconPath = Root + "/Art/gc26_2048_nastya_PauseIcon.png";
+        const string ExitIconPath = Root + "/Art/gc26_2048_nastya_ExitIcon.png";
         const string ThemePath = Root + "/Art/gc26_2048_nastya_Theme.asset";
         const string CellPrefabPath = Root + "/Prefabs/gc26_2048_nastya_Cell.prefab";
         const string TilePrefabPath = Root + "/Prefabs/gc26_2048_nastya_Tile.prefab";
@@ -161,7 +165,7 @@ namespace GC26._2048Nastya.EditorTools
             var importer = (TextureImporter)AssetImporter.GetAtPath(path);
             if (importer == null)
             {
-                Debug.LogError($"[gc26_2048_nastya] missing {path}: run python Docs~/generate_undo_icon.py");
+                Debug.LogError($"[gc26_2048_nastya] missing {path}: run python Docs~/generate_icons.py");
                 return null;
             }
             importer.textureType = TextureImporterType.Sprite;
@@ -274,6 +278,7 @@ namespace GC26._2048Nastya.EditorTools
             var boardView = BuildBoard(safe.transform, cellPrefab, tilePrefab);
             var hint = BuildHint(safe.transform);
             Wire(hud, "hintText", hint);
+            Wire(hud, "exitButton", CornerIconButton(safe.transform, "ExitButton", ExitIconPath));
             var overlays = BuildOverlays(canvasGo.transform);
             var confirmPanel = BuildConfirm(canvasGo.transform, hud, out var yes, out var no);
             var splash = BuildSplash(canvasGo.transform);
@@ -312,31 +317,17 @@ namespace GC26._2048Nastya.EditorTools
             rect.anchorMin = new Vector2(0f, 1f);
             rect.anchorMax = new Vector2(1f, 1f);
             rect.pivot = new Vector2(0.5f, 1f);
-            rect.sizeDelta = new Vector2(-80f, 300f);
-            rect.anchoredPosition = new Vector2(0f, -50f);
+            rect.sizeDelta = new Vector2(-80f, HudHeight);
+            rect.anchoredPosition = new Vector2(0f, -HudTop);
             var hud = go.AddComponent<Hud2048>();
 
-            // "Colours" with "2048" right-aligned under it (T5B), in the top-left corner.
-            var title = BuildTitle(go.transform, 104f);
-            var titleRect = (RectTransform)title.transform;
-            titleRect.anchorMin = titleRect.anchorMax = new Vector2(0f, 1f);
-            titleRect.pivot = new Vector2(0f, 1f);
-            titleRect.anchoredPosition = Vector2.zero;
-
-            var score = ScoreBox(go.transform, "ScoreBox", "SCORE", new Vector2(0.46f, 0.45f), new Vector2(0.72f, 1f));
-            var best = ScoreBox(go.transform, "BestBox", "BEST", new Vector2(0.74f, 0.45f), new Vector2(1f, 1f));
-            var undo = MakeButton(go.transform, "UndoButton", "", new Vector2(0.46f, 0f), new Vector2(0.58f, 0.36f));
-            Object.DestroyImmediate(undo.transform.Find("Label").gameObject); // an icon instead of the word
-            var icon = Node("Icon", undo.transform);
-            ((RectTransform)icon.transform).sizeDelta = new Vector2(72f, 72f);
-            var iconImage = icon.AddComponent<Image>();
-            iconImage.sprite = IconSprite(UndoIconPath);
-            iconImage.color = _theme.hudText;
-            iconImage.preserveAspect = true;
-            iconImage.raycastTarget = false;
-            Wire(hud, "undoIcon", iconImage);
-            var newGame = MakeButton(go.transform, "NewGameButton", "New game", new Vector2(0.60f, 0f), new Vector2(0.80f, 0.36f));
-            var pause = MakeButton(go.transform, "PauseButton", "Pause", new Vector2(0.82f, 0f), new Vector2(1f, 0.36f));
+            // One row: Score, Best, then the Undo (back arrow), New game (circular arrow) and Pause icons.
+            var score = ScoreBox(go.transform, "ScoreBox", "SCORE", new Vector2(0f, 0f), new Vector2(0.255f, 1f));
+            var best = ScoreBox(go.transform, "BestBox", "BEST", new Vector2(0.275f, 0f), new Vector2(0.53f, 1f));
+            var undo = IconButton(go.transform, "UndoButton", UndoIconPath, new Vector2(0.56f, 0f), new Vector2(0.695f, 1f), out var undoIcon);
+            var newGame = IconButton(go.transform, "NewGameButton", NewGameIconPath, new Vector2(0.7125f, 0f), new Vector2(0.8475f, 1f), out _);
+            var pause = IconButton(go.transform, "PauseButton", PauseIconPath, new Vector2(0.865f, 0f), new Vector2(1f, 1f), out _);
+            Wire(hud, "undoIcon", undoIcon);
             Wire(hud, "undoButton", undo);
 
             Wire(hud, "scoreText", score);
@@ -344,6 +335,38 @@ namespace GC26._2048Nastya.EditorTools
             Wire(hud, "newGameButton", newGame);
             Wire(hud, "pauseButton", pause);
             return hud;
+        }
+
+        const float HudTop = 50f;
+        const float HudHeight = 150f;
+        const float IconSize = 72f;
+        const float CornerButtonSize = 110f;
+        const float CornerMargin = 40f;
+
+        /// <summary>A HUD button with an icon instead of a word.</summary>
+        static Button IconButton(Transform parent, string name, string iconPath, Vector2 min, Vector2 max, out Image icon)
+        {
+            var button = MakeButton(parent, name, "", min, max);
+            Object.DestroyImmediate(button.transform.Find("Label").gameObject);
+            var go = Node("Icon", button.transform);
+            ((RectTransform)go.transform).sizeDelta = new Vector2(IconSize, IconSize);
+            icon = go.AddComponent<Image>();
+            icon.sprite = IconSprite(iconPath);
+            icon.color = _theme.hudText;
+            icon.preserveAspect = true;
+            icon.raycastTarget = false;
+            return button;
+        }
+
+        /// <summary>A square icon button in the bottom-left corner (the door: leave this screen).</summary>
+        static Button CornerIconButton(Transform parent, string name, string iconPath)
+        {
+            var button = IconButton(parent, name, iconPath, Vector2.zero, Vector2.zero, out _);
+            var rect = (RectTransform)button.transform;
+            rect.pivot = Vector2.zero;
+            rect.sizeDelta = new Vector2(CornerButtonSize, CornerButtonSize);
+            rect.anchoredPosition = new Vector2(CornerMargin, CornerMargin * 0.5f);
+            return button;
         }
 
         static TMP_Text ScoreBox(Transform parent, string name, string caption, Vector2 min, Vector2 max)
@@ -365,8 +388,9 @@ namespace GC26._2048Nastya.EditorTools
         {
             var area = Node("BoardArea", canvas);
             var areaRect = Stretch(area, Vector2.zero, Vector2.one);
-            areaRect.offsetMin = new Vector2(40f, 120f);
-            areaRect.offsetMax = new Vector2(-40f, -400f);
+            // Below the one-row HUD; the bottom band holds the exit door and the tutorial hint.
+            areaRect.offsetMin = new Vector2(40f, CornerButtonSize + CornerMargin);
+            areaRect.offsetMax = new Vector2(-40f, -(HudTop + HudHeight + 40f));
 
             var board = Node("Board", area.transform);
             Stretch(board, Vector2.zero, Vector2.one);
@@ -490,15 +514,17 @@ namespace GC26._2048Nastya.EditorTools
 
         static TMP_Text BuildHint(Transform canvas)
         {
-            // Under the board, in the band the board area leaves free at the bottom (T47).
+            // Under the board, in the band the board area leaves free at the bottom (T47),
+            // kept clear of the exit door in the bottom-left corner on both sides so it stays centered.
             var hint = Text(Node("Hint", canvas), "",
                 40f, _theme.hudMutedText, TextAlignmentOptions.Center, false);
             var rect = (RectTransform)hint.transform;
             rect.anchorMin = new Vector2(0f, 0f);
             rect.anchorMax = new Vector2(1f, 0f);
             rect.pivot = new Vector2(0.5f, 0f);
-            rect.sizeDelta = new Vector2(-80f, 100f);
-            rect.anchoredPosition = new Vector2(0f, 20f);
+            float clear = CornerMargin + CornerButtonSize + 20f;
+            rect.sizeDelta = new Vector2(-2f * clear, CornerButtonSize);
+            rect.anchoredPosition = new Vector2(0f, CornerMargin * 0.5f);
             hint.enableAutoSizing = true;
             hint.fontSizeMin = 24f;
             hint.fontSizeMax = 40f;
@@ -520,22 +546,24 @@ namespace GC26._2048Nastya.EditorTools
             Stretch(root, Vector2.zero, Vector2.one);
             var overlays = root.AddComponent<Overlays2048>();
 
-            // Start menu (GDD 4.0): opaque, gradient title, four buttons, version at the bottom.
+            // Start menu (GDD 4.0): opaque, three buttons in the middle, the quit door in the bottom-left corner,
+            // version at the bottom.
             var menu = Node("MenuPanel", root.transform);
             Stretch(menu, Vector2.zero, Vector2.one);
             menu.AddComponent<Image>().color = _theme.background;
             Wire(overlays, "menuPanel", menu.AddComponent<CanvasGroup>());
-            var menuTitle = (RectTransform)BuildTitle(menu.transform, 160f, gradient: true).transform;
-            menuTitle.anchorMin = menuTitle.anchorMax = new Vector2(0.5f, 0.72f);
-            menuTitle.pivot = new Vector2(0.5f, 0.5f);
             var menuButtons = Node("Buttons", menu.transform);
             var menuButtonsRect = (RectTransform)menuButtons.transform;
-            menuButtonsRect.anchorMin = menuButtonsRect.anchorMax = new Vector2(0.5f, 0.36f);
-            menuButtonsRect.sizeDelta = new Vector2(DialogButtonWidth, ButtonsHeight(4));
-            Wire(overlays, "menuNewGameButton", DialogButton(menuButtons.transform, 0, 4, "NewGameButton", "New Game"));
-            Wire(overlays, "continueButton", DialogButton(menuButtons.transform, 1, 4, "ContinueButton", "Continue"));
-            Wire(overlays, "settingsButton", DialogButton(menuButtons.transform, 2, 4, "SettingsButton", "Settings"));
-            Wire(overlays, "quitButton", DialogButton(menuButtons.transform, 3, 4, "QuitButton", "Quit"));
+            menuButtonsRect.anchorMin = menuButtonsRect.anchorMax = new Vector2(0.5f, 0.5f);
+            menuButtonsRect.sizeDelta = new Vector2(DialogButtonWidth, ButtonsHeight(3));
+            Wire(overlays, "menuNewGameButton", DialogButton(menuButtons.transform, 0, 3, "NewGameButton", "New Game"));
+            Wire(overlays, "continueButton", DialogButton(menuButtons.transform, 1, 3, "ContinueButton", "Continue"));
+            Wire(overlays, "settingsButton", DialogButton(menuButtons.transform, 2, 3, "SettingsButton", "Settings"));
+            // Inside a safe area, so the door stays clear of rounded corners and the phone's gesture bar.
+            var menuSafe = Node("SafeArea", menu.transform);
+            Stretch(menuSafe, Vector2.zero, Vector2.one);
+            menuSafe.AddComponent<SafeArea2048>();
+            Wire(overlays, "quitButton", CornerIconButton(menuSafe.transform, "QuitButton", ExitIconPath));
             var version = Text(Node("Version", menu.transform), "v" + Game2048Nastya.Version, 32f, _theme.hudMutedText,
                 TextAlignmentOptions.Bottom, false);
             Stretch(version.gameObject, new Vector2(0f, 0.02f), new Vector2(1f, 0.08f));
@@ -555,14 +583,32 @@ namespace GC26._2048Nastya.EditorTools
             var settingsButtons = Node("Buttons", settings.transform);
             var settingsButtonsRect = (RectTransform)settingsButtons.transform;
             settingsButtonsRect.anchorMin = settingsButtonsRect.anchorMax = new Vector2(0.5f, 0.42f);
-            settingsButtonsRect.sizeDelta = new Vector2(DialogButtonWidth, ButtonsHeight(4));
-            var settingsSound = DialogButton(settingsButtons.transform, 0, 4, "SoundButton", "Sound Effects: On");
+            settingsButtonsRect.sizeDelta = new Vector2(DialogButtonWidth, ButtonsHeight(5));
+            var settingsSound = DialogButton(settingsButtons.transform, 0, 5, "SoundButton", "Sound Effects: On");
             Wire(overlays, "settingsSoundButton", settingsSound);
             Wire(overlays, "settingsSoundLabel", settingsSound.GetComponentInChildren<TMP_Text>());
-            Wire(overlays, "tutorialButton", DialogButton(settingsButtons.transform, 1, 4, "TutorialButton", "Tutorial"));
-            Wire(overlays, "settingsDebugButton", DialogButton(settingsButtons.transform, 2, 4, "DebugButton", "Debug Menu"));
-            Wire(overlays, "settingsBackButton", DialogButton(settingsButtons.transform, 3, 4, "BackButton", "Back"));
+            Wire(overlays, "tutorialButton", DialogButton(settingsButtons.transform, 1, 5, "TutorialButton", "Tutorial"));
+            Wire(overlays, "themesButton", DialogButton(settingsButtons.transform, 2, 5, "ThemesButton", "Themes"));
+            Wire(overlays, "settingsDebugButton", DialogButton(settingsButtons.transform, 3, 5, "DebugButton", "Debug Menu"));
+            Wire(overlays, "settingsBackButton", DialogButton(settingsButtons.transform, 4, 5, "BackButton", "Back"));
             settings.SetActive(false);
+
+            // Themes: a full screen like the settings; the choice of themes comes later.
+            var themes = Node("ThemesPanel", root.transform);
+            Stretch(themes, Vector2.zero, Vector2.one);
+            themes.AddComponent<Image>().color = _theme.background;
+            Wire(overlays, "themesPanel", themes.AddComponent<CanvasGroup>());
+            var themesTitle = Text(Node("Title", themes.transform), "Themes", 110f, _theme.hudText,
+                TextAlignmentOptions.Center, true);
+            var themesTitleRect = Stretch(themesTitle.gameObject, new Vector2(0f, 0.74f), new Vector2(1f, 0.86f));
+            themesTitleRect.offsetMin = new Vector2(40f, 0f);
+            themesTitleRect.offsetMax = new Vector2(-40f, 0f);
+            var themesButtons = Node("Buttons", themes.transform);
+            var themesButtonsRect = (RectTransform)themesButtons.transform;
+            themesButtonsRect.anchorMin = themesButtonsRect.anchorMax = new Vector2(0.5f, 0.2f);
+            themesButtonsRect.sizeDelta = new Vector2(DialogButtonWidth, ButtonsHeight(1));
+            Wire(overlays, "themesBackButton", DialogButton(themesButtons.transform, 0, 1, "BackButton", "Back"));
+            themes.SetActive(false);
 
             // Debug menu
             var debug = OverlayPanel(root.transform, "DebugPanel", "Debug Menu", 4, 70f, out var debugDialog,

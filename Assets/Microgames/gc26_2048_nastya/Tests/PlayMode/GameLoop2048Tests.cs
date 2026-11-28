@@ -470,7 +470,8 @@ namespace GC26._2048Nastya.Tests
         [UnityTest]
         public IEnumerator SafeArea_WrapsHudAndBoard()
         {
-            var safe = UnityEngine.Object.FindAnyObjectByType<SafeArea2048>();
+            // The start menu has its own safe area for the quit door, so take the one around the board.
+            var safe = View().GetComponentInParent<SafeArea2048>();
             Assert.IsNotNull(safe);
             Assert.IsTrue(View().transform.IsChildOf(safe.transform), "the board is inside the safe area");
             Assert.IsTrue(UnityEngine.Object.FindAnyObjectByType<Hud2048>().transform.IsChildOf(safe.transform));
@@ -812,6 +813,47 @@ namespace GC26._2048Nastya.Tests
             game.Pause();
             Assert.IsFalse(hud.IsConfirmOpen, "Back again closes the question");
             Assert.AreEqual(Overlays2048.Kind.Menu, overlays.Open);
+        }
+
+        [UnityTest]
+        public IEnumerator Themes_BackAndTheBackButton_ReturnToTheSettings()
+        {
+            var game = UnityEngine.Object.FindAnyObjectByType<Game2048Nastya>();
+            yield return RelaunchWithMenu(game);
+            SkipSplash();
+            var overlays = Overlays();
+
+            overlays.ShowSettings();
+            overlays.ShowThemes();
+            Assert.AreEqual(Overlays2048.Kind.Themes, overlays.Open);
+            game.Pause(); // the phone's Back button
+            Assert.AreEqual(Overlays2048.Kind.Settings, overlays.Open, "Back: themes -> settings");
+        }
+
+        [UnityTest]
+        public IEnumerator ExitDoor_AsksFirst_YesLeavesWithTheGameSaved()
+        {
+            var game = UnityEngine.Object.FindAnyObjectByType<Game2048Nastya>();
+            var hud = UnityEngine.Object.FindAnyObjectByType<Hud2048>();
+            SetBoard(game,
+                0, 0, 0, 2,
+                0, 0, 0, 0,
+                0, 0, 0, 0,
+                0, 0, 0, 0);
+            Assert.IsTrue(game.Move(Direction2048.Left));
+            game.FinishAnimation();
+            var values = game.State.Board.ToValues();
+
+            game.AskLeave();
+            Assert.IsTrue(hud.IsConfirmOpen, "leaving asks first");
+            Assert.AreEqual("Leave the game?", hud.ConfirmTitle);
+            hud.CloseConfirm(); // "Cancel"
+            Assert.IsFalse(Overlays().IsOpen, "cancel keeps playing");
+
+            game.AskLeave();
+            hud.ConfirmYes(); // standalone: leaves and launches again from the save
+            yield return null;
+            CollectionAssert.AreEqual(values, game.State.Board.ToValues());
         }
 
         [UnityTest]

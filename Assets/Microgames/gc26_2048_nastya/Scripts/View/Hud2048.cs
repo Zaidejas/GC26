@@ -5,7 +5,10 @@ using UnityEngine.UI;
 
 namespace GC26._2048Nastya
 {
-    /// <summary>Top bar: score, best, Undo, New game and Pause buttons, and the "Are you sure?" dialog.</summary>
+    /// <summary>
+    /// One row at the top: score, best and the Undo, New game and Pause icon buttons; the Exit icon button in the
+    /// bottom-left corner; and the "Are you sure?" dialog.
+    /// </summary>
     public sealed class Hud2048 : MonoBehaviour
     {
         [SerializeField] TMP_Text scoreText;
@@ -13,8 +16,10 @@ namespace GC26._2048Nastya
         [SerializeField] Button pauseButton;
         [SerializeField] Button newGameButton;
         [SerializeField] Button undoButton;
-        [Tooltip("The circular arrow on the Undo button; dimmed when there is nothing to undo")]
+        [Tooltip("The back arrow on the Undo button; dimmed when there is nothing to undo")]
         [SerializeField] Graphic undoIcon;
+        [Tooltip("The door in the bottom-left corner: back to the menu (asks first)")]
+        [SerializeField] Button exitButton;
 
         [Tooltip("The line under the board: tutorial instructions (GDD 4.0.1)")]
         [SerializeField] TMP_Text hintText;
@@ -30,6 +35,7 @@ namespace GC26._2048Nastya
         public event Action PauseClicked;
         public event Action NewGameClicked;
         public event Action UndoClicked;
+        public event Action ExitClicked;
 
         Action _onConfirm;
 
@@ -40,6 +46,7 @@ namespace GC26._2048Nastya
             pauseButton.onClick.AddListener(() => PauseClicked?.Invoke());
             newGameButton.onClick.AddListener(() => NewGameClicked?.Invoke());
             if (undoButton != null) undoButton.onClick.AddListener(() => UndoClicked?.Invoke());
+            if (exitButton != null) exitButton.onClick.AddListener(() => ExitClicked?.Invoke());
             confirmYesButton.onClick.AddListener(Confirm);
             confirmNoButton.onClick.AddListener(CloseConfirm);
             confirmPanel.SetActive(false);

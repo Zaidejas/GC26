@@ -105,8 +105,9 @@ Shell menu ──Begin()──► [Splash] ──► [Start menu] ──► [Gam
 - A tap, a click or any key skips it at once.
 
 ### 4.0.1 Start menu
-- The same gradient title, then four buttons: **New Game**, **Continue**, **Settings**, **Quit**.
-  The game version is shown at the bottom as `v1.0.<build>` (for example `v1.0.9`); the build number grows with every scene update.
+- No title (the splash shows it): three buttons in the middle, **New Game**, **Continue**, **Settings**, and
+  the **Quit** button in the bottom-left corner: a door icon with an arrow going out to the left.
+  The game version is shown at the bottom as `v1.0.<build>` (for example `v1.0.12`); the build number grows with every scene update.
 - **Continue** is available only when a saved game was loaded; it returns to that board.
 - **New Game** starts a fresh game; when a saved game exists it first asks "Start a new game?".
 - **Tutorial**: the start of a real game with comments, not a separate lesson. The board, the moves and the
@@ -116,12 +117,13 @@ Shell menu ──Begin()──► [Splash] ──► [Start menu] ──► [Gam
   and the player goes on with the same game alone. On the very first launch this is how the first game starts;
   from the menu it starts a new game with comments (it asks first when a saved game would be lost).
 - **Settings**: a full screen like the start menu (not a dialog): **Sound Effects: On/Off** (saved between
-  sessions), **Tutorial**, **Debug Menu** and **Back**.
-- **Back:** the phone's Back button (and Esc on a PC) steps back: Debug Menu → Settings → start menu; in the
+  sessions), **Tutorial**, **Themes**, **Debug Menu** and **Back**.
+- **Themes**: a full screen with **Back**; the choice of colour themes is planned and not designed yet.
+- **Back:** the phone's Back button (and Esc on a PC) steps back: Debug Menu or Themes → Settings → start menu; in the
   start menu it asks "Quit the game?"; with a question open it closes the question; in a game it pauses.
 - **Debug Menu**: test boards one move from 2048 and one move from game over, **Reset All Progress**
   (asks first; deletes the saved game, best score and settings, then starts like the first launch) and **Back**.
-- **Quit** asks "Quit the game? Are you sure?". Inside the GC26 shell it returns to the shell menu;
+- **Quit** (the door) asks "Quit the game? Are you sure?". Inside the GC26 shell it returns to the shell menu;
   in a standalone build (Android, Windows) it closes the app. The game is saved first.
 
 ### 4.0.2 Windows and language
@@ -130,12 +132,14 @@ Shell menu ──Begin()──► [Splash] ──► [Start menu] ──► [Gam
 - All text in the game is in English.
 
 ### 4.1 Game screen (HUD)
-- **Top bar:** game title (**Colours**, with **2048** on the line below, right-aligned, same font and size),
-  **Score** box, **Best** box, and the buttons **Undo**, **New game** and **Pause**.
-- **Undo** (a circular arrow icon ↺) takes back the last move only (board, score and move count; the best score stays). It is greyed out
+- **Top bar**, one row, no title: **Score** box, **Best** box, then three icon buttons: **Undo** (a back
+  arrow ←), **New game** (a circular arrow ↺) and **Pause** (two bars ❚❚).
+- **Exit** (bottom-left corner, the same door icon as Quit in the start menu) asks "Leave the game? Are you
+  sure?", then saves the game and goes to the menu, like **To Menu** in the pause menu.
+- **Undo** takes back the last move only (board, score and move count; the best score stays). It is greyed out
   when there is nothing to undo: in a new game, right after a resume, and right after an undo.
 - **Center:** the board, square, as large as fits the screen while leaving room for the HUD.
-- The line under the board shows the tutorial comments (see 4.0.1).
+- The line under the board, beside the exit door, shows the tutorial comments (see 4.0.1).
 
 ### 4.2 Pause menu
 - Buttons: **Resume**, **New Game**, **Sound Effects: On/Off**, **To Menu**.
@@ -383,8 +387,9 @@ A whole move must finish in **≤ 0.25 s**.
 - Касание, клик или любая клавиша сразу её пропускают.
 
 ### 4.0.1 Стартовое меню
-- То же название с градиентом и четыре кнопки: **New Game** (новая игра), **Continue** (продолжить),
-  **Settings** (настройки), **Quit** (выход). Внизу — версия игры в виде `v1.0.<сборка>` (например `v1.0.9`); номер сборки растёт с каждым обновлением сцены.
+- Без названия (его показывает заставка): три кнопки посередине — **New Game** (новая игра), **Continue**
+  (продолжить), **Settings** (настройки), а в левом нижнем углу кнопка **Quit** (выход): значок двери со
+  стрелкой влево. Внизу — версия игры в виде `v1.0.<сборка>` (например `v1.0.12`); номер сборки растёт с каждым обновлением сцены.
 - **Continue** доступна, только если загружена сохранённая партия; возвращает к ней.
 - **New Game** начинает новую партию; если есть сохранённая, сначала спрашивает «Start a new game?».
 - **Tutorial**: начало настоящей партии с комментариями, а не отдельный урок. Поле, ходы и новые плитки —
@@ -394,12 +399,13 @@ A whole move must finish in **≤ 0.25 s**.
   закрывает его, и игрок продолжает ту же партию сам. При самом первом запуске так начинается первая партия;
   из меню обучение начинает новую партию с комментариями (сначала спрашивает, если сохранённая партия пропадёт).
 - **Settings**: отдельный экран на весь экран, как стартовое меню (не диалоговое окно): **Sound Effects: On/Off**
-  (сохраняется между запусками), **Tutorial** (обучение), **Debug Menu** и **Back**.
-- **Назад:** системная кнопка «Назад» на телефоне (и Esc на ПК) ведёт назад: Debug Menu → Settings → стартовое меню;
+  (сохраняется между запусками), **Tutorial** (обучение), **Themes** (темы), **Debug Menu** и **Back**.
+- **Themes** (темы): отдельный экран с кнопкой **Back**; выбор цветовых тем запланирован, но ещё не продуман.
+- **Назад:** системная кнопка «Назад» на телефоне (и Esc на ПК) ведёт назад: Debug Menu или Themes → Settings → стартовое меню;
   в стартовом меню спрашивает «Quit the game?»; если открыт вопрос — закрывает его; во время партии ставит паузу.
 - **Debug Menu** (отладка): тестовые поля «один ход до 2048» и «один ход до конца игры», **Reset All Progress**
   (сначала спрашивает; удаляет сохранение, рекорд и настройки и запускает игру как в первый раз) и **Back**.
-- **Quit** спрашивает «Quit the game? Are you sure?». В оболочке GC26 возвращает в её меню, в отдельной
+- **Quit** (дверь) спрашивает «Quit the game? Are you sure?». В оболочке GC26 возвращает в её меню, в отдельной
   сборке (Android, Windows) закрывает приложение. Игра перед этим сохраняется.
 
 ### 4.0.2 Окна и язык
@@ -408,12 +414,14 @@ A whole move must finish in **≤ 0.25 s**.
 - Весь текст в игре — на английском.
 
 ### 4.1 Игровой экран (HUD)
-- **Верхняя панель:** название игры (**Colours**, под ним **2048** по правому краю, тем же шрифтом и того же размера),
-  блок **Score** (счёт), блок **Best** (лучший) и кнопки **Undo** (отмена хода), **New game** (новая игра) и **Pause** (пауза).
-- **Undo** (иконка круговой стрелки ↺) отменяет только последний ход (поле, счёт и число ходов; рекорд не меняется). Кнопка серая,
+- **Верхняя панель** — один ряд, без названия: блок **Score** (счёт), блок **Best** (лучший) и три кнопки-значка:
+  **Undo** (отмена хода, стрелка назад ←), **New game** (новая игра, круговая стрелка ↺) и **Pause** (пауза, две полоски ❚❚).
+- **Exit** (выход, левый нижний угол, тот же значок двери, что у Quit в меню) спрашивает «Leave the game? Are you
+  sure?», затем сохраняет партию и ведёт в меню, как **To Menu** в меню паузы.
+- **Undo** отменяет только последний ход (поле, счёт и число ходов; рекорд не меняется). Кнопка серая,
   когда отменять нечего: в новой игре, сразу после продолжения из сохранения и сразу после отмены.
 - **Центр:** поле, квадратное, максимального размера, при котором остаётся место для HUD.
-- Строка под полем показывает комментарии обучения (см. 4.0.1).
+- Строка под полем, рядом с дверью выхода, показывает комментарии обучения (см. 4.0.1).
 
 ### 4.2 Меню паузы
 - Кнопки: **Resume** («Продолжить»), **New Game** («Новая игра»), **Sound Effects: On/Off** (звуковые эффекты), **To Menu** («В меню»).

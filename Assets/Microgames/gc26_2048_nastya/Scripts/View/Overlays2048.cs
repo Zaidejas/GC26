@@ -7,20 +7,21 @@ using UnityEngine.UI;
 namespace GC26._2048Nastya
 {
     /// <summary>
-    /// Full-screen windows over the board (GDD 4): start menu, tutorial, settings, win, game over and pause.
+    /// Full-screen windows over the board (GDD 4): start menu, tutorial, settings, themes, win, game over and pause.
     /// At most one is open. Each panel blocks clicks to the board and the HUD behind it.
     /// Only displays and reports button clicks; Game2048Nastya decides what they do. Moving between the
     /// start menu, the tutorial and the settings is pure navigation, so it stays here.
     /// </summary>
     public sealed class Overlays2048 : MonoBehaviour
     {
-        public enum Kind { None, Win, GameOver, Pause, Menu, Settings, Debug, Goal }
+        public enum Kind { None, Win, GameOver, Pause, Menu, Settings, Themes, Debug, Goal }
 
         [Header("Start menu")]
         [SerializeField] CanvasGroup menuPanel;
         [SerializeField] Button menuNewGameButton;
         [SerializeField] Button continueButton;
         [SerializeField] Button settingsButton;
+        [Tooltip("The door icon in the bottom-left corner")]
         [SerializeField] Button quitButton;
         [SerializeField] TMP_Text versionText;
 
@@ -29,8 +30,13 @@ namespace GC26._2048Nastya
         [SerializeField] Button settingsSoundButton;
         [SerializeField] TMP_Text settingsSoundLabel;
         [SerializeField] Button tutorialButton;
+        [SerializeField] Button themesButton;
         [SerializeField] Button settingsDebugButton;
         [SerializeField] Button settingsBackButton;
+
+        [Header("Themes (the choice of themes comes later)")]
+        [SerializeField] CanvasGroup themesPanel;
+        [SerializeField] Button themesBackButton;
 
         [Header("Debug menu (exam requirement: a debug mode in the build)")]
         [SerializeField] CanvasGroup debugPanel;
@@ -79,7 +85,7 @@ namespace GC26._2048Nastya
         public event Action ContinueClicked;
         /// <summary>"Tutorial" in the settings: a new game with comments.</summary>
         public event Action TutorialClicked;
-        /// <summary>"Quit" in the start menu (the game asks "Are you sure?").</summary>
+        /// <summary>The door icon in the start menu (the game asks "Are you sure?").</summary>
         public event Action QuitClicked;
         public event Action DebugAlmostWinClicked;
         public event Action DebugAlmostOverClicked;
@@ -113,6 +119,8 @@ namespace GC26._2048Nastya
             settingsBackButton.onClick.AddListener(BackToMenu);
             quitButton.onClick.AddListener(() => QuitClicked?.Invoke());
             settingsDebugButton.onClick.AddListener(ShowDebug);
+            themesButton.onClick.AddListener(ShowThemes);
+            themesBackButton.onClick.AddListener(ShowSettings);
             debugAlmostWinButton.onClick.AddListener(() => DebugAlmostWinClicked?.Invoke());
             debugAlmostOverButton.onClick.AddListener(() => DebugAlmostOverClicked?.Invoke());
             debugResetButton.onClick.AddListener(() => DebugResetClicked?.Invoke());
@@ -132,6 +140,7 @@ namespace GC26._2048Nastya
         public void ShowSettings() => Show(Kind.Settings, settingsPanel, 0f);
         public void BackToMenu() => Show(Kind.Menu, menuPanel, 0f);
         public void ShowDebug() => Show(Kind.Debug, debugPanel, 0f);
+        public void ShowThemes() => Show(Kind.Themes, themesPanel, 0f);
 
         public void ShowWin() => Show(Kind.Win, winPanel, fadeIn);
         public void ShowGoal() => Show(Kind.Goal, goalPanel, fadeIn);
@@ -159,7 +168,7 @@ namespace GC26._2048Nastya
             Open = Kind.None;
         }
 
-        CanvasGroup[] Panels() => new[] { menuPanel, settingsPanel, debugPanel, goalPanel, winPanel, gameOverPanel, pausePanel };
+        CanvasGroup[] Panels() => new[] { menuPanel, settingsPanel, themesPanel, debugPanel, goalPanel, winPanel, gameOverPanel, pausePanel };
 
         void Show(Kind kind, CanvasGroup panel, float duration)
         {

@@ -17,7 +17,7 @@ namespace GC26._2048Nastya
         /// Layout version of the entry scene. ColoursBuilder2048 stamps it into the scene; bump it whenever the
         /// builder adds or rewires objects, and the editor rebuilds an older scene by itself.
         /// </summary>
-        public const int SceneVersion = 11;
+        public const int SceneVersion = 12;
 
         /// <summary>Shown in the start menu: major.minor.build, the build being <see cref="SceneVersion"/>.</summary>
         public static readonly string Version = "1.0." + SceneVersion;
@@ -96,6 +96,7 @@ namespace GC26._2048Nastya
             hud.PauseClicked += Pause;
             hud.NewGameClicked += OnNewGameRequested;
             hud.UndoClicked += Undo;
+            hud.ExitClicked += AskLeave;
             overlays.KeepGoingClicked += KeepGoing;
             overlays.TryAgainClicked += StartNewGame;
             overlays.ResumeClicked += Resume;
@@ -149,6 +150,7 @@ namespace GC26._2048Nastya
                 hud.PauseClicked -= Pause;
                 hud.NewGameClicked -= OnNewGameRequested;
                 hud.UndoClicked -= Undo;
+                hud.ExitClicked -= AskLeave;
             }
             if (overlays != null)
             {
@@ -436,6 +438,7 @@ namespace GC26._2048Nastya
             {
                 case Overlays2048.Kind.Settings: overlays.BackToMenu(); return;
                 case Overlays2048.Kind.Debug: overlays.ShowSettings(); return;
+                case Overlays2048.Kind.Themes: overlays.ShowSettings(); return;
                 case Overlays2048.Kind.Menu: AskQuit(); return;
             }
             if (overlays.IsOpen) return; // win / game over have their own buttons
@@ -492,18 +495,26 @@ namespace GC26._2048Nastya
         void AskNewGame() =>
             hud.ShowConfirm("Start a new game?", "The current game will be lost.", "New Game", StartNewGame);
 
-        /// <summary>"Quit" in the start menu.</summary>
+        /// <summary>The door icon in the start menu.</summary>
         public void AskQuit() =>
             hud.ShowConfirm("Quit the game?", "Are you sure? Your game is saved.", "Quit", Quit);
 
         /// <summary>"To Menu" in the pause menu asks first; on game over there is nothing to lose.</summary>
         public void OnToMenuClicked()
         {
-            if (overlays.Open == Overlays2048.Kind.Pause)
-                hud.ShowConfirm("Leave the game?", "Are you sure? Your game is saved.", "To Menu", ExitToMenu);
-            else
-                ExitToMenu();
+            if (overlays.Open == Overlays2048.Kind.Pause) ConfirmLeave();
+            else ExitToMenu();
         }
+
+        /// <summary>The door icon in the bottom-left corner of the game screen: back to the menu, asking first.</summary>
+        public void AskLeave()
+        {
+            if (_state == null || _exited || SplashBlocking || overlays.IsOpen || hud.IsConfirmOpen) return;
+            ConfirmLeave();
+        }
+
+        void ConfirmLeave() =>
+            hud.ShowConfirm("Leave the game?", "Are you sure? Your game is saved.", "To Menu", ExitToMenu);
 
         /// <summary>Inside the shell: back to the GC26 menu. Standalone build: closes the app.</summary>
         void Quit()
