@@ -17,7 +17,7 @@ namespace GC26._2048Nastya
         /// Layout version of the entry scene. ColoursBuilder2048 stamps it into the scene; bump it whenever the
         /// builder adds or rewires objects, and the editor rebuilds an older scene by itself.
         /// </summary>
-        public const int SceneVersion = 7;
+        public const int SceneVersion = 8;
 
         /// <summary>Shown in the start menu.</summary>
         public const string Version = "1.0.0";
@@ -102,11 +102,15 @@ namespace GC26._2048Nastya
             overlays.TryAgainClicked += StartNewGame;
             overlays.ResumeClicked += Resume;
             overlays.NewGameClicked += OnOverlayNewGame;
-            overlays.ToMenuClicked += ExitToMenu;
+            overlays.ToMenuClicked += OnToMenuClicked;
             overlays.SoundClicked += ToggleSound;
             overlays.MenuNewGameClicked += MenuNewGame;
             overlays.ContinueClicked += Continue;
             overlays.TutorialClicked += StartTutorial;
+            overlays.QuitClicked += AskQuit;
+            overlays.DebugAlmostWinClicked += DebugAlmostWin;
+            overlays.DebugAlmostOverClicked += DebugAlmostGameOver;
+            overlays.DebugResetClicked += AskResetProgress;
             input.Moved += OnMoveInput;
             input.PausePressed += Pause;
             input.NewGamePressed += OnNewGameRequested;
@@ -153,11 +157,15 @@ namespace GC26._2048Nastya
                 overlays.TryAgainClicked -= StartNewGame;
                 overlays.ResumeClicked -= Resume;
                 overlays.NewGameClicked -= OnOverlayNewGame;
-                overlays.ToMenuClicked -= ExitToMenu;
+                overlays.ToMenuClicked -= OnToMenuClicked;
                 overlays.SoundClicked -= ToggleSound;
                 overlays.MenuNewGameClicked -= MenuNewGame;
                 overlays.ContinueClicked -= Continue;
                 overlays.TutorialClicked -= StartTutorial;
+                overlays.QuitClicked -= AskQuit;
+                overlays.DebugAlmostWinClicked -= DebugAlmostWin;
+                overlays.DebugAlmostOverClicked -= DebugAlmostGameOver;
+                overlays.DebugResetClicked -= AskResetProgress;
             }
             if (input != null)
             {
@@ -195,7 +203,7 @@ namespace GC26._2048Nastya
         /// <summary>"New Game" in the start menu: asks first when it would replace a saved game.</summary>
         public void MenuNewGame()
         {
-            if (_canContinue && _state.Moves > 0) hud.ShowConfirm(StartNewGame);
+            if (_canContinue && _state.Moves > 0) AskNewGame();
             else StartNewGame();
         }
 
@@ -398,7 +406,7 @@ namespace GC26._2048Nastya
             if (_state == null || _exited || overlays.IsOpen || _tutorial != null) return;
             // Ask only when there is progress to lose (GDD 3).
             if (_state.Moves > 0 && !_state.IsOver)
-                hud.ShowConfirm(StartNewGame);
+                AskNewGame();
             else
                 StartNewGame();
         }
@@ -477,6 +485,36 @@ namespace GC26._2048Nastya
             overlays.SetSound(on);
         }
 
+        // ---------- "Are you sure?" (exam: leaving the game asks first) ----------
+
+        void AskNewGame() =>
+            hud.ShowConfirm("Start a new game?", "The current game will be lost.", "New Game", StartNewGame);
+
+        /// <summary>"Quit" in the start menu.</summary>
+        public void AskQuit() =>
+            hud.ShowConfirm("Quit the game?", "Are you sure? Your game is saved.", "Quit", Quit);
+
+        /// <summary>"To Menu" in the pause menu asks first; on game over there is nothing to lose.</summary>
+        public void OnToMenuClicked()
+        {
+            if (overlays.Open == Overlays2048.Kind.Pause)
+                hud.ShowConfirm("Leave the game?", "Are you sure? Your game is saved.", "To Menu", ExitToMenu);
+            else
+                ExitToMenu();
+        }
+
+        /// <summary>Inside the shell: back to the GC26 menu. Standalone build: closes the app.</summary>
+        void Quit()
+        {
+            if (MicrogameRunner.IsRunning) { ExitToMenu(); return; }
+            SaveNow();
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.isPlaying = false;
+#else
+            Application.Quit();
+#endif
+        }
+
         // ---------- frame rate (rule 6: restore what we change) ----------
 
         void SetFrameRate()
@@ -494,11 +532,10 @@ namespace GC26._2048Nastya
             _frameRateSet = false;
         }
 
-#if UNITY_EDITOR
-        // ---------- T55: debug boards, editor only (right-click the component in Play mode) ----------
+        // ---------- debug menu (T55; Settings > Debug Menu, or right-click the component in Play mode) ----------
 
         [ContextMenu("Debug: board one move from 2048 (press Left)")]
-        void DebugAlmostWin() => DebugSetBoard(new[]
+        public void DebugAlmostWin() => DebugSetBoard(new[]
         {
             1024, 1024, 0, 0,
             512, 256, 128, 64,
@@ -507,7 +544,7 @@ namespace GC26._2048Nastya
         }, wonShown: false);
 
         [ContextMenu("Debug: board one move from game over (press Left)")]
-        void DebugAlmostGameOver() => DebugSetBoard(new[]
+        public void DebugAlmostGameOver() => DebugSetBoard(new[]
         {
             0, 8, 16, 8,
             32, 64, 32, 64,
@@ -522,7 +559,19 @@ namespace GC26._2048Nastya
             Show(new GameState2048(Board2048.FromValues(BoardSize, values), _state.Score, _state.Best, _state.Moves, wonShown));
             _save.SaveGame(_state);
         }
-#endif
+
+        /// <summary>Debug: deletes the saved game, best score and settings, then launches again (first launch).</summary>
+        void AskResetProgress() =>
+            hud.ShowConfirm("Reset all progress?", "The saved game, best score and settings will be deleted.", "Reset",
+                ResetProgress);
+
+        public void ResetProgress()
+        {
+            _save.DeleteAll();
+            _state = null; // the best score must not come back from the old game
+            ApplySound();
+            LoadOrStartGame();
+        }
 
         // ---------- shell ----------
 

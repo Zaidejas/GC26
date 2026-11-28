@@ -706,5 +706,80 @@ namespace GC26._2048Nastya.Tests
             Assert.Less(b.position.y, a.position.y, "2048 is below Colours");
             Assert.AreEqual(a.rect.width, b.rect.width, 0.5f, "same width, so the right edges line up");
         }
+
+        // ---------- exam requirements: "Are you sure?" on leaving, debug menu ----------
+
+        [UnityTest]
+        public IEnumerator Quit_AsksFirst_CancelKeepsTheMenu()
+        {
+            var game = UnityEngine.Object.FindAnyObjectByType<Game2048Nastya>();
+            var hud = UnityEngine.Object.FindAnyObjectByType<Hud2048>();
+            yield return RelaunchWithMenu(game);
+            SkipSplash();
+
+            game.AskQuit();
+            Assert.IsTrue(hud.IsConfirmOpen);
+            Assert.AreEqual("Quit the game?", hud.ConfirmTitle);
+
+            hud.CloseConfirm(); // "Cancel"
+            Assert.AreEqual(Overlays2048.Kind.Menu, Overlays().Open, "nothing happened");
+        }
+
+        [UnityTest]
+        public IEnumerator PauseToMenu_AsksFirst_YesLeavesWithTheGameSaved()
+        {
+            var game = UnityEngine.Object.FindAnyObjectByType<Game2048Nastya>();
+            var hud = UnityEngine.Object.FindAnyObjectByType<Hud2048>();
+            SetBoard(game,
+                0, 0, 0, 2,
+                0, 0, 0, 0,
+                0, 0, 0, 0,
+                0, 0, 0, 0);
+            Assert.IsTrue(game.Move(Direction2048.Left));
+            game.FinishAnimation();
+            var values = game.State.Board.ToValues();
+
+            game.Pause();
+            game.OnToMenuClicked();
+            Assert.IsTrue(hud.IsConfirmOpen, "leaving asks first");
+            Assert.AreEqual("Leave the game?", hud.ConfirmTitle);
+            Assert.AreEqual(Overlays2048.Kind.Pause, Overlays().Open, "still paused until yes");
+
+            hud.ConfirmYes(); // standalone: leaves and launches again from the save
+            yield return null;
+            CollectionAssert.AreEqual(values, game.State.Board.ToValues());
+        }
+
+        [UnityTest]
+        public IEnumerator DebugMenu_BoardOneMoveFrom2048_Wins()
+        {
+            var game = UnityEngine.Object.FindAnyObjectByType<Game2048Nastya>();
+            yield return RelaunchWithMenu(game);
+            SkipSplash();
+            Overlays().ShowSettings();
+            Overlays().ShowDebug();
+            Assert.AreEqual(Overlays2048.Kind.Debug, Overlays().Open);
+
+            game.DebugAlmostWin();
+            Assert.IsFalse(Overlays().IsOpen, "the debug board is ready to play");
+            Assert.IsTrue(game.Move(Direction2048.Left));
+            yield return WaitIdle(1f);
+            Assert.AreEqual(Overlays2048.Kind.Win, Overlays().Open);
+        }
+
+        [UnityTest]
+        public IEnumerator DebugMenu_ResetProgress_StartsLikeTheFirstLaunch()
+        {
+            var game = UnityEngine.Object.FindAnyObjectByType<Game2048Nastya>();
+            _store.SaveBest(500);
+            _store.TutorialDone = true;
+            Game2048Nastya.TestSkipSplash = false;
+
+            game.ResetProgress();
+            yield return null;
+            Assert.AreEqual(0, _store.LoadBest(), "best score deleted");
+            Assert.AreEqual(0, game.State.Best);
+            Assert.IsNotNull(game.Tutorial, "first launch again: the tutorial starts");
+        }
     }
 }

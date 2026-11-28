@@ -65,6 +65,11 @@ The goal is to build a **2048** tile. The game ends when the board is full and n
 
 ---
 
+### 2.6 Levels and characters
+- **Levels:** none. There is one endless board; difficulty grows by itself as the board fills up and the tiles get
+  bigger. The hands-on tutorial (4.0.1) is the only prepared "level".
+- **Characters:** none. The tiles are the only actors; their colour and glow show how far the player has come.
+
 ## 3. Controls
 
 | Platform | Input | Action |
@@ -100,7 +105,7 @@ Shell menu ──Begin()──► [Splash] ──► [Start menu] ──► [Gam
 - A tap, a click or any key skips it at once.
 
 ### 4.0.1 Start menu
-- The same gradient title, then four buttons: **New Game**, **Continue**, **Tutorial**, **Settings**.
+- The same gradient title, then five buttons: **New Game**, **Continue**, **Tutorial**, **Settings**, **Quit**.
   The game version (for example `v1.0.0`) is shown at the bottom.
 - **Continue** is available only when a saved game was loaded; it returns to that board.
 - **New Game** starts a fresh game; when a saved game exists it first asks "Start a new game?".
@@ -110,7 +115,11 @@ Shell menu ──Begin()──► [Splash] ──► [Start menu] ──► [Gam
   tile per move); join two 1024s into 2048; any move finishes it.
   From the menu it returns to the menu; on the first launch it leads into the first game.
   Esc or Pause leaves it at any time (on the first launch this skips it for good). The saved game is never touched.
-- **Settings**: **Sound Effects: On/Off** (saved between sessions) and **Back**.
+- **Settings**: **Sound Effects: On/Off** (saved between sessions), **Debug Menu** and **Back**.
+- **Debug Menu**: test boards one move from 2048 and one move from game over, **Reset All Progress**
+  (asks first; deletes the saved game, best score and settings, then starts like the first launch) and **Back**.
+- **Quit** asks "Quit the game? Are you sure?". Inside the GC26 shell it returns to the shell menu;
+  in a standalone build (Android, Windows) it closes the app. The game is saved first.
 
 ### 4.0.2 Windows and language
 - Every button in the start menu and in every window (win, game over, pause, settings,
@@ -128,7 +137,7 @@ Shell menu ──Begin()──► [Splash] ──► [Start menu] ──► [Gam
 ### 4.2 Pause menu
 - Buttons: **Resume**, **New Game**, **Sound Effects: On/Off**, **To Menu**.
 - Opening the pause menu blocks board input. It does **not** change `Time.timeScale` (see the TDD).
-- **To menu:** saves the game in progress and calls `exit(score)`.
+- **To Menu:** asks "Leave the game? Are you sure?", then saves the game in progress and calls `exit(score)`.
 
 ### 4.3 Resume
 - If a game was in progress when the player left, the next launch **continues it** (board, score, the "already won" flag).
@@ -331,6 +340,11 @@ A whole move must finish in **≤ 0.25 s**.
 
 ---
 
+### 2.6 Уровни и персонажи
+- **Уровни:** нет. Есть одно бесконечное поле; сложность растёт сама, когда поле заполняется и плитки
+  становятся больше. Единственный подготовленный «уровень» — обучение на практике (4.0.1).
+- **Персонажи:** нет. Действующие лица — сами плитки; их цвет и свечение показывают, как далеко продвинулся игрок.
+
 ## 3. Управление
 
 | Платформа | Ввод | Действие |
@@ -366,8 +380,8 @@ A whole move must finish in **≤ 0.25 s**.
 - Касание, клик или любая клавиша сразу её пропускают.
 
 ### 4.0.1 Стартовое меню
-- То же название с градиентом и четыре кнопки: **New Game** (новая игра), **Continue** (продолжить),
-  **Tutorial** (обучение), **Settings** (настройки). Внизу — версия игры (например `v1.0.0`).
+- То же название с градиентом и пять кнопок: **New Game** (новая игра), **Continue** (продолжить),
+  **Tutorial** (обучение), **Settings** (настройки), **Quit** (выход). Внизу — версия игры (например `v1.0.0`).
 - **Continue** доступна, только если загружена сохранённая партия; возвращает к ней.
 - **New Game** начинает новую партию; если есть сохранённая, сначала спрашивает «Start a new game?».
 - **Tutorial**: обучение на практике прямо на поле, а не текстовая страница. Каждый шаг — подготовленное поле
@@ -376,7 +390,11 @@ A whole move must finish in **≤ 0.25 s**.
   (каждая плитка сливается один раз за ход); соединить две 1024 в 2048; любой ход завершает обучение.
   Из меню оно возвращает в меню, а при первом запуске ведёт в первую партию.
   Esc или Pause выходят в любой момент (при первом запуске это пропускает обучение насовсем). Сохранённая партия не затрагивается.
-- **Settings**: **Sound Effects: On/Off** (сохраняется между запусками) и **Back**.
+- **Settings**: **Sound Effects: On/Off** (сохраняется между запусками), **Debug Menu** и **Back**.
+- **Debug Menu** (отладка): тестовые поля «один ход до 2048» и «один ход до конца игры», **Reset All Progress**
+  (сначала спрашивает; удаляет сохранение, рекорд и настройки и запускает игру как в первый раз) и **Back**.
+- **Quit** спрашивает «Quit the game? Are you sure?». В оболочке GC26 возвращает в её меню, в отдельной
+  сборке (Android, Windows) закрывает приложение. Игра перед этим сохраняется.
 
 ### 4.0.2 Окна и язык
 - Все кнопки стартового меню и всех окон (победа, конец игры, пауза, настройки,
@@ -394,7 +412,7 @@ A whole move must finish in **≤ 0.25 s**.
 ### 4.2 Меню паузы
 - Кнопки: **Resume** («Продолжить»), **New Game** («Новая игра»), **Sound Effects: On/Off** (звуковые эффекты), **To Menu** («В меню»).
 - Пока открыта пауза, ввод на поле заблокирован. `Time.timeScale` при этом **не меняется** (см. TDD).
-- **В меню:** сохраняет текущую партию и вызывает `exit(score)`.
+- **To Menu (в меню):** спрашивает «Leave the game? Are you sure?», затем сохраняет партию и вызывает `exit(score)`.
 
 ### 4.3 Продолжение
 - Если игрок вышел посреди партии, при следующем запуске игра **продолжается** (поле, счёт, флаг «уже победил»).

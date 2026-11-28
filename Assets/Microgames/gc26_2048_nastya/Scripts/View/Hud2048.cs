@@ -5,7 +5,7 @@ using UnityEngine.UI;
 
 namespace GC26._2048Nastya
 {
-    /// <summary>Top bar: score, best, Pause and New game buttons, and the "start a new game?" confirmation.</summary>
+    /// <summary>Top bar: score, best, Undo, New game and Pause buttons, and the "Are you sure?" dialog.</summary>
     public sealed class Hud2048 : MonoBehaviour
     {
         [SerializeField] TMP_Text scoreText;
@@ -14,11 +14,14 @@ namespace GC26._2048Nastya
         [SerializeField] Button newGameButton;
         [SerializeField] Button undoButton;
 
-        [Tooltip("\"Swipe or use the arrow keys...\" under the board, first launch only (GDD 4.1)")]
+        [Tooltip("The line under the board: tutorial instructions (GDD 4.0.1)")]
         [SerializeField] TMP_Text hintText;
 
-        [Header("New game confirmation")]
+        [Header("\"Are you sure?\" dialog: new game, quit, leave, reset")]
         [SerializeField] GameObject confirmPanel;
+        [SerializeField] TMP_Text confirmTitle;
+        [SerializeField] TMP_Text confirmMessage;
+        [SerializeField] TMP_Text confirmYesLabel;
         [SerializeField] Button confirmYesButton;
         [SerializeField] Button confirmNoButton;
 
@@ -67,11 +70,20 @@ namespace GC26._2048Nastya
 
         public string HintText => hintText != null ? hintText.text : null;
 
-        public void ShowConfirm(Action onYes)
+        /// <summary>Asks before something that cannot be taken back; <paramref name="onYes"/> runs only on "yes".</summary>
+        public void ShowConfirm(string title, string message, string yes, Action onYes)
         {
+            confirmTitle.SetText(title);
+            confirmMessage.SetText(message);
+            confirmYesLabel.SetText(yes);
             _onConfirm = onYes;
             confirmPanel.SetActive(true);
         }
+
+        public string ConfirmTitle => confirmTitle.text;
+
+        /// <summary>The "yes" button of the open dialog (tests and keyboard shortcuts).</summary>
+        public void ConfirmYes() => Confirm();
 
         public void CloseConfirm()
         {

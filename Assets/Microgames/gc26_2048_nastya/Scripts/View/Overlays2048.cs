@@ -14,7 +14,7 @@ namespace GC26._2048Nastya
     /// </summary>
     public sealed class Overlays2048 : MonoBehaviour
     {
-        public enum Kind { None, Win, GameOver, Pause, Menu, Settings }
+        public enum Kind { None, Win, GameOver, Pause, Menu, Settings, Debug }
 
         [Header("Start menu")]
         [SerializeField] CanvasGroup menuPanel;
@@ -22,13 +22,22 @@ namespace GC26._2048Nastya
         [SerializeField] Button continueButton;
         [SerializeField] Button tutorialButton;
         [SerializeField] Button settingsButton;
+        [SerializeField] Button quitButton;
         [SerializeField] TMP_Text versionText;
 
         [Header("Settings")]
         [SerializeField] CanvasGroup settingsPanel;
         [SerializeField] Button settingsSoundButton;
         [SerializeField] TMP_Text settingsSoundLabel;
+        [SerializeField] Button settingsDebugButton;
         [SerializeField] Button settingsBackButton;
+
+        [Header("Debug menu (exam requirement: a debug mode in the build)")]
+        [SerializeField] CanvasGroup debugPanel;
+        [SerializeField] Button debugAlmostWinButton;
+        [SerializeField] Button debugAlmostOverButton;
+        [SerializeField] Button debugResetButton;
+        [SerializeField] Button debugBackButton;
 
         [Header("Win: \"You made 2048!\"")]
         [SerializeField] CanvasGroup winPanel;
@@ -66,6 +75,11 @@ namespace GC26._2048Nastya
         public event Action ContinueClicked;
         /// <summary>"Tutorial" in the start menu: the game runs the hands-on tutorial on the board.</summary>
         public event Action TutorialClicked;
+        /// <summary>"Quit" in the start menu (the game asks "Are you sure?").</summary>
+        public event Action QuitClicked;
+        public event Action DebugAlmostWinClicked;
+        public event Action DebugAlmostOverClicked;
+        public event Action DebugResetClicked;
 
         public Kind Open { get; private set; }
         public bool IsOpen => Open != Kind.None;
@@ -91,6 +105,12 @@ namespace GC26._2048Nastya
             settingsButton.onClick.AddListener(ShowSettings);
             settingsSoundButton.onClick.AddListener(() => SoundClicked?.Invoke());
             settingsBackButton.onClick.AddListener(BackToMenu);
+            quitButton.onClick.AddListener(() => QuitClicked?.Invoke());
+            settingsDebugButton.onClick.AddListener(ShowDebug);
+            debugAlmostWinButton.onClick.AddListener(() => DebugAlmostWinClicked?.Invoke());
+            debugAlmostOverButton.onClick.AddListener(() => DebugAlmostOverClicked?.Invoke());
+            debugResetButton.onClick.AddListener(() => DebugResetClicked?.Invoke());
+            debugBackButton.onClick.AddListener(ShowSettings);
             HideAll();
         }
 
@@ -104,6 +124,7 @@ namespace GC26._2048Nastya
 
         public void ShowSettings() => Show(Kind.Settings, settingsPanel, 0f);
         public void BackToMenu() => Show(Kind.Menu, menuPanel, 0f);
+        public void ShowDebug() => Show(Kind.Debug, debugPanel, 0f);
 
         public void ShowWin() => Show(Kind.Win, winPanel, fadeIn);
 
@@ -130,7 +151,7 @@ namespace GC26._2048Nastya
             Open = Kind.None;
         }
 
-        CanvasGroup[] Panels() => new[] { menuPanel, settingsPanel, winPanel, gameOverPanel, pausePanel };
+        CanvasGroup[] Panels() => new[] { menuPanel, settingsPanel, debugPanel, winPanel, gameOverPanel, pausePanel };
 
         void Show(Kind kind, CanvasGroup panel, float duration)
         {

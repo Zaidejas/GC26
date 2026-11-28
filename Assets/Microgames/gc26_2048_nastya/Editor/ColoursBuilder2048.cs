@@ -255,7 +255,7 @@ namespace GC26._2048Nastya.EditorTools
             var hint = BuildHint(safe.transform);
             Wire(hud, "hintText", hint);
             var overlays = BuildOverlays(canvasGo.transform);
-            var confirmPanel = BuildConfirm(canvasGo.transform, out var yes, out var no);
+            var confirmPanel = BuildConfirm(canvasGo.transform, hud, out var yes, out var no);
             var splash = BuildSplash(canvasGo.transform);
             Wire(hud, "confirmPanel", confirmPanel);
             Wire(hud, "confirmYesButton", yes);
@@ -491,7 +491,7 @@ namespace GC26._2048Nastya.EditorTools
             Stretch(root, Vector2.zero, Vector2.one);
             var overlays = root.AddComponent<Overlays2048>();
 
-            // Start menu (GDD 4.0): opaque, gradient title, four buttons, version at the bottom.
+            // Start menu (GDD 4.0): opaque, gradient title, five buttons, version at the bottom.
             var menu = Node("MenuPanel", root.transform);
             Stretch(menu, Vector2.zero, Vector2.one);
             menu.AddComponent<Image>().color = _theme.background;
@@ -501,12 +501,13 @@ namespace GC26._2048Nastya.EditorTools
             menuTitle.pivot = new Vector2(0.5f, 0.5f);
             var menuButtons = Node("Buttons", menu.transform);
             var menuButtonsRect = (RectTransform)menuButtons.transform;
-            menuButtonsRect.anchorMin = menuButtonsRect.anchorMax = new Vector2(0.5f, 0.38f);
-            menuButtonsRect.sizeDelta = new Vector2(DialogButtonWidth, ButtonsHeight(4));
-            Wire(overlays, "menuNewGameButton", DialogButton(menuButtons.transform, 0, 4, "NewGameButton", "New Game"));
-            Wire(overlays, "continueButton", DialogButton(menuButtons.transform, 1, 4, "ContinueButton", "Continue"));
-            Wire(overlays, "tutorialButton", DialogButton(menuButtons.transform, 2, 4, "TutorialButton", "Tutorial"));
-            Wire(overlays, "settingsButton", DialogButton(menuButtons.transform, 3, 4, "SettingsButton", "Settings"));
+            menuButtonsRect.anchorMin = menuButtonsRect.anchorMax = new Vector2(0.5f, 0.36f);
+            menuButtonsRect.sizeDelta = new Vector2(DialogButtonWidth, ButtonsHeight(5));
+            Wire(overlays, "menuNewGameButton", DialogButton(menuButtons.transform, 0, 5, "NewGameButton", "New Game"));
+            Wire(overlays, "continueButton", DialogButton(menuButtons.transform, 1, 5, "ContinueButton", "Continue"));
+            Wire(overlays, "tutorialButton", DialogButton(menuButtons.transform, 2, 5, "TutorialButton", "Tutorial"));
+            Wire(overlays, "settingsButton", DialogButton(menuButtons.transform, 3, 5, "SettingsButton", "Settings"));
+            Wire(overlays, "quitButton", DialogButton(menuButtons.transform, 4, 5, "QuitButton", "Quit"));
             var version = Text(Node("Version", menu.transform), "v" + Game2048Nastya.Version, 32f, _theme.hudMutedText,
                 TextAlignmentOptions.Bottom, false);
             Stretch(version.gameObject, new Vector2(0f, 0.02f), new Vector2(1f, 0.08f));
@@ -514,12 +515,22 @@ namespace GC26._2048Nastya.EditorTools
             menu.SetActive(false);
 
             // Settings
-            var settings = OverlayPanel(root.transform, "SettingsPanel", "Settings", 2, 0f, out var settingsDialog);
+            var settings = OverlayPanel(root.transform, "SettingsPanel", "Settings", 3, 0f, out var settingsDialog);
             Wire(overlays, "settingsPanel", settings);
-            var settingsSound = DialogButton(settingsDialog, 0, 2, "SoundButton", "Sound Effects: On");
+            var settingsSound = DialogButton(settingsDialog, 0, 3, "SoundButton", "Sound Effects: On");
             Wire(overlays, "settingsSoundButton", settingsSound);
             Wire(overlays, "settingsSoundLabel", settingsSound.GetComponentInChildren<TMP_Text>());
-            Wire(overlays, "settingsBackButton", DialogButton(settingsDialog, 1, 2, "BackButton", "Back"));
+            Wire(overlays, "settingsDebugButton", DialogButton(settingsDialog, 1, 3, "DebugButton", "Debug Menu"));
+            Wire(overlays, "settingsBackButton", DialogButton(settingsDialog, 2, 3, "BackButton", "Back"));
+
+            // Debug menu
+            var debug = OverlayPanel(root.transform, "DebugPanel", "Debug Menu", 4, 70f, out var debugDialog,
+                "Test boards: press Left after choosing one.");
+            Wire(overlays, "debugPanel", debug);
+            Wire(overlays, "debugAlmostWinButton", DialogButton(debugDialog, 0, 4, "AlmostWinButton", "Board: One Move to 2048"));
+            Wire(overlays, "debugAlmostOverButton", DialogButton(debugDialog, 1, 4, "AlmostOverButton", "Board: One Move to Game Over"));
+            Wire(overlays, "debugResetButton", DialogButton(debugDialog, 2, 4, "ResetButton", "Reset All Progress"));
+            Wire(overlays, "debugBackButton", DialogButton(debugDialog, 3, 4, "BackButton", "Back"));
 
             // Win (T40)
             var win = OverlayPanel(root.transform, "WinPanel", "You made 2048!", 2, 90f, out var winDialog,
@@ -609,12 +620,16 @@ namespace GC26._2048Nastya.EditorTools
             return button;
         }
 
-        static GameObject BuildConfirm(Transform canvas, out Button yes, out Button no)
+        static GameObject BuildConfirm(Transform canvas, Hud2048 hud, out Button yes, out Button no)
         {
             var group = OverlayPanel(canvas, "ConfirmPanel", "Start a new game?", 2, 70f, out var dialog,
                 "The current game will be lost.");
             yes = DialogButton(dialog, 0, 2, "YesButton", "New Game");
             no = DialogButton(dialog, 1, 2, "NoButton", "Cancel");
+            // The texts change per question (new game, quit, leave, reset).
+            Wire(hud, "confirmTitle", dialog.Find("Title").GetComponent<TMP_Text>());
+            Wire(hud, "confirmMessage", dialog.Find("Message").GetComponent<TMP_Text>());
+            Wire(hud, "confirmYesLabel", yes.GetComponentInChildren<TMP_Text>());
             return group.gameObject;
         }
 
