@@ -260,8 +260,18 @@
         <label class="row"><span data-i18n="music">Music</span><input type="range" id="volMusic" min="0" max="100" step="5"><span class="val" id="volMusicV"></span></label>
         <label class="row"><span data-i18n="effects">Effects</span><input type="range" id="volFx" min="0" max="100" step="5"><span class="val" id="volFxV"></span></label>
       </div>
+      <button class="btn" id="btnDebug" data-i18n="debug" style="align-self:center; flex:none; font-size:22px">Debug menu</button>
       <p class="note" id="setVer"></p>
     </div>
+  </div>
+
+  <div id="debug" class="screen">
+    <div class="store-head">
+      <button class="back" id="btnDbgBack" data-i18n="back">◄ Back</button>
+      <h2 data-i18n="debug">Debug menu</h2>
+      <span class="wallet"></span>
+    </div>
+    <div class="store-list" id="dbgList"></div>
   </div>
 
   <div id="tutorial" class="screen">
@@ -294,7 +304,7 @@
 //  obstacle; a coin pays 1-3 marks depending on the region, times the
 //  run multiplier (+1 every 10 gates, up to x5).
 // =====================================================================
-const VERSION = '1.3.1';
+const VERSION = '1.4.0';
 const W = 480, H = 960;              // 1 : 2, a phone held upright
 const GROUND = H - 34;
 const GRAVITY = 1500, FLAP_V = -430, MAX_FALL = 620;
@@ -345,6 +355,7 @@ const COUNTRIES = {
   lt: { name: 'Grand Duchy of Lithuania', mark: [GLD, GRN, RED] },
 };
 function mark(c, k, x, y, r) {
+  if (!COUNTRIES[k]) return;            // neutral planes (app icon) carry no national marking
   const m = COUNTRIES[k].mark;
   if (Array.isArray(m)) return roundel(c, x, y, r, m);
   if (m === 'star') { CI(c, x, y, r, BLU); star(c, x, y, r * .95, WHT); CI(c, x, y, r * .3, RED); }
@@ -1006,9 +1017,9 @@ const OBST = {
       for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + .39; LN(c, [[Math.cos(a) * 8, 9 + Math.sin(a) * 8, Math.cos(a) * 12, 9 + Math.sin(a) * 12]], '#2a2a2a', 1.2); }
     }, botP: d => d < 22 ? 9 : Math.min(41, 9 + (d - 22) * 1.1),
     top(c, l) {
-      rock(c, l, -1, ['#f6c25a', '#e08a1e', '#a8560e']);
-      c.save(); c.globalAlpha = .45; for (let y = -30; y > -l; y -= 58) { c.fillStyle = '#fff1b8'; c.beginPath(); c.ellipse(-18, y, 7, 18, .2, 0, TAU); c.fill(); } c.restore();
-      for (let i = 0; i < l / 26; i++) CI(c, jit(30), -10 - Math.random() * (l - 20), 1.2 + Math.random() * 2, 'rgba(255,240,190,.6)');
+      rock(c, l, -1, ['#c9781a', '#9a4a0c', '#5e2706']);
+      c.save(); c.globalAlpha = .3; for (let y = -30; y > -l; y -= 58) { c.fillStyle = '#f0b060'; c.beginPath(); c.ellipse(-18, y, 7, 18, .2, 0, TAU); c.fill(); } c.restore();
+      for (let i = 0; i < l / 26; i++) CI(c, jit(30), -10 - Math.random() * (l - 20), 1.2 + Math.random() * 2, 'rgba(255,196,120,.45)');
       const y = -36 - Math.random() * Math.max(0, l - 80); c.save(); c.translate(10, y); c.globalAlpha = .7; c.fillStyle = '#3a2410'; c.beginPath(); c.ellipse(0, 0, 4, 1.6, .3, 0, TAU); c.fill(); LN(c, [[-1, 0, -6, -4], [1, 0, 4, -5], [0, 1, -5, 4], [0, 1, 5, 4]], '#3a2410', .6); c.fillStyle = 'rgba(255,255,255,.5)'; c.beginPath(); c.ellipse(-2, -3, 4, 1.4, -.5, 0, TAU); c.fill(); c.restore();
     }, topP: flat },
 };
@@ -1283,7 +1294,11 @@ const Sound = {
   setOn(v) { this.on = v; if (this.ctx) this.master.gain.setTargetAtTime(v ? .9 : 0, this.ctx.currentTime, .05); },
   setVolumes(m, f) { this.musicVol = m; this.fxVol = f; if (this.ctx) { this.music.gain.setTargetAtTime(m, this.ctx.currentTime, .05); this.fx.gain.setTargetAtTime(.8 * f, this.ctx.currentTime, .05); } },
   play(id) { this.want = id; if (!this.ctx || this.track === id) return; this.track = id; this.i = 0; this.next = this.ctx.currentTime + .12; },
-  wind(v) { if (this.ctx) this.windG.gain.setTargetAtTime(v, this.ctx.currentTime, .4); },
+  wind(v, kind) {
+    if (!this.ctx) return; const t = this.ctx.currentTime, snow = kind === 'snow';
+    this.windF.frequency.setTargetAtTime({ rain: 900, hail: 1100, snow: 170, sand: 620, ash: 300 }[kind] || 420, t, .3); this.windF.Q.setTargetAtTime(snow ? .35 : .6, t, .3);
+    this.windG.gain.setTargetAtTime(v * (snow ? .6 : 1), t, .4);
+  },
   hz(t, deg, oct = 0) { const s = SCALES[t.scale], n = s.length, o = Math.floor(deg / n); return 440 * Math.pow(2, (t.root + s[deg - o * n] + 12 * (o + oct) - 69) / 12); },
   note(v, f, at, dur) {
     const x = this.ctx, g = x.createGain(), lp = x.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = v.cut; const end = at + Math.max(.08, Math.min(dur * 1.15, v.d + dur * .6));
@@ -1334,7 +1349,7 @@ const LANGS = [
   ['it', 'Italiano', 'l_it'], ['tr', 'Türkçe', 'tr', 1], ['nl', 'Nederlands', 'nl'], ['zh', '中文', 'cn', 1], ['ko', '한국어', 'kr', 1], ['lt', 'Lietuvių', 'lt', 1],
 ];
 const I18N = {
-  en: { loading: 'Loading…', quitQ: 'Are you sure you want to quit?', yes: 'Yes', no: 'No', exhib: '★ GRAND AERIAL EXHIBITION ★', sub: 'Nations compete · Outfly the storm', start: 'Start', store: 'Store', howto: 'How to play', settings: 'Settings', best: 'Best',
+  en: { debug: 'Debug menu', loading: 'Loading…', quitQ: 'Are you sure you want to quit?', yes: 'Yes', no: 'No', exhib: '★ GRAND AERIAL EXHIBITION ★', sub: 'Nations compete · Outfly the storm', start: 'Start', store: 'Store', howto: 'How to play', settings: 'Settings', best: 'Best',
     over: 'Out of the race!', gates: 'Gates passed', bestHere: 'Best here', collected: 'Collected', purse: 'Prize purse', newRecord: '★ New record! ★', again: 'Fly again', regions: 'Regions', menu: 'Menu', back: '◄ Back',
     planes: 'Planes', trails: 'Trails', booms: 'Explosions', all: 'All', country: 'Country', firstFlight: 'First flight', power: 'Engine power', speed: 'Top speed', cls: 'Class',
     obstacles: 'Obstacles', storm: 'Storm', coinValue: 'Each coin', bestScore: 'Best score', buy: 'Buy', need: 'need {n} more', select: 'Select', inUse: 'In use', owned: 'Purchased', hangar: 'In your hangar', included: 'Included', free: 'Free', takeOff: 'Take off',
@@ -1345,7 +1360,7 @@ const I18N = {
     t3h: 'Silver & multiplier', t3: 'Collect silver coins. Every 10 gates the coin multiplier grows: ×2, ×3… up to ×5.',
     t4h: 'Weather', t4: 'After 25 gates every region brings its own storm. Stay calm and keep flying.',
     t5h: 'Prizes', t5: 'Spend your silver in the Store on new regions, planes, smoke trails and explosions.', next: 'Next', prev: 'Back', done: 'Let’s fly!', skip: 'Skip' },
-  es: { loading: 'Cargando…', quitQ: '¿Seguro que quieres salir?', yes: 'Sí', no: 'No', exhib: '★ GRAN EXPOSICIÓN AÉREA ★', sub: 'Las naciones compiten · Vence a la tormenta', start: 'Empezar', store: 'Tienda', howto: 'Cómo jugar', settings: 'Ajustes', best: 'Récord',
+  es: { debug: 'Menú de depuración', loading: 'Cargando…', quitQ: '¿Seguro que quieres salir?', yes: 'Sí', no: 'No', exhib: '★ GRAN EXPOSICIÓN AÉREA ★', sub: 'Las naciones compiten · Vence a la tormenta', start: 'Empezar', store: 'Tienda', howto: 'Cómo jugar', settings: 'Ajustes', best: 'Récord',
     over: '¡Fuera de la carrera!', gates: 'Puertas superadas', bestHere: 'Récord aquí', collected: 'Recogido', purse: 'Bolsa de premios', newRecord: '★ ¡Nuevo récord! ★', again: 'Volar otra vez', regions: 'Regiones', menu: 'Menú', back: '◄ Atrás',
     planes: 'Aviones', trails: 'Estelas', booms: 'Explosiones', all: 'Todos', country: 'País', firstFlight: 'Primer vuelo', power: 'Potencia', speed: 'Velocidad máx.', cls: 'Clase',
     obstacles: 'Obstáculos', storm: 'Tormenta', coinValue: 'Cada moneda', bestScore: 'Mejor puntuación', buy: 'Comprar', need: 'faltan {n}', select: 'Elegir', inUse: 'En uso', owned: 'Comprado', hangar: 'En tu hangar', included: 'Incluido', free: 'Gratis', takeOff: 'Despegar',
@@ -1356,7 +1371,7 @@ const I18N = {
     t3h: 'Plata y multiplicador', t3: 'Recoge monedas de plata. Cada 10 puertas crece el multiplicador: ×2, ×3… hasta ×5.',
     t4h: 'Clima', t4: 'Tras 25 puertas cada región trae su propia tormenta. Mantén la calma y sigue volando.',
     t5h: 'Premios', t5: 'Gasta tu plata en la Tienda en regiones, aviones, estelas de humo y explosiones.', next: 'Siguiente', prev: 'Atrás', done: '¡A volar!', skip: 'Omitir' },
-  de: { loading: 'Wird geladen…', quitQ: 'Willst du das Spiel wirklich beenden?', yes: 'Ja', no: 'Nein', exhib: '★ GROSSE FLUGAUSSTELLUNG ★', sub: 'Nationen im Wettstreit · Dem Sturm davonfliegen', start: 'Start', store: 'Laden', howto: 'Anleitung', settings: 'Einstellungen', best: 'Rekord',
+  de: { debug: 'Debug-Menü', loading: 'Wird geladen…', quitQ: 'Willst du das Spiel wirklich beenden?', yes: 'Ja', no: 'Nein', exhib: '★ GROSSE FLUGAUSSTELLUNG ★', sub: 'Nationen im Wettstreit · Dem Sturm davonfliegen', start: 'Start', store: 'Laden', howto: 'Anleitung', settings: 'Einstellungen', best: 'Rekord',
     over: 'Aus dem Rennen!', gates: 'Tore passiert', bestHere: 'Rekord hier', collected: 'Gesammelt', purse: 'Preisgeld', newRecord: '★ Neuer Rekord! ★', again: 'Nochmal fliegen', regions: 'Regionen', menu: 'Menü', back: '◄ Zurück',
     planes: 'Flugzeuge', trails: 'Rauchspuren', booms: 'Explosionen', all: 'Alle', country: 'Land', firstFlight: 'Erstflug', power: 'Motorleistung', speed: 'Höchstgeschw.', cls: 'Klasse',
     obstacles: 'Hindernisse', storm: 'Sturm', coinValue: 'Pro Münze', bestScore: 'Bestwert', buy: 'Kaufen', need: 'noch {n}', select: 'Wählen', inUse: 'Aktiv', owned: 'Gekauft', hangar: 'In deinem Hangar', included: 'Inklusive', free: 'Gratis', takeOff: 'Abheben',
@@ -1367,7 +1382,7 @@ const I18N = {
     t3h: 'Silber & Multiplikator', t3: 'Sammle Silbermünzen. Alle 10 Tore steigt der Multiplikator: ×2, ×3 … bis ×5.',
     t4h: 'Wetter', t4: 'Nach 25 Toren bringt jede Region ihren eigenen Sturm. Ruhig bleiben und weiterfliegen.',
     t5h: 'Preise', t5: 'Gib dein Silber im Laden für Regionen, Flugzeuge, Rauchspuren und Explosionen aus.', next: 'Weiter', prev: 'Zurück', done: 'Los geht’s!', skip: 'Überspringen' },
-  ru: { loading: 'Загрузка…', quitQ: 'Вы уверены, что хотите выйти?', yes: 'Да', no: 'Нет', exhib: '★ БОЛЬШАЯ АВИАЦИОННАЯ ВЫСТАВКА ★', sub: 'Страны соревнуются · Обгони бурю', start: 'Старт', store: 'Магазин', howto: 'Как играть', settings: 'Настройки', best: 'Рекорд',
+  ru: { debug: 'Меню отладки', loading: 'Загрузка…', quitQ: 'Вы уверены, что хотите выйти?', yes: 'Да', no: 'Нет', exhib: '★ БОЛЬШАЯ АВИАЦИОННАЯ ВЫСТАВКА ★', sub: 'Страны соревнуются · Обгони бурю', start: 'Старт', store: 'Магазин', howto: 'Как играть', settings: 'Настройки', best: 'Рекорд',
     over: 'Выбыл из гонки!', gates: 'Пройдено ворот', bestHere: 'Рекорд здесь', collected: 'Собрано', purse: 'Призовой фонд', newRecord: '★ Новый рекорд! ★', again: 'Лететь снова', regions: 'Регионы', menu: 'Меню', back: '◄ Назад',
     planes: 'Самолёты', trails: 'Шлейфы', booms: 'Взрывы', all: 'Все', country: 'Страна', firstFlight: 'Первый полёт', power: 'Мощность', speed: 'Макс. скорость', cls: 'Класс',
     obstacles: 'Препятствия', storm: 'Буря', coinValue: 'Монета', bestScore: 'Лучший счёт', buy: 'Купить', need: 'не хватает {n}', select: 'Выбрать', inUse: 'Выбрано', owned: 'Куплено', hangar: 'В ангаре', included: 'В комплекте', free: 'Бесплатно', takeOff: 'Взлёт',
@@ -1378,7 +1393,7 @@ const I18N = {
     t3h: 'Серебро и множитель', t3: 'Собирай серебряные монеты. Каждые 10 ворот множитель растёт: ×2, ×3… до ×5.',
     t4h: 'Погода', t4: 'После 25 ворот в каждом регионе начинается своя буря. Не паникуй и лети дальше.',
     t5h: 'Призы', t5: 'Трать серебро в магазине на регионы, самолёты, дымовые шлейфы и взрывы.', next: 'Далее', prev: 'Назад', done: 'Полетели!', skip: 'Пропустить' },
-  ja: { loading: '読み込み中…', quitQ: '本当に終了しますか？', yes: 'はい', no: 'いいえ', exhib: '★ 大航空博覧会 ★', sub: '国々が競う · 嵐を飛び越えろ', start: 'スタート', store: 'ショップ', howto: '遊び方', settings: '設定', best: 'ベスト',
+  ja: { debug: 'デバッグメニュー', loading: '読み込み中…', quitQ: '本当に終了しますか？', yes: 'はい', no: 'いいえ', exhib: '★ 大航空博覧会 ★', sub: '国々が競う · 嵐を飛び越えろ', start: 'スタート', store: 'ショップ', howto: '遊び方', settings: '設定', best: 'ベスト',
     over: 'レース脱落！', gates: '通過ゲート', bestHere: 'この地のベスト', collected: '獲得', purse: '賞金', newRecord: '★ 新記録！ ★', again: 'もう一度飛ぶ', regions: '地域', menu: 'メニュー', back: '◄ 戻る',
     planes: '飛行機', trails: 'スモーク', booms: '爆発', all: 'すべて', country: '国', firstFlight: '初飛行', power: 'エンジン出力', speed: '最高速度', cls: '種別',
     obstacles: '障害物', storm: '嵐', coinValue: 'コイン1枚', bestScore: 'ベストスコア', buy: '購入', need: 'あと{n}', select: '選択', inUse: '使用中', owned: '購入済み', hangar: '格納庫にあり', included: '標準装備', free: '無料', takeOff: '離陸',
@@ -1389,7 +1404,7 @@ const I18N = {
     t3h: '銀貨と倍率', t3: '銀貨を集めよう。ゲート10個ごとに倍率が上がります：×2、×3…最大×5。',
     t4h: '天候', t4: 'ゲート25個を過ぎると、地域ごとの嵐がやって来ます。落ち着いて飛び続けよう。',
     t5h: '賞品', t5: 'ショップで銀貨を使い、新しい地域・飛行機・スモーク・爆発を手に入れよう。', next: '次へ', prev: '戻る', done: '飛ぼう！', skip: 'スキップ' },
-  fr: { loading: 'Chargement…', quitQ: 'Voulez-vous vraiment quitter ?', yes: 'Oui', no: 'Non', exhib: '★ GRANDE EXPOSITION AÉRIENNE ★', sub: 'Les nations s’affrontent · Devancez l’orage', start: 'Jouer', store: 'Boutique', howto: 'Comment jouer', settings: 'Réglages', best: 'Record',
+  fr: { debug: 'Menu de débogage', loading: 'Chargement…', quitQ: 'Voulez-vous vraiment quitter ?', yes: 'Oui', no: 'Non', exhib: '★ GRANDE EXPOSITION AÉRIENNE ★', sub: 'Les nations s’affrontent · Devancez l’orage', start: 'Jouer', store: 'Boutique', howto: 'Comment jouer', settings: 'Réglages', best: 'Record',
     over: 'Hors course !', gates: 'Portes franchies', bestHere: 'Record ici', collected: 'Récolté', purse: 'Bourse des prix', newRecord: '★ Nouveau record ! ★', again: 'Rejouer', regions: 'Régions', menu: 'Menu', back: '◄ Retour',
     planes: 'Avions', trails: 'Traînées', booms: 'Explosions', all: 'Tous', country: 'Pays', firstFlight: 'Premier vol', power: 'Puissance', speed: 'Vitesse max.', cls: 'Catégorie',
     obstacles: 'Obstacles', storm: 'Tempête', coinValue: 'Par pièce', bestScore: 'Meilleur score', buy: 'Acheter', need: 'encore {n}', select: 'Choisir', inUse: 'En service', owned: 'Acheté', hangar: 'Dans votre hangar', included: 'Inclus', free: 'Gratuit', takeOff: 'Décoller',
@@ -1400,7 +1415,7 @@ const I18N = {
     t3h: 'Argent et multiplicateur', t3: 'Ramassez les pièces d’argent. Toutes les 10 portes, le multiplicateur grimpe : ×2, ×3… jusqu’à ×5.',
     t4h: 'Météo', t4: 'Après 25 portes, chaque région déchaîne sa propre tempête. Gardez votre calme et volez.',
     t5h: 'Prix', t5: 'Dépensez votre argent à la Boutique : régions, avions, traînées de fumée et explosions.', next: 'Suivant', prev: 'Retour', done: 'En vol !', skip: 'Passer' },
-  pt: { loading: 'A carregar…', quitQ: 'Tens a certeza de que queres sair?', yes: 'Sim', no: 'Não', exhib: '★ GRANDE EXPOSIÇÃO AÉREA ★', sub: 'As nações competem · Vence a tempestade', start: 'Iniciar', store: 'Loja', howto: 'Como jogar', settings: 'Definições', best: 'Recorde',
+  pt: { debug: 'Menu de depuração', loading: 'A carregar…', quitQ: 'Tens a certeza de que queres sair?', yes: 'Sim', no: 'Não', exhib: '★ GRANDE EXPOSIÇÃO AÉREA ★', sub: 'As nações competem · Vence a tempestade', start: 'Iniciar', store: 'Loja', howto: 'Como jogar', settings: 'Definições', best: 'Recorde',
     over: 'Fora da corrida!', gates: 'Portões passados', bestHere: 'Recorde aqui', collected: 'Recolhido', purse: 'Bolsa de prémios', newRecord: '★ Novo recorde! ★', again: 'Voar outra vez', regions: 'Regiões', menu: 'Menu', back: '◄ Voltar',
     planes: 'Aviões', trails: 'Rastos', booms: 'Explosões', all: 'Todos', country: 'País', firstFlight: 'Primeiro voo', power: 'Potência', speed: 'Velocidade máx.', cls: 'Classe',
     obstacles: 'Obstáculos', storm: 'Tempestade', coinValue: 'Cada moeda', bestScore: 'Melhor pontuação', buy: 'Comprar', need: 'faltam {n}', select: 'Escolher', inUse: 'Em uso', owned: 'Comprado', hangar: 'No teu hangar', included: 'Incluído', free: 'Grátis', takeOff: 'Descolar',
@@ -1411,7 +1426,7 @@ const I18N = {
     t3h: 'Prata e multiplicador', t3: 'Apanha moedas de prata. A cada 10 portões o multiplicador cresce: ×2, ×3… até ×5.',
     t4h: 'Tempo', t4: 'Depois de 25 portões, cada região traz a sua própria tempestade. Mantém a calma e continua a voar.',
     t5h: 'Prémios', t5: 'Gasta a tua prata na Loja em regiões, aviões, rastos de fumo e explosões.', next: 'Seguinte', prev: 'Voltar', done: 'A voar!', skip: 'Saltar' },
-  it: { loading: 'Caricamento…', quitQ: 'Vuoi davvero uscire?', yes: 'Sì', no: 'No', exhib: '★ GRANDE ESPOSIZIONE AEREA ★', sub: 'Le nazioni in gara · Supera la tempesta', start: 'Inizia', store: 'Negozio', howto: 'Come si gioca', settings: 'Impostazioni', best: 'Record',
+  it: { debug: 'Menu di debug', loading: 'Caricamento…', quitQ: 'Vuoi davvero uscire?', yes: 'Sì', no: 'No', exhib: '★ GRANDE ESPOSIZIONE AEREA ★', sub: 'Le nazioni in gara · Supera la tempesta', start: 'Inizia', store: 'Negozio', howto: 'Come si gioca', settings: 'Impostazioni', best: 'Record',
     over: 'Fuori gara!', gates: 'Porte superate', bestHere: 'Record qui', collected: 'Raccolto', purse: 'Montepremi', newRecord: '★ Nuovo record! ★', again: 'Vola ancora', regions: 'Regioni', menu: 'Menu', back: '◄ Indietro',
     planes: 'Aerei', trails: 'Scie', booms: 'Esplosioni', all: 'Tutti', country: 'Paese', firstFlight: 'Primo volo', power: 'Potenza', speed: 'Velocità max', cls: 'Categoria',
     obstacles: 'Ostacoli', storm: 'Tempesta', coinValue: 'Ogni moneta', bestScore: 'Miglior punteggio', buy: 'Compra', need: 'mancano {n}', select: 'Scegli', inUse: 'In uso', owned: 'Acquistato', hangar: 'Nel tuo hangar', included: 'Incluso', free: 'Gratis', takeOff: 'Decolla',
@@ -1422,7 +1437,7 @@ const I18N = {
     t3h: 'Argento e moltiplicatore', t3: 'Raccogli le monete d’argento. Ogni 10 porte il moltiplicatore cresce: ×2, ×3… fino a ×5.',
     t4h: 'Meteo', t4: 'Dopo 25 porte ogni regione scatena la sua tempesta. Mantieni la calma e continua a volare.',
     t5h: 'Premi', t5: 'Spendi il tuo argento nel Negozio per regioni, aerei, scie di fumo ed esplosioni.', next: 'Avanti', prev: 'Indietro', done: 'Si vola!', skip: 'Salta' },
-  tr: { loading: 'Yükleniyor…', quitQ: 'Çıkmak istediğinden emin misin?', yes: 'Evet', no: 'Hayır', exhib: '★ BÜYÜK HAVACILIK SERGİSİ ★', sub: 'Milletler yarışıyor · Fırtınayı geç', start: 'Başla', store: 'Mağaza', howto: 'Nasıl oynanır', settings: 'Ayarlar', best: 'Rekor',
+  tr: { debug: 'Hata ayıklama menüsü', loading: 'Yükleniyor…', quitQ: 'Çıkmak istediğinden emin misin?', yes: 'Evet', no: 'Hayır', exhib: '★ BÜYÜK HAVACILIK SERGİSİ ★', sub: 'Milletler yarışıyor · Fırtınayı geç', start: 'Başla', store: 'Mağaza', howto: 'Nasıl oynanır', settings: 'Ayarlar', best: 'Rekor',
     over: 'Yarış dışı!', gates: 'Geçilen kapı', bestHere: 'Buradaki rekor', collected: 'Toplanan', purse: 'Ödül kesesi', newRecord: '★ Yeni rekor! ★', again: 'Yeniden uç', regions: 'Bölgeler', menu: 'Menü', back: '◄ Geri',
     planes: 'Uçaklar', trails: 'Duman izleri', booms: 'Patlamalar', all: 'Tümü', country: 'Ülke', firstFlight: 'İlk uçuş', power: 'Motor gücü', speed: 'Azami hız', cls: 'Sınıf',
     obstacles: 'Engeller', storm: 'Fırtına', coinValue: 'Her sikke', bestScore: 'En iyi skor', buy: 'Satın al', need: '{n} eksik', select: 'Seç', inUse: 'Kullanımda', owned: 'Satın alındı', hangar: 'Hangarında', included: 'Dahil', free: 'Ücretsiz', takeOff: 'Kalkış',
@@ -1433,7 +1448,7 @@ const I18N = {
     t3h: 'Gümüş ve çarpan', t3: 'Gümüş sikkeleri topla. Her 10 kapıda çarpan büyür: ×2, ×3… en çok ×5.',
     t4h: 'Hava durumu', t4: '25 kapıdan sonra her bölge kendi fırtınasını getirir. Sakin kal, uçmaya devam et.',
     t5h: 'Ödüller', t5: 'Gümüşünü mağazada yeni bölgeler, uçaklar, duman izleri ve patlamalar için harca.', next: 'İleri', prev: 'Geri', done: 'Haydi uçalım!', skip: 'Geç' },
-  nl: { loading: 'Laden…', quitQ: 'Weet je zeker dat je wilt stoppen?', yes: 'Ja', no: 'Nee', exhib: '★ GROTE LUCHTVAARTSHOW ★', sub: 'Naties strijden · Vlieg de storm voorbij', start: 'Start', store: 'Winkel', howto: 'Speluitleg', settings: 'Instellingen', best: 'Record',
+  nl: { debug: 'Debugmenu', loading: 'Laden…', quitQ: 'Weet je zeker dat je wilt stoppen?', yes: 'Ja', no: 'Nee', exhib: '★ GROTE LUCHTVAARTSHOW ★', sub: 'Naties strijden · Vlieg de storm voorbij', start: 'Start', store: 'Winkel', howto: 'Speluitleg', settings: 'Instellingen', best: 'Record',
     over: 'Uit de race!', gates: 'Poorten gehaald', bestHere: 'Record hier', collected: 'Verzameld', purse: 'Prijzenpot', newRecord: '★ Nieuw record! ★', again: 'Opnieuw vliegen', regions: 'Regio’s', menu: 'Menu', back: '◄ Terug',
     planes: 'Vliegtuigen', trails: 'Rooksporen', booms: 'Explosies', all: 'Alle', country: 'Land', firstFlight: 'Eerste vlucht', power: 'Motorvermogen', speed: 'Topsnelheid', cls: 'Klasse',
     obstacles: 'Obstakels', storm: 'Storm', coinValue: 'Per munt', bestScore: 'Beste score', buy: 'Kopen', need: 'nog {n}', select: 'Kiezen', inUse: 'In gebruik', owned: 'Gekocht', hangar: 'In je hangar', included: 'Inbegrepen', free: 'Gratis', takeOff: 'Opstijgen',
@@ -1444,7 +1459,7 @@ const I18N = {
     t3h: 'Zilver en vermenigvuldiger', t3: 'Verzamel zilveren munten. Elke 10 poorten groeit de vermenigvuldiger: ×2, ×3… tot ×5.',
     t4h: 'Weer', t4: 'Na 25 poorten brengt elke regio zijn eigen storm. Blijf kalm en blijf vliegen.',
     t5h: 'Prijzen', t5: 'Besteed je zilver in de winkel aan regio’s, vliegtuigen, rooksporen en explosies.', next: 'Volgende', prev: 'Terug', done: 'Vliegen maar!', skip: 'Overslaan' },
-  zh: { loading: '加载中…', quitQ: '确定要退出吗？', yes: '是', no: '否', exhib: '★ 盛大航空博览会 ★', sub: '各国同场竞技 · 飞越风暴', start: '开始', store: '商店', howto: '玩法说明', settings: '设置', best: '最佳',
+  zh: { debug: '调试菜单', loading: '加载中…', quitQ: '确定要退出吗？', yes: '是', no: '否', exhib: '★ 盛大航空博览会 ★', sub: '各国同场竞技 · 飞越风暴', start: '开始', store: '商店', howto: '玩法说明', settings: '设置', best: '最佳',
     over: '退出比赛！', gates: '通过关门', bestHere: '本地最佳', collected: '收集', purse: '奖金', newRecord: '★ 新纪录！ ★', again: '再飞一次', regions: '地区', menu: '菜单', back: '◄ 返回',
     planes: '飞机', trails: '烟迹', booms: '爆炸', all: '全部', country: '国家', firstFlight: '首飞', power: '发动机功率', speed: '最高速度', cls: '类别',
     obstacles: '障碍', storm: '风暴', coinValue: '每枚硬币', bestScore: '最高分', buy: '购买', need: '还差{n}', select: '选择', inUse: '使用中', owned: '已购买', hangar: '已在机库', included: '标配', free: '免费', takeOff: '起飞',
@@ -1455,7 +1470,7 @@ const I18N = {
     t3h: '银币与倍数', t3: '收集银币。每通过10道关门，硬币倍数增加：×2、×3……最高×5。',
     t4h: '天气', t4: '通过25道关门后，每个地区都会迎来自己的风暴。保持冷静，继续飞行。',
     t5h: '奖品', t5: '在商店用银币购买新地区、飞机、烟迹和爆炸效果。', next: '下一步', prev: '返回', done: '起飞吧！', skip: '跳过' },
-  ko: { loading: '불러오는 중…', quitQ: '정말 종료하시겠습니까?', yes: '예', no: '아니요', exhib: '★ 대 항공 박람회 ★', sub: '각국이 겨룬다 · 폭풍을 앞질러라', start: '시작', store: '상점', howto: '게임 방법', settings: '설정', best: '최고',
+  ko: { debug: '디버그 메뉴', loading: '불러오는 중…', quitQ: '정말 종료하시겠습니까?', yes: '예', no: '아니요', exhib: '★ 대 항공 박람회 ★', sub: '각국이 겨룬다 · 폭풍을 앞질러라', start: '시작', store: '상점', howto: '게임 방법', settings: '설정', best: '최고',
     over: '레이스 탈락!', gates: '통과한 게이트', bestHere: '이곳 최고 기록', collected: '획득', purse: '상금', newRecord: '★ 신기록! ★', again: '다시 비행', regions: '지역', menu: '메뉴', back: '◄ 뒤로',
     planes: '비행기', trails: '연기 꼬리', booms: '폭발', all: '전체', country: '국가', firstFlight: '첫 비행', power: '엔진 출력', speed: '최고 속도', cls: '분류',
     obstacles: '장애물', storm: '폭풍', coinValue: '동전 하나', bestScore: '최고 점수', buy: '구매', need: '{n} 부족', select: '선택', inUse: '사용 중', owned: '구매함', hangar: '격납고에 있음', included: '기본 제공', free: '무료', takeOff: '이륙',
@@ -1466,7 +1481,7 @@ const I18N = {
     t3h: '은화와 배수', t3: '은화를 모으세요. 게이트 10개마다 배수가 커집니다: ×2, ×3… 최대 ×5.',
     t4h: '날씨', t4: '게이트 25개를 지나면 지역마다 고유한 폭풍이 몰려옵니다. 침착하게 계속 비행하세요.',
     t5h: '상품', t5: '상점에서 은화로 새 지역, 비행기, 연기 꼬리, 폭발 효과를 사세요.', next: '다음', prev: '이전', done: '날아가자!', skip: '건너뛰기' },
-  lt: { loading: 'Įkeliama…', quitQ: 'Ar tikrai nori išeiti?', yes: 'Taip', no: 'Ne', exhib: '★ DIDŽIOJI AVIACIJOS PARODA ★', sub: 'Tautos varžosi · Aplenk audrą', start: 'Pradėti', store: 'Parduotuvė', howto: 'Kaip žaisti', settings: 'Nustatymai', best: 'Rekordas',
+  lt: { debug: 'Derinimo meniu', loading: 'Įkeliama…', quitQ: 'Ar tikrai nori išeiti?', yes: 'Taip', no: 'Ne', exhib: '★ DIDŽIOJI AVIACIJOS PARODA ★', sub: 'Tautos varžosi · Aplenk audrą', start: 'Pradėti', store: 'Parduotuvė', howto: 'Kaip žaisti', settings: 'Nustatymai', best: 'Rekordas',
     over: 'Iškritai iš lenktynių!', gates: 'Įveikti vartai', bestHere: 'Rekordas čia', collected: 'Surinkta', purse: 'Prizų fondas', newRecord: '★ Naujas rekordas! ★', again: 'Skristi dar kartą', regions: 'Regionai', menu: 'Meniu', back: '◄ Atgal',
     planes: 'Lėktuvai', trails: 'Dūmų pėdsakai', booms: 'Sprogimai', all: 'Visi', country: 'Šalis', firstFlight: 'Pirmasis skrydis', power: 'Variklio galia', speed: 'Didž. greitis', cls: 'Klasė',
     obstacles: 'Kliūtys', storm: 'Audra', coinValue: 'Viena moneta', bestScore: 'Geriausias rezultatas', buy: 'Pirkti', need: 'trūksta {n}', select: 'Rinktis', inUse: 'Naudojamas', owned: 'Nupirkta', hangar: 'Tavo angare', included: 'Įskaičiuota', free: 'Nemokamai', takeOff: 'Kilti',
@@ -2465,6 +2480,8 @@ function resize() {
 window.addEventListener('resize', resize); resize();
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+// Debug menu state (v1.4). Nothing here is saved; every switch resets when the game restarts.
+const DBG = { fps: false, god: false, boxes: false, gold: false, weather: null, quality: null, startScore: 0, fpsNow: 0, frames: 0, acc: 0 };
 const CLOUD_C = [[255, 255, 255], [208, 211, 215], [84, 89, 99]];
 function wmix(arr, w) { const i = w <= 1 ? 0 : 1, t = w <= 1 ? w : w - 1, a = arr[i], b = arr[i + 1]; return `rgb(${a.map((v, k) => Math.round(v + (b[k] - v) * t)).join(',')})`; }
 // Weather: 0 clear, 1 overcast, 2 = the region's own storm
@@ -2472,6 +2489,7 @@ function wmix(arr, w) { const i = w <= 1 ? 0 : 1, t = w <= 1 ? w : w - 1, a = ar
 // for a while, then changes again; storms become a little more likely the further you fly.
 function weatherDirector(dt) {
   if (G.state !== 'playing') return;
+  if (DBG.weather !== null) { G.wTarget = DBG.weather; return; }
   G.wTimer -= dt; if (G.wTimer > 0) return;
   const storm = G.score < 6 ? 0 : Math.min(.5, .22 + G.score * .006), cloud = .35, r = Math.random(), prev = G.wTarget;
   G.wTarget = r < storm ? 2 : r < storm + cloud ? 1 : 0;
@@ -2496,6 +2514,7 @@ function reset() {
   G.region = REGION_BY_ID[save.region] || REGIONS[0]; G.plane = { x: 120, y: H / 2 - 20, vy: 0, angle: 0, prop: 0 };
   Object.assign(G, { obs: [], coins: [], sparks: [], pops: [], bolts: [], drops: [], petals: [], boom: null, score: 0, runCoins: 0, mult: 1, time: 0, weather: 0, flash: 0, hit: 0, shake: 0, overShown: false, gun: 0, wTarget: 0, wTimer: rnd(8, 12) });
   G.trail = new Trail(save.trail);
+  if (DBG.startScore) { G.score = DBG.startScore; G.mult = coinMult(G.score); }
   for (let i = 0; i < 3; i++) spawn(W + 160 + i * SPACING);
 }
 // The taller 1:2 screen would allow huge jumps between gates, so each gap stays within MAX_SHIFT of the previous one
@@ -2506,7 +2525,7 @@ function spawn(x) {
   const lo = Math.max(margin, pc - MAX_SHIFT - gap / 2), hi = Math.min(GROUND - margin - gap, pc + MAX_SHIFT - gap / 2);
   const gapTop = lo + Math.random() * Math.max(0, hi - lo), gapBot = gapTop + gap, o = OBST[G.region.id];
   G.obs.push({ x, gapTop, gapBot, passed: false, top: makeSprite(o.top, gapTop + 12, -1), bot: makeSprite(o.bot, GROUND - gapBot + 4, 1) });
-  if (Math.random() < .7) G.coins.push({ x, y: gapTop + gap / 2 + rnd(-gap * .2, gap * .2), spin: rnd(0, TAU), gold: G.score > 2 && Math.random() < GOLD_CHANCE });
+  if (Math.random() < .7) G.coins.push({ x, y: gapTop + gap / 2 + rnd(-gap * .2, gap * .2), spin: rnd(0, TAU), gold: DBG.gold || (G.score > 2 && Math.random() < GOLD_CHANCE) });
   if (Math.random() < .3) { const pr = G.obs[G.obs.length - 2], py = pr ? (pr.gapTop + pr.gapBot) / 2 : H / 2; G.coins.push({ x: x - SPACING / 2, y: (py + gapTop + gap / 2) / 2, spin: rnd(0, TAU) }); }
 }
 function makeBolt() {
@@ -2559,7 +2578,7 @@ function update(dt) {
   const [vx, vy] = wx.v; for (const d of G.drops) { d.x += vx * d.z * (wx.wind > .3 ? gust : 1) * dt + (wx.k === 'snow' || wx.k === 'ash' ? Math.sin(G.time * 2 + d.w) * 22 * dt : 0); d.y += vy * d.z * dt + (wx.k === 'sand' ? Math.sin(G.time * 3 + d.w) * 40 * dt : 0); if (d.y > H + 10) { d.y = rnd(-40, 0); d.x = rnd(0, W + 260); } if (d.x < -50) { d.x = W + rnd(10, 60); d.y = rnd(-40, H); } }
   const wantP = Math.round((wx.petals || 0) * Math.max(e, wx.petalBase || 0) * Q_PARTICLES[QUALITY]); if (G.petals.length > wantP) G.petals.length = wantP; while (G.petals.length < wantP) G.petals.push({ x: rnd(0, W), y: rnd(0, H), z: rnd(.6, 1.3), w: rnd(0, TAU) });
   for (const q of G.petals) { q.x -= (70 + 360 * e * gust) * q.z * dt; q.y += (36 + 60 * e) * q.z * dt; q.w += dt * 5; if (q.x < -10 || q.y > H) { q.x = W + rnd(0, 80); q.y = rnd(-60, H * .8); } }
-  Sound.wind(G.state === 'menu' ? 0 : e * wx.wind * .42);
+  Sound.wind(G.state === 'menu' ? 0 : e * wx.wind * .42, wx.k);
   G.coins.forEach(cn => { cn.spin += dt * 4; }); G.sparks.forEach(s => { s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt; }); G.sparks = G.sparks.filter(s => s.life > 0); G.pops.forEach(s => { s.y -= 46 * dt; s.life -= dt; }); G.pops = G.pops.filter(s => s.life > 0);
   if (G.boom) { G.boom.update(dt); if (G.boom.done) G.boom = null; }
   if (G.trail) { const [tx, ty] = tailOf(p.x, p.y, p.angle); G.trail.update(dt, tx, ty, moving ? speed : 0, G.state !== 'over'); }
@@ -2569,7 +2588,7 @@ function update(dt) {
   if (G.state === 'over') { if (!G.overShown && G.time > 1.5) { G.overShown = true; showOver(); } return; }
 
   p.vy = Math.min(p.vy + GRAVITY * dt, MAX_FALL); p.y += p.vy * dt; p.angle += (clamp(p.vy / 500, -.45, 1.2) - p.angle) * Math.min(1, dt * 8);
-  if (p.y < 12) { p.y = 12; p.vy = 0; } if (p.y > GROUND - 14) { p.y = GROUND - 14; crash(); return; }
+  if (p.y < 12) { p.y = 12; p.vy = 0; } if (p.y > GROUND - 14) { p.y = GROUND - 14; if (DBG.god) p.vy = FLAP_V * .7; else { crash(); return; } }
   for (const o of G.obs) { o.x -= speed * dt; if (!o.passed && o.x + CLIFF_W / 2 < p.x - 20) { o.passed = true; G.score++; const m = coinMult(G.score); if (m > G.mult) { G.mult = m; G.pops.push({ x: W / 2, y: 150, life: 1.4, s: T('multUp', { n: m }), size: 30 }); Sound.coin(); } } }
   for (const cn of G.coins) {
     cn.x -= speed * dt;
@@ -2577,7 +2596,7 @@ function update(dt) {
   }
   G.coins = G.coins.filter(cn => !cn.taken && cn.x > -40); if (G.obs[0].x < -CLIFF_W) G.obs.shift();
   const lastO = G.obs[G.obs.length - 1]; if (lastO.x < W + 160 - SPACING) spawn(lastO.x + SPACING);
-  for (const o of G.obs) if (collides(o, p)) { crash(); break; }
+  if (!DBG.god) for (const o of G.obs) if (collides(o, p)) { crash(); break; }
 }
 
 // =====================================================================
@@ -2652,6 +2671,9 @@ function draw() {
     ctx.fillStyle = 'rgba(20,24,18,.5)'; ctx.beginPath(); ctx.roundRect(W - 106, 14, 92, 34, 6); ctx.fill(); drawCoin(ctx, W - 88, 31, 11, 0); text(String(G.runCoins), W - 24, 41, 26, ELITE, 'right');
     if (G.mult > 1) { ctx.fillStyle = 'rgba(142,42,30,.78)'; ctx.beginPath(); ctx.roundRect(W - 106, 52, 92, 26, 6); ctx.fill(); text('×' + G.mult, W - 60, 72, 22, ELITE); }
   }
+  if (DBG.boxes && G.state !== 'menu') { ctx.save(); ctx.lineWidth = 2; ctx.strokeStyle = '#ff2a6a'; ctx.strokeRect(p.x - 22, p.y - 9, 44, 18); ctx.strokeStyle = '#2affd0';
+    for (const o of G.obs) { const ob = OBST[G.region.id]; ctx.beginPath(); for (let d = 0; d <= 120; d += 6) { ctx.moveTo(o.x - ob.topP(d), o.gapTop - d); ctx.lineTo(o.x + ob.topP(d), o.gapTop - d); ctx.moveTo(o.x - ob.botP(d), o.gapBot + d); ctx.lineTo(o.x + ob.botP(d), o.gapBot + d); } ctx.stroke(); } ctx.restore(); }
+  if (DBG.fps) { ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(8, H - 62, 210, 26); text(`${DBG.fpsNow} fps · Q${QUALITY} · ${canvas.width}×${canvas.height}`, 14, H - 43, 15, ELITE, 'left'); }
   if (G.state === 'ready') { { const tr3 = tRegion(G.region); text(tr3.name, W / 2, 168, 46); text(tr3.place, W / 2, 198, 18, ELITE); } text(T('tap'), W / 2, H / 2 + 80, 22, ELITE); text(G.region.value > 1 ? T('worth', { n: G.region.value }) : T('gatesHint'), W / 2, H / 2 + 112, 17, ELITE); }
 }
 
@@ -2660,7 +2682,7 @@ function draw() {
 // =====================================================================
 const $ = id => document.getElementById(id);
 let quitOpen = false, screenId = 'menu', storeTab = 'planes', planeFilter = 'all', boomCards = [], trailCards = [];
-const NO_SOUND_BTN = new Set(['store', 'levels', 'settings', 'tutorial']);
+const NO_SOUND_BTN = new Set(['store', 'levels', 'settings', 'tutorial', 'debug']);
 // long translations: shrink a button's text until it fits on one line
 function fitButtons(root) { root.querySelectorAll('.btn, .tabs button, .toggle').forEach(b => { b.style.fontSize = ''; let fs = parseFloat(getComputedStyle(b).fontSize), guard = 0; while (b.scrollWidth > b.clientWidth + 1 && fs > 11 && guard++ < 40) { fs -= 1; b.style.fontSize = fs + 'px'; } }); }
 function show(id) { screenId = id; document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id)); if (document.activeElement) document.activeElement.blur(); $('btnSound').style.display = NO_SOUND_BTN.has(id) ? 'none' : ''; const el = id && $(id); if (el) fitButtons(el); }
@@ -2832,6 +2854,30 @@ $('tabPlanes').onclick = () => openStore('planes'); $('tabBooms').onclick = () =
 $('btnBack').onclick = toMenu; $('btnLevelBack').onclick = toMenu; $('btnSetBack').onclick = toMenu; $('btnRetry').onclick = startGame; $('btnRegions').onclick = () => { toMenu(); openLevels(); }; $('btnMenu').onclick = toMenu;
 $('btnSound').onclick = () => { toggleSound(); $('btnSound').blur(); };
 
+// ---- Debug menu (v1.4): Settings → Debug menu. Developer switches for testing; nothing is saved.
+function buildDebug() {
+  const L = $('dbgList'); L.innerHTML = '';
+  const sect = (title) => { const d = document.createElement('div'); d.className = 'sect'; d.innerHTML = `<h3>${title}</h3>`; L.appendChild(d); return d; };
+  const row = (box, label, btnText, on, click) => { const r = document.createElement('div'); r.className = 'row'; r.innerHTML = `<span>${label}</span>`; const b = document.createElement('button'); b.className = 'toggle' + (on === false ? ' off' : ''); b.textContent = btnText; b.onclick = () => { click(b); buildDebug(); fitButtons($('debug')); }; r.appendChild(b); box.appendChild(r); return b; };
+  const sw = (box, label, key) => row(box, label, DBG[key] ? T('on') : T('off'), DBG[key], () => { DBG[key] = !DBG[key]; });
+  const info = sect('Info');
+  info.insertAdjacentHTML('beforeend', `<div class="row"><span>Version</span><span>${VERSION}</span></div><div class="row"><span>Platform</span><span>${APP || 'browser'}${MOBILE ? ' (mobile)' : ''}</span></div><div class="row"><span>Language</span><span>${save.lang}</span></div><div class="row"><span>Canvas</span><span>${canvas.width} × ${canvas.height}, quality ${QUALITY}</span></div><div class="row"><span>Coins / best</span><span>${save.coins} / ${save.best}</span></div>`);
+  const view = sect('Display');
+  sw(view, 'FPS counter', 'fps'); sw(view, 'Show hitboxes', 'boxes');
+  row(view, 'Quality', ['Auto', 'High', 'Medium', 'Low'][DBG.quality === null ? 0 : DBG.quality + 1], true, () => { DBG.quality = DBG.quality === null ? 0 : DBG.quality < 2 ? DBG.quality + 1 : null; QUALITY = DBG.quality === null ? (MOBILE ? 1 : 0) : DBG.quality; resize(); });
+  const play = sect('Gameplay');
+  sw(play, 'Invincible (no crashes)', 'god'); sw(play, 'Gold coins only', 'gold');
+  row(play, 'Weather', ['Auto', 'Clear', 'Clouds', 'Storm'][DBG.weather === null ? 0 : DBG.weather + 1], true, () => { DBG.weather = DBG.weather === null ? 0 : DBG.weather < 2 ? DBG.weather + 1 : null; });
+  row(play, 'Start the next flight at gate', String(DBG.startScore), true, () => { DBG.startScore = (DBG.startScore + 10) % 50; });
+  const data = sect('Save data');
+  row(data, 'Coins', '+1000', true, () => { save.coins += 1000; persist(); refreshMoney(); Sound.coin(); });
+  row(data, 'Unlock everything', 'OK', true, () => { save.owned = PLANES.map(p => p.id); save.regions = REGIONS.map(r => r.id); save.trails = TRAILS.map(t => t.id); save.booms = BOOMS.map(b => b.id); persist(); Sound.coin(); });
+  row(data, 'Show the tutorial on next launch', save.tutSeen ? T('off') : T('on'), !save.tutSeen, () => { save.tutSeen = !save.tutSeen; persist(); });
+  row(data, 'Reset all progress', DBG.armReset ? 'Tap again!' : 'Reset', !DBG.armReset, () => { if (!DBG.armReset) { DBG.armReset = true; setTimeout(() => { DBG.armReset = false; if (screenId === 'debug') buildDebug(); }, 3000); return; } DBG.armReset = false; const lang = save.lang; loadSave({ v: 3, lang, tutSeen: true }); persist(); refreshMoney(); });
+}
+function openDebug() { buildDebug(); show('debug'); }
+$('btnDebug').onclick = openDebug; $('btnDbgBack').onclick = openSettings;
+
 // ---- Back arrow / Escape (v1.2): sub-screens go back to the menu; elsewhere ask before quitting.
 // ?app=android|win is set by the native wrappers, which handle the system back button themselves.
 const APP = new URLSearchParams(location.search).get('app') || '';
@@ -2845,7 +2891,7 @@ function doQuit() {
 }
 let lastBack = 0;
 function goBack() { const now = performance.now(); if (now - lastBack < 350) return; lastBack = now;   // one press may arrive by two routes
-  if (document.getElementById('splash')) return; if (quitOpen) return closeQuit(); if (['store', 'levels', 'settings'].includes(screenId)) return toMenu(); if (screenId === 'tutorial') return closeTutorial(); openQuit(); }
+  if (document.getElementById('splash')) return; if (quitOpen) return closeQuit(); if (screenId === 'debug') return openSettings(); if (['store', 'levels', 'settings'].includes(screenId)) return toMenu(); if (screenId === 'tutorial') return closeTutorial(); openQuit(); }
 window.soaringBack = goBack;
 $('quitYes').onclick = doQuit; $('quitNo').onclick = closeQuit;
 // Browsers skip history entries that were added without a tap, so the trap entry is (re)armed on the next
@@ -2857,7 +2903,7 @@ window.addEventListener('mouseup', e => { if (e.button === 3) { e.preventDefault
 
 // ---- Loading screen (v1.3): a plane loops the loop and writes a ribbon in the sky while the bar fills.
 function runSplash() {
-  const el = $('splash'), cv = $('splashCv'), c = cv.getContext('2d'), t0 = performance.now(), MIN = 2900, trail = new Trail('sash', 3);
+  const el = $('splash'), cv = $('splashCv'), c = cv.getContext('2d'), t0 = performance.now(), MIN = 2900, trail = new Trail('white', 3);
   $('splashMsg').textContent = T('loading'); $('splash').querySelector('.top').textContent = T('exhib');
   let last = t0, done = false, fontsReady = !document.fonts;
   if (document.fonts) document.fonts.ready.then(() => { fontsReady = true; });
@@ -2873,7 +2919,7 @@ function runSplash() {
     c.setTransform(2, 0, 0, 2, 0, 0); skyGrad(c, 380, 190, '#6a9ecb', '#f3e2bf');
     CI(c, 300, 52, 22, 'rgba(255,246,214,.9)'); puff(c, 70, 40, 13, 'rgba(255,255,255,.9)'); puff(c, 330, 150, 16, 'rgba(255,255,255,.85)');
     hills(c, 380, 190, 170, 14, '#7f9a5a', 2); trail.draw(c);
-    c.save(); c.translate(x, y); c.rotate(a); c.scale(1.6, 1.6); drawPlane(c, 'lt_gediminas', t / 18); c.restore();
+    c.save(); c.translate(x, y); c.rotate(a); c.scale(1.6, 1.6); drawShowPlane(c, t / 18); c.restore();
     if (t > MIN && fontsReady) { done = true; el.classList.add('hide'); setTimeout(() => el.remove(), 700); return; }
     requestAnimationFrame(step);
   }
@@ -2881,15 +2927,19 @@ function runSplash() {
   setTimeout(() => { if (!done) { done = true; el.classList.add('hide'); setTimeout(() => el.remove(), 700); } }, 6000);   // never stay longer than 6 s
   el.addEventListener('pointerdown', () => { if (performance.now() - t0 > 1200 && !done) { done = true; el.classList.add('hide'); setTimeout(() => el.remove(), 700); } });
 }
+// v1.4: a neutral exhibition racer (no national colours) for the app icon and the loading screen
+const SHOW_PLANE = { ck: 'none', fus: 'round', body: '#b8322a', dark: '#7a1f18', light: '#d65a48', wing: '#f1e6c8', wingDark: '#cdbf98', eng: 'spinner', cowl: '#2d3b4f', wings: [[-10, 6, 26, 4], [-12, -17.5, 29, 4.6]], struts: 'X', tailS: 'shark', fin: '#f1e6c8', stab: '#cdbf98', gun: 1,
+  extra: c => { CI(c, -19, -.3, 4.4, '#f4efe0'); c.strokeStyle = '#151515'; c.lineWidth = .6; c.beginPath(); c.arc(-19, -.3, 4.4, 0, TAU); c.stroke(); c.fillStyle = '#151515'; c.font = 'bold 6px Georgia, serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('1', -19, 0); } };
+const drawShowPlane = (c, t) => aero(c, t, SHOW_PLANE);
 // ---- App icon (v1.3): soaring-plane.html?icon=1 paints the 1024 x 1024 icon used by the Android and Windows builds.
 function paintIcon(c) {
   const g = c.createLinearGradient(0, 0, 0, 1024); g.addColorStop(0, '#173f66'); g.addColorStop(.55, '#4d8cc0'); g.addColorStop(1, '#f4c27a'); c.fillStyle = g; c.fillRect(0, 0, 1024, 1024);
   c.save(); c.translate(250, 800); for (let i = 0; i < 28; i++) { c.rotate(TAU / 28); c.fillStyle = i % 2 ? 'rgba(255,236,180,.16)' : 'rgba(255,236,180,.04)'; c.beginPath(); c.moveTo(0, 0); c.lineTo(1600, -150); c.lineTo(1600, 150); c.fill(); } c.restore();
   const sg = c.createRadialGradient(250, 800, 20, 250, 800, 260); sg.addColorStop(0, 'rgba(255,246,214,1)'); sg.addColorStop(.4, 'rgba(255,236,180,.6)'); sg.addColorStop(1, 'rgba(255,236,180,0)'); c.fillStyle = sg; c.fillRect(0, 500, 600, 524);
   puff(c, 820, 230, 46, 'rgba(255,255,255,.9)'); puff(c, 150, 330, 34, 'rgba(255,255,255,.75)');
-  ['#f2b81f', '#1f8a4a', '#c8262c'].forEach((col, k) => { const o = (k - 1) * 24; c.strokeStyle = col; c.lineWidth = 26; c.lineCap = 'round'; c.beginPath(); c.moveTo(-30, 930 + o); c.bezierCurveTo(170, 900 + o, 230, 640 + o, 350, 600 + o); c.stroke(); });
+  for (const [w, col] of [[70, 'rgba(255,255,255,.35)'], [46, 'rgba(255,255,255,.75)'], [24, '#ffffff']]) { c.strokeStyle = col; c.lineWidth = w; c.lineCap = 'round'; c.beginPath(); c.moveTo(-30, 930); c.bezierCurveTo(170, 900, 230, 640, 350, 600); c.stroke(); }   // white exhibition smoke
   puff(c, 230, 960, 95, '#fffdf6'); puff(c, 560, 1000, 110, '#fffaf0'); puff(c, 900, 930, 80, '#f6f0e2');
-  c.save(); c.translate(560, 500); c.rotate(-.3); c.scale(7.2, 7.2); drawPlane(c, 'lt_gediminas', .9); c.restore();
+  c.save(); c.translate(560, 500); c.rotate(-.3); c.scale(7.2, 7.2); drawShowPlane(c, .9); c.restore();
 }
 function renderIcon() {
   document.body.innerHTML = ''; document.body.style.background = '#000';
@@ -2901,13 +2951,24 @@ let last = performance.now();
 let slowT = 0, slowN = 0;
 function frame(now) {
   const raw = (now - last) / 1000, dt = clamp(raw, 0, 1 / 30); last = now;
-  if (G.state === 'playing' && QUALITY < 2 && raw < .5) { slowT += raw; slowN++; if (slowN >= 120) { if (slowT / slowN > 1 / 42) { QUALITY++; resize(); } slowT = 0; slowN = 0; } } if (!(quitOpen && G.state === 'playing')) update(dt); draw();
+  DBG.frames++; DBG.acc += raw; if (DBG.acc >= .5) { DBG.fpsNow = Math.round(DBG.frames / DBG.acc); DBG.frames = 0; DBG.acc = 0; }
+  if (DBG.quality === null && G.state === 'playing' && QUALITY < 2 && raw < .5) { slowT += raw; slowN++; if (slowN >= 120) { if (slowT / slowN > 1 / 42) { QUALITY++; resize(); } slowT = 0; slowN = 0; } } if (SHOT === 'play') shotPilot(); if (!(quitOpen && G.state === 'playing')) update(dt); draw();
   if (screenId === 'store' && storeTab === 'booms') animateBooms(dt); if (screenId === 'store' && storeTab === 'trails') animateTrails(dt); if (screenId === 'tutorial') animateTut(dt);
   requestAnimationFrame(frame);
 }
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { paintCoins(); const el = screenId && $(screenId); if (el) fitButtons(el); });
-if (location.hash === '#debug') window.__soaring = { G, save, REGIONS, PLANES, BOOMS, TRAILS, OBST, WEATHER, SCENES, TRACKS, I18N, LANGS, Boom, Trail, Sound, drawPlane, drawFlag, spawn, makeSprite, update, draw, startGame, toMenu, openStore, openLevels, openSettings, openTutorial, applyLang, goBack, L10N, CLASS_LIST, COUNTRIES, collides, loadSave, persist, regionPreview, planePreview, coinMult };
+if (location.hash === '#debug') window.__soaring = { G, save, REGIONS, PLANES, BOOMS, TRAILS, OBST, WEATHER, SCENES, TRACKS, I18N, LANGS, Boom, Trail, Sound, drawPlane, drawFlag, spawn, makeSprite, update, draw, startGame, toMenu, openStore, openLevels, openSettings, openTutorial, applyLang, openDebug, DBG, goBack, L10N, CLASS_LIST, COUNTRIES, collides, loadSave, persist, regionPreview, planePreview, coinMult };
+// Screenshot mode (debug, v1.4): ?shot=menu|play|store|regions|settings[&region=id][&lang=xx] opens one screen directly, without the
+// loading screen or tutorial; 'play' flies on autopilot. Used to capture the Full HD screenshots for the exam submission.
+const SHOT = new URLSearchParams(location.search).get('shot');
+function shotPilot() { if (G.state === 'ready') return flap(); if (G.state !== 'playing') return; const p = G.plane, o = G.obs.find(o => o.x + 70 > p.x) || G.obs[0]; if (p.y > (o.gapTop + o.gapBot) / 2 + 16 && p.vy > -60) flap(); }
 if (new URLSearchParams(location.search).has('icon')) renderIcon();
+else if (SHOT) {
+  const q = new URLSearchParams(location.search); if (I18N[q.get('lang')]) save.lang = q.get('lang'); save.tutSeen = true; $('splash').remove(); applyLang(); paintCoins(); toMenu();
+  if (SHOT === 'play') { const r = REGION_BY_ID[q.get('region')] ? q.get('region') : 'france'; if (!save.regions.includes(r)) save.regions.push(r); save.region = r; DBG.god = true; startGame(); for (let i = 0; i < 60 * (+q.get('t') || 7); i++) { shotPilot(); update(1 / 60); } }   // fly a few seconds before the picture is taken
+  else if (SHOT === 'store') openStore('planes'); else if (SHOT === 'regions') openLevels(); else if (SHOT === 'settings') openSettings();
+  requestAnimationFrame(frame);
+}
 else { applyLang(); paintCoins(); toMenu(); if (!save.tutSeen) openTutorial(); requestAnimationFrame(frame); runSplash(); }
 })();
 </script>

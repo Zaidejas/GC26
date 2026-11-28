@@ -5,6 +5,26 @@ Unity ignores this `Prototype~` folder.
 
 All aircraft, makers, stories and melodies are fictional and original.
 
+## 1.4.0 (2026-11-28)
+
+### New
+- **Debug menu (Settings → Debug menu):**
+  - Live information: version, platform, language, canvas size and quality.
+  - Display: FPS counter, hitboxes and a quality setting.
+  - Gameplay: invincibility, gold-only coins, forced weather (clear, clouds or storm) and a starting gate of 10–40.
+  - Save data: +1000 coins, unlock everything, show the tutorial again, and reset progress (tap twice).
+  - The switches are not saved.
+- **Screenshot mode:** `?shot=menu|play|store|regions|settings` opens one screen directly. `play` flies on autopilot. It was used to capture the Full HD screenshots.
+- **Unity Editor:** pressing Play opens the game in the browser.
+
+### Changed
+- The **app icon** and the **loading screen** now show a neutral red-and-cream exhibition racer with race number 1 and white smoke, with no national colours.
+- **Snowy maps** (Poland and Russia) have a soft, low wind instead of the hiss that sounded like rain.
+- The **amber** in the Grand Duchy of Lithuania is darker, so it no longer looks like honey.
+
+### Documents
+- The file names have no spaces: `Soaring_Plane_Concept.docx` (new, 1 page), `Soaring_Plane_GDD.docx` and `Soaring_Plane_TDD.docx`.
+
 ## 1.3.1 (2026-11-28)
 
 ### Fixed: the quit question did not appear

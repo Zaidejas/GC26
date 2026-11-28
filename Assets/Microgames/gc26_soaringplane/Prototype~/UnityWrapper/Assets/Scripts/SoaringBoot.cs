@@ -35,7 +35,10 @@ namespace GC26.SoaringPlane
 #elif UNITY_STANDALONE_WIN && !UNITY_EDITOR
             LaunchWindows();
 #else
-            Debug.Log("Soaring Plane: open " + Path.Combine(Application.streamingAssetsPath, Page) + " in a browser to play in the Editor.");
+            // Unity Editor (Play button): open the same game in the default browser.
+            string page = Path.Combine(Application.streamingAssetsPath, Page);
+            Application.OpenURL(new System.Uri(page).AbsoluteUri);
+            Debug.Log("Soaring Plane: the game opened in your browser from " + page);
 #endif
         }
 
