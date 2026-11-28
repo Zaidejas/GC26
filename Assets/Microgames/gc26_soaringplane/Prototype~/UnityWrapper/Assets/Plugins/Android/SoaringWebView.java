@@ -47,20 +47,8 @@ public final class SoaringWebView {
                 web.addJavascriptInterface(new Bridge(activity), "SoaringNative");
                 web.setFocusable(true);
                 web.setFocusableInTouchMode(true);
-                web.setOnKeyListener(new View.OnKeyListener() {
-                    @Override public boolean onKey(View v, int keyCode, KeyEvent event) {
-                        if (keyCode != KeyEvent.KEYCODE_BACK) return false;
-                        if (event.getAction() == KeyEvent.ACTION_UP) back();
-                        return true;
-                    }
-                });
                 activity.addContentView(web, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-                if (Build.VERSION.SDK_INT >= 33) {
-                    // Android 13+ predictive back (only used if the app opts in); harmless otherwise.
-                    activity.getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
-                        android.window.OnBackInvokedDispatcher.PRIORITY_OVERLAY,
-                        new android.window.OnBackInvokedCallback() { @Override public void onBackInvoked() { back(); } });
-                }
+                // Back presses are caught by SoaringActivity and passed to back() below.
                 web.loadUrl(url);
                 web.requestFocus();
             }

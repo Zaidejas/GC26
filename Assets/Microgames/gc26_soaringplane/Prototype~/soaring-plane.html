@@ -294,7 +294,7 @@
 //  obstacle; a coin pays 1-3 marks depending on the region, times the
 //  run multiplier (+1 every 10 gates, up to x5).
 // =====================================================================
-const VERSION = '1.3.0';
+const VERSION = '1.3.1';
 const W = 480, H = 960;              // 1 : 2, a phone held upright
 const GROUND = H - 34;
 const GRAVITY = 1500, FLAP_V = -430, MAX_FALL = 620;
@@ -2524,7 +2524,7 @@ function collides(o, p) {
 function flap() { if (quitOpen) return; if (G.state === 'ready') G.state = 'playing'; if (G.state === 'playing') { G.plane.vy = FLAP_V; Sound.flap(); } }
 window.addEventListener('keydown', e => {
   Sound.init(); if (e.repeat) return;
-  if (e.code === 'Escape' || e.code === 'BrowserBack') { e.preventDefault(); goBack(); return; }
+  if (e.code === 'Escape' || e.code === 'BrowserBack' || (e.altKey && e.code === 'ArrowLeft')) { e.preventDefault(); goBack(); return; }
   if (quitOpen) { if (e.code === 'Enter') doQuit(); return; }
   if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
     if (G.state === 'ready' || G.state === 'playing') { e.preventDefault(); flap(); } else if (G.state === 'over' && G.overShown) { e.preventDefault(); startGame(); }
@@ -2837,11 +2837,23 @@ $('btnSound').onclick = () => { toggleSound(); $('btnSound').blur(); };
 const APP = new URLSearchParams(location.search).get('app') || '';
 function openQuit() { quitOpen = true; $('quitBox').classList.add('on'); fitButtons($('quitBox')); }
 function closeQuit() { quitOpen = false; $('quitBox').classList.remove('on'); }
-function doQuit() { closeQuit(); persist(); if (window.SoaringNative && window.SoaringNative.quit) window.SoaringNative.quit(); else { window.close(); toMenu(); } }
-function goBack() { if (quitOpen) return closeQuit(); if (['store', 'levels', 'settings'].includes(screenId)) return toMenu(); if (screenId === 'tutorial') return closeTutorial(); openQuit(); }
+function doQuit() {
+  closeQuit(); persist();
+  if (window.SoaringNative && window.SoaringNative.quit) return window.SoaringNative.quit();   // Android app
+  window.close();                                                                            // Windows app window
+  setTimeout(() => { if (document.visibilityState === 'visible') { if (!APP && history.length > 1) history.go(historyArmed ? -2 : -1); else toMenu(); } }, 200);   // browser tab: leave the page
+}
+let lastBack = 0;
+function goBack() { const now = performance.now(); if (now - lastBack < 350) return; lastBack = now;   // one press may arrive by two routes
+  if (document.getElementById('splash')) return; if (quitOpen) return closeQuit(); if (['store', 'levels', 'settings'].includes(screenId)) return toMenu(); if (screenId === 'tutorial') return closeTutorial(); openQuit(); }
 window.soaringBack = goBack;
 $('quitYes').onclick = doQuit; $('quitNo').onclick = closeQuit;
-if (!APP) { try { history.pushState({ soaring: 1 }, ''); window.addEventListener('popstate', () => { history.pushState({ soaring: 1 }, ''); goBack(); }); } catch (e) {} }
+// Browsers skip history entries that were added without a tap, so the trap entry is (re)armed on the next
+// tap or key press; the browser's back arrow then lands here instead of leaving the game.
+let historyArmed = false;
+function armHistory() { if (APP || historyArmed) return; try { history.pushState({ soaring: 1 }, ''); historyArmed = true; } catch (e) {} }
+if (!APP) { window.addEventListener('popstate', () => { historyArmed = false; goBack(); }); for (const t of ['pointerdown', 'keydown']) window.addEventListener(t, armHistory, true); }
+window.addEventListener('mouseup', e => { if (e.button === 3) { e.preventDefault(); goBack(); } });   // the mouse's own back button
 
 // ---- Loading screen (v1.3): a plane loops the loop and writes a ribbon in the sky while the bar fills.
 function runSplash() {

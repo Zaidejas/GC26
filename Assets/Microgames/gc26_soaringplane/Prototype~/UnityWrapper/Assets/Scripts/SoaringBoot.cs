@@ -39,15 +39,6 @@ namespace GC26.SoaringPlane
 #endif
         }
 
-#if UNITY_ANDROID && !UNITY_EDITOR
-        // Fallback for devices where the WebView does not receive the Back key first.
-        void Update()
-        {
-            if (Input.GetKeyDown(KeyCode.Escape))
-                using (var web = new AndroidJavaClass("com.gc26.soaringplane.SoaringWebView")) web.CallStatic("back");
-        }
-#endif
-
 #if UNITY_STANDALONE_WIN && !UNITY_EDITOR
         static void LaunchWindows()
         {

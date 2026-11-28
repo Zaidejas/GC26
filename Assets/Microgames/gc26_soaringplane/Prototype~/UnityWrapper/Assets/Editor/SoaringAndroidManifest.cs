@@ -19,8 +19,10 @@ namespace GC26.SoaringPlane.Editor
                 string manifest = Path.Combine(dir, "src", "main", "AndroidManifest.xml");
                 if (!File.Exists(manifest)) continue;
                 string xml = File.ReadAllText(manifest);
-                string fixedXml = xml.Replace("android:hardwareAccelerated=\"false\"", "android:hardwareAccelerated=\"true\"");
-                if (fixedXml != xml) { File.WriteAllText(manifest, fixedXml); UnityEngine.Debug.Log("Soaring Plane: hardware acceleration turned on in " + manifest); }
+                string fixedXml = xml.Replace("android:hardwareAccelerated=\"false\"", "android:hardwareAccelerated=\"true\"")
+                    // our activity catches every kind of Back press and asks the game before quitting
+                    .Replace("android:name=\"com.unity3d.player.UnityPlayerGameActivity\"", "android:name=\"com.gc26.soaringplane.SoaringActivity\"");
+                if (fixedXml != xml) { File.WriteAllText(manifest, fixedXml); UnityEngine.Debug.Log("Soaring Plane: manifest patched (GPU drawing, SoaringActivity) in " + manifest); }
             }
         }
     }

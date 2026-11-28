@@ -5,6 +5,17 @@ Unity ignores this `Prototype~` folder.
 
 All aircraft, makers, stories and melodies are fictional and original.
 
+## 1.3.1 (2026-11-28)
+
+### Fixed: the quit question did not appear
+- **Browser:** browsers skip history entries that were added without a tap, so the back arrow left the page. The game now sets up its back-arrow entry on the next tap or key press, so the back arrow opens the question.
+- **Android:**
+  - One back press could reach the game twice, from the WebView and from Unity, which opened the question and closed it again at once.
+  - All back presses now go through one new activity (`SoaringActivity`): the Back key, the back button on older phones, and the back gesture on Android 13 and newer.
+  - The game also ignores a second back press that arrives within 0.35 s.
+- **Windows:** Escape, Alt+Left and the mouse's back button open the question.
+- The question appears in all 13 languages and works on the menu, during a flight (the game pauses) and on the game-over screen. Pressing back again, or **No**, closes it.
+
 ## 1.3.0 (2026-11-28)
 
 ### Speed
