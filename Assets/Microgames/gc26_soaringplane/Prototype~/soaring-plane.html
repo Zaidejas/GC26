@@ -150,6 +150,12 @@
   .dots i { width: 10px; height: 10px; border-radius: 50%; background: var(--paper-dark); border: 1px solid var(--ink-soft); }
   .dots i.on { background: var(--red); }
   .skip { margin-top: 10px; background: none; border: 0; font-family: var(--fb); font-size: 15px; color: var(--ink-soft); text-decoration: underline; cursor: pointer; }
+  /* quit confirmation (v1.2) */
+  .overlay { position: absolute; inset: 0; z-index: 6; display: none; align-items: center; justify-content: center; background: rgba(15,18,20,.62); }
+  .overlay.on { display: flex; }
+  .overlay h2 { font-size: 32px; }
+  .btn.yes { background: linear-gradient(#c0402c, #a3291b 55%, #6a160d); box-shadow: inset 0 0 0 2px rgba(0,0,0,.35), 0 5px 0 #3b0f09, 0 8px 14px rgba(0,0,0,.4); }
+  .btn.no { background: linear-gradient(#5aa043, #3f8030 55%, #275a1c); box-shadow: inset 0 0 0 2px rgba(0,0,0,.35), 0 5px 0 #173a10, 0 8px 14px rgba(0,0,0,.4); }
 </style>
 </head>
 <body>
@@ -237,6 +243,12 @@
       <button class="skip" id="tutSkip" data-i18n="skip">Skip</button>
     </div>
   </div>
+  <div id="quitBox" class="overlay" role="dialog" aria-modal="true" aria-labelledby="quitQ">
+    <div class="panel">
+      <h2 id="quitQ" data-i18n="quitQ">Are you sure you want to quit?</h2>
+      <div class="pair"><button class="btn yes" id="quitYes" data-i18n="yes">Yes</button><button class="btn no" id="quitNo" data-i18n="no">No</button></div>
+    </div>
+  </div>
   <button id="btnSound" aria-label="Music and sound">♪</button>
 </div>
 
@@ -250,7 +262,7 @@
 //  obstacle; a coin pays 1-3 marks depending on the region, times the
 //  run multiplier (+1 every 10 gates, up to x5).
 // =====================================================================
-const VERSION = '1.1.0';
+const VERSION = '1.2.0';
 const W = 480, H = 960;              // 1 : 2, a phone held upright
 const GROUND = H - 34;
 const GRAVITY = 1500, FLAP_V = -430, MAX_FALL = 620;
@@ -298,7 +310,7 @@ const COUNTRIES = {
   gr: { name: 'Greece', mark: ['#2a5fb0', WHT, '#2a5fb0'] },
   nl: { name: 'Netherlands', mark: ['#e87a1d'] },
   jp: { name: 'Empire of Japan', mark: 'sun' },
-  lt: { name: 'Lithuania', mark: [GLD, GRN, RED] },
+  lt: { name: 'Grand Duchy of Lithuania', mark: [GLD, GRN, RED] },
 };
 function mark(c, k, x, y, r) {
   const m = COUNTRIES[k].mark;
@@ -618,28 +630,35 @@ function drawFlag(c, key, w, h) {
   }
 }
 
-// Silver coin — original design: beaded rim, crowned winged propeller; reverse '1' in a wreath
-function drawCoin(c, x, y, r, spin) {
+// Silver coin — original design: beaded rim, crowned winged propeller; reverse '1' in a wreath.
+// v1.2: the same coin struck in gold (rare, worth GOLD_VALUE silver), reverse '5'.
+const METAL = {
+  silver: { edge: '#565d63', rim: '#646b71', g: ['#ffffff', '#d2d8dc', '#7c848b'], dots: 'rgba(85,93,100,.85)', ring: 'rgba(80,88,95,.7)', ink: 'rgba(70,78,86,.9)', eye: '#e6eaed', num: '1' },
+  gold: { edge: '#6e4f10', rim: '#8a6414', g: ['#fffbe0', '#f4c842', '#a8761a'], dots: 'rgba(122,82,12,.85)', ring: 'rgba(122,86,16,.7)', ink: 'rgba(104,66,8,.92)', eye: '#fff2b8', num: '5' },
+};
+const GOLD_VALUE = 5, GOLD_CHANCE = .07;
+function drawCoin(c, x, y, r, spin, gold) {
+  const M = gold ? METAL.gold : METAL.silver;
   const sx = Math.cos(spin), a = Math.max(.14, Math.abs(sx));
   c.save(); c.translate(x, y);
-  if (a < .98) { c.save(); c.scale(a, 1); c.translate(sx > 0 ? -r * .18 : r * .18, 0); CI(c, 0, 0, r, '#565d63'); c.restore(); }
+  if (a < .98) { c.save(); c.scale(a, 1); c.translate(sx > 0 ? -r * .18 : r * .18, 0); CI(c, 0, 0, r, M.edge); c.restore(); }
   c.scale(a, 1);
   const g = c.createRadialGradient(-r * .35, -r * .4, r * .08, 0, 0, r);
-  g.addColorStop(0, '#ffffff'); g.addColorStop(.45, '#d2d8dc'); g.addColorStop(1, '#7c848b');
-  CI(c, 0, 0, r, '#646b71'); CI(c, 0, 0, r * .9, g);
-  c.fillStyle = 'rgba(85,93,100,.85)';
+  g.addColorStop(0, M.g[0]); g.addColorStop(.45, M.g[1]); g.addColorStop(1, M.g[2]);
+  CI(c, 0, 0, r, M.rim); CI(c, 0, 0, r * .9, g);
+  c.fillStyle = M.dots;
   for (let i = 0; i < 22; i++) { const an = i / 22 * TAU; c.beginPath(); c.arc(Math.cos(an) * r * .79, Math.sin(an) * r * .79, r * .05, 0, TAU); c.fill(); }
-  c.strokeStyle = 'rgba(80,88,95,.7)'; c.lineWidth = Math.max(.6, r * .05); c.beginPath(); c.arc(0, 0, r * .66, 0, TAU); c.stroke();
-  const ink = 'rgba(70,78,86,.9)';
+  c.strokeStyle = M.ring; c.lineWidth = Math.max(.6, r * .05); c.beginPath(); c.arc(0, 0, r * .66, 0, TAU); c.stroke();
+  const ink = M.ink;
   if (sx >= 0) {
     PL(c, [[-r * .18, -r * .3], [-r * .2, -r * .5], [-r * .1, -r * .4], [0, -r * .55], [r * .1, -r * .4], [r * .2, -r * .5], [r * .18, -r * .3]], ink);
     PL(c, [[-r * .05, -r * .12], [-r * .55, -r * .28], [-r * .5, -r * .12], [-r * .55, -r * .02], [-r * .42, r * .08], [-r * .05, r * .12]], ink);
     PL(c, [[r * .05, -r * .12], [r * .55, -r * .28], [r * .5, -r * .12], [r * .55, -r * .02], [r * .42, r * .08], [r * .05, r * .12]], ink);
     c.fillStyle = ink; c.beginPath(); c.ellipse(0, -r * .02, r * .08, r * .44, 0, 0, TAU); c.fill();
-    CI(c, 0, -r * .02, r * .09, '#e6eaed');
+    CI(c, 0, -r * .02, r * .09, M.eye);
   } else {
     c.fillStyle = ink; c.font = `bold ${r * .95}px Georgia, serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.fillText('1', 0, -r * .02);
+    c.fillText(M.num, 0, -r * .02);
     for (let i = 0; i < 5; i++) { const an = Math.PI * .62 + i * .17; CI(c, Math.cos(an) * r * .5, Math.sin(an) * r * .5, r * .07, ink); CI(c, -Math.cos(an) * r * .5, Math.sin(an) * r * .5, r * .07, ink); }
   }
   c.fillStyle = 'rgba(255,255,255,.35)'; c.beginPath(); c.ellipse(-r * .3, -r * .38, r * .28, r * .12, -.6, 0, TAU); c.fill();
@@ -990,7 +1009,7 @@ const REGIONS = [
     text: 'Ruins below, cypress above, and a mountain in a bad mood.' },
   { id: 'russia', flag: 'ru', name: 'Russia', place: 'Northern taiga', cost: 900, value: 2, scene: 'russia', weather: 'blizzard', wname: 'Night blizzard & aurora', obs: 'Log towers · giant icicles', sky: [['#92aecb', '#e8eef4'], ['#75808f', '#b3bcc6'], ['#182236', '#46566c']], ground: ['#eef3f7', '#b5c4d2'],
     text: 'The sky dances green. The snow does not care.' },
-  { id: 'lithuania', flag: 'lt', name: 'Lithuania', place: 'Lakes of Trakai', cost: 1000, value: 2, scene: 'lithuania', weather: 'squall', wname: 'Baltic squall & oak leaves', obs: 'Carved wayside shrines · giant amber', sky: [['#78aee0', '#eef0e0'], ['#7c8890', '#b7bdb8'], ['#26303a', '#5c6a6c']], ground: ['#5f8a4a', '#46703a'],
+  { id: 'lithuania', flag: 'lt', name: 'Grand Duchy of Lithuania', place: 'Lakes of Trakai', cost: 1000, value: 2, scene: 'lithuania', weather: 'squall', wname: 'Baltic squall & oak leaves', obs: 'Carved wayside shrines · giant amber', sky: [['#78aee0', '#eef0e0'], ['#7c8890', '#b7bdb8'], ['#26303a', '#5c6a6c']], ground: ['#5f8a4a', '#46703a'],
     text: 'Island castles, storks on every chimney, and amber swinging in the wind.' },
   { id: 'ottoman', flag: 'tr', name: 'Ottoman Empire', place: 'Anatolian plateau', cost: 1100, value: 2, scene: 'anatolia', weather: 'sand', wname: 'Sandstorm', obs: 'Fairy chimneys · mosaic lanterns', sky: [['#5fb0d8', '#fbe6c0'], ['#c0a070', '#e0c898'], ['#8a5f34', '#c08e54']], ground: ['#cfa26c', '#a67e4c'],
     text: 'Stone chimneys, coloured glass, and a wall of sand.' },
@@ -1261,6 +1280,7 @@ const Sound = {
   },
   flap() { if (this.ctx) this.noise(this.ctx.currentTime, .09, 700, .07, 'bandpass', this.fx); },
   coin() { if (!this.ctx) return; const t = this.ctx.currentTime; [1318, 1976].forEach((f, k) => { const o = this.ctx.createOscillator(), g = this.ctx.createGain(); o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(.12, t + k * .07); g.gain.exponentialRampToValueAtTime(.0006, t + k * .07 + .22); o.connect(g); g.connect(this.fx); o.start(t + k * .07); o.stop(t + k * .07 + .25); }); },
+  gold() { if (!this.ctx) return; const t = this.ctx.currentTime; [1046, 1318, 1568, 2093].forEach((f, k) => { const o = this.ctx.createOscillator(), g = this.ctx.createGain(); o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(.1, t + k * .06); g.gain.exponentialRampToValueAtTime(.0006, t + k * .06 + .3); o.connect(g); g.connect(this.fx); o.start(t + k * .06); o.stop(t + k * .06 + .32); }); },
   thunder() { if (this.ctx) this.noise(this.ctx.currentTime + rnd(.2, .7), 1.6, 260, .3, 'lowpass', this.fx); },
   boom(id) {
     if (!this.ctx) return; const t = this.ctx.currentTime;
@@ -1282,7 +1302,7 @@ const LANGS = [
   ['it', 'Italiano', 'l_it'], ['tr', 'Türkçe', 'tr', 1], ['nl', 'Nederlands', 'nl'], ['zh', '中文', 'cn', 1], ['ko', '한국어', 'kr', 1], ['lt', 'Lietuvių', 'lt', 1],
 ];
 const I18N = {
-  en: { exhib: '★ GRAND AERIAL EXHIBITION ★', sub: 'Nations compete · Outfly the storm', start: 'Start', store: 'Store', howto: 'How to play', settings: 'Settings', best: 'Best',
+  en: { quitQ: 'Are you sure you want to quit?', yes: 'Yes', no: 'No', exhib: '★ GRAND AERIAL EXHIBITION ★', sub: 'Nations compete · Outfly the storm', start: 'Start', store: 'Store', howto: 'How to play', settings: 'Settings', best: 'Best',
     over: 'Out of the race!', gates: 'Gates passed', bestHere: 'Best here', collected: 'Collected', purse: 'Prize purse', newRecord: '★ New record! ★', again: 'Fly again', regions: 'Regions', menu: 'Menu', back: '◄ Back',
     planes: 'Planes', trails: 'Trails', booms: 'Explosions', all: 'All', country: 'Country', firstFlight: 'First flight', power: 'Engine power', speed: 'Top speed', cls: 'Class',
     obstacles: 'Obstacles', storm: 'Storm', coinValue: 'Each coin', bestScore: 'Best score', buy: 'Buy', need: 'need {n} more', select: 'Select', inUse: 'In use', owned: 'Purchased', hangar: 'In your hangar', included: 'Included', free: 'Free', takeOff: 'Take off',
@@ -1293,7 +1313,7 @@ const I18N = {
     t3h: 'Silver & multiplier', t3: 'Collect silver coins. Every 10 gates the coin multiplier grows: ×2, ×3… up to ×5.',
     t4h: 'Weather', t4: 'After 25 gates every region brings its own storm. Stay calm and keep flying.',
     t5h: 'Prizes', t5: 'Spend your silver in the Store on new regions, planes, smoke trails and explosions.', next: 'Next', prev: 'Back', done: 'Let’s fly!', skip: 'Skip' },
-  es: { exhib: '★ GRAN EXPOSICIÓN AÉREA ★', sub: 'Las naciones compiten · Vence a la tormenta', start: 'Empezar', store: 'Tienda', howto: 'Cómo jugar', settings: 'Ajustes', best: 'Récord',
+  es: { quitQ: '¿Seguro que quieres salir?', yes: 'Sí', no: 'No', exhib: '★ GRAN EXPOSICIÓN AÉREA ★', sub: 'Las naciones compiten · Vence a la tormenta', start: 'Empezar', store: 'Tienda', howto: 'Cómo jugar', settings: 'Ajustes', best: 'Récord',
     over: '¡Fuera de la carrera!', gates: 'Puertas superadas', bestHere: 'Récord aquí', collected: 'Recogido', purse: 'Bolsa de premios', newRecord: '★ ¡Nuevo récord! ★', again: 'Volar otra vez', regions: 'Regiones', menu: 'Menú', back: '◄ Atrás',
     planes: 'Aviones', trails: 'Estelas', booms: 'Explosiones', all: 'Todos', country: 'País', firstFlight: 'Primer vuelo', power: 'Potencia', speed: 'Velocidad máx.', cls: 'Clase',
     obstacles: 'Obstáculos', storm: 'Tormenta', coinValue: 'Cada moneda', bestScore: 'Mejor puntuación', buy: 'Comprar', need: 'faltan {n}', select: 'Elegir', inUse: 'En uso', owned: 'Comprado', hangar: 'En tu hangar', included: 'Incluido', free: 'Gratis', takeOff: 'Despegar',
@@ -1304,7 +1324,7 @@ const I18N = {
     t3h: 'Plata y multiplicador', t3: 'Recoge monedas de plata. Cada 10 puertas crece el multiplicador: ×2, ×3… hasta ×5.',
     t4h: 'Clima', t4: 'Tras 25 puertas cada región trae su propia tormenta. Mantén la calma y sigue volando.',
     t5h: 'Premios', t5: 'Gasta tu plata en la Tienda en regiones, aviones, estelas de humo y explosiones.', next: 'Siguiente', prev: 'Atrás', done: '¡A volar!', skip: 'Omitir' },
-  de: { exhib: '★ GROSSE FLUGAUSSTELLUNG ★', sub: 'Nationen im Wettstreit · Dem Sturm davonfliegen', start: 'Start', store: 'Laden', howto: 'Anleitung', settings: 'Einstellungen', best: 'Rekord',
+  de: { quitQ: 'Willst du das Spiel wirklich beenden?', yes: 'Ja', no: 'Nein', exhib: '★ GROSSE FLUGAUSSTELLUNG ★', sub: 'Nationen im Wettstreit · Dem Sturm davonfliegen', start: 'Start', store: 'Laden', howto: 'Anleitung', settings: 'Einstellungen', best: 'Rekord',
     over: 'Aus dem Rennen!', gates: 'Tore passiert', bestHere: 'Rekord hier', collected: 'Gesammelt', purse: 'Preisgeld', newRecord: '★ Neuer Rekord! ★', again: 'Nochmal fliegen', regions: 'Regionen', menu: 'Menü', back: '◄ Zurück',
     planes: 'Flugzeuge', trails: 'Rauchspuren', booms: 'Explosionen', all: 'Alle', country: 'Land', firstFlight: 'Erstflug', power: 'Motorleistung', speed: 'Höchstgeschw.', cls: 'Klasse',
     obstacles: 'Hindernisse', storm: 'Sturm', coinValue: 'Pro Münze', bestScore: 'Bestwert', buy: 'Kaufen', need: 'noch {n}', select: 'Wählen', inUse: 'Aktiv', owned: 'Gekauft', hangar: 'In deinem Hangar', included: 'Inklusive', free: 'Gratis', takeOff: 'Abheben',
@@ -1315,7 +1335,7 @@ const I18N = {
     t3h: 'Silber & Multiplikator', t3: 'Sammle Silbermünzen. Alle 10 Tore steigt der Multiplikator: ×2, ×3 … bis ×5.',
     t4h: 'Wetter', t4: 'Nach 25 Toren bringt jede Region ihren eigenen Sturm. Ruhig bleiben und weiterfliegen.',
     t5h: 'Preise', t5: 'Gib dein Silber im Laden für Regionen, Flugzeuge, Rauchspuren und Explosionen aus.', next: 'Weiter', prev: 'Zurück', done: 'Los geht’s!', skip: 'Überspringen' },
-  ru: { exhib: '★ БОЛЬШАЯ АВИАЦИОННАЯ ВЫСТАВКА ★', sub: 'Страны соревнуются · Обгони бурю', start: 'Старт', store: 'Магазин', howto: 'Как играть', settings: 'Настройки', best: 'Рекорд',
+  ru: { quitQ: 'Вы уверены, что хотите выйти?', yes: 'Да', no: 'Нет', exhib: '★ БОЛЬШАЯ АВИАЦИОННАЯ ВЫСТАВКА ★', sub: 'Страны соревнуются · Обгони бурю', start: 'Старт', store: 'Магазин', howto: 'Как играть', settings: 'Настройки', best: 'Рекорд',
     over: 'Выбыл из гонки!', gates: 'Пройдено ворот', bestHere: 'Рекорд здесь', collected: 'Собрано', purse: 'Призовой фонд', newRecord: '★ Новый рекорд! ★', again: 'Лететь снова', regions: 'Регионы', menu: 'Меню', back: '◄ Назад',
     planes: 'Самолёты', trails: 'Шлейфы', booms: 'Взрывы', all: 'Все', country: 'Страна', firstFlight: 'Первый полёт', power: 'Мощность', speed: 'Макс. скорость', cls: 'Класс',
     obstacles: 'Препятствия', storm: 'Буря', coinValue: 'Монета', bestScore: 'Лучший счёт', buy: 'Купить', need: 'не хватает {n}', select: 'Выбрать', inUse: 'Выбрано', owned: 'Куплено', hangar: 'В ангаре', included: 'В комплекте', free: 'Бесплатно', takeOff: 'Взлёт',
@@ -1326,7 +1346,7 @@ const I18N = {
     t3h: 'Серебро и множитель', t3: 'Собирай серебряные монеты. Каждые 10 ворот множитель растёт: ×2, ×3… до ×5.',
     t4h: 'Погода', t4: 'После 25 ворот в каждом регионе начинается своя буря. Не паникуй и лети дальше.',
     t5h: 'Призы', t5: 'Трать серебро в магазине на регионы, самолёты, дымовые шлейфы и взрывы.', next: 'Далее', prev: 'Назад', done: 'Полетели!', skip: 'Пропустить' },
-  ja: { exhib: '★ 大航空博覧会 ★', sub: '国々が競う · 嵐を飛び越えろ', start: 'スタート', store: 'ショップ', howto: '遊び方', settings: '設定', best: 'ベスト',
+  ja: { quitQ: '本当に終了しますか？', yes: 'はい', no: 'いいえ', exhib: '★ 大航空博覧会 ★', sub: '国々が競う · 嵐を飛び越えろ', start: 'スタート', store: 'ショップ', howto: '遊び方', settings: '設定', best: 'ベスト',
     over: 'レース脱落！', gates: '通過ゲート', bestHere: 'この地のベスト', collected: '獲得', purse: '賞金', newRecord: '★ 新記録！ ★', again: 'もう一度飛ぶ', regions: '地域', menu: 'メニュー', back: '◄ 戻る',
     planes: '飛行機', trails: 'スモーク', booms: '爆発', all: 'すべて', country: '国', firstFlight: '初飛行', power: 'エンジン出力', speed: '最高速度', cls: '種別',
     obstacles: '障害物', storm: '嵐', coinValue: 'コイン1枚', bestScore: 'ベストスコア', buy: '購入', need: 'あと{n}', select: '選択', inUse: '使用中', owned: '購入済み', hangar: '格納庫にあり', included: '標準装備', free: '無料', takeOff: '離陸',
@@ -1337,7 +1357,7 @@ const I18N = {
     t3h: '銀貨と倍率', t3: '銀貨を集めよう。ゲート10個ごとに倍率が上がります：×2、×3…最大×5。',
     t4h: '天候', t4: 'ゲート25個を過ぎると、地域ごとの嵐がやって来ます。落ち着いて飛び続けよう。',
     t5h: '賞品', t5: 'ショップで銀貨を使い、新しい地域・飛行機・スモーク・爆発を手に入れよう。', next: '次へ', prev: '戻る', done: '飛ぼう！', skip: 'スキップ' },
-  fr: { exhib: '★ GRANDE EXPOSITION AÉRIENNE ★', sub: 'Les nations s’affrontent · Devancez l’orage', start: 'Jouer', store: 'Boutique', howto: 'Comment jouer', settings: 'Réglages', best: 'Record',
+  fr: { quitQ: 'Voulez-vous vraiment quitter ?', yes: 'Oui', no: 'Non', exhib: '★ GRANDE EXPOSITION AÉRIENNE ★', sub: 'Les nations s’affrontent · Devancez l’orage', start: 'Jouer', store: 'Boutique', howto: 'Comment jouer', settings: 'Réglages', best: 'Record',
     over: 'Hors course !', gates: 'Portes franchies', bestHere: 'Record ici', collected: 'Récolté', purse: 'Bourse des prix', newRecord: '★ Nouveau record ! ★', again: 'Rejouer', regions: 'Régions', menu: 'Menu', back: '◄ Retour',
     planes: 'Avions', trails: 'Traînées', booms: 'Explosions', all: 'Tous', country: 'Pays', firstFlight: 'Premier vol', power: 'Puissance', speed: 'Vitesse max.', cls: 'Catégorie',
     obstacles: 'Obstacles', storm: 'Tempête', coinValue: 'Par pièce', bestScore: 'Meilleur score', buy: 'Acheter', need: 'encore {n}', select: 'Choisir', inUse: 'En service', owned: 'Acheté', hangar: 'Dans votre hangar', included: 'Inclus', free: 'Gratuit', takeOff: 'Décoller',
@@ -1348,7 +1368,7 @@ const I18N = {
     t3h: 'Argent et multiplicateur', t3: 'Ramassez les pièces d’argent. Toutes les 10 portes, le multiplicateur grimpe : ×2, ×3… jusqu’à ×5.',
     t4h: 'Météo', t4: 'Après 25 portes, chaque région déchaîne sa propre tempête. Gardez votre calme et volez.',
     t5h: 'Prix', t5: 'Dépensez votre argent à la Boutique : régions, avions, traînées de fumée et explosions.', next: 'Suivant', prev: 'Retour', done: 'En vol !', skip: 'Passer' },
-  pt: { exhib: '★ GRANDE EXPOSIÇÃO AÉREA ★', sub: 'As nações competem · Vence a tempestade', start: 'Iniciar', store: 'Loja', howto: 'Como jogar', settings: 'Definições', best: 'Recorde',
+  pt: { quitQ: 'Tens a certeza de que queres sair?', yes: 'Sim', no: 'Não', exhib: '★ GRANDE EXPOSIÇÃO AÉREA ★', sub: 'As nações competem · Vence a tempestade', start: 'Iniciar', store: 'Loja', howto: 'Como jogar', settings: 'Definições', best: 'Recorde',
     over: 'Fora da corrida!', gates: 'Portões passados', bestHere: 'Recorde aqui', collected: 'Recolhido', purse: 'Bolsa de prémios', newRecord: '★ Novo recorde! ★', again: 'Voar outra vez', regions: 'Regiões', menu: 'Menu', back: '◄ Voltar',
     planes: 'Aviões', trails: 'Rastos', booms: 'Explosões', all: 'Todos', country: 'País', firstFlight: 'Primeiro voo', power: 'Potência', speed: 'Velocidade máx.', cls: 'Classe',
     obstacles: 'Obstáculos', storm: 'Tempestade', coinValue: 'Cada moeda', bestScore: 'Melhor pontuação', buy: 'Comprar', need: 'faltam {n}', select: 'Escolher', inUse: 'Em uso', owned: 'Comprado', hangar: 'No teu hangar', included: 'Incluído', free: 'Grátis', takeOff: 'Descolar',
@@ -1359,7 +1379,7 @@ const I18N = {
     t3h: 'Prata e multiplicador', t3: 'Apanha moedas de prata. A cada 10 portões o multiplicador cresce: ×2, ×3… até ×5.',
     t4h: 'Tempo', t4: 'Depois de 25 portões, cada região traz a sua própria tempestade. Mantém a calma e continua a voar.',
     t5h: 'Prémios', t5: 'Gasta a tua prata na Loja em regiões, aviões, rastos de fumo e explosões.', next: 'Seguinte', prev: 'Voltar', done: 'A voar!', skip: 'Saltar' },
-  it: { exhib: '★ GRANDE ESPOSIZIONE AEREA ★', sub: 'Le nazioni in gara · Supera la tempesta', start: 'Inizia', store: 'Negozio', howto: 'Come si gioca', settings: 'Impostazioni', best: 'Record',
+  it: { quitQ: 'Vuoi davvero uscire?', yes: 'Sì', no: 'No', exhib: '★ GRANDE ESPOSIZIONE AEREA ★', sub: 'Le nazioni in gara · Supera la tempesta', start: 'Inizia', store: 'Negozio', howto: 'Come si gioca', settings: 'Impostazioni', best: 'Record',
     over: 'Fuori gara!', gates: 'Porte superate', bestHere: 'Record qui', collected: 'Raccolto', purse: 'Montepremi', newRecord: '★ Nuovo record! ★', again: 'Vola ancora', regions: 'Regioni', menu: 'Menu', back: '◄ Indietro',
     planes: 'Aerei', trails: 'Scie', booms: 'Esplosioni', all: 'Tutti', country: 'Paese', firstFlight: 'Primo volo', power: 'Potenza', speed: 'Velocità max', cls: 'Categoria',
     obstacles: 'Ostacoli', storm: 'Tempesta', coinValue: 'Ogni moneta', bestScore: 'Miglior punteggio', buy: 'Compra', need: 'mancano {n}', select: 'Scegli', inUse: 'In uso', owned: 'Acquistato', hangar: 'Nel tuo hangar', included: 'Incluso', free: 'Gratis', takeOff: 'Decolla',
@@ -1370,7 +1390,7 @@ const I18N = {
     t3h: 'Argento e moltiplicatore', t3: 'Raccogli le monete d’argento. Ogni 10 porte il moltiplicatore cresce: ×2, ×3… fino a ×5.',
     t4h: 'Meteo', t4: 'Dopo 25 porte ogni regione scatena la sua tempesta. Mantieni la calma e continua a volare.',
     t5h: 'Premi', t5: 'Spendi il tuo argento nel Negozio per regioni, aerei, scie di fumo ed esplosioni.', next: 'Avanti', prev: 'Indietro', done: 'Si vola!', skip: 'Salta' },
-  tr: { exhib: '★ BÜYÜK HAVACILIK SERGİSİ ★', sub: 'Milletler yarışıyor · Fırtınayı geç', start: 'Başla', store: 'Mağaza', howto: 'Nasıl oynanır', settings: 'Ayarlar', best: 'Rekor',
+  tr: { quitQ: 'Çıkmak istediğinden emin misin?', yes: 'Evet', no: 'Hayır', exhib: '★ BÜYÜK HAVACILIK SERGİSİ ★', sub: 'Milletler yarışıyor · Fırtınayı geç', start: 'Başla', store: 'Mağaza', howto: 'Nasıl oynanır', settings: 'Ayarlar', best: 'Rekor',
     over: 'Yarış dışı!', gates: 'Geçilen kapı', bestHere: 'Buradaki rekor', collected: 'Toplanan', purse: 'Ödül kesesi', newRecord: '★ Yeni rekor! ★', again: 'Yeniden uç', regions: 'Bölgeler', menu: 'Menü', back: '◄ Geri',
     planes: 'Uçaklar', trails: 'Duman izleri', booms: 'Patlamalar', all: 'Tümü', country: 'Ülke', firstFlight: 'İlk uçuş', power: 'Motor gücü', speed: 'Azami hız', cls: 'Sınıf',
     obstacles: 'Engeller', storm: 'Fırtına', coinValue: 'Her sikke', bestScore: 'En iyi skor', buy: 'Satın al', need: '{n} eksik', select: 'Seç', inUse: 'Kullanımda', owned: 'Satın alındı', hangar: 'Hangarında', included: 'Dahil', free: 'Ücretsiz', takeOff: 'Kalkış',
@@ -1381,7 +1401,7 @@ const I18N = {
     t3h: 'Gümüş ve çarpan', t3: 'Gümüş sikkeleri topla. Her 10 kapıda çarpan büyür: ×2, ×3… en çok ×5.',
     t4h: 'Hava durumu', t4: '25 kapıdan sonra her bölge kendi fırtınasını getirir. Sakin kal, uçmaya devam et.',
     t5h: 'Ödüller', t5: 'Gümüşünü mağazada yeni bölgeler, uçaklar, duman izleri ve patlamalar için harca.', next: 'İleri', prev: 'Geri', done: 'Haydi uçalım!', skip: 'Geç' },
-  nl: { exhib: '★ GROTE LUCHTVAARTSHOW ★', sub: 'Naties strijden · Vlieg de storm voorbij', start: 'Start', store: 'Winkel', howto: 'Speluitleg', settings: 'Instellingen', best: 'Record',
+  nl: { quitQ: 'Weet je zeker dat je wilt stoppen?', yes: 'Ja', no: 'Nee', exhib: '★ GROTE LUCHTVAARTSHOW ★', sub: 'Naties strijden · Vlieg de storm voorbij', start: 'Start', store: 'Winkel', howto: 'Speluitleg', settings: 'Instellingen', best: 'Record',
     over: 'Uit de race!', gates: 'Poorten gehaald', bestHere: 'Record hier', collected: 'Verzameld', purse: 'Prijzenpot', newRecord: '★ Nieuw record! ★', again: 'Opnieuw vliegen', regions: 'Regio’s', menu: 'Menu', back: '◄ Terug',
     planes: 'Vliegtuigen', trails: 'Rooksporen', booms: 'Explosies', all: 'Alle', country: 'Land', firstFlight: 'Eerste vlucht', power: 'Motorvermogen', speed: 'Topsnelheid', cls: 'Klasse',
     obstacles: 'Obstakels', storm: 'Storm', coinValue: 'Per munt', bestScore: 'Beste score', buy: 'Kopen', need: 'nog {n}', select: 'Kiezen', inUse: 'In gebruik', owned: 'Gekocht', hangar: 'In je hangar', included: 'Inbegrepen', free: 'Gratis', takeOff: 'Opstijgen',
@@ -1392,7 +1412,7 @@ const I18N = {
     t3h: 'Zilver en vermenigvuldiger', t3: 'Verzamel zilveren munten. Elke 10 poorten groeit de vermenigvuldiger: ×2, ×3… tot ×5.',
     t4h: 'Weer', t4: 'Na 25 poorten brengt elke regio zijn eigen storm. Blijf kalm en blijf vliegen.',
     t5h: 'Prijzen', t5: 'Besteed je zilver in de winkel aan regio’s, vliegtuigen, rooksporen en explosies.', next: 'Volgende', prev: 'Terug', done: 'Vliegen maar!', skip: 'Overslaan' },
-  zh: { exhib: '★ 盛大航空博览会 ★', sub: '各国同场竞技 · 飞越风暴', start: '开始', store: '商店', howto: '玩法说明', settings: '设置', best: '最佳',
+  zh: { quitQ: '确定要退出吗？', yes: '是', no: '否', exhib: '★ 盛大航空博览会 ★', sub: '各国同场竞技 · 飞越风暴', start: '开始', store: '商店', howto: '玩法说明', settings: '设置', best: '最佳',
     over: '退出比赛！', gates: '通过关门', bestHere: '本地最佳', collected: '收集', purse: '奖金', newRecord: '★ 新纪录！ ★', again: '再飞一次', regions: '地区', menu: '菜单', back: '◄ 返回',
     planes: '飞机', trails: '烟迹', booms: '爆炸', all: '全部', country: '国家', firstFlight: '首飞', power: '发动机功率', speed: '最高速度', cls: '类别',
     obstacles: '障碍', storm: '风暴', coinValue: '每枚硬币', bestScore: '最高分', buy: '购买', need: '还差{n}', select: '选择', inUse: '使用中', owned: '已购买', hangar: '已在机库', included: '标配', free: '免费', takeOff: '起飞',
@@ -1403,7 +1423,7 @@ const I18N = {
     t3h: '银币与倍数', t3: '收集银币。每通过10道关门，硬币倍数增加：×2、×3……最高×5。',
     t4h: '天气', t4: '通过25道关门后，每个地区都会迎来自己的风暴。保持冷静，继续飞行。',
     t5h: '奖品', t5: '在商店用银币购买新地区、飞机、烟迹和爆炸效果。', next: '下一步', prev: '返回', done: '起飞吧！', skip: '跳过' },
-  ko: { exhib: '★ 대 항공 박람회 ★', sub: '각국이 겨룬다 · 폭풍을 앞질러라', start: '시작', store: '상점', howto: '게임 방법', settings: '설정', best: '최고',
+  ko: { quitQ: '정말 종료하시겠습니까?', yes: '예', no: '아니요', exhib: '★ 대 항공 박람회 ★', sub: '각국이 겨룬다 · 폭풍을 앞질러라', start: '시작', store: '상점', howto: '게임 방법', settings: '설정', best: '최고',
     over: '레이스 탈락!', gates: '통과한 게이트', bestHere: '이곳 최고 기록', collected: '획득', purse: '상금', newRecord: '★ 신기록! ★', again: '다시 비행', regions: '지역', menu: '메뉴', back: '◄ 뒤로',
     planes: '비행기', trails: '연기 꼬리', booms: '폭발', all: '전체', country: '국가', firstFlight: '첫 비행', power: '엔진 출력', speed: '최고 속도', cls: '분류',
     obstacles: '장애물', storm: '폭풍', coinValue: '동전 하나', bestScore: '최고 점수', buy: '구매', need: '{n} 부족', select: '선택', inUse: '사용 중', owned: '구매함', hangar: '격납고에 있음', included: '기본 제공', free: '무료', takeOff: '이륙',
@@ -1414,7 +1434,7 @@ const I18N = {
     t3h: '은화와 배수', t3: '은화를 모으세요. 게이트 10개마다 배수가 커집니다: ×2, ×3… 최대 ×5.',
     t4h: '날씨', t4: '게이트 25개를 지나면 지역마다 고유한 폭풍이 몰려옵니다. 침착하게 계속 비행하세요.',
     t5h: '상품', t5: '상점에서 은화로 새 지역, 비행기, 연기 꼬리, 폭발 효과를 사세요.', next: '다음', prev: '이전', done: '날아가자!', skip: '건너뛰기' },
-  lt: { exhib: '★ DIDŽIOJI AVIACIJOS PARODA ★', sub: 'Tautos varžosi · Aplenk audrą', start: 'Pradėti', store: 'Parduotuvė', howto: 'Kaip žaisti', settings: 'Nustatymai', best: 'Rekordas',
+  lt: { quitQ: 'Ar tikrai nori išeiti?', yes: 'Taip', no: 'Ne', exhib: '★ DIDŽIOJI AVIACIJOS PARODA ★', sub: 'Tautos varžosi · Aplenk audrą', start: 'Pradėti', store: 'Parduotuvė', howto: 'Kaip žaisti', settings: 'Nustatymai', best: 'Rekordas',
     over: 'Iškritai iš lenktynių!', gates: 'Įveikti vartai', bestHere: 'Rekordas čia', collected: 'Surinkta', purse: 'Prizų fondas', newRecord: '★ Naujas rekordas! ★', again: 'Skristi dar kartą', regions: 'Regionai', menu: 'Meniu', back: '◄ Atgal',
     planes: 'Lėktuvai', trails: 'Dūmų pėdsakai', booms: 'Sprogimai', all: 'Visi', country: 'Šalis', firstFlight: 'Pirmasis skrydis', power: 'Variklio galia', speed: 'Didž. greitis', cls: 'Klasė',
     obstacles: 'Kliūtys', storm: 'Audra', coinValue: 'Viena moneta', bestScore: 'Geriausias rezultatas', buy: 'Pirkti', need: 'trūksta {n}', select: 'Rinktis', inUse: 'Naudojamas', owned: 'Nupirkta', hangar: 'Tavo angare', included: 'Įskaičiuota', free: 'Nemokamai', takeOff: 'Kilti',
@@ -1427,6 +1447,864 @@ const I18N = {
     t5h: 'Prizai', t5: 'Išleisk sidabrą parduotuvėje naujiems regionams, lėktuvams, dūmų pėdsakams ir sprogimams.', next: 'Toliau', prev: 'Atgal', done: 'Skrendam!', skip: 'Praleisti' },
 };
 function T(key, vars) { const s = (I18N[save.lang] || I18N.en)[key] ?? I18N.en[key] ?? key; return vars ? s.replace(/\{(\w+)\}/g, (_, k) => vars[k]) : s; }
+
+// =====================================================================
+//  CONTENT TRANSLATIONS (v1.2): plane stories and classes, countries,
+//  regions, explosions and trails follow the chosen language. English is
+//  the source text in the tables above. k/c are arrays in the order of
+//  COUNTRY_KEYS / CLASS_LIST; regions and items are 'name|...' strings.
+// =====================================================================
+const L10N = { en: { gold: 'Golden coins are rare and worth 5 silver ones.' } };
+L10N.es = {
+  gold: 'Las monedas de oro son raras y valen como 5 de plata.',
+  k: ['Reino Unido', 'Imperio alemán', 'Francia', 'Reino de Italia', 'Estados Unidos', 'Imperio ruso', 'Austria-Hungría', 'Bélgica', 'Imperio otomano', 'Bulgaria', 'Canadá', 'Australia', 'Polonia', 'Grecia', 'Países Bajos', 'Imperio de Japón', 'Gran Ducado de Lituania'],
+  c: ['Biplano de escuela', 'Biplano de carreras', 'Avión de gran turismo', 'Triplano acrobático', 'Sesquiplano de carreras', 'Gigante del correo nocturno', 'Ultraligero deportivo', 'Monoplano deportivo', 'Sesquiplano acrobático', 'Biplano de carga pesada', 'Aerotaxi bimotor', 'Avión de línea trimotor', 'Biplano de fotografía aérea', 'Hidrocanoa de puerto', 'Hidrocanoa de turismo', 'Biplano topográfico', 'Monoplano de turismo', 'Avión de récord de altura', 'Monoplano parasol', 'Biplano deportivo biplaza', 'Entrenador acrobático', 'Biplano de carga', 'Hidroavión de carreras', 'Biplano de vigilancia costera', 'Hidroavión de turismo', 'Bimotor de carreras', 'Monoplano de carreras'],
+  p: {
+    uk_fledgling: 'La máquina escuela verde oscuro con la que empieza todo piloto. Dicen que lo perdona todo menos los acantilados.',
+    uk_humpback: 'Debe su nombre a la joroba sobre el depósito. Gira a la derecha como un gato asustado y a la izquierda como un armario.',
+    uk_longbow: 'Un avión de gran turismo de morro largo; la tripulación iba tan separada que hablaba por tubo y a gritos.',
+    de_habicht: 'El «Azor»: alas gruesas, cola blanca de tiburón y la costumbre de colgarse de la hélice.',
+    de_dreizack: 'El «Tridente» sube con tres alas cortas. Pintado de verde azulado para que los jueces lo vieran sobre los pinos.',
+    de_hai: 'El «Tiburón» tenía un cuerpo de puro barnizado y una sonrisa que los mecánicos repintaban cada domingo.',
+    de_nachtwal: 'La «Ballena nocturna» zumbaba tan baja y lenta que los granjeros ponían el reloj en hora con ella.',
+    fr_libellule: 'La «Libélula»: bambú, gasa y optimismo. Sus planos salieron en un periódico dominical para que cualquiera la construyera.',
+    fr_traversiere: 'Construido para ganar una apuesta sobre cruzar agua fría. Lo logró, con viento de cola y un piloto empapado.',
+    fr_cigale: 'La «Cigarra» cantaba en cada picado porque su ala inferior casi no existía.',
+    fr_mistral: 'Corto, robusto y rápido. Giraba mal, pero nadie lo alcanzó nunca para comprobarlo.',
+    fr_percheron: 'Un caballo de tiro del cielo con armazón metálico: feo, honrado e imposible de desgastar.',
+    fr_jumelle: 'El «Gemelo» era casi todo vigas de cola y cables; los mecánicos decían que estaba tejido, no construido.',
+    it_tritone: 'Lleva el nombre de un dios marino con un cuerno; este tiene tres. Cruzaba los Alpes cada noche, quejándose a gritos.',
+    it_scintilla: 'La «Chispa» era lo más rápido sobre el Adriático, y lo sabía.',
+    us_daisy: 'Medio país aprendió a volar en un Daisy. Entre carreras vendía paseos en las ferias por un dólar.',
+    us_prairiehawk: 'Un motor enorme con un avión pequeño pegado. Más tarde llevó cartas, melones y un ternero.',
+    us_pelican: 'Recorría puertos con niebla llevando un termo, una cesta de palomas y una paciencia admirable.',
+    ru_strizh: 'El «Vencejo» cambiaba ruedas por esquís cada noviembre y seguía volando cuando todo lo demás se helaba.',
+    ru_gagara: 'El «Colimbo» era feliz en aguas bravas y una vez despegó de un campo de desfiles inundado.',
+    ru_zhuravl: 'La «Grulla» tenía alas largas y patas aún más largas, ideales para aterrizar en campos sin segar.',
+    at_schwalbe: 'La «Golondrina» tenía alas y cola cortadas como un pájaro de verdad. Las vacas miraban arriba; los jueces también.',
+    at_gams: 'El «Rebeco»: alas en flecha y pasión por los pasos de montaña que ningún piloto cuerdo intentaría.',
+    at_golya: 'La «Cigüeña» subía tan alto sobre las cumbres que su tripulación cosía ladrillos calientes en los abrigos.',
+    at_wespe: 'La «Avispa» salió de fábrica a rayas porque alguien se tomó el nombre al pie de la letra.',
+    be_hirondelle: 'Azul oscuro arriba, crema abajo y cola de horquilla: corría bajo entre los molinos.',
+    be_observateur: 'Fotografió dos veces cada zanja de Flandes. Dicen que el segundo álbum salió más nítido.',
+    be_moineau: 'El «Gorrión»: pequeño, marrón, alegre y presente absolutamente en todas partes.',
+    tr_sahin: 'El «Halcón» era color arena, veloz y siempre lo seguía una nube de polvo más alta que él.',
+    tr_turna: 'La «Grulla» llevaba el correo por la meseta con su única ala alzada como una sombrilla.',
+    bg_sokol: 'El «Halcón» recorría los valles de las rosas; su pasajero llevaba una flor atada al montante trasero.',
+    ca_loon: 'Despegaba de lagos helados con esquís. A los alumnos les decían que el hielo era grueso; nadie preguntaba dos veces.',
+    ca_chickadee: 'Gorra negra, panza pálida y más rizos por galón que cualquier máquina de su tamaño.',
+    au_kookaburra: 'Lomo marrón, destellos azules en las alas y combustible para cruzar un desierto y arrepentirse.',
+    au_galah: 'Rosa y gris como la cacatúa, y casi igual de serio.',
+    pl_husarz: 'El «Húsar» llevaba alas de plumas pintadas tras la cabina, como debe ser en un húsar.',
+    pl_zubr: 'El «Bisonte» era pesado, lleno de parches y no se dejaba apurar por nadie.',
+    gr_pelargos: 'La «Cigüeña» entregaba fotografías, periódicos y, si se pedía, aceitunas.',
+    gr_glaukos: 'Azul mar, con pies de flotador y nombre de un pescador que se convirtió en dios.',
+    nl_reiger: 'La «Garza» vigilaba una costa neutral, sobre todo contando barcos arenqueros y alguna vaca.',
+    jp_umidori: 'El «Ave marina» se bajaba con grúa de un carguero reformado y siempre volvía oliendo a sal.',
+    jp_raiju: 'La «Bestia del trueno»: un monoplano bideriva y liso, adelantado a su tiempo y pilotado por gente muy valiente.',
+    lt_gandras: 'La «Cigüeña»: blanca, con puntas de ala negras y un tren rojo y largo. Como el ave real, cada primavera vuelve al mismo campo.',
+    lt_gulbe: 'El «Cisne» vive en el lago bajo el castillo de la isla y despega tan suave que los patos ni se apartan.',
+    lt_gediminas: 'Lleva el nombre del gran duque que soñó con un lobo de hierro aullando en una colina. Rojo ladrillo de castillo, parece aullar en cada curva.',
+    lt_vilkas: 'El «Lobo de hierro» del sueño del gran duque: gris, delgado y ruidoso. Los jueces juraban que su aullido cruzaba la meta un segundo antes que él.',
+  },
+  r: {
+    cliffs: 'Acantilados Grises|Circuito de clasificación|Aquí todo piloto se clasifica para la exposición.|Tormenta eléctrica|Acantilados de roca gris',
+    france: 'Francia|Viñedos de Champaña|Viñedos, álamos y un horizonte que retumba al anochecer.|Aguacero y fuegos artificiales lejanos|Torres de castillo · globos cautivos',
+    germany: 'Imperio alemán|Valle del Rin|La niebla del río esconde los castillos. Los reflectores no esconden nada.|Niebla y reflectores|Torreones · mástiles de dirigible',
+    uk: 'Reino Unido|Costa del Canal|Tiza, gaviotas y lluvia que llega de lado.|Temporal del mar del Norte|Faros · tiza blanca',
+    austria: 'Austria-Hungría|Pasos alpinos|Aire fino, granizo grueso y un teleférico que nunca cede.|Granizada alpina|Pilares nevados · teleféricos',
+    poland: 'Polonia|Llanura del Vístula|Ladrillo rojo, campos blancos y un viento sin modales.|Ventisca de nieve|Torres góticas de ladrillo · campanarios',
+    italy: 'Italia|Bahía del volcán|Ruinas abajo, cipreses arriba y una montaña de mal humor.|Erupción y lluvia de ceniza|Columnas de mármol',
+    russia: 'Rusia|Taiga del norte|El cielo baila en verde. A la nieve le da igual.|Ventisca nocturna y aurora|Torres de troncos · carámbanos gigantes',
+    lithuania: 'Gran Ducado de Lituania|Lagos de Trakai|Castillos en islas, cigüeñas en cada chimenea y ámbar meciéndose al viento.|Turbonada báltica y hojas de roble|Santuarios de madera tallada · ámbar gigante',
+    ottoman: 'Imperio otomano|Meseta de Anatolia|Chimeneas de piedra, vidrio de colores y un muro de arena.|Tormenta de arena|Chimeneas de hada · faroles de mosaico',
+    usa: 'Estados Unidos|Feria aérea de las Grandes Llanuras|Tierra de acróbatas aéreos, hasta que el cielo empieza a girar.|Polvo y tornado|Depósitos de agua · viaductos de tren',
+    africa: 'África|Sabana oriental|Hierba dorada bajo una tormenta que llega como un tambor.|Tormenta tropical|Baobabs · arenisca y lianas',
+    japan: 'Japón|Islas del este|Se mecen los faroles, vuelan los pétalos y el mar se levanta.|Tifón y flores|Pagodas · faroles de papel',
+  },
+  b: { standard: 'Estándar|Una bola de fuego y humo, sencilla y honrada. Gratis con cada avión.', oil: 'Humo de aceite|Una columna negra, lenta y grasienta que los mecánicos reconocen a tres campos.', shock: 'Onda expansiva|Un destello blanco y dos anillos que apartan las nubes.', comic: 'Tebeo de a penique|Recién salido de un tebeo de a penique, con letras incluidas.', fireworks: 'Fuegos de clausura|Tres carcasas de colores, como en la clausura de toda exposición.', electric: 'Chispazo de magneto|Chispas azules que crepitan de una magneto sobreexcitada.', feathers: 'Guerra de almohadas|La carga resultó ser colchones. Suave, blanca y poco digna.', silver: 'Lluvia de plata|Una lluvia de marcos relucientes. Solo decorativa: el banco los cuenta primero.', phoenix: 'Fénix|Un pájaro de fuego surge de los restos y se va sin pagar.' },
+  t: { standard: 'Humo de escape|Una fina voluta gris de un motor muy trabajador. Viene con cada avión.', white: 'Blanco de exposición|Humo blanco y espeso que toda la tribuna puede seguir por el circuito.', candy: 'Algodón de azúcar|Nubecillas rosas, celestes y limón que huelen un poco a feria.', tricolour: 'Cinta tricolor|Tres franjas limpias de rojo, blanco y azul para la vuelta de honor.', sash: 'Faja lituana|Amarillo, verde y rojo, tejidos en el cielo como una faja de fiesta.', gold: 'Chispas doradas|Una lluvia de chispas doradas, como si la hélice fuera de fuegos artificiales.', confetti: 'Desfile de confeti|Confeti de papel de todos los colores. A los barrenderos no les hace gracia.', rainbow: 'Arcoíris|Los siete colores a la vez. Solo para campeones y fanfarrones.', comet: 'Cola de cometa|Una cola azul y blanca que brilla, en honor al gran cometa de 1910.' },
+};
+L10N.pt = {
+  gold: 'As moedas de ouro são raras e valem 5 de prata.',
+  k: ['Reino Unido', 'Império Alemão', 'França', 'Reino de Itália', 'Estados Unidos', 'Império Russo', 'Áustria-Hungria', 'Bélgica', 'Império Otomano', 'Bulgária', 'Canadá', 'Austrália', 'Polónia', 'Grécia', 'Países Baixos', 'Império do Japão', 'Grão-Ducado da Lituânia'],
+  c: ['Biplano de escola', 'Biplano de corrida', 'Avião de grande turismo', 'Triplano acrobático', 'Sesquiplano de corrida', 'Gigante do correio noturno', 'Ultraleve desportivo', 'Monoplano desportivo', 'Sesquiplano acrobático', 'Biplano de carga pesada', 'Aerotáxi bimotor', 'Avião de linha trimotor', 'Biplano de fotografia aérea', 'Hidrobarco de porto', 'Hidrobarco de turismo', 'Biplano topográfico', 'Monoplano de turismo', 'Avião de recorde de altitude', 'Monoplano parassol', 'Biplano desportivo de dois lugares', 'Avião de treino acrobático', 'Biplano de carga', 'Hidroavião de corrida', 'Biplano de vigilância costeira', 'Hidroavião de turismo', 'Bimotor de corrida', 'Monoplano de corrida'],
+  p: {
+    uk_fledgling: 'A máquina-escola verde-escura com que todo o piloto começa. Dizem que perdoa tudo menos falésias.',
+    uk_humpback: 'O nome vem da bossa sobre o depósito. Vira à direita como um gato assustado e à esquerda como um guarda-roupa.',
+    uk_longbow: 'Um avião de turismo de nariz comprido; a tripulação ia tão afastada que falava por tubo e aos gritos.',
+    de_habicht: 'O «Açor»: asas grossas, cauda branca de tubarão e o hábito de se pendurar na hélice.',
+    de_dreizack: 'O «Tridente» sobe com três asas curtas. Pintado de verde-azulado para os juízes o verem acima dos pinheiros.',
+    de_hai: 'O «Tubarão» tinha um corpo de charuto envernizado e um sorriso que os mecânicos repintavam todos os domingos.',
+    de_nachtwal: 'A «Baleia Noturna» zumbia tão baixa e lenta que os lavradores acertavam o relógio por ela.',
+    fr_libellule: 'A «Libélula»: bambu, gaze e otimismo. Os planos saíram num jornal de domingo para quem a quisesse construir.',
+    fr_traversiere: 'Feito para ganhar uma aposta sobre atravessar água fria. Ganhou, com vento de cauda e um piloto encharcado.',
+    fr_cigale: 'A «Cigarra» cantava em cada picada porque a asa de baixo quase não existia.',
+    fr_mistral: 'Curto, robusto e rápido. Virava mal, mas ninguém o apanhou para confirmar.',
+    fr_percheron: 'Um cavalo de tiro do céu com estrutura de metal: feio, honesto e impossível de gastar.',
+    fr_jumelle: 'O «Gémeo» era quase só vigas de cauda e cabos; os mecânicos diziam que era tricotado, não construído.',
+    it_tritone: 'Tem o nome de um deus marinho com um chifre; este tem três. Atravessava os Alpes todas as noites, a queixar-se alto.',
+    it_scintilla: 'A «Faísca» era a coisa mais rápida sobre o Adriático, e sabia-o.',
+    us_daisy: 'Meio país aprendeu a voar num Daisy. Entre corridas vendia voos nas feiras por um dólar.',
+    us_prairiehawk: 'Um motor enorme com um pequeno avião agarrado. Mais tarde levou cartas, melões e um vitelo.',
+    us_pelican: 'Percorria portos com nevoeiro levando um termo, um cesto de pombos e uma paciência notável.',
+    ru_strizh: 'O «Andorinhão» trocava rodas por esquis em cada novembro e continuava a voar quando tudo o resto gelava.',
+    ru_gagara: 'A «Mobelha» era feliz em água agitada e uma vez descolou de uma parada inundada.',
+    ru_zhuravl: 'O «Grou» tinha asas compridas e pernas ainda mais compridas, ótimas para aterrar em campos por ceifar.',
+    at_schwalbe: 'A «Andorinha» tinha asas e cauda cortadas como um pássaro a sério. As vacas olhavam para cima; os juízes também.',
+    at_gams: 'A «Camurça»: asas em flecha e paixão por passagens de montanha que nenhum piloto são tentaria.',
+    at_golya: 'A «Cegonha» subia tão alto sobre os picos que a tripulação cosia tijolos quentes nos casacos.',
+    at_wespe: 'A «Vespa» saiu da fábrica às riscas porque alguém levou o nome à letra.',
+    be_hirondelle: 'Azul-escuro em cima, creme em baixo, cauda em forquilha: corria baixo entre os moinhos.',
+    be_observateur: 'Fotografou duas vezes cada vala da Flandres. Diz-se que o segundo álbum ficou mais nítido.',
+    be_moineau: 'O «Pardal»: pequeno, castanho, alegre e presente absolutamente em todo o lado.',
+    tr_sahin: 'O «Falcão» era cor de areia, rápido e sempre seguido por uma nuvem de pó mais alta do que ele.',
+    tr_turna: 'O «Grou» levava o correio pelo planalto com a sua única asa erguida como um guarda-sol.',
+    bg_sokol: 'O «Falcão» percorria os vales das rosas; o passageiro levava uma flor atada ao montante traseiro.',
+    ca_loon: 'Descolava de lagos gelados com esquis. Aos alunos diziam que o gelo era grosso; ninguém perguntava duas vezes.',
+    ca_chickadee: 'Boné preto, barriga clara e mais loopings por galão do que qualquer máquina do seu tamanho.',
+    au_kookaburra: 'Dorso castanho, reflexos azuis nas asas e combustível para atravessar um deserto e arrepender-se.',
+    au_galah: 'Rosa e cinzento como a catatua, e quase tão sério como ela.',
+    pl_husarz: 'O «Hussardo» usava asas de penas pintadas atrás do cockpit, como todo o hussardo deve.',
+    pl_zubr: 'O «Bisonte» era pesado, cheio de remendos e não se deixava apressar por ninguém.',
+    gr_pelargos: 'A «Cegonha» entregava fotografias, jornais e, a pedido, azeitonas.',
+    gr_glaukos: 'Azul-mar, com pés de flutuador e o nome de um pescador que se tornou deus.',
+    nl_reiger: 'A «Garça» vigiava uma costa neutral, sobretudo a contar barcos de arenque e uma ou outra vaca.',
+    jp_umidori: 'A «Ave Marinha» descia por grua de um cargueiro adaptado e voltava sempre a cheirar a sal.',
+    jp_raiju: 'A «Besta do Trovão»: um monoplano liso de cauda dupla, anos à frente do seu tempo e pilotado por gente muito corajosa.',
+    lt_gandras: 'A «Cegonha»: branca, com pontas de asa pretas e um trem vermelho e comprido. Como a ave, volta todas as primaveras ao mesmo campo.',
+    lt_gulbe: 'O «Cisne» vive no lago por baixo do castelo da ilha e descola tão suavemente que os patos nem se mexem.',
+    lt_gediminas: 'Tem o nome do grão-duque que sonhou com um lobo de ferro a uivar numa colina. Vermelho tijolo de castelo, parece uivar em cada curva.',
+    lt_vilkas: 'O «Lobo de Ferro» do sonho do grão-duque: cinzento, esguio e barulhento. Os juízes juravam que o uivo cortava a meta um segundo antes dele.',
+  },
+  r: {
+    cliffs: 'Falésias Cinzentas|Circuito de qualificação|Aqui todo o piloto se qualifica para a exposição.|Trovoada|Falésias de rocha cinzenta',
+    france: 'França|Vinhas de Champanhe|Vinhas, choupos e um horizonte que ribomba ao anoitecer.|Aguaceiro e fogo de artifício ao longe|Torres de castelo · balões cativos',
+    germany: 'Império Alemão|Vale do Reno|O nevoeiro do rio esconde os castelos. Os holofotes não escondem nada.|Nevoeiro e holofotes|Torres de menagem · mastros de dirigível',
+    uk: 'Reino Unido|Costa da Mancha|Giz, gaivotas e chuva que chega de lado.|Temporal do mar do Norte|Faróis · giz branco',
+    austria: 'Áustria-Hungria|Passagens alpinas|Ar rarefeito, granizo grosso e um teleférico que nunca cede.|Tempestade de granizo alpina|Pilares nevados · teleféricos',
+    poland: 'Polónia|Planície do Vístula|Tijolo vermelho, campos brancos e um vento sem maneiras.|Nevasca|Torres góticas de tijolo · campanários',
+    italy: 'Itália|Baía do vulcão|Ruínas em baixo, ciprestes em cima e uma montanha de mau humor.|Erupção e chuva de cinza|Colunas de mármore',
+    russia: 'Rússia|Taiga do norte|O céu dança em verde. A neve não quer saber.|Nevasca noturna e aurora|Torres de troncos · pingentes gigantes',
+    lithuania: 'Grão-Ducado da Lituânia|Lagos de Trakai|Castelos em ilhas, cegonhas em cada chaminé e âmbar a baloiçar ao vento.|Rajada báltica e folhas de carvalho|Santuários de madeira entalhada · âmbar gigante',
+    ottoman: 'Império Otomano|Planalto da Anatólia|Chaminés de pedra, vidro colorido e uma muralha de areia.|Tempestade de areia|Chaminés de fada · lanternas de mosaico',
+    usa: 'Estados Unidos|Feira aérea das Grandes Planícies|Terra de acrobacias aéreas, até o céu começar a girar.|Poeira e tornado|Torres de água · viadutos ferroviários',
+    africa: 'África|Savana oriental|Erva dourada sob uma tempestade que chega como um tambor.|Trovoada tropical|Embondeiros · arenito e lianas',
+    japan: 'Japão|Ilhas do oriente|As lanternas baloiçam, as pétalas voam e o mar levanta-se.|Tufão e flores|Pagodes · lanternas de papel',
+  },
+  b: { standard: 'Padrão|Uma bola de fogo e fumo, simples e honesta. Oferecida com cada avião.', oil: 'Fumo de óleo|Uma coluna negra, lenta e oleosa que os mecânicos reconhecem a três campos.', shock: 'Onda de choque|Um clarão branco e dois anéis que afastam as nuvens.', comic: 'Banda desenhada de tostão|Saída de uma revista de um tostão, com letras incluídas.', fireworks: 'Fogo de encerramento|Três bombas coloridas, como no encerramento de cada exposição.', electric: 'Faísca de magneto|Faíscas azuis a crepitar de um magneto sobreexcitado.', feathers: 'Guerra de almofadas|A carga eram colchões. Macia, branca e pouco digna.', silver: 'Chuva de prata|Uma chuva de marcos brilhantes. Só decorativa: o banco conta-os primeiro.', phoenix: 'Fénix|Uma ave de fogo ergue-se dos destroços e vai-se embora sem pagar.' },
+  t: { standard: 'Fumo de escape|Um fio fino de fumo cinzento de um motor trabalhador. Vem com cada avião.', white: 'Branco de exposição|Fumo branco e espesso que toda a bancada pode seguir pelo circuito.', candy: 'Algodão-doce|Nuvens cor-de-rosa, azul-céu e limão que cheiram levemente a feira.', tricolour: 'Fita tricolor|Três faixas limpas de vermelho, branco e azul para a volta de honra.', sash: 'Faixa lituana|Amarelo, verde e vermelho, tecidos no céu como uma faixa de festa.', gold: 'Faíscas douradas|Uma chuva de faíscas douradas, como se a hélice fosse de fogo de artifício.', confetti: 'Desfile de confettis|Confettis de papel de todas as cores. Os varredores lá em baixo não acham graça.', rainbow: 'Arco-íris|As sete cores ao mesmo tempo. Só para campeões e exibicionistas.', comet: 'Cauda de cometa|Uma cauda azul e branca a brilhar, em honra do grande cometa de 1910.' },
+};
+L10N.it = {
+  gold: 'Le monete d’oro sono rare e valgono 5 d’argento.',
+  k: ['Regno Unito', 'Impero tedesco', 'Francia', 'Regno d’Italia', 'Stati Uniti', 'Impero russo', 'Austria-Ungheria', 'Belgio', 'Impero ottomano', 'Bulgaria', 'Canada', 'Australia', 'Polonia', 'Grecia', 'Paesi Bassi', 'Impero del Giappone', 'Granducato di Lituania'],
+  c: ['Biplano scuola', 'Biplano da corsa', 'Aereo da gran turismo', 'Triplano acrobatico', 'Sesquiplano da corsa', 'Gigante della posta notturna', 'Ultraleggero sportivo', 'Monoplano sportivo', 'Sesquiplano acrobatico', 'Biplano da carico pesante', 'Aerotaxi bimotore', 'Aereo di linea trimotore', 'Biplano per foto aeree', 'Idrovolante a scafo da porto', 'Idrovolante a scafo da turismo', 'Biplano topografico', 'Monoplano da turismo', 'Aereo da record di quota', 'Monoplano parasole', 'Biplano sportivo biposto', 'Addestratore acrobatico', 'Biplano da carico', 'Idrovolante da corsa', 'Biplano di sorveglianza costiera', 'Idrovolante da turismo', 'Bimotore da corsa', 'Monoplano da corsa'],
+  p: {
+    uk_fledgling: 'La macchina scuola verde scuro da cui parte ogni pilota. Gli allievi dicono che perdona tutto tranne le scogliere.',
+    uk_humpback: 'Prende il nome dalla gobba sopra il serbatoio. Vira a destra come un gatto spaventato e a sinistra come un armadio.',
+    uk_longbow: 'Un aereo da turismo dal muso lungo; l’equipaggio sedeva così lontano da parlarsi con il tubo e a urla.',
+    de_habicht: 'L’«Astore»: ali spesse, coda bianca da squalo e il vizio di appendersi all’elica.',
+    de_dreizack: 'Il «Tridente» sale su tre ali corte. Dipinto verde acqua perché i giudici lo vedessero sopra i pini.',
+    de_hai: 'Lo «Squalo» aveva un corpo a sigaro verniciato e un ghigno che i meccanici ridipingevano ogni domenica.',
+    de_nachtwal: 'La «Balena notturna» ronzava così bassa e lenta che i contadini ci regolavano l’orologio.',
+    fr_libellule: 'La «Libellula»: bambù, garza e ottimismo. I disegni uscirono su un giornale della domenica, per chiunque volesse costruirla.',
+    fr_traversiere: 'Costruito per vincere una scommessa sull’attraversare acque fredde. Ci riuscì, con vento in coda e un pilota fradicio.',
+    fr_cigale: 'La «Cicala» cantava a ogni picchiata perché l’ala inferiore quasi non c’era.',
+    fr_mistral: 'Corto, robusto e veloce. Virava male, ma nessuno lo raggiunse mai per verificarlo.',
+    fr_percheron: 'Un cavallo da tiro del cielo con telaio in metallo: brutto, onesto e impossibile da consumare.',
+    fr_jumelle: 'Il «Gemello» era quasi solo travi di coda e cavi; i meccanici dicevano che era lavorato a maglia, non costruito.',
+    it_tritone: 'Porta il nome di un dio marino con un corno; questo ne ha tre. Attraversava le Alpi ogni notte, lamentandosi rumorosamente.',
+    it_scintilla: 'La «Scintilla» era la cosa più veloce sull’Adriatico, e lo sapeva.',
+    us_daisy: 'Mezza nazione imparò a volare su un Daisy. Tra una gara e l’altra vendeva voli alle fiere per un dollaro.',
+    us_prairiehawk: 'Un motore enorme con attaccato un piccolo aereo. Più tardi portò lettere, meloni e un vitello.',
+    us_pelican: 'Girava i porti nella nebbia con un thermos, un cesto di piccioni e una pazienza notevole.',
+    ru_strizh: 'Il «Rondone» cambiava le ruote con gli sci ogni novembre e volava ancora quando tutto il resto gelava.',
+    ru_gagara: 'La «Strolaga» era felice sull’acqua mossa e una volta decollò da una piazza d’armi allagata.',
+    ru_zhuravl: 'La «Gru» aveva ali lunghe e zampe ancora più lunghe, perfette per atterrare in campi mai falciati.',
+    at_schwalbe: 'La «Rondine» aveva ali e coda tagliate come un vero uccello. Le mucche alzavano gli occhi; i giudici pure.',
+    at_gams: 'Il «Camoscio»: ali a freccia e la passione per valichi che nessun pilota sano di mente tenterebbe.',
+    at_golya: 'La «Cicogna» saliva così in alto sulle vette che l’equipaggio cuciva mattoni caldi nei cappotti.',
+    at_wespe: 'La «Vespa» uscì a strisce dalla fabbrica perché qualcuno prese il nome alla lettera.',
+    be_hirondelle: 'Blu scuro sopra, crema sotto, coda a forcella: correva bassa tra i mulini a vento.',
+    be_observateur: 'Fotografò due volte ogni fosso delle Fiandre. Si dice che il secondo album fosse più nitido.',
+    be_moineau: 'Il «Passero»: piccolo, marrone, allegro e presente davvero ovunque.',
+    tr_sahin: 'Il «Falco» era color sabbia, veloce e sempre seguito da una nube di polvere più alta di lui.',
+    tr_turna: 'La «Gru» portava la posta sull’altopiano con la sua unica ala alzata come un ombrellone.',
+    bg_sokol: 'Il «Falco» girava le valli delle rose; il passeggero teneva un fiore legato al montante posteriore.',
+    ca_loon: 'Decollava dai laghi ghiacciati sugli sci. Agli allievi dicevano che il ghiaccio era spesso; nessuno chiedeva due volte.',
+    ca_chickadee: 'Berretto nero, pancia chiara e più looping per gallone di qualsiasi macchina della sua taglia.',
+    au_kookaburra: 'Dorso marrone, lampi blu sulle ali e carburante per attraversare un deserto e pentirsene.',
+    au_galah: 'Rosa e grigio come il cacatua, e serio più o meno quanto lui.',
+    pl_husarz: 'L’«Ussaro» portava ali di piume dipinte dietro l’abitacolo, come ogni ussaro che si rispetti.',
+    pl_zubr: 'Il «Bisonte» era pesante, pieno di toppe e non si faceva mettere fretta da nessuno.',
+    gr_pelargos: 'La «Cicogna» consegnava fotografie, giornali e, su richiesta, olive.',
+    gr_glaukos: 'Blu mare, con piedi a galleggiante e il nome di un pescatore diventato dio.',
+    nl_reiger: 'L’«Airone» sorvegliava una costa neutrale, soprattutto contando pescherecci di aringhe e qualche mucca.',
+    jp_umidori: 'L’«Uccello marino» veniva calato con la gru da un mercantile adattato e tornava sempre odorando di sale.',
+    jp_raiju: 'La «Bestia del tuono»: un monoplano liscio a doppia deriva, anni avanti al suo tempo e pilotato da gente molto coraggiosa.',
+    lt_gandras: 'La «Cicogna»: bianca, con punte d’ala nere e un lungo carrello rosso. Come l’uccello vero, ogni primavera torna allo stesso campo.',
+    lt_gulbe: 'Il «Cigno» vive sul lago sotto il castello dell’isola e decolla così dolcemente che le anatre non si spostano.',
+    lt_gediminas: 'Porta il nome del granduca che sognò un lupo di ferro ululare su una collina. Rosso mattone di castello, sembra ululare a ogni curva.',
+    lt_vilkas: 'Il «Lupo di ferro» del sogno del granduca: grigio, snello e rumoroso. I giudici giuravano che il suo ululato tagliava il traguardo un secondo prima di lui.',
+  },
+  r: {
+    cliffs: 'Scogliere Grigie|Circuito di qualificazione|Qui ogni pilota si qualifica per l’esposizione.|Temporale|Scogliere di roccia grigia',
+    france: 'Francia|Vigneti della Champagne|Vigneti, pioppi e un orizzonte che rimbomba dopo il tramonto.|Acquazzone e fuochi d’artificio lontani|Torri di castello · palloni frenati',
+    germany: 'Impero tedesco|Valle del Reno|La nebbia del fiume nasconde i castelli. I riflettori non nascondono niente.|Nebbia e riflettori|Torrioni · piloni per dirigibili',
+    uk: 'Regno Unito|Costa della Manica|Gesso, gabbiani e pioggia che arriva di traverso.|Burrasca del Mare del Nord|Fari · gesso bianco',
+    austria: 'Austria-Ungheria|Passi alpini|Aria sottile, grandine grossa e una funivia che non cede mai.|Grandinata alpina|Pilastri innevati · funivie',
+    poland: 'Polonia|Pianura della Vistola|Mattoni rossi, campi bianchi e un vento senza educazione.|Tormenta di neve|Torri gotiche in mattoni · campanili',
+    italy: 'Italia|Golfo del vulcano|Rovine sotto, cipressi sopra e una montagna di cattivo umore.|Eruzione e pioggia di cenere|Colonne di marmo',
+    russia: 'Russia|Taiga del nord|Il cielo danza verde. Alla neve non importa.|Tormenta notturna e aurora|Torri di tronchi · ghiaccioli giganti',
+    lithuania: 'Granducato di Lituania|Laghi di Trakai|Castelli sulle isole, cicogne su ogni camino e ambra che oscilla nel vento.|Burrasca baltica e foglie di quercia|Tempietti in legno intagliato · ambra gigante',
+    ottoman: 'Impero ottomano|Altopiano anatolico|Camini di pietra, vetri colorati e un muro di sabbia.|Tempesta di sabbia|Camini delle fate · lanterne a mosaico',
+    usa: 'Stati Uniti|Fiera aerea delle Grandi Pianure|Terra di acrobati dell’aria, finché il cielo non comincia a girare.|Polvere e tornado|Serbatoi d’acqua · viadotti ferroviari',
+    africa: 'Africa|Savana orientale|Erba dorata sotto un temporale che arriva come un tamburo.|Temporale tropicale|Baobab · arenaria e liane',
+    japan: 'Giappone|Isole d’oriente|Le lanterne oscillano, i petali volano e il mare si alza.|Tifone e fiori|Pagode · lanterne di carta',
+  },
+  b: { standard: 'Standard|Una palla di fuoco e fumo, semplice e onesta. In omaggio con ogni aereo.', oil: 'Fumo d’olio|Una colonna nera, lenta e unta che i meccanici riconoscono a tre campi di distanza.', shock: 'Onda d’urto|Un lampo bianco e due anelli che spingono via le nuvole.', comic: 'Fumetto da un soldo|Uscito da un giornalino da un soldo, scritte comprese.', fireworks: 'Fuochi di chiusura|Tre bombe colorate, come alla cerimonia di chiusura di ogni esposizione.', electric: 'Scarica di magnete|Scintille blu che crepitano da un magnete sovreccitato.', feathers: 'Battaglia di cuscini|Il carico erano materassi. Morbido, bianco e poco dignitoso.', silver: 'Pioggia d’argento|Una pioggia di marchi lucenti. Solo decorativa: la banca li conta prima.', phoenix: 'Fenice|Un uccello di fuoco si alza dai rottami e se ne va senza pagare.' },
+  t: { standard: 'Fumo di scarico|Un sottile filo grigio da un motore che lavora sodo. In dotazione con ogni aereo.', white: 'Bianco da esposizione|Fumo bianco e denso che tutta la tribuna può seguire lungo il circuito.', candy: 'Zucchero filato|Sbuffi rosa, azzurri e limone che sanno un po’ di luna park.', tricolour: 'Nastro tricolore|Tre strisce nette di rosso, bianco e blu per il giro d’onore.', sash: 'Fascia lituana|Giallo, verde e rosso, tessuti nel cielo come una fascia di festa.', gold: 'Scintille dorate|Una pioggia di scintille dorate, come se l’elica fosse fatta di fuochi d’artificio.', confetti: 'Parata di coriandoli|Coriandoli di carta di ogni colore. Gli spazzini là sotto non ridono.', rainbow: 'Arcobaleno|Tutti e sette i colori insieme. Solo per campioni e sbruffoni.', comet: 'Coda di cometa|Una coda azzurra e bianca che brilla, in onore della grande cometa del 1910.' },
+};
+L10N.de = {
+  gold: 'Goldmünzen sind selten und so viel wert wie 5 Silbermünzen.',
+  k: ['Vereinigtes Königreich', 'Deutsches Kaiserreich', 'Frankreich', 'Königreich Italien', 'Vereinigte Staaten', 'Russisches Kaiserreich', 'Österreich-Ungarn', 'Belgien', 'Osmanisches Reich', 'Bulgarien', 'Kanada', 'Australien', 'Polen', 'Griechenland', 'Niederlande', 'Kaiserreich Japan', 'Großfürstentum Litauen'],
+  c: ['Schuldoppeldecker', 'Renndoppeldecker', 'Langstrecken-Reiseflugzeug', 'Kunstflug-Dreidecker', 'Renn-Anderthalbdecker', 'Nachtpost-Riese', 'Ultraleichtes Sportflugzeug', 'Sport-Eindecker', 'Kunstflug-Anderthalbdecker', 'Schwerer Fracht-Doppeldecker', 'Zweimotoriges Lufttaxi', 'Dreimotoriges Verkehrsflugzeug', 'Luftbild-Doppeldecker', 'Hafen-Flugboot', 'Reise-Flugboot', 'Vermessungs-Doppeldecker', 'Reise-Eindecker', 'Höhenrekord-Flugzeug', 'Parasol-Eindecker', 'Zweisitziger Sport-Doppeldecker', 'Kunstflug-Schulflugzeug', 'Fracht-Doppeldecker', 'Renn-Wasserflugzeug', 'Küsten-Vermessungsdoppeldecker', 'Reise-Wasserflugzeug', 'Zweimotoriger Renner', 'Renn-Eindecker'],
+  p: {
+    uk_fledgling: 'Die dunkelgrüne Schulmaschine, mit der jeder Pilot anfängt. Schüler sagen, sie verzeiht alles außer Klippen.',
+    uk_humpback: 'Benannt nach dem Buckel über dem Tank. Dreht nach rechts wie eine erschrockene Katze und nach links wie ein Kleiderschrank.',
+    uk_longbow: 'Ein langnasiges Reiseflugzeug; die Besatzung saß so weit auseinander, dass sie per Sprachrohr und Brüllen redete.',
+    de_habicht: 'Der „Habicht“: dicke Flügel, weißes Haifischheck und die Angewohnheit, am Propeller zu hängen.',
+    de_dreizack: 'Der „Dreizack“ klettert auf drei kurzen Flügeln. Türkis lackiert, damit die Preisrichter ihn über den Kiefern sehen.',
+    de_hai: 'Der „Hai“ hatte einen lackierten Zigarrenrumpf und ein Grinsen, das die Mechaniker jeden Sonntag nachmalten.',
+    de_nachtwal: 'Der „Nachtwal“ brummte so tief und langsam, dass die Bauern ihre Uhren nach ihm stellten.',
+    fr_libellule: 'Die „Libelle“: Bambus, Gaze und Optimismus. Ihre Baupläne standen in einer Sonntagszeitung, für jeden zum Nachbauen.',
+    fr_traversiere: 'Gebaut, um eine Wette über kaltes Wasser zu gewinnen. Es klappte, mit Rückenwind und einem nassen Piloten.',
+    fr_cigale: 'Die „Zikade“ sang bei jedem Sturzflug, weil ihr Unterflügel kaum vorhanden war.',
+    fr_mistral: 'Kurz, robust und schnell. Er kurvte schlecht, aber niemand holte ihn je ein, um es zu prüfen.',
+    fr_percheron: 'Ein Kaltblut des Himmels mit Metallgerüst: hässlich, ehrlich und nicht kaputtzukriegen.',
+    fr_jumelle: 'Der „Zwilling“ bestand fast nur aus Leitwerksträgern und Drähten; die Mechaniker sagten, er sei gestrickt, nicht gebaut.',
+    it_tritone: 'Benannt nach einem Meeresgott mit einem Horn; dieser hat drei. Überquerte nachts die Alpen und schimpfte laut dabei.',
+    it_scintilla: 'Der „Funke“ war das Schnellste über der Adria und wusste es.',
+    us_daisy: 'Halb Amerika lernte auf einer Daisy fliegen. Zwischen den Rennen verkaufte sie Rundflüge auf Jahrmärkten für einen Dollar.',
+    us_prairiehawk: 'Ein riesiger Motor mit einem kleinen Flugzeug daran. Später transportierte er Briefe, Melonen und ein Kalb.',
+    us_pelican: 'Fuhr neblige Häfen ab, mit Thermoskanne, Taubenkorb und bemerkenswerter Geduld.',
+    ru_strizh: 'Der „Mauersegler“ tauschte jeden November Räder gegen Kufen und flog weiter, wenn alles andere einfror.',
+    ru_gagara: 'Der „Seetaucher“ war auf rauem Wasser am glücklichsten und startete einmal von einem überfluteten Paradeplatz.',
+    ru_zhuravl: 'Der „Kranich“ hatte lange Flügel und noch längere Beine, perfekt für Landungen auf ungemähten Wiesen.',
+    at_schwalbe: 'Die „Schwalbe“ hatte Flügel und Schwanz wie ein echter Vogel. Die Kühe schauten auf, die Preisrichter auch.',
+    at_gams: 'Die „Gams“: gepfeilte Flügel und eine Vorliebe für Bergpässe, die kein vernünftiger Pilot wagen würde.',
+    at_golya: 'Der „Storch“ stieg so hoch über die Gipfel, dass die Besatzung heiße Ziegel in die Mäntel nähte.',
+    at_wespe: 'Die „Wespe“ kam gestreift aus der Fabrik, weil jemand den Namen wörtlich nahm.',
+    be_hirondelle: 'Oben dunkelblau, unten cremefarben, mit Gabelschwanz: Sie raste tief zwischen den Windmühlen.',
+    be_observateur: 'Fotografierte jeden Graben in Flandern zweimal. Das zweite Album soll schärfer gewesen sein.',
+    be_moineau: 'Der „Spatz“: klein, braun, fröhlich und wirklich überall zu finden.',
+    tr_sahin: 'Der „Falke“ war sandfarben, flink und immer von einer Staubwolke verfolgt, die größer war als er.',
+    tr_turna: 'Der „Kranich“ trug die Post über das Hochland, seinen einzigen Flügel wie einen Sonnenschirm erhoben.',
+    bg_sokol: 'Der „Falke“ bereiste die Rosentäler; sein Passagier band eine Blüte an die hintere Strebe.',
+    ca_loon: 'Startete auf Kufen von zugefrorenen Seen. Den Schülern sagte man, das Eis sei dick; niemand fragte zweimal.',
+    ca_chickadee: 'Schwarze Kappe, heller Bauch und mehr Loopings pro Gallone als jede Maschine seiner Größe.',
+    au_kookaburra: 'Brauner Rücken, blaue Flügelblitze und genug Treibstoff, um eine Wüste zu durchqueren und es zu bereuen.',
+    au_galah: 'Rosa und grau wie der Kakadu und ungefähr genauso ernst.',
+    pl_husarz: 'Der „Husar“ trug gemalte Federflügel hinter dem Cockpit, wie es sich für einen Husaren gehört.',
+    pl_zubr: 'Der „Wisent“ war schwer, voller Flicken und ließ sich von niemandem hetzen.',
+    gr_pelargos: 'Der „Storch“ lieferte Fotos, Zeitungen und auf Wunsch Oliven.',
+    gr_glaukos: 'Meerblau, mit Schwimmerfüßen und benannt nach einem Fischer, der ein Gott wurde.',
+    nl_reiger: 'Der „Reiher“ bewachte eine neutrale Küste und zählte vor allem Heringsboote und gelegentlich eine Kuh.',
+    jp_umidori: 'Der „Seevogel“ wurde von einem umgebauten Frachter gekrant und kam immer nach Salz duftend zurück.',
+    jp_raiju: 'Das „Donnerbiest“: ein glatter Eindecker mit Doppelleitwerk, seiner Zeit voraus und von sehr mutigen Leuten geflogen.',
+    lt_gandras: 'Der „Storch“: weiß, mit schwarzen Flügelspitzen und langem rotem Fahrwerk. Wie der echte Vogel kehrt er jeden Frühling zum selben Feld zurück.',
+    lt_gulbe: 'Der „Schwan“ lebt auf dem See unter der Inselburg und hebt so sanft ab, dass die Enten nicht einmal ausweichen.',
+    lt_gediminas: 'Benannt nach dem Großfürsten, der von einem eisernen Wolf träumte, der auf einem Hügel heulte. Burgziegelrot lackiert, scheint er in jeder Kurve zu heulen.',
+    lt_vilkas: 'Der „Eiserne Wolf“ aus dem Traum des Großfürsten: grau, schlank und laut. Die Preisrichter schworen, sein Heulen sei eine Sekunde vor ihm im Ziel.',
+  },
+  r: {
+    cliffs: 'Graue Klippen|Qualifikationskurs|Hier qualifiziert sich jeder Pilot für die Ausstellung.|Gewitter|Graue Felsklippen',
+    france: 'Frankreich|Weinberge der Champagne|Weinberge, Pappeln und ein Horizont, der nach Einbruch der Dunkelheit grollt.|Wolkenbruch und fernes Feuerwerk|Schlosstürme · Fesselballone',
+    germany: 'Deutsches Kaiserreich|Rheintal|Flussnebel versteckt die Burgen. Scheinwerfer verstecken nichts.|Nebel und Scheinwerfer|Bergfriede · Luftschiffmasten',
+    uk: 'Vereinigtes Königreich|Kanalküste|Kreide, Möwen und Regen, der seitwärts kommt.|Nordseesturm|Leuchttürme · weiße Kreide',
+    austria: 'Österreich-Ungarn|Alpenpässe|Dünne Luft, dicker Hagel und eine Seilbahn, die nie ausweicht.|Alpenhagel|Verschneite Pfeiler · Seilbahnen',
+    poland: 'Polen|Weichselebene|Roter Backstein, weiße Felder und ein Wind ohne Manieren.|Schneesturm|Gotische Backsteintürme · Glockentürme',
+    italy: 'Italien|Bucht des Vulkans|Ruinen unten, Zypressen oben und ein schlecht gelaunter Berg.|Ausbruch und Ascheregen|Marmorsäulen',
+    russia: 'Russland|Nördliche Taiga|Der Himmel tanzt grün. Dem Schnee ist das egal.|Nächtlicher Schneesturm und Polarlicht|Blocktürme · riesige Eiszapfen',
+    lithuania: 'Großfürstentum Litauen|Seen von Trakai|Inselburgen, Störche auf jedem Schornstein und Bernstein, der im Wind schaukelt.|Baltische Bö und Eichenlaub|Geschnitzte Wegschreine · riesiger Bernstein',
+    ottoman: 'Osmanisches Reich|Anatolisches Hochland|Steinkamine, farbiges Glas und eine Wand aus Sand.|Sandsturm|Feenkamine · Mosaiklaternen',
+    usa: 'Vereinigte Staaten|Flugschau der Great Plains|Land der Kunstflieger, bis der Himmel sich zu drehen beginnt.|Staub und Tornado|Wassertürme · Eisenbahnbrücken',
+    africa: 'Afrika|Östliche Savanne|Goldenes Gras unter einem Gewitter, das wie eine Trommel kommt.|Tropengewitter|Baobabs · Sandstein und Lianen',
+    japan: 'Japan|Inseln des Ostens|Laternen schaukeln, Blüten fliegen, und das Meer steht auf.|Taifun und Blüten|Pagoden · Papierlaternen',
+  },
+  b: { standard: 'Standard|Ein schlichter, ehrlicher Feuerball mit Rauch. Gratis zu jedem Flugzeug.', oil: 'Ölrauch|Eine langsame, schmierige schwarze Säule, die Mechaniker drei Felder weit erkennen.', shock: 'Druckwelle|Ein weißer Blitz und zwei Ringe, die die Wolken beiseiteschieben.', comic: 'Groschenheft|Direkt aus einem Groschen-Bilderheft, Schriftzug inklusive.', fireworks: 'Abschlussfeuerwerk|Drei farbige Raketen, wie bei der Abschlussfeier jeder Ausstellung.', electric: 'Magnetzünder-Blitz|Blaue Funken knistern aus einem überdrehten Magnetzünder.', feathers: 'Kissenschlacht|Die Fracht waren Matratzen. Weich, weiß und würdelos.', silver: 'Silberregen|Ein Schauer glänzender Mark. Nur zur Zierde: Die Bank zählt zuerst.', phoenix: 'Phönix|Ein Feuervogel steigt aus dem Wrack und geht, ohne zu bezahlen.' },
+  t: { standard: 'Auspuffrauch|Ein dünner grauer Faden aus einem fleißigen Motor. Bei jedem Flugzeug dabei.', white: 'Ausstellungsweiß|Dichter weißer Rauch, dem die ganze Tribüne über den Kurs folgen kann.', candy: 'Zuckerwatte|Rosa, himmelblaue und zitronengelbe Wölkchen, die leicht nach Jahrmarkt riechen.', tricolour: 'Trikoloreband|Drei saubere Streifen in Rot, Weiß und Blau für die Ehrenrunde.', sash: 'Litauische Schärpe|Gelb, Grün und Rot, in den Himmel gewebt wie eine Festschärpe.', gold: 'Goldfunken|Ein Schauer goldener Funken, als wäre der Propeller aus Feuerwerk.', confetti: 'Konfettiparade|Papierkonfetti in allen Farben. Die Straßenkehrer unten sind nicht begeistert.', rainbow: 'Regenbogen|Alle sieben Farben auf einmal. Nur für Champions und Angeber.', comet: 'Kometenschweif|Ein leuchtend blau-weißer Schweif, zu Ehren des großen Kometen von 1910.' },
+};
+L10N.fr = {
+  gold: 'Les pièces d’or sont rares et valent 5 pièces d’argent.',
+  k: ['Royaume-Uni', 'Empire allemand', 'France', 'Royaume d’Italie', 'États-Unis', 'Empire russe', 'Autriche-Hongrie', 'Belgique', 'Empire ottoman', 'Bulgarie', 'Canada', 'Australie', 'Pologne', 'Grèce', 'Pays-Bas', 'Empire du Japon', 'Grand-duché de Lituanie'],
+  c: ['Biplan d’école', 'Biplan de course', 'Avion de grand tourisme', 'Triplan de voltige', 'Sesquiplan de course', 'Géant de la poste de nuit', 'Ultraléger de sport', 'Monoplan de sport', 'Sesquiplan de voltige', 'Biplan cargo lourd', 'Aérotaxi bimoteur', 'Avion de ligne trimoteur', 'Biplan de photographie aérienne', 'Hydravion à coque de port', 'Hydravion à coque de tourisme', 'Biplan topographique', 'Monoplan de tourisme', 'Avion de record d’altitude', 'Monoplan parasol', 'Biplan de sport biplace', 'Avion d’entraînement à la voltige', 'Biplan cargo', 'Hydravion de course', 'Biplan de surveillance côtière', 'Hydravion de tourisme', 'Bimoteur de course', 'Monoplan de course'],
+  p: {
+    uk_fledgling: 'La machine-école vert foncé par laquelle commence chaque pilote. Les élèves disent qu’elle pardonne tout, sauf les falaises.',
+    uk_humpback: 'Nommé d’après la bosse au-dessus du réservoir. Vire à droite comme un chat effrayé et à gauche comme une armoire.',
+    uk_longbow: 'Un avion de tourisme au long nez ; l’équipage était assis si loin qu’il se parlait par tube acoustique et en criant.',
+    de_habicht: 'L’« Autour » : ailes épaisses, queue blanche de requin et l’habitude de se suspendre à son hélice.',
+    de_dreizack: 'Le « Trident » grimpe sur trois ailes courtes. Peint en bleu canard pour que les juges le repèrent au-dessus des pins.',
+    de_hai: 'Le « Requin » avait un fuselage de cigare verni et un sourire que les mécaniciens repeignaient chaque dimanche.',
+    de_nachtwal: 'La « Baleine de nuit » bourdonnait si bas et si lentement que les fermiers réglaient leur horloge sur elle.',
+    fr_libellule: 'La « Libellule » : bambou, gaze et optimisme. Ses plans parurent dans un journal du dimanche pour que chacun la construise.',
+    fr_traversiere: 'Construit pour gagner un pari sur la traversée d’une eau glacée. Pari tenu, avec vent arrière et un pilote trempé.',
+    fr_cigale: 'La « Cigale » chantait à chaque piqué parce que son aile inférieure existait à peine.',
+    fr_mistral: 'Court, solide et rapide. Il virait mal, mais personne ne l’a jamais rattrapé pour vérifier.',
+    fr_percheron: 'Un cheval de trait du ciel à structure métallique : laid, honnête et inusable.',
+    fr_jumelle: 'Le « Jumeau » n’était presque que poutres de queue et haubans ; les mécaniciens disaient qu’il était tricoté, pas construit.',
+    it_tritone: 'Nommé d’après un dieu marin à une corne ; celui-ci en a trois. Il franchissait les Alpes chaque nuit en se plaignant bruyamment.',
+    it_scintilla: 'L’« Étincelle » était la chose la plus rapide au-dessus de l’Adriatique, et elle le savait.',
+    us_daisy: 'Une moitié du pays a appris à voler sur un Daisy. Entre deux courses, elle vendait des baptêmes de l’air aux foires pour un dollar.',
+    us_prairiehawk: 'Un énorme moteur avec un petit avion accroché derrière. Il transporta plus tard des lettres, des melons et un veau.',
+    us_pelican: 'Patrouillait les ports brumeux avec un thermos, un panier à pigeons et une patience remarquable.',
+    ru_strizh: 'Le « Martinet » échangeait ses roues contre des skis chaque novembre et volait encore quand tout le reste gelait.',
+    ru_gagara: 'Le « Plongeon » adorait l’eau agitée et décolla un jour d’un champ de parade inondé.',
+    ru_zhuravl: 'La « Grue » avait de longues ailes et des pattes plus longues encore, idéales pour se poser dans des prés jamais fauchés.',
+    at_schwalbe: 'L’« Hirondelle » avait ailes et queue taillées comme un vrai oiseau. Les vaches levaient la tête ; les juges aussi.',
+    at_gams: 'Le « Chamois » : ailes en flèche et goût pour des cols qu’aucun pilote sensé ne tenterait.',
+    at_golya: 'La « Cigogne » montait si haut au-dessus des sommets que l’équipage cousait des briques chaudes dans ses manteaux.',
+    at_wespe: 'La « Guêpe » sortit d’usine rayée parce que quelqu’un avait pris le nom au pied de la lettre.',
+    be_hirondelle: 'Bleu foncé dessus, crème dessous, queue fourchue : elle filait au ras des moulins.',
+    be_observateur: 'Photographia deux fois chaque fossé de Flandre. Le second album était, dit-on, plus net.',
+    be_moineau: 'Le « Moineau » : petit, brun, joyeux et absolument partout.',
+    tr_sahin: 'Le « Faucon » était couleur sable, vif et toujours suivi d’un nuage de poussière plus haut que lui.',
+    tr_turna: 'La « Grue » portait le courrier sur le plateau, son unique aile levée comme une ombrelle.',
+    bg_sokol: 'Le « Faucon » parcourait les vallées des roses ; son passager gardait une fleur attachée au mât arrière.',
+    ca_loon: 'Décollait sur skis des lacs gelés. On disait aux élèves que la glace était épaisse ; personne ne demandait deux fois.',
+    ca_chickadee: 'Calotte noire, ventre pâle et plus de loopings par gallon que n’importe quelle machine de sa taille.',
+    au_kookaburra: 'Dos brun, éclairs bleus sur les ailes et assez d’essence pour traverser un désert et le regretter.',
+    au_galah: 'Rose et gris comme le cacatoès, et à peu près aussi sérieux.',
+    pl_husarz: 'Le « Hussard » portait des ailes de plumes peintes derrière le poste, comme tout hussard qui se respecte.',
+    pl_zubr: 'Le « Bison » était lourd, couvert de rapiéçages et ne se laissait presser par personne.',
+    gr_pelargos: 'La « Cigogne » livrait photos, journaux et, sur demande, olives.',
+    gr_glaukos: 'Bleu mer, pieds en flotteurs, et nommé d’après un pêcheur devenu dieu.',
+    nl_reiger: 'Le « Héron » surveillait une côte neutre, comptant surtout des harenguiers et parfois une vache.',
+    jp_umidori: 'L’« Oiseau de mer » était descendu à la grue d’un cargo transformé et revenait toujours en sentant le sel.',
+    jp_raiju: 'La « Bête du tonnerre » : un monoplan lisse à double dérive, en avance sur son temps et piloté par des gens très courageux.',
+    lt_gandras: 'La « Cigogne » : blanche, bouts d’ailes noirs et long train rouge. Comme l’oiseau, elle revient chaque printemps au même champ.',
+    lt_gulbe: 'Le « Cygne » vit sur le lac sous le château de l’île et décolle si doucement que les canards ne se dérangent pas.',
+    lt_gediminas: 'Nommé d’après le grand-duc qui rêva d’un loup de fer hurlant sur une colline. Rouge brique de château, il semble hurler à chaque virage.',
+    lt_vilkas: 'Le « Loup de fer » du rêve du grand-duc : gris, maigre et bruyant. Les juges juraient que son hurlement passait la ligne une seconde avant lui.',
+  },
+  r: {
+    cliffs: 'Falaises grises|Parcours de qualification|Ici, chaque pilote se qualifie pour l’exposition.|Orage|Falaises de roche grise',
+    france: 'France|Vignobles de Champagne|Vignes, peupliers et un horizon qui gronde à la nuit tombée.|Averse et feux d’artifice lointains|Tourelles de château · ballons captifs',
+    germany: 'Empire allemand|Vallée du Rhin|Le brouillard du fleuve cache les châteaux. Les projecteurs ne cachent rien.|Brouillard et projecteurs|Donjons · mâts de dirigeables',
+    uk: 'Royaume-Uni|Côte de la Manche|Craie, mouettes et pluie qui arrive de côté.|Tempête de la mer du Nord|Phares · craie blanche',
+    austria: 'Autriche-Hongrie|Cols alpins|Air rare, grêle épaisse et un téléphérique qui ne cède jamais.|Orage de grêle alpin|Piliers enneigés · téléphériques',
+    poland: 'Pologne|Plaine de la Vistule|Brique rouge, champs blancs et un vent sans manières.|Blizzard|Tours gothiques en brique · clochers',
+    italy: 'Italie|Baie du volcan|Ruines en bas, cyprès en haut et une montagne de mauvaise humeur.|Éruption et pluie de cendres|Colonnes de marbre',
+    russia: 'Russie|Taïga du Nord|Le ciel danse en vert. La neige s’en moque.|Blizzard nocturne et aurore|Tours en rondins · stalactites géantes',
+    lithuania: 'Grand-duché de Lituanie|Lacs de Trakai|Châteaux sur des îles, cigognes sur chaque cheminée et ambre qui se balance au vent.|Grain balte et feuilles de chêne|Calvaires de bois sculpté · ambre géant',
+    ottoman: 'Empire ottoman|Plateau anatolien|Cheminées de pierre, verre coloré et un mur de sable.|Tempête de sable|Cheminées de fées · lanternes en mosaïque',
+    usa: 'États-Unis|Fête aérienne des Grandes Plaines|Pays des voltigeurs, jusqu’à ce que le ciel se mette à tourner.|Poussière et tornade|Châteaux d’eau · viaducs ferroviaires',
+    africa: 'Afrique|Savane orientale|Herbe dorée sous un orage qui arrive comme un tambour.|Orage tropical|Baobabs · grès et lianes',
+    japan: 'Japon|Îles de l’Orient|Les lanternes se balancent, les pétales volent et la mer se dresse.|Typhon et fleurs|Pagodes · lanternes en papier',
+  },
+  b: { standard: 'Standard|Une boule de feu et de fumée, simple et honnête. Offerte avec chaque avion.', oil: 'Fumée d’huile|Une colonne noire, lente et grasse que les mécaniciens reconnaissent à trois champs.', shock: 'Onde de choc|Un éclair blanc et deux anneaux qui repoussent les nuages.', comic: 'Illustré à un sou|Tout droit sorti d’un illustré à un sou, lettrage compris.', fireworks: 'Feu d’artifice final|Trois bombes colorées, comme à la clôture de chaque exposition.', electric: 'Décharge de magnéto|Des étincelles bleues qui crépitent d’une magnéto surexcitée.', feathers: 'Bataille d’oreillers|La cargaison était des matelas. Doux, blanc et peu digne.', silver: 'Pluie d’argent|Une averse de marks brillants. Purement décorative : la banque compte d’abord.', phoenix: 'Phénix|Un oiseau de feu s’élève de l’épave et s’en va sans payer.' },
+  t: { standard: 'Fumée d’échappement|Un fin filet gris d’un moteur travailleur. Fourni avec chaque avion.', white: 'Blanc d’exposition|Une épaisse fumée blanche que toute la tribune peut suivre sur le parcours.', candy: 'Barbe à papa|Bouffées roses, bleu ciel et citron qui sentent un peu la fête foraine.', tricolour: 'Ruban tricolore|Trois bandes nettes de rouge, blanc et bleu pour le tour d’honneur.', sash: 'Écharpe lituanienne|Jaune, vert et rouge, tissés dans le ciel comme une écharpe de fête.', gold: 'Étincelles dorées|Une pluie d’étincelles dorées, comme si l’hélice était en feu d’artifice.', confetti: 'Parade de confettis|Des confettis de toutes les couleurs. Les balayeurs en bas ne rient pas.', rainbow: 'Arc-en-ciel|Les sept couleurs à la fois. Réservé aux champions et aux frimeurs.', comet: 'Queue de comète|Une queue bleu-blanc lumineuse, en l’honneur de la grande comète de 1910.' },
+};
+L10N.nl = {
+  gold: 'Gouden munten zijn zeldzaam en evenveel waard als 5 zilveren.',
+  k: ['Verenigd Koninkrijk', 'Duitse Keizerrijk', 'Frankrijk', 'Koninkrijk Italië', 'Verenigde Staten', 'Russische Keizerrijk', 'Oostenrijk-Hongarije', 'België', 'Ottomaanse Rijk', 'Bulgarije', 'Canada', 'Australië', 'Polen', 'Griekenland', 'Nederland', 'Keizerrijk Japan', 'Grootvorstendom Litouwen'],
+  c: ['Lesdubbeldekker', 'Racedubbeldekker', 'Langeafstandstoerist', 'Kunstvlieg-driedekker', 'Race-anderhalfdekker', 'Nachtpostreus', 'Ultralicht sportvliegtuig', 'Sporteendekker', 'Kunstvlieg-anderhalfdekker', 'Zware vrachtdubbeldekker', 'Tweemotorige luchttaxi', 'Driemotorig verkeersvliegtuig', 'Luchtfoto-dubbeldekker', 'Havenvliegboot', 'Toervliegboot', 'Karteringsdubbeldekker', 'Toereendekker', 'Hoogterecordvliegtuig', 'Parasoleendekker', 'Tweezits sportdubbeldekker', 'Kunstvlieg-lesvliegtuig', 'Vrachtdubbeldekker', 'Racewatervliegtuig', 'Kustbewakingsdubbeldekker', 'Toerwatervliegtuig', 'Tweemotorige racer', 'Race-eendekker'],
+  p: {
+    uk_fledgling: 'De donkergroene lesmachine waarmee elke piloot begint. Leerlingen zeggen dat hij alles vergeeft behalve kliffen.',
+    uk_humpback: 'Genoemd naar de bult boven de tank. Draait naar rechts als een geschrokken kat en naar links als een kleerkast.',
+    uk_longbow: 'Een toervliegtuig met lange neus; de bemanning zat zo ver uit elkaar dat ze via spreekbuis en geschreeuw praatte.',
+    de_habicht: 'De „Havik”: dikke vleugels, een witte haaienstaart en de gewoonte om aan zijn propeller te hangen.',
+    de_dreizack: 'De „Drietand” klimt op drie korte vleugels. Blauwgroen geverfd zodat de jury hem boven de dennen zag.',
+    de_hai: 'De „Haai” had een gelakte sigarenromp en een grijns die de monteurs elke zondag bijschilderden.',
+    de_nachtwal: 'De „Nachtwalvis” bromde zo laag en langzaam dat boeren er hun klok op gelijkzetten.',
+    fr_libellule: 'De „Libel”: bamboe, gaas en optimisme. De bouwtekening stond in een zondagskrant, zodat iedereen hem kon bouwen.',
+    fr_traversiere: 'Gebouwd om een weddenschap over koud water te winnen. Dat lukte, met wind mee en een natte piloot.',
+    fr_cigale: 'De „Cicade” zong bij elke duik omdat zijn ondervleugel nauwelijks bestond.',
+    fr_mistral: 'Kort, stevig en snel. Hij draaide slecht, maar niemand haalde hem ooit in om het te controleren.',
+    fr_percheron: 'Een trekpaard van de hemel met metalen frame: lelijk, eerlijk en onverwoestbaar.',
+    fr_jumelle: 'De „Tweeling” bestond vooral uit staartliggers en draden; monteurs zeiden dat hij gebreid was, niet gebouwd.',
+    it_tritone: 'Genoemd naar een zeegod met één hoorn; deze heeft er drie. Stak elke nacht de Alpen over, luid klagend.',
+    it_scintilla: 'De „Vonk” was het snelste boven de Adriatische Zee, en wist dat.',
+    us_daisy: 'Half Amerika leerde vliegen in een Daisy. Tussen races door verkocht ze rondvluchten op kermissen voor een dollar.',
+    us_prairiehawk: 'Een enorme motor met een klein vliegtuigje eraan. Vervoerde later brieven, meloenen en één kalf.',
+    us_pelican: 'Patrouilleerde mistige havens met een thermosfles, een duivenmand en opmerkelijk geduld.',
+    ru_strizh: 'De „Gierzwaluw” ruilde elke november wielen voor ski’s en bleef vliegen als al het andere bevroor.',
+    ru_gagara: 'De „Duiker” was het gelukkigst op ruw water en steeg eens op van een ondergelopen paradeplaats.',
+    ru_zhuravl: 'De „Kraanvogel” had lange vleugels en nog langere poten, perfect om te landen op ongemaaide velden.',
+    at_schwalbe: 'De „Zwaluw” had vleugels en staart als een echte vogel. Koeien keken op; de jury ook.',
+    at_gams: 'De „Gems”: pijlvleugels en een liefde voor bergpassen die geen verstandige piloot zou proberen.',
+    at_golya: 'De „Ooievaar” steeg zo hoog boven de toppen dat de bemanning warme bakstenen in hun jassen naaide.',
+    at_wespe: 'De „Wesp” kwam gestreept uit de fabriek omdat iemand de naam letterlijk nam.',
+    be_hirondelle: 'Donkerblauw boven, crème onder, met gevorkte staart: hij racete laag tussen de molens.',
+    be_observateur: 'Fotografeerde elke sloot in Vlaanderen twee keer. Het tweede album zou scherper zijn.',
+    be_moineau: 'De „Mus”: klein, bruin, vrolijk en werkelijk overal te vinden.',
+    tr_sahin: 'De „Valk” was zandkleurig, vlug en altijd gevolgd door een stofwolk die hoger was dan hijzelf.',
+    tr_turna: 'De „Kraanvogel” bracht de post over de hoogvlakte, zijn enige vleugel opgeheven als een zonnescherm.',
+    bg_sokol: 'De „Havik” toerde door de rozendalen; zijn passagier bond een bloem aan de achterste stijl.',
+    ca_loon: 'Steeg op ski’s op van bevroren meren. Leerlingen hoorden dat het ijs dik was; niemand vroeg het twee keer.',
+    ca_chickadee: 'Zwart petje, lichte buik en meer loopings per gallon dan elke machine van zijn formaat.',
+    au_kookaburra: 'Bruine rug, blauwe vleugelflitsen en genoeg brandstof om een woestijn over te steken en er spijt van te krijgen.',
+    au_galah: 'Roze en grijs zoals de kaketoe, en ongeveer even serieus.',
+    pl_husarz: 'De „Huzaar” droeg geschilderde verenvleugels achter de cockpit, zoals elke huzaar hoort.',
+    pl_zubr: 'De „Wisent” was zwaar, vol lappen en liet zich door niemand opjagen.',
+    gr_pelargos: 'De „Ooievaar” bezorgde foto’s, kranten en op verzoek olijven.',
+    gr_glaukos: 'Zeeblauw, met drijvervoeten, en genoemd naar een visser die een god werd.',
+    nl_reiger: 'De „Reiger” bewaakte een neutrale kust en telde vooral haringboten en af en toe een koe.',
+    jp_umidori: 'De „Zeevogel” werd met een kraan van een omgebouwd vrachtschip gehesen en kwam altijd terug met zoutgeur.',
+    jp_raiju: 'Het „Donderbeest”: een gladde eendekker met dubbele staart, jaren vooruit op zijn tijd en gevlogen door heel dappere mensen.',
+    lt_gandras: 'De „Ooievaar”: wit, met zwarte vleugeltippen en een lang rood landingsgestel. Net als de echte vogel keert hij elk voorjaar terug naar hetzelfde veld.',
+    lt_gulbe: 'De „Zwaan” woont op het meer onder het eilandkasteel en stijgt zo zacht op dat de eenden niet eens opzij gaan.',
+    lt_gediminas: 'Genoemd naar de grootvorst die droomde van een ijzeren wolf die huilde op een heuvel. Kasteelsteenrood geverfd, lijkt hij in elke bocht te huilen.',
+    lt_vilkas: 'De „IJzeren Wolf” uit de droom van de grootvorst: grijs, slank en luid. De jury zwoer dat zijn gehuil een seconde eerder over de finish ging.',
+  },
+  r: {
+    cliffs: 'Grijze Kliffen|Kwalificatieparcours|Hier kwalificeert elke piloot zich voor de show.|Onweer|Grijze rotskliffen',
+    france: 'Frankrijk|Wijngaarden van de Champagne|Wijngaarden, populieren en een horizon die rommelt na het donker.|Stortbui en vuurwerk in de verte|Kasteeltorens · kabelballonnen',
+    germany: 'Duitse Keizerrijk|Rijndal|Rivierenmist verbergt de burchten. Zoeklichten verbergen niets.|Mist en zoeklichten|Woontorens · luchtschipmasten',
+    uk: 'Verenigd Koninkrijk|Kanaalkust|Krijt, meeuwen en regen die zijwaarts komt.|Noordzeestorm|Vuurtorens · wit krijt',
+    austria: 'Oostenrijk-Hongarije|Alpenpassen|IJle lucht, dikke hagel en een kabelbaan die nooit wijkt.|Alpenhagelbui|Besneeuwde pilaren · kabelbanen',
+    poland: 'Polen|Weichselvlakte|Rode baksteen, witte velden en een wind zonder manieren.|Sneeuwstorm|Gotische bakstenen torens · klokkentorens',
+    italy: 'Italië|Baai van de vulkaan|Ruïnes beneden, cipressen boven en een berg met een slecht humeur.|Uitbarsting en asregen|Marmeren zuilen',
+    russia: 'Rusland|Noordelijke taiga|De hemel danst groen. De sneeuw trekt zich er niets van aan.|Nachtelijke sneeuwstorm en noorderlicht|Blokhuistorens · reuzenijspegels',
+    lithuania: 'Grootvorstendom Litouwen|Meren van Trakai|Eilandkastelen, ooievaars op elke schoorsteen en barnsteen dat in de wind schommelt.|Baltische bui en eikenbladeren|Gesneden wegkapelletjes · reuzenbarnsteen',
+    ottoman: 'Ottomaanse Rijk|Anatolische hoogvlakte|Stenen schoorstenen, gekleurd glas en een muur van zand.|Zandstorm|Feeënschoorstenen · mozaïeklantaarns',
+    usa: 'Verenigde Staten|Luchtfeest van de Great Plains|Land van luchtacrobaten, tot de lucht begint te draaien.|Stof en tornado|Watertorens · spoorviaducten',
+    africa: 'Afrika|Oostelijke savanne|Gouden gras onder een onweer dat komt als een trommel.|Tropisch onweer|Baobabs · zandsteen en lianen',
+    japan: 'Japan|Eilanden van het oosten|Lantaarns zwaaien, bloesem vliegt en de zee staat op.|Tyfoon en bloesem|Pagodes · papieren lantaarns',
+  },
+  b: { standard: 'Standaard|Een eenvoudige, eerlijke vuurbal met rook. Gratis bij elk vliegtuig.', oil: 'Olierook|Een trage, vettige zwarte zuil die monteurs op drie velden afstand herkennen.', shock: 'Schokgolf|Een witte flits en twee ringen die de wolken opzij duwen.', comic: 'Stuiversstrip|Recht uit een stuiversblaadje, letters inbegrepen.', fireworks: 'Slotvuurwerk|Drie gekleurde pijlen, zoals bij de sluiting van elke show.', electric: 'Magneetontsteking|Blauwe vonken die knetteren uit een overspannen magneet.', feathers: 'Kussengevecht|De lading bleek uit matrassen te bestaan. Zacht, wit en weinig waardig.', silver: 'Zilverregen|Een regen van glanzende marken. Alleen voor de sier: de bank telt eerst.', phoenix: 'Feniks|Een vuurvogel stijgt op uit het wrak en vertrekt zonder te betalen.' },
+  t: { standard: 'Uitlaatrook|Een dun grijs sliertje van een hardwerkende motor. Bij elk vliegtuig inbegrepen.', white: 'Showwit|Dikke witte rook die de hele tribune over het parcours kan volgen.', candy: 'Suikerspin|Roze, hemelsblauwe en citroengele wolkjes die vaag naar de kermis ruiken.', tricolour: 'Driekleurenlint|Drie strakke banen rood, wit en blauw voor het ererondje.', sash: 'Litouwse sjerp|Geel, groen en rood, door de lucht geweven als een feestsjerp.', gold: 'Gouden vonken|Een regen van gouden vonken, alsof de propeller van vuurwerk is.', confetti: 'Confettiparade|Papieren confetti in alle kleuren. De straatvegers beneden vinden het niet leuk.', rainbow: 'Regenboog|Alle zeven kleuren tegelijk. Alleen voor kampioenen en opscheppers.', comet: 'Komeetstaart|Een gloeiende blauwwitte staart, ter ere van de grote komeet van 1910.' },
+};
+L10N.ru = {
+  gold: 'Золотые монеты редки и стоят как 5 серебряных.',
+  k: ['Великобритания', 'Германская империя', 'Франция', 'Королевство Италия', 'США', 'Российская империя', 'Австро-Венгрия', 'Бельгия', 'Османская империя', 'Болгария', 'Канада', 'Австралия', 'Польша', 'Греция', 'Нидерланды', 'Японская империя', 'Великое княжество Литовское'],
+  c: ['Учебный биплан', 'Гоночный биплан', 'Дальний туристический', 'Пилотажный триплан', 'Гоночный полутороплан', 'Гигант ночной почты', 'Сверхлёгкий спортивный', 'Спортивный моноплан', 'Пилотажный полутороплан', 'Тяжёлый грузовой биплан', 'Двухмоторное аэротакси', 'Трёхмоторный пассажирский', 'Биплан аэрофотосъёмки', 'Портовая летающая лодка', 'Туристическая летающая лодка', 'Топографический биплан', 'Туристический моноплан', 'Рекордсмен высоты', 'Моноплан-парасоль', 'Двухместный спортивный биплан', 'Пилотажный учебный', 'Грузовой биплан', 'Гоночный гидроплан', 'Биплан береговой разведки', 'Туристический гидроплан', 'Двухмоторный гоночный', 'Гоночный моноплан'],
+  p: {
+    uk_fledgling: 'Тёмно-зелёная учебная машина, с которой начинает каждый пилот. Курсанты говорят: прощает всё, кроме скал.',
+    uk_humpback: 'Назван за горб над бензобаком. Вправо поворачивает как испуганная кошка, влево — как платяной шкаф.',
+    uk_longbow: 'Длинноносый турист: экипаж сидел так далеко друг от друга, что общался через переговорную трубку и криком.',
+    de_habicht: '«Ястреб»: толстые крылья, белый акулий хвост и привычка висеть на винте.',
+    de_dreizack: '«Трезубец» карабкается вверх на трёх коротких крыльях. Окрашен в бирюзу, чтобы судьи видели его над соснами.',
+    de_hai: '«Акула»: лакированный корпус-сигара и ухмылка, которую механики подкрашивали каждое воскресенье.',
+    de_nachtwal: '«Ночной кит» гудел так низко и медленно, что фермеры сверяли по нему часы.',
+    fr_libellule: '«Стрекоза»: бамбук, марля и оптимизм. Чертежи напечатали в воскресной газете — строй, кто хочет.',
+    fr_traversiere: 'Построен, чтобы выиграть пари о перелёте над холодной водой. Выиграл — с попутным ветром и мокрым пилотом.',
+    fr_cigale: '«Цикада» пела в каждом пике, потому что нижнего крыла почти не было.',
+    fr_mistral: 'Короткий, крепкий и быстрый. Поворачивал плохо, но никто так и не догнал его, чтобы проверить.',
+    fr_percheron: 'Небесный тяжеловоз на металлическом каркасе: некрасивый, честный и неизносимый.',
+    fr_jumelle: '«Близнец» состоял в основном из хвостовых балок и растяжек; механики говорили, что его связали, а не построили.',
+    it_tritone: 'Назван в честь однорогого морского бога; у этого рогов три. Каждую ночь перелетал Альпы, громко ворча.',
+    it_scintilla: '«Искра» была самым быстрым над Адриатикой и знала это.',
+    us_daisy: 'Пол-Америки научилось летать на «Дейзи». Между гонками она катала публику на ярмарках за доллар.',
+    us_prairiehawk: 'Огромный мотор, к которому приделан маленький самолёт. Позже возил письма, дыни и одного телёнка.',
+    us_pelican: 'Облетал туманные гавани с термосом, корзиной голубей и удивительным терпением.',
+    ru_strizh: '«Стриж» каждый ноябрь менял колёса на лыжи и летал, когда всё остальное замерзало.',
+    ru_gagara: '«Гагара» любила неспокойную воду и однажды взлетела с затопленного плаца.',
+    ru_zhuravl: '«Журавль»: длинные крылья и ещё более длинные ноги — идеально для посадки на нескошенный луг.',
+    at_schwalbe: '«Ласточка» с крыльями и хвостом, как у настоящей птицы. Коровы смотрели вверх; судьи тоже.',
+    at_gams: '«Серна»: стреловидные крылья и любовь к перевалам, на которые не решится ни один здравомыслящий пилот.',
+    at_golya: '«Аист» забирался так высоко над вершинами, что экипаж вшивал в куртки горячие кирпичи.',
+    at_wespe: '«Оса» вышла с завода полосатой, потому что кто-то понял название буквально.',
+    be_hirondelle: 'Тёмно-синий сверху, кремовый снизу, с раздвоенным хвостом: носился низко между мельницами.',
+    be_observateur: 'Сфотографировал каждую канаву Фландрии дважды. Говорят, второй альбом вышел резче.',
+    be_moineau: '«Воробей»: маленький, бурый, весёлый и абсолютно повсюду.',
+    tr_sahin: '«Сокол» был песочного цвета, быстрым, и за ним всегда шла туча пыли выше его самого.',
+    tr_turna: '«Журавль» возил почту по плато, подняв единственное крыло, как зонтик от солнца.',
+    bg_sokol: '«Сокол» путешествовал по долинам роз; пассажир держал цветок, привязанный к задней стойке.',
+    ca_loon: 'Взлетал на лыжах с замёрзших озёр. Курсантам говорили, что лёд толстый; переспрашивать никто не решался.',
+    ca_chickadee: 'Чёрная шапочка, светлое брюшко и больше петель на галлон, чем у любой машины такого размера.',
+    au_kookaburra: 'Бурая спина, синие всполохи на крыльях и топлива столько, чтобы пересечь пустыню и пожалеть об этом.',
+    au_galah: 'Розово-серый, как какаду, и примерно такой же серьёзный.',
+    pl_husarz: '«Гусар» носил нарисованные крылья из перьев за кабиной, как и положено гусару.',
+    pl_zubr: '«Зубр» был тяжёлым, лохматым от заплат и не позволял себя торопить.',
+    gr_pelargos: '«Аист» доставлял фотографии, газеты и, по просьбе, оливки.',
+    gr_glaukos: 'Цвета моря, на поплавках и назван в честь рыбака, ставшего богом.',
+    nl_reiger: '«Цапля» охраняла нейтральный берег, в основном считая сельдяные лодки и изредка коров.',
+    jp_umidori: '«Морская птица» спускалась краном с переделанного грузового судна и всегда возвращалась с запахом соли.',
+    jp_raiju: '«Громовой зверь»: гладкий двухкилевой моноплан, опередивший своё время, на котором летали очень смелые люди.',
+    lt_gandras: '«Аист»: белый, с чёрными кончиками крыльев и длинным красным шасси. Как настоящая птица, каждую весну возвращается на то же поле.',
+    lt_gulbe: '«Лебедь» живёт на озере под островным замком и взлетает так мягко, что утки даже не отплывают.',
+    lt_gediminas: 'Назван в честь великого князя, которому приснился железный волк, воющий на холме. Окрашен в цвет замкового кирпича и будто воет на каждом повороте.',
+    lt_vilkas: '«Железный волк» из сна великого князя: серый, поджарый и громкий. Судьи клялись, что его вой пересекал финиш на секунду раньше него.',
+  },
+  r: {
+    cliffs: 'Серые утёсы|Квалификационная трасса|Здесь каждый пилот проходит отбор на выставку.|Гроза|Серые скалы',
+    france: 'Франция|Виноградники Шампани|Виноградники, тополя и горизонт, который гремит после заката.|Ливень и далёкий фейерверк|Башни замков · привязные аэростаты',
+    germany: 'Германская империя|Долина Рейна|Речной туман прячет замки. Прожекторы не прячут ничего.|Туман и прожекторы|Донжоны · мачты дирижаблей',
+    uk: 'Великобритания|Побережье Ла-Манша|Мел, чайки и дождь, идущий боком.|Шторм Северного моря|Маяки · белый мел',
+    austria: 'Австро-Венгрия|Альпийские перевалы|Разреженный воздух, крупный град и канатная дорога, которая никогда не уступает.|Альпийский град|Заснеженные столбы · канатные дороги',
+    poland: 'Польша|Равнина Вислы|Красный кирпич, белые поля и ветер без манер.|Метель|Готические кирпичные башни · звонницы',
+    italy: 'Италия|Залив вулкана|Внизу руины, наверху кипарисы и гора в дурном настроении.|Извержение и пепел|Мраморные колонны',
+    russia: 'Россия|Северная тайга|Небо танцует зелёным. Снегу всё равно.|Ночная метель и северное сияние|Бревенчатые башни · гигантские сосульки',
+    lithuania: 'Великое княжество Литовское|Озёра Тракая|Замки на островах, аисты на каждой трубе и янтарь, качающийся на ветру.|Балтийский шквал и дубовые листья|Резные придорожные часовенки · гигантский янтарь',
+    ottoman: 'Османская империя|Анатолийское плато|Каменные трубы, цветное стекло и стена песка.|Песчаная буря|Каменные грибы · мозаичные фонари',
+    usa: 'США|Авиаярмарка Великих равнин|Край воздушных акробатов — пока небо не начнёт вращаться.|Пыль и торнадо|Водонапорные башни · железнодорожные эстакады',
+    africa: 'Африка|Восточная саванна|Золотая трава под грозой, что приходит, как барабан.|Тропическая гроза|Баобабы · песчаник и лианы',
+    japan: 'Япония|Острова востока|Качаются фонари, летят лепестки, и встаёт море.|Тайфун и цветение|Пагоды · бумажные фонари',
+  },
+  b: { standard: 'Стандарт|Простой и честный огненный шар с дымом. Бесплатно к каждому самолёту.', oil: 'Масляный дым|Медленный жирный чёрный столб, который механики узнают за три поля.', shock: 'Ударная волна|Белая вспышка и два кольца, расталкивающие облака.', comic: 'Копеечный комикс|Прямо из копеечной картинки, вместе с надписью.', fireworks: 'Финальный фейерверк|Три цветных залпа, как на закрытии каждой выставки.', electric: 'Разряд магнето|Синие искры трещат из перевозбуждённого магнето.', feathers: 'Подушечный бой|Грузом оказались матрасы. Мягко, бело и несолидно.', silver: 'Серебряный дождь|Ливень блестящих марок. Только для красоты: банк считает их первым.', phoenix: 'Феникс|Огненная птица поднимается из обломков и улетает, не заплатив.' },
+  t: { standard: 'Выхлоп|Тонкая серая струйка от трудолюбивого мотора. Есть у каждого самолёта.', white: 'Выставочный белый|Густой белый дым, за которым вся трибуна следит по трассе.', candy: 'Сахарная вата|Розовые, голубые и лимонные клубы, слегка пахнущие ярмаркой.', tricolour: 'Триколор|Три чистые полосы — красная, белая и синяя — для круга почёта.', sash: 'Литовский пояс|Жёлтый, зелёный и красный, вытканные в небе, как праздничный пояс.', gold: 'Золотые искры|Дождь золотых искр, будто винт сделан из фейерверка.', confetti: 'Парад конфетти|Бумажное конфетти всех цветов. Дворникам внизу не до смеха.', rainbow: 'Радуга|Все семь цветов сразу. Только для чемпионов и хвастунов.', comet: 'Хвост кометы|Светящийся бело-голубой хвост в честь великой кометы 1910 года.' },
+};
+L10N.lt = {
+  gold: 'Auksinės monetos retos ir vertos 5 sidabrinių.',
+  k: ['Jungtinė Karalystė', 'Vokietijos imperija', 'Prancūzija', 'Italijos Karalystė', 'Jungtinės Valstijos', 'Rusijos imperija', 'Austrija-Vengrija', 'Belgija', 'Osmanų imperija', 'Bulgarija', 'Kanada', 'Australija', 'Lenkija', 'Graikija', 'Nyderlandai', 'Japonijos imperija', 'Lietuvos Didžioji Kunigaikštystė'],
+  c: ['Mokomasis biplanas', 'Lenktyninis biplanas', 'Tolimųjų kelionių lėktuvas', 'Akrobatinis triplanas', 'Lenktyninis pusantraplanis', 'Naktinio pašto milžinas', 'Ultralengvas sportinis', 'Sportinis monoplanas', 'Akrobatinis pusantraplanis', 'Sunkusis krovininis biplanas', 'Dvimotoris aerotaksi', 'Trimotoris keleivinis', 'Aerofotografijos biplanas', 'Uosto skraidanti valtis', 'Turistinė skraidanti valtis', 'Topografinis biplanas', 'Turistinis monoplanas', 'Aukščio rekordų lėktuvas', 'Monoplanas-parasolis', 'Dvivietis sportinis biplanas', 'Akrobatinis mokomasis', 'Krovininis biplanas', 'Lenktyninis hidroplanas', 'Pakrančių žvalgybos biplanas', 'Turistinis hidroplanas', 'Dvimotoris lenktyninis', 'Lenktyninis monoplanas'],
+  p: {
+    uk_fledgling: 'Tamsiai žalia mokomoji mašina, nuo kurios pradeda kiekvienas pilotas. Kursantai sako: atleidžia viską, išskyrus uolas.',
+    uk_humpback: 'Pavadintas dėl kupros virš bako. Į dešinę suka kaip išsigandusi katė, į kairę – kaip spinta.',
+    uk_longbow: 'Ilganosis turistinis lėktuvas; įgula sėdėjo taip toli, kad kalbėjosi per kalbamąjį vamzdį ir šaukdama.',
+    de_habicht: '„Vištvanagis“: stori sparnai, balta ryklio uodega ir įprotis kabėti ant propelerio.',
+    de_dreizack: '„Trišakis“ kyla ant trijų trumpų sparnų. Nudažytas žalsvai mėlynai, kad teisėjai matytų jį virš pušų.',
+    de_hai: '„Ryklys“ turėjo lakuotą cigaro formos korpusą ir šypseną, kurią mechanikai perdažydavo kiekvieną sekmadienį.',
+    de_nachtwal: '„Nakties banginis“ dūzgė taip žemai ir lėtai, kad ūkininkai pagal jį tikrino laikrodžius.',
+    fr_libellule: '„Laumžirgis“: bambukas, marlė ir optimizmas. Brėžiniai buvo išspausdinti sekmadieniniame laikraštyje – statyk, kas nori.',
+    fr_traversiere: 'Pastatytas laimėti lažyboms dėl skrydžio per šaltą vandenį. Laimėjo – su pavėjui ir šlapiu pilotu.',
+    fr_cigale: '„Cikada“ dainuodavo kiekvieno pikiravimo metu, nes apatinio sparno beveik nebuvo.',
+    fr_mistral: 'Trumpas, tvirtas ir greitas. Suko prastai, bet niekas jo nepavijo, kad patikrintų.',
+    fr_percheron: 'Dangaus sunkiasvoris arklys metaliniu rėmu: negražus, sąžiningas ir nesunaikinamas.',
+    fr_jumelle: '„Dvynys“ buvo beveik vien uodegos sijos ir vielos; mechanikai sakė, kad jis numegztas, o ne pastatytas.',
+    it_tritone: 'Pavadintas jūrų dievo su vienu ragu vardu; šis turi tris. Kas naktį skrido per Alpes garsiai bambėdamas.',
+    it_scintilla: '„Kibirkštis“ buvo greičiausia virš Adrijos jūros ir tai žinojo.',
+    us_daisy: 'Pusė šalies išmoko skraidyti su „Daisy“. Tarp lenktynių ji mugėse skraidindavo žiūrovus už dolerį.',
+    us_prairiehawk: 'Milžiniškas variklis su prikabintu mažu lėktuvu. Vėliau gabeno laiškus, melionus ir vieną veršiuką.',
+    us_pelican: 'Skraidė virš rūko apgaubtų uostų su termosu, balandžių krepšiu ir nuostabia kantrybe.',
+    ru_strizh: '„Čiurlys“ kiekvieną lapkritį ratus keisdavo slidėmis ir skrido, kai visa kita užšaldavo.',
+    ru_gagara: '„Naras“ geriausiai jautėsi bangose ir kartą pakilo nuo užlietos paradų aikštės.',
+    ru_zhuravl: '„Gervė“ turėjo ilgus sparnus ir dar ilgesnes kojas – puiku tūpti nešienautose pievose.',
+    at_schwalbe: '„Kregždė“ turėjo sparnus ir uodegą kaip tikras paukštis. Karvės žiūrėjo aukštyn, teisėjai taip pat.',
+    at_gams: '„Gemzė“: strėliniai sparnai ir meilė kalnų perėjoms, į kurias joks sveiko proto pilotas nesiryžtų.',
+    at_golya: '„Gandras“ pakildavo taip aukštai virš viršūnių, kad įgula į paltus įsisiūdavo karštas plytas.',
+    at_wespe: '„Vapsva“ iš gamyklos išriedėjo dryžuota, nes kažkas pavadinimą suprato pažodžiui.',
+    be_hirondelle: 'Viršuje tamsiai mėlynas, apačioje kreminis, su šakota uodega: lėkė žemai tarp vėjo malūnų.',
+    be_observateur: 'Du kartus nufotografavo kiekvieną Flandrijos griovį. Sakoma, antrasis albumas buvo ryškesnis.',
+    be_moineau: '„Žvirblis“: mažas, rudas, linksmas ir tikrai visur.',
+    tr_sahin: '„Sakalas“ buvo smėlio spalvos, greitas, ir jį visada sekė dulkių debesis, aukštesnis už jį patį.',
+    tr_turna: '„Gervė“ nešė paštą per plokščiakalnį, iškėlusi vienintelį sparną kaip skėtį nuo saulės.',
+    bg_sokol: '„Sakalas“ keliavo rožių slėniais; keleivis prie galinio statramsčio buvo pririšęs žiedą.',
+    ca_loon: 'Kildavo su slidėmis nuo užšalusių ežerų. Kursantams sakė, kad ledas storas; antrą kartą niekas neklausė.',
+    ca_chickadee: 'Juoda kepuraitė, šviesus pilvukas ir daugiau kilpų vienam galonui nei bet kuri tokio dydžio mašina.',
+    au_kookaburra: 'Ruda nugara, mėlyni blyksniai sparnuose ir tiek kuro, kad perskristum dykumą ir to pasigailėtum.',
+    au_galah: 'Rausvai pilkas kaip kakadu ir maždaug toks pat rimtas.',
+    pl_husarz: '„Husaras“ už kabinos turėjo nupieštus plunksnų sparnus, kaip ir dera husarui.',
+    pl_zubr: '„Stumbras“ buvo sunkus, apaugęs lopais ir niekam neleido savęs skubinti.',
+    gr_pelargos: '„Gandras“ pristatydavo nuotraukas, laikraščius ir, paprašius, alyvuoges.',
+    gr_glaukos: 'Jūros mėlynumo, su plūdėmis vietoj kojų ir pavadintas žvejo, tapusio dievu, vardu.',
+    nl_reiger: '„Garnys“ saugojo neutralią pakrantę, daugiausia skaičiuodamas silkių valtis ir retkarčiais karvę.',
+    jp_umidori: '„Jūros paukštis“ buvo nuleidžiamas kranu nuo perdaryto krovininio laivo ir visada grįždavo kvepiantis druska.',
+    jp_raiju: '„Griaustinio žvėris“: glotnus dviejų kilių monoplanas, aplenkęs savo laiką, kuriuo skraidė labai drąsūs žmonės.',
+    lt_gandras: '„Gandras“: baltas, juodais sparnų galais ir ilga raudona važiuokle. Kaip ir tikras paukštis, kiekvieną pavasarį grįžta į tą patį lauką.',
+    lt_gulbe: '„Gulbė“ gyvena ežere po salos pilimi ir pakyla taip švelniai, kad antys net nepasitraukia.',
+    lt_gediminas: 'Pavadintas didžiojo kunigaikščio, kuriam prisisapnavo ant kalno staugiantis geležinis vilkas, vardu. Pilies plytų raudonumo, rodos, staugia kiekviename posūkyje.',
+    lt_vilkas: '„Geležinis vilkas“ iš didžiojo kunigaikščio sapno: pilkas, liesas ir garsus. Teisėjai prisiekinėjo, kad jo staugimas finišą kirto sekunde anksčiau už jį.',
+  },
+  r: {
+    cliffs: 'Pilkieji skardžiai|Atrankos trasa|Čia kiekvienas pilotas laimi vietą parodoje.|Perkūnija|Pilkos uolos',
+    france: 'Prancūzija|Šampanės vynuogynai|Vynuogynai, tuopos ir horizontas, kuris sutemus dunda.|Liūtis ir tolimi fejerverkai|Pilių bokšteliai · pririšti aerostatai',
+    germany: 'Vokietijos imperija|Reino slėnis|Upės rūkas slepia pilis. Prožektoriai neslepia nieko.|Rūkas ir prožektoriai|Pilių donžonai · dirižablių stiebai',
+    uk: 'Jungtinė Karalystė|Lamanšo pakrantė|Kreida, kirai ir lietus, ateinantis iš šono.|Šiaurės jūros audra|Švyturiai · balta kreida',
+    austria: 'Austrija-Vengrija|Alpių perėjos|Retas oras, stora kruša ir lynų kelias, kuris niekada nepasitraukia.|Alpių kruša|Apsnigti stulpai · lynų keltuvai',
+    poland: 'Lenkija|Vyslos lyguma|Raudonos plytos, balti laukai ir vėjas be manierų.|Pūga|Gotikiniai plytų bokštai · varpinės',
+    italy: 'Italija|Ugnikalnio įlanka|Apačioje griuvėsiai, viršuje kiparisai ir piktos nuotaikos kalnas.|Išsiveržimas ir pelenai|Marmuro kolonos',
+    russia: 'Rusija|Šiaurės taiga|Dangus šoka žaliai. Sniegui nė motais.|Naktinė pūga ir pašvaistė|Rąstiniai bokštai · milžiniški varvekliai',
+    lithuania: 'Lietuvos Didžioji Kunigaikštystė|Trakų ežerai|Pilys salose, gandrai ant kiekvieno kamino ir vėjyje siūbuojantis gintaras.|Baltijos škvalas ir ąžuolo lapai|Drožti koplytstulpiai · milžiniškas gintaras',
+    ottoman: 'Osmanų imperija|Anatolijos plokščiakalnis|Akmeniniai kaminai, spalvotas stiklas ir smėlio siena.|Smėlio audra|Fėjų kaminai · mozaikiniai žibintai',
+    usa: 'Jungtinės Valstijos|Didžiųjų lygumų aviacijos mugė|Oro akrobatų kraštas – kol dangus nepradeda suktis.|Dulkės ir tornadas|Vandens bokštai · geležinkelio estakados',
+    africa: 'Afrika|Rytų savana|Auksinė žolė po audra, kuri ateina kaip būgnas.|Atogrąžų perkūnija|Baobabai · smiltainis ir lianos',
+    japan: 'Japonija|Rytų salos|Siūbuoja žibintai, skrenda žiedlapiai, ir jūra stojasi.|Taifūnas ir žiedai|Pagodos · popieriniai žibintai',
+  },
+  b: { standard: 'Standartinis|Paprastas ir sąžiningas ugnies kamuolys su dūmais. Nemokamai su kiekvienu lėktuvu.', oil: 'Alyvos dūmai|Lėtas, riebus juodas stulpas, kurį mechanikai atpažįsta už trijų laukų.', shock: 'Smūginė banga|Baltas blyksnis ir du žiedai, nustumiantys debesis.', comic: 'Skatiko komiksas|Tiesiai iš skatiko vertės paveikslėlių laikraštėlio, su užrašu.', fireworks: 'Uždarymo fejerverkas|Trys spalvoti šūviai, kaip kiekvienos parodos uždaryme.', electric: 'Magneto iškrova|Mėlynos kibirkštys traška iš perkaitusio magneto.', feathers: 'Pagalvių mūšis|Krovinys pasirodė esąs čiužiniai. Minkšta, balta ir nesolidu.', silver: 'Sidabro lietus|Žvilgančių markių lietus. Tik dekoracija: bankas jas suskaičiuoja pirmas.', phoenix: 'Feniksas|Ugnies paukštis pakyla iš nuolaužų ir išskrenda nesumokėjęs.' },
+  t: { standard: 'Išmetamieji dūmai|Plona pilka sruogelė iš darbštaus variklio. Yra kiekviename lėktuve.', white: 'Parodos baltumas|Tiršti balti dūmai, kuriuos visa tribūna gali sekti per trasą.', candy: 'Cukraus vata|Rausvi, žydri ir citrininiai kamuoliukai, šiek tiek kvepiantys muge.', tricolour: 'Trispalvė juosta|Trys švarios raudona, balta ir mėlyna juostos garbės ratui.', sash: 'Lietuviška juosta|Geltona, žalia ir raudona, išaustos danguje kaip šventinė juosta.', gold: 'Auksinės kibirkštys|Auksinių kibirkščių lietus, lyg propeleris būtų iš fejerverkų.', confetti: 'Konfeti paradas|Visų spalvų popieriniai konfeti. Kiemsargiams apačioje nejuokinga.', rainbow: 'Vaivorykštė|Visos septynios spalvos iš karto. Tik čempionams ir pasipūtėliams.', comet: 'Kometos uodega|Švytinti melsvai balta uodega, didžiosios 1910 m. kometos garbei.' },
+};
+L10N.tr = {
+  gold: 'Altın sikkeler nadirdir ve 5 gümüş değerindedir.',
+  k: ['Birleşik Krallık', 'Alman İmparatorluğu', 'Fransa', 'İtalya Krallığı', 'Amerika Birleşik Devletleri', 'Rus İmparatorluğu', 'Avusturya-Macaristan', 'Belçika', 'Osmanlı İmparatorluğu', 'Bulgaristan', 'Kanada', 'Avustralya', 'Polonya', 'Yunanistan', 'Hollanda', 'Japon İmparatorluğu', 'Litvanya Büyük Dükalığı'],
+  c: ['Eğitim çift kanatlısı', 'Yarış çift kanatlısı', 'Uzun yol tur uçağı', 'Akrobasi üç kanatlısı', 'Yarış bir buçuk kanatlısı', 'Gece postası devi', 'Ultra hafif spor uçağı', 'Spor tek kanatlı', 'Akrobasi bir buçuk kanatlısı', 'Ağır kargo çift kanatlısı', 'Çift motorlu hava taksisi', 'Üç motorlu yolcu uçağı', 'Hava fotoğrafı çift kanatlısı', 'Liman uçan teknesi', 'Tur uçan teknesi', 'Harita çift kanatlısı', 'Tur tek kanatlısı', 'İrtifa rekor uçağı', 'Şemsiye tek kanatlı', 'İki kişilik spor çift kanatlı', 'Akrobasi eğitim uçağı', 'Kargo çift kanatlısı', 'Yarış deniz uçağı', 'Kıyı gözetleme çift kanatlısı', 'Tur deniz uçağı', 'Çift motorlu yarışçı', 'Yarış tek kanatlısı'],
+  p: {
+    uk_fledgling: 'Her pilotun başladığı koyu yeşil eğitim makinesi. Öğrenciler, uçurumlar dışında her şeyi affettiğini söyler.',
+    uk_humpback: 'Adını yakıt deposunun üstündeki kamburdan alır. Sağa ürkmüş bir kedi, sola bir gardırop gibi döner.',
+    uk_longbow: 'Uzun burunlu bir tur uçağı; mürettebat o kadar uzak otururdu ki konuşma borusu ve bağırarak anlaşırdı.',
+    de_habicht: '“Atmaca”: kalın kanatlar, beyaz köpekbalığı kuyruğu ve pervanesine asılma alışkanlığı.',
+    de_dreizack: '“Üç Çatal” üç kısa kanatla tırmanır. Jüri onu çamların üstünde görsün diye çam yeşiline boyanmış.',
+    de_hai: '“Köpekbalığı”nın cilalı puro gövdesi ve teknisyenlerin her pazar yeniden boyadığı bir sırıtışı vardı.',
+    de_nachtwal: '“Gece Balinası” öyle alçak ve yavaş uğuldardı ki çiftçiler saatlerini ona göre ayarlardı.',
+    fr_libellule: '“Yusufçuk”: bambu, tül ve iyimserlik. Planları, isteyen yapsın diye bir pazar gazetesinde yayımlandı.',
+    fr_traversiere: 'Soğuk suyun üstünden geçme iddiasını kazanmak için yapıldı. Kazandı da: arkadan rüzgâr ve sırılsıklam bir pilotla.',
+    fr_cigale: '“Ağustosböceği” her dalışta şarkı söylerdi, çünkü alt kanadı neredeyse yoktu.',
+    fr_mistral: 'Kısa, sağlam ve hızlı. İyi dönemezdi ama kimse onu yakalayıp bunu kontrol edemedi.',
+    fr_percheron: 'Metal iskeletli bir gökyüzü yük atı: çirkin, dürüst ve yıpranmaz.',
+    fr_jumelle: '“İkiz” neredeyse tamamen kuyruk kirişleri ve tellerdi; teknisyenler onun yapılmadığını, örüldüğünü söylerdi.',
+    it_tritone: 'Adını tek boynuzlu bir deniz tanrısından alır; bunun üç boynuzu var. Her gece Alpleri yüksek sesle söylenerek aşardı.',
+    it_scintilla: '“Kıvılcım” Adriyatik üzerindeki en hızlı şeydi ve bunu biliyordu.',
+    us_daisy: 'Ülkenin yarısı uçmayı bir Daisy’de öğrendi. Yarışlar arasında panayırlarda bir dolara gezinti satardı.',
+    us_prairiehawk: 'Arkasına küçük bir uçak takılmış dev bir motor. Sonra mektup, kavun ve bir buzağı taşıdı.',
+    us_pelican: 'Sisli limanlarda termos, güvercin sepeti ve şaşırtıcı bir sabırla devriye gezerdi.',
+    ru_strizh: '“Ebabil” her kasımda tekerlekleri kayaklarla değiştirir, her şey donarken uçmaya devam ederdi.',
+    ru_gagara: '“Dalgıç kuşu” dalgalı suda en mutluydu ve bir keresinde su basmış bir tören alanından kalktı.',
+    ru_zhuravl: '“Turna”nın uzun kanatları ve daha da uzun bacakları vardı; biçilmemiş tarlalara inmek için ideal.',
+    at_schwalbe: '“Kırlangıç”ın kanatları ve kuyruğu gerçek bir kuş gibi kesilmişti. İnekler başını kaldırdı; jüri de.',
+    at_gams: '“Dağ keçisi”: ok kanatlar ve aklı başında hiçbir pilotun denemeyeceği dağ geçitlerine tutku.',
+    at_golya: '“Leylek” zirvelerin o kadar üstüne çıkardı ki mürettebat paltolarına sıcak tuğla dikerdi.',
+    at_wespe: '“Eşekarısı” fabrikadan çizgili çıktı, çünkü biri adı fazla ciddiye aldı.',
+    be_hirondelle: 'Üstü lacivert, altı krem, çatal kuyruklu: yel değirmenlerinin arasında alçaktan yarışırdı.',
+    be_observateur: 'Flandre’daki her hendeği iki kez fotoğrafladı. İkinci albümün daha net olduğu söylenir.',
+    be_moineau: '“Serçe”: küçük, kahverengi, neşeli ve kesinlikle her yerde.',
+    tr_sahin: '“Şahin” kum rengindeydi, çevikti ve hep kendinden yüksek bir toz bulutu tarafından takip edilirdi.',
+    tr_turna: '“Turna” tek kanadını bir güneşlik gibi kaldırarak yayla üzerinde posta taşırdı.',
+    bg_sokol: '“Şahin” gül vadilerini gezerdi; yolcusu arka dikmeye bir gül bağlardı.',
+    ca_loon: 'Donmuş göllerden kayaklarla kalkardı. Öğrencilere buzun kalın olduğu söylenirdi; kimse iki kez sormazdı.',
+    ca_chickadee: 'Siyah başlık, açık renk karın ve boyundaki her makineden galon başına daha çok takla.',
+    au_kookaburra: 'Kahverengi sırt, kanatlarda mavi parıltılar ve bir çölü geçip pişman olmaya yetecek yakıt.',
+    au_galah: 'Papağan gibi pembe ve gri, aşağı yukarı onun kadar da ciddi.',
+    pl_husarz: '“Hafif süvari” kokpitin arkasında boyalı tüy kanatlar taşırdı, her süvariye yakışacağı gibi.',
+    pl_zubr: '“Bizon” ağırdı, yamalarla kaplıydı ve kimsenin onu acele ettirmesine izin vermezdi.',
+    gr_pelargos: '“Leylek” fotoğraf, gazete ve istenirse zeytin getirirdi.',
+    gr_glaukos: 'Deniz mavisi, şamandıra ayaklı ve tanrı olan bir balıkçının adını taşır.',
+    nl_reiger: '“Balıkçıl” tarafsız bir kıyıyı korur, çoğunlukla ringa teknelerini ve arada bir inekleri sayardı.',
+    jp_umidori: '“Deniz kuşu” dönüştürülmüş bir yük gemisinden vinçle indirilir, her seferinde tuz kokarak dönerdi.',
+    jp_raiju: '“Gök gürültüsü canavarı”: zamanının ilerisinde, pürüzsüz, çift kuyruklu bir tek kanatlı; çok cesur insanlar uçururdu.',
+    lt_gandras: '“Leylek”: beyaz, siyah kanat uçlu ve uzun kırmızı iniş takımlı. Gerçek kuş gibi her bahar aynı tarlaya döner.',
+    lt_gulbe: '“Kuğu” ada kalesinin altındaki gölde yaşar ve öyle yumuşak kalkar ki ördekler yerinden kıpırdamaz.',
+    lt_gediminas: 'Adını, tepede uluyan demir bir kurt düşleyen büyük dükten alır. Kale tuğlası kırmızısına boyanmış, her virajda uluyor gibidir.',
+    lt_vilkas: 'Büyük dükün rüyasındaki “Demir Kurt”: gri, ince ve gürültülü. Jüri, ulumasının bitiş çizgisini ondan bir saniye önce geçtiğine yemin etti.',
+  },
+  r: {
+    cliffs: 'Gri Kayalıklar|Eleme parkuru|Her pilot burada sergiye katılma hakkı kazanır.|Gök gürültülü fırtına|Gri kaya uçurumları',
+    france: 'Fransa|Şampanya bağları|Bağlar, kavaklar ve hava kararınca gürleyen bir ufuk.|Sağanak ve uzak havai fişekler|Şato kuleleri · bağlı balonlar',
+    germany: 'Alman İmparatorluğu|Ren vadisi|Nehir sisi kaleleri gizler. Projektörler hiçbir şeyi gizlemez.|Sis ve projektörler|Kale burçları · zeplin direkleri',
+    uk: 'Birleşik Krallık|Manş kıyısı|Tebeşir, martılar ve yandan gelen yağmur.|Kuzey Denizi fırtınası|Deniz fenerleri · beyaz tebeşir',
+    austria: 'Avusturya-Macaristan|Alp geçitleri|İnce hava, iri dolu ve asla yol vermeyen bir teleferik.|Alp dolu fırtınası|Karlı sütunlar · teleferikler',
+    poland: 'Polonya|Vistula ovası|Kırmızı tuğla, beyaz tarlalar ve terbiyesiz bir rüzgâr.|Kar fırtınası|Gotik tuğla kuleler · çan kuleleri',
+    italy: 'İtalya|Yanardağ körfezi|Aşağıda harabeler, yukarıda serviler ve keyfi kaçmış bir dağ.|Patlama ve kül yağmuru|Mermer sütunlar',
+    russia: 'Rusya|Kuzey taygası|Gökyüzü yeşil dans eder. Kar umursamaz.|Gece kar fırtınası ve kutup ışıkları|Kütük kuleler · dev buz sarkıtları',
+    lithuania: 'Litvanya Büyük Dükalığı|Trakai gölleri|Ada kaleleri, her bacada leylekler ve rüzgârda sallanan kehribar.|Baltık sağanağı ve meşe yaprakları|Oyma yol kenarı tapınakları · dev kehribar',
+    ottoman: 'Osmanlı İmparatorluğu|Anadolu platosu|Taş bacalar, renkli cam ve bir kum duvarı.|Kum fırtınası|Peri bacaları · mozaik fenerler',
+    usa: 'Amerika Birleşik Devletleri|Büyük Ovalar hava fuarı|Gösteri pilotlarının diyarı, ta ki gökyüzü dönmeye başlayana dek.|Toz ve hortum|Su kuleleri · demiryolu viyadükleri',
+    africa: 'Afrika|Doğu savanı|Davul gibi gelen bir fırtınanın altında altın otlar.|Tropik fırtına|Baobablar · kum taşı ve sarmaşıklar',
+    japan: 'Japonya|Doğu adaları|Fenerler sallanır, çiçekler uçuşur ve deniz ayağa kalkar.|Tayfun ve çiçekler|Pagodalar · kâğıt fenerler',
+  },
+  b: { standard: 'Standart|Sade ve dürüst bir ateş topu ve duman. Her uçakla ücretsiz.', oil: 'Yağ dumanı|Teknisyenlerin üç tarla öteden tanıdığı yavaş, yağlı, kara bir sütun.', shock: 'Şok dalgası|Bulutları iten beyaz bir parlama ve iki halka.', comic: 'Kuruşluk çizgi roman|Doğrudan kuruşluk bir resimli dergiden, yazısıyla birlikte.', fireworks: 'Kapanış havai fişeği|Her serginin kapanışındaki gibi üç renkli fişek.', electric: 'Manyeto boşalması|Aşırı heyecanlı bir manyetodan çıtırdayan mavi kıvılcımlar.', feathers: 'Yastık savaşı|Yük döşek çıktı. Yumuşak, beyaz ve pek onurlu değil.', silver: 'Gümüş yağmuru|Parlayan marklardan bir sağanak. Sadece süs: önce banka sayar.', phoenix: 'Anka kuşu|Bir ateş kuşu enkazdan yükselir ve parasını ödemeden gider.' },
+  t: { standard: 'Egzoz dumanı|Çalışkan bir motordan ince gri bir tutam. Her uçakla gelir.', white: 'Sergi beyazı|Tüm tribünün parkur boyunca izleyebileceği yoğun beyaz duman.', candy: 'Pamuk şeker|Hafifçe panayır kokan pembe, gök mavisi ve limon renkli bulutçuklar.', tricolour: 'Üç renkli kurdele|Onur turu için kırmızı, beyaz ve maviden üç temiz şerit.', sash: 'Litvanya kuşağı|Sarı, yeşil ve kırmızı; bir bayram kuşağı gibi göğe dokunmuş.', gold: 'Altın kıvılcımlar|Pervane havai fişekten yapılmış gibi altın kıvılcım yağmuru.', confetti: 'Konfeti geçidi|Her renkten kâğıt konfeti. Aşağıdaki çöpçüler hiç eğlenmiyor.', rainbow: 'Gökkuşağı|Yedi rengin hepsi birden. Sadece şampiyonlar ve gösterişçiler için.', comet: 'Kuyruklu yıldız|1910’un büyük kuyruklu yıldızı onuruna parlayan mavi-beyaz bir kuyruk.' },
+};
+L10N.ja = {
+  gold: '金貨はめったに出ませんが、銀貨5枚分の価値があります。',
+  k: ['イギリス', 'ドイツ帝国', 'フランス', 'イタリア王国', 'アメリカ合衆国', 'ロシア帝国', 'オーストリア＝ハンガリー', 'ベルギー', 'オスマン帝国', 'ブルガリア', 'カナダ', 'オーストラリア', 'ポーランド', 'ギリシャ', 'オランダ', '大日本帝国', 'リトアニア大公国'],
+  c: ['練習複葉機', 'レース用複葉機', '長距離ツアラー', '曲技三葉機', 'レース用一葉半機', '夜間郵便の巨人機', '超軽量スポーツ機', 'スポーツ単葉機', '曲技一葉半機', '大型貨物複葉機', '双発エアタクシー', '三発旅客機', '航空写真複葉機', '港湾飛行艇', '観光飛行艇', '測量複葉機', '観光単葉機', '高度記録機', 'パラソル単葉機', '複座スポーツ複葉機', '曲技練習機', '貨物複葉機', 'レース用水上機', '沿岸監視複葉機', '観光水上機', '双発レーサー', 'レース用単葉機'],
+  p: {
+    uk_fledgling: 'すべてのパイロットが最初に乗る濃緑の練習機。生徒いわく、崖以外は何でも許してくれる。',
+    uk_humpback: '燃料タンクの上のこぶが名前の由来。右へは驚いた猫のように、左へは洋服だんすのように曲がる。',
+    uk_longbow: '鼻の長いツアラー。乗員の席が離れすぎていて、伝声管と大声で話していた。',
+    de_habicht: '「オオタカ」：分厚い翼、白いサメの尾、そしてプロペラにぶら下がるような飛び方の癖。',
+    de_dreizack: '「三叉槍」は短い三枚の翼で上昇する。審査員が松林の上でも見つけられるよう青緑に塗られた。',
+    de_hai: '「サメ」はニス塗りの葉巻形の胴体と、整備士が毎週日曜に塗り直すにやり顔を持っていた。',
+    de_nachtwal: '「夜のクジラ」はとても低く遅く唸るので、農夫たちはそれで時計を合わせた。',
+    fr_libellule: '「トンボ」：竹とガーゼと楽観主義。設計図は日曜新聞に載り、誰でも作れた。',
+    fr_traversiere: '冷たい海を渡る賭けに勝つため造られた。追い風とずぶ濡れのパイロットのおかげで勝った。',
+    fr_cigale: '「セミ」は下翼がほとんどないため、急降下のたびに歌った。',
+    fr_mistral: '短く頑丈で速い。旋回は苦手だが、確かめようと追いつけた者はいない。',
+    fr_percheron: '金属骨組みの空の輓馬。不格好で正直、そして決してへこたれない。',
+    fr_jumelle: '「双子」はほとんど尾部の梁と張り線だけ。整備士は「造ったのではなく編んだ」と言った。',
+    it_tritone: '一本角の海神にちなむ名だが、こちらは三本。毎晩大声で文句を言いながらアルプスを越えた。',
+    it_scintilla: '「火花」はアドリア海の上で一番速く、本人もそれを知っていた。',
+    us_daisy: '国の半分がデイジーで飛び方を覚えた。レースの合間には品評会で1ドルの遊覧飛行を売った。',
+    us_prairiehawk: '巨大なエンジンに小さな飛行機がくっついたもの。のちに手紙、メロン、そして子牛一頭を運んだ。',
+    us_pelican: '魔法瓶と鳩かごと驚くべき忍耐を積んで、霧の港を巡回した。',
+    ru_strizh: '「アマツバメ」は毎年11月に車輪をスキーに替え、何もかも凍っても飛び続けた。',
+    ru_gagara: '「アビ」は荒れた水面が大好きで、一度は水没した練兵場から離水した。',
+    ru_zhuravl: '「ツル」は長い翼ともっと長い脚を持ち、刈られていない野原への着陸にぴったりだった。',
+    at_schwalbe: '「ツバメ」は本物の鳥のような翼と尾を持つ。牛が見上げ、審査員も見上げた。',
+    at_gams: '「シャモア」：後退翼と、正気のパイロットなら避ける山の峠への愛。',
+    at_golya: '「コウノトリ」は山頂のはるか上まで昇るので、乗員は上着に熱いレンガを縫い込んだ。',
+    at_wespe: '「スズメバチ」は工場から縞模様で出てきた。誰かが名前を文字どおりに受け取ったからだ。',
+    be_hirondelle: '上は濃紺、下はクリーム色、尾は燕尾。風車の間を低く駆け抜けた。',
+    be_observateur: 'フランドルの溝を一本残らず二度撮影した。二冊目のアルバムのほうが鮮明だったという。',
+    be_moineau: '「スズメ」：小さくて茶色くて陽気、そしてどこにでもいる。',
+    tr_sahin: '「ハヤブサ」は砂色で素早く、いつも自分より高い砂煙を引き連れていた。',
+    tr_turna: '「ツル」はただ一枚の翼を日傘のように掲げ、高原の郵便を運んだ。',
+    bg_sokol: '「タカ」はバラの谷を巡り、乗客は後ろの支柱に花を一輪結んでいた。',
+    ca_loon: 'スキーで凍った湖から飛び立った。生徒は氷は厚いと聞かされ、二度は尋ねなかった。',
+    ca_chickadee: '黒い帽子に淡いおなか。同じ大きさのどの機体よりも、燃料1ガロンあたりの宙返りが多い。',
+    au_kookaburra: '茶色の背、翼に青いきらめき、そして砂漠を越えて後悔できるほどの燃料。',
+    au_galah: 'モモイロインコのようなピンクと灰色で、真面目さもあの鳥と同じくらい。',
+    pl_husarz: '「フサール」は操縦席の後ろに羽根の翼を描いていた。フサールならそうあるべきだ。',
+    pl_zubr: '「バイソン」は重く、つぎはぎだらけで、誰にも急かされなかった。',
+    gr_pelargos: '「コウノトリ」は写真や新聞、頼まれればオリーブも届けた。',
+    gr_glaukos: '海の青、フロートの脚、そして神になった漁師にちなむ名前。',
+    nl_reiger: '「サギ」は中立国の海岸を見張り、主にニシン漁船とたまに牛を数えていた。',
+    jp_umidori: '「海鳥」は改造貨物船からクレーンで降ろされ、いつも潮の香りをまとって戻ってきた。',
+    jp_raiju: '「雷獣」：時代を先取りした滑らかな双尾翼の単葉機。乗るのはとても勇敢な人たちだった。',
+    lt_gandras: '「コウノトリ」：白い機体に黒い翼端、長い赤の脚。本物の鳥のように、毎春同じ畑へ帰ってくる。',
+    lt_gulbe: '「白鳥」は島の城の下の湖に住み、とても静かに飛び立つので、カモもよけようとしない。',
+    lt_gediminas: '丘の上で吠える鉄の狼の夢を見た大公にちなむ名。城のレンガのような赤で、コーナーのたびに吠えているようだ。',
+    lt_vilkas: '大公の夢に出た「鉄の狼」：灰色で細身、そして騒々しい。審査員たちは、その遠吠えが本体より1秒早くゴールしたと誓った。',
+  },
+  r: {
+    cliffs: '灰色の崖|予選コース|すべてのパイロットはここで博覧会への出場権を得る。|雷雨|灰色の岩の崖',
+    france: 'フランス|シャンパーニュのぶどう畑|ぶどう畑、ポプラ、そして日が暮れると轟く地平線。|豪雨と遠くの花火|城の小塔・係留気球',
+    germany: 'ドイツ帝国|ライン渓谷|川霧が城を隠す。探照灯は何も隠さない。|霧と探照灯|城の主塔・飛行船の係留塔',
+    uk: 'イギリス|英仏海峡の海岸|白亜、カモメ、そして横から降る雨。|北海の嵐|灯台・白亜の崖',
+    austria: 'オーストリア＝ハンガリー|アルプスの峠|薄い空気、大粒の雹、そして決して道を譲らないロープウェイ。|アルプスの雹嵐|雪の柱・ロープウェイ',
+    poland: 'ポーランド|ヴィスワ平原|赤レンガ、白い野原、そして無作法な風。|吹雪|ゴシックのレンガ塔・鐘楼',
+    italy: 'イタリア|火山の湾|下には遺跡、上には糸杉、そして機嫌の悪い山。|噴火と降灰|大理石の柱',
+    russia: 'ロシア|北のタイガ|空は緑に踊る。雪は気にしない。|夜の吹雪とオーロラ|丸太の塔・巨大なつらら',
+    lithuania: 'リトアニア大公国|トラカイの湖|島の城、どの煙突にもコウノトリ、そして風に揺れる琥珀。|バルトのスコールと樫の葉|彫刻の道端の祠・巨大な琥珀',
+    ottoman: 'オスマン帝国|アナトリア高原|石の煙突、色ガラス、そして砂の壁。|砂嵐|妖精の煙突・モザイクランプ',
+    usa: 'アメリカ合衆国|大平原の航空祭|曲芸飛行の国、空が回りだすまでは。|砂塵と竜巻|給水塔・鉄道の架台橋',
+    africa: 'アフリカ|東のサバンナ|太鼓のようにやって来る嵐の下の、黄金色の草。|熱帯の雷雨|バオバブ・砂岩とつる',
+    japan: '日本|東の島々|提灯が揺れ、花びらが舞い、海が立ち上がる。|台風と花吹雪|五重塔・紙提灯',
+  },
+  b: { standard: 'スタンダード|飾り気のない正直な火の玉と煙。どの飛行機にも無料で付属。', oil: 'オイルスモーク|整備士が畑三つ向こうからでも見分ける、ゆっくりと油っぽい黒煙の柱。', shock: '衝撃波|雲を押しのける白い閃光と二つの輪。', comic: '一銭コミック|一銭の絵物語から飛び出してきた、擬音文字つき。', fireworks: 'フィナーレ花火|博覧会の閉会式のような三発の色とりどりの花火。', electric: 'マグネトー放電|興奮しすぎたマグネトーからパチパチ飛ぶ青い火花。', feathers: '枕投げ|積み荷はマットレスだった。柔らかく、白く、そして格好悪い。', silver: '銀の雨|輝くマルク硬貨のにわか雨。飾りだけ：銀行が先に数える。', phoenix: '不死鳥|火の鳥が残骸から舞い上がり、代金も払わずに去っていく。' },
+  t: { standard: '排気煙|働き者のエンジンから出る細い灰色の煙。どの飛行機にも付属。', white: '博覧会ホワイト|観客席の全員がコースを追える、濃い白煙。', candy: '綿あめ|ほんのりお祭りの香りがするピンク、空色、レモン色の煙。', tricolour: 'トリコロールリボン|ウイニングラン用の赤・白・青のくっきりした三本線。', sash: 'リトアニアの帯|黄・緑・赤を祭りの帯のように空に織り込む。', gold: '金の火花|プロペラが花火でできているかのような金色の火花の雨。', confetti: '紙吹雪パレード|あらゆる色の紙吹雪。下の道路掃除人は笑っていない。', rainbow: '虹|七色すべていっぺんに。チャンピオンと目立ちたがり専用。', comet: '彗星の尾|1910年の大彗星にちなむ、青白く輝く尾。' },
+};
+L10N.zh = {
+  gold: '金币很稀有，一枚相当于5枚银币。',
+  k: ['英国', '德意志帝国', '法国', '意大利王国', '美国', '俄罗斯帝国', '奥匈帝国', '比利时', '奥斯曼帝国', '保加利亚', '加拿大', '澳大利亚', '波兰', '希腊', '荷兰', '日本帝国', '立陶宛大公国'],
+  c: ['教练双翼机', '竞速双翼机', '远程旅行机', '特技三翼机', '竞速一翼半机', '夜间邮政巨型机', '超轻型运动机', '运动单翼机', '特技一翼半机', '重型货运双翼机', '双发空中出租机', '三发客机', '航空摄影双翼机', '港口飞船', '旅游飞船', '测绘双翼机', '旅游单翼机', '高度纪录机', '伞式单翼机', '双座运动双翼机', '特技教练机', '货运双翼机', '竞速水上飞机', '海岸巡查双翼机', '旅游水上飞机', '双发竞速机', '竞速单翼机'],
+  p: {
+    uk_fledgling: '每位飞行员起步时驾驶的墨绿色教练机。学员们说，除了悬崖，它什么都能原谅。',
+    uk_humpback: '因油箱上方的驼峰而得名。向右转像受惊的猫，向左转像一只衣柜。',
+    uk_longbow: '一架长鼻子旅行机，机组人员坐得太远，只能靠传声筒和大喊来交谈。',
+    de_habicht: '“苍鹰”：厚实的机翼、白色鲨鱼尾，还有挂在螺旋桨上爬升的习惯。',
+    de_dreizack: '“三叉戟”靠三片短翼爬升。涂成青绿色，好让裁判在松林上空认出它。',
+    de_hai: '“鲨鱼”有着上过清漆的雪茄形机身，和地勤每个星期天都要重画的咧嘴笑。',
+    de_nachtwal: '“夜鲸”飞得又低又慢，嗡嗡声让农夫们拿它来对表。',
+    fr_libellule: '“蜻蜓”：竹子、纱布和乐观。它的图纸登在星期日报纸上，谁都能照着造。',
+    fr_traversiere: '为赢一场飞越冰冷海水的赌约而造。它赢了，靠着顺风和一位浑身湿透的飞行员。',
+    fr_cigale: '“蝉”每次俯冲都会鸣唱，因为它的下翼几乎不存在。',
+    fr_mistral: '短小、结实、飞快。它转弯不灵，但从没有人追上它来验证。',
+    fr_percheron: '金属骨架的天空挽马：难看、老实、怎么也用不坏。',
+    fr_jumelle: '“双子”几乎全是尾撑和张线；机械师说它是织出来的，不是造出来的。',
+    it_tritone: '以独角海神命名，可这架有三只角。每晚一边大声抱怨一边飞越阿尔卑斯山。',
+    it_scintilla: '“火花”是亚得里亚海上空最快的东西，它自己也知道。',
+    us_daisy: '半个国家的人都在“雏菊”上学会了飞行。比赛间隙，她在集市上卖一美元一次的观光飞行。',
+    us_prairiehawk: '一台巨大的发动机后面挂了一架小飞机。后来运过信件、甜瓜和一头小牛。',
+    us_pelican: '带着保温瓶、鸽笼和惊人的耐心，在雾中的港口巡航。',
+    ru_strizh: '“雨燕”每年十一月把轮子换成滑橇，在一切都冻住时照样飞行。',
+    ru_gagara: '“潜鸟”最爱风浪大的水面，还曾从被淹的阅兵场上起飞。',
+    ru_zhuravl: '“鹤”有长长的翅膀和更长的腿，最适合降落在没割过的草地上。',
+    at_schwalbe: '“燕子”的翅膀和尾巴剪裁得像真鸟一样。牛抬起了头，裁判也是。',
+    at_gams: '“羚羊”：后掠翼，偏爱任何理智的飞行员都不敢尝试的山口。',
+    at_golya: '“鹳”飞得比群峰高得多，机组人员只好把热砖缝进外套里。',
+    at_wespe: '“黄蜂”出厂时就带着条纹，因为有人把名字当了真。',
+    be_hirondelle: '上深蓝、下乳白、燕尾：它在风车之间低空飞驰。',
+    be_observateur: '把佛兰德斯的每条沟渠都拍了两遍。据说第二本相册更清晰。',
+    be_moineau: '“麻雀”：小小的、棕色的、快活的，而且到处都是。',
+    tr_sahin: '“隼”是沙色的，敏捷，身后总跟着一团比它还高的尘土。',
+    tr_turna: '“鹤”把唯一的机翼举得像遮阳伞，在高原上运送邮件。',
+    bg_sokol: '“鹰”游览玫瑰谷；乘客在后支柱上系着一朵花。',
+    ca_loon: '踩着滑橇从冰冻的湖面起飞。学员们被告知冰很厚，没人敢问第二遍。',
+    ca_chickadee: '黑帽子、浅色肚皮，每加仑燃油翻的筋斗比同尺寸的任何飞机都多。',
+    au_kookaburra: '棕色的背、蓝色的翼斑，油量足够飞越沙漠再后悔一次。',
+    au_galah: '像粉红凤头鹦鹉一样粉灰相间，也差不多一样不正经。',
+    pl_husarz: '“骠骑兵”在座舱后画着羽毛翅膀，正如每位骠骑兵应有的样子。',
+    pl_zubr: '“野牛”笨重，补丁累累，谁也催不动它。',
+    gr_pelargos: '“鹳”递送照片、报纸，有人要的话还送橄榄。',
+    gr_glaukos: '海蓝色，浮筒为足，以一位成了神的渔夫命名。',
+    nl_reiger: '“苍鹭”看守着中立的海岸，主要是数数鲱鱼船和偶尔出现的牛。',
+    jp_umidori: '“海鸟”由改装货船上的吊车放下水，回来时总带着一身海盐味。',
+    jp_raiju: '“雷兽”：线条光滑的双尾单翼机，领先时代多年，驾驶它的都是非常勇敢的人。',
+    lt_gandras: '“鹳”：白色机身、黑色翼尖、长长的红色起落架。像真正的鹳一样，每年春天都会回到同一块田野。',
+    lt_gulbe: '“天鹅”住在岛上城堡下的湖里，起飞时轻得连野鸭都懒得让开。',
+    lt_gediminas: '以梦见山丘上铁狼嚎叫的大公命名。涂成城堡砖红色，仿佛每个弯道都在嚎叫。',
+    lt_vilkas: '大公梦中的“铁狼”：灰色、精瘦、响亮。裁判们发誓，它的嚎声比它本身早一秒冲过终点。',
+  },
+  r: {
+    cliffs: '灰色悬崖|资格赛赛道|每位飞行员都在这里取得博览会的参赛资格。|雷暴|灰色岩石悬崖',
+    france: '法国|香槟葡萄园|葡萄园、白杨，和天黑后隆隆作响的地平线。|暴雨与远处的烟花|城堡角楼 · 系留气球',
+    germany: '德意志帝国|莱茵河谷|河上的雾藏起了城堡。探照灯什么也藏不住。|雾与探照灯|城堡主塔 · 飞艇系留塔',
+    uk: '英国|英吉利海峡海岸|白垩、海鸥，和横着下的雨。|北海大风|灯塔 · 白垩崖',
+    austria: '奥匈帝国|阿尔卑斯山口|稀薄的空气、粗大的冰雹，和从不让路的缆车。|阿尔卑斯冰雹|积雪石柱 · 缆车',
+    poland: '波兰|维斯瓦平原|红砖、白色田野，和毫无礼貌的风。|暴风雪|哥特式砖塔 · 钟楼',
+    italy: '意大利|火山海湾|下有废墟，上有柏树，还有一座心情很坏的山。|火山喷发与落灰|大理石柱',
+    russia: '俄罗斯|北方泰加林|天空跳着绿色的舞。雪才不在乎。|夜间暴风雪与极光|原木塔 · 巨型冰柱',
+    lithuania: '立陶宛大公国|特拉凯湖区|岛上的城堡、每个烟囱上的鹳，还有在风中摇晃的琥珀。|波罗的海飑与橡树叶|木雕路边神龛 · 巨型琥珀',
+    ottoman: '奥斯曼帝国|安纳托利亚高原|石烟囱、彩色玻璃，和一堵沙墙。|沙尘暴|精灵烟囱 · 马赛克灯笼',
+    usa: '美国|大平原航空博览会|特技飞行之乡，直到天空开始旋转。|沙尘与龙卷风|水塔 · 铁路栈桥',
+    africa: '非洲|东部稀树草原|金色草原上，风暴像鼓声一样到来。|热带雷暴|猴面包树 · 砂岩与藤蔓',
+    japan: '日本|东方群岛|灯笼摇曳，花瓣纷飞，大海站了起来。|台风与落花|宝塔 · 纸灯笼',
+  },
+  b: { standard: '标准|朴实无华的火球和烟雾。每架飞机免费附赠。', oil: '油烟|缓慢、油腻的黑色烟柱，机械师隔着三块田都认得出。', shock: '冲击波|一道白光和两个推开云朵的圆环。', comic: '一分钱漫画|直接出自一分钱的连环画，连拟声字都有。', fireworks: '闭幕烟花|三发彩色礼花，就像每届博览会的闭幕式。', electric: '磁电机放电|从过度兴奋的磁电机里噼啪迸出的蓝色火花。', feathers: '枕头大战|货物原来是床垫。柔软、雪白，又有点狼狈。', silver: '银雨|一阵闪亮的马克雨。只是装饰：银行会先数一遍。', phoenix: '凤凰|一只火鸟从残骸中升起，没付钱就走了。' },
+  t: { standard: '排气烟|勤劳发动机冒出的一缕细细灰烟。每架飞机都有。', white: '博览会白|浓浓的白烟，整个看台都能跟着它看完全程。', candy: '棉花糖|粉色、天蓝和柠檬色的烟团，隐约有游乐场的味道。', tricolour: '三色彩带|红、白、蓝三道干净的条纹，献给荣誉圈。', sash: '立陶宛腰带|黄、绿、红三色，像节日腰带一样织在天空。', gold: '金色火花|一阵金色火花雨，仿佛螺旋桨是烟花做的。', confetti: '彩纸游行|五颜六色的纸屑。下面的清洁工可笑不出来。', rainbow: '彩虹|七种颜色一次齐全。仅限冠军和爱炫耀的人。', comet: '彗尾|发光的蓝白色尾迹，纪念1910年的大彗星。' },
+};
+L10N.ko = {
+  gold: '금화는 드물지만 은화 5개의 가치가 있습니다.',
+  k: ['영국', '독일 제국', '프랑스', '이탈리아 왕국', '미국', '러시아 제국', '오스트리아-헝가리', '벨기에', '오스만 제국', '불가리아', '캐나다', '오스트레일리아', '폴란드', '그리스', '네덜란드', '일본 제국', '리투아니아 대공국'],
+  c: ['훈련용 복엽기', '레이싱 복엽기', '장거리 여행기', '곡예 삼엽기', '레이싱 일엽반기', '야간 우편 거인기', '초경량 스포츠기', '스포츠 단엽기', '곡예 일엽반기', '대형 화물 복엽기', '쌍발 에어택시', '삼발 여객기', '항공 사진 복엽기', '항구 비행정', '관광 비행정', '측량 복엽기', '관광 단엽기', '고도 기록기', '파라솔 단엽기', '2인승 스포츠 복엽기', '곡예 훈련기', '화물 복엽기', '레이싱 수상기', '해안 감시 복엽기', '관광 수상기', '쌍발 레이서', '레이싱 단엽기'],
+  p: {
+    uk_fledgling: '모든 조종사가 처음 타는 짙은 초록색 훈련기. 학생들은 절벽만 빼고 다 용서해 준다고 말한다.',
+    uk_humpback: '연료 탱크 위의 혹에서 이름을 따왔다. 오른쪽으로는 놀란 고양이처럼, 왼쪽으로는 옷장처럼 돈다.',
+    uk_longbow: '코가 긴 여행기. 승무원들이 너무 떨어져 앉아서 전성관과 고함으로 대화했다.',
+    de_habicht: '“참매”: 두꺼운 날개, 하얀 상어 꼬리, 그리고 프로펠러에 매달리는 버릇.',
+    de_dreizack: '“삼지창”은 짧은 날개 셋으로 오른다. 심사위원이 소나무 위에서도 알아보도록 청록색으로 칠했다.',
+    de_hai: '“상어”는 니스 칠한 시가 모양 동체와, 정비사들이 일요일마다 다시 칠하는 씩 웃는 얼굴을 가졌다.',
+    de_nachtwal: '“밤고래”는 너무 낮고 느리게 웅웅거려서 농부들이 그 소리로 시계를 맞췄다.',
+    fr_libellule: '“잠자리”: 대나무, 거즈, 그리고 낙천주의. 설계도가 일요 신문에 실려 누구나 만들 수 있었다.',
+    fr_traversiere: '차가운 바다를 건너는 내기에서 이기려고 만들었다. 순풍과 흠뻑 젖은 조종사 덕분에 이겼다.',
+    fr_cigale: '“매미”는 아래 날개가 거의 없어서 급강하할 때마다 노래했다.',
+    fr_mistral: '짧고 튼튼하고 빠르다. 선회는 서툴렀지만, 확인하려고 따라잡은 사람은 아무도 없었다.',
+    fr_percheron: '금속 뼈대의 하늘 짐말: 못생기고, 정직하고, 닳지 않는다.',
+    fr_jumelle: '“쌍둥이”는 거의 꼬리 붐과 와이어뿐이었다. 정비사들은 만든 게 아니라 뜨개질했다고 했다.',
+    it_tritone: '뿔 하나 달린 바다의 신에서 이름을 땄는데, 이 녀석은 셋이다. 매일 밤 큰 소리로 투덜대며 알프스를 넘었다.',
+    it_scintilla: '“불꽃”은 아드리아해 위에서 가장 빨랐고, 본인도 그걸 알았다.',
+    us_daisy: '나라의 절반이 데이지로 비행을 배웠다. 레이스 사이에는 장터에서 1달러짜리 유람 비행을 팔았다.',
+    us_prairiehawk: '거대한 엔진에 작은 비행기가 붙어 있는 꼴. 나중에 편지와 멜론, 송아지 한 마리를 날랐다.',
+    us_pelican: '보온병과 비둘기 바구니, 놀라운 인내심을 싣고 안개 낀 항구를 순찰했다.',
+    ru_strizh: '“칼새”는 해마다 11월이면 바퀴를 스키로 바꾸고, 모든 것이 얼어붙어도 계속 날았다.',
+    ru_gagara: '“아비”는 거친 물 위에서 가장 행복했고, 한 번은 물에 잠긴 연병장에서 이륙했다.',
+    ru_zhuravl: '“두루미”는 긴 날개와 더 긴 다리를 가져, 풀을 베지 않은 들판에 내리기에 딱 좋았다.',
+    at_schwalbe: '“제비”는 진짜 새처럼 날개와 꼬리를 재단했다. 소들이 올려다봤고, 심사위원들도 그랬다.',
+    at_gams: '“샤무아”: 후퇴익과, 제정신인 조종사라면 시도하지 않을 산길에 대한 사랑.',
+    at_golya: '“황새”는 봉우리 위로 너무 높이 올라가서 승무원들이 외투에 뜨거운 벽돌을 꿰매 넣었다.',
+    at_wespe: '“말벌”은 누군가 이름을 곧이곧대로 받아들인 탓에 공장에서 줄무늬로 나왔다.',
+    be_hirondelle: '위는 짙은 파랑, 아래는 크림색, 제비꼬리: 풍차 사이를 낮게 질주했다.',
+    be_observateur: '플랑드르의 모든 도랑을 두 번씩 찍었다. 두 번째 앨범이 더 선명했다고 한다.',
+    be_moineau: '“참새”: 작고, 갈색이고, 명랑하며, 정말 어디에나 있다.',
+    tr_sahin: '“송골매”는 모래색에 날쌨고, 늘 자기보다 높은 흙먼지 구름을 달고 다녔다.',
+    tr_turna: '“두루미”는 하나뿐인 날개를 양산처럼 들고 고원 위로 우편을 날랐다.',
+    bg_sokol: '“매”는 장미 골짜기를 여행했고, 승객은 뒤쪽 버팀대에 꽃 한 송이를 묶어 두었다.',
+    ca_loon: '스키를 달고 얼어붙은 호수에서 이륙했다. 학생들은 얼음이 두껍다고 들었고, 두 번 묻는 사람은 없었다.',
+    ca_chickadee: '검은 모자, 밝은 배, 그리고 같은 크기 어떤 기체보다 갤런당 공중제비가 많다.',
+    au_kookaburra: '갈색 등, 날개의 파란 섬광, 그리고 사막을 건너고 후회할 만큼의 연료.',
+    au_galah: '갈라 앵무처럼 분홍과 회색이고, 진지함도 딱 그 정도.',
+    pl_husarz: '“후사르”는 조종석 뒤에 깃털 날개를 그려 달았다. 후사르라면 마땅히 그래야 하듯이.',
+    pl_zubr: '“들소”는 무겁고 덧댄 천투성이였으며, 누구에게도 재촉당하지 않았다.',
+    gr_pelargos: '“황새”는 사진과 신문을, 부탁하면 올리브도 배달했다.',
+    gr_glaukos: '바다색에 플로트 발, 그리고 신이 된 어부의 이름.',
+    nl_reiger: '“왜가리”는 중립국 해안을 지키며 주로 청어잡이 배와 가끔 소를 셌다.',
+    jp_umidori: '“바닷새”는 개조한 화물선에서 크레인으로 내려졌고, 늘 소금 냄새를 풍기며 돌아왔다.',
+    jp_raiju: '“뇌수”: 시대를 앞선 매끈한 쌍꼬리 단엽기로, 아주 용감한 사람들이 몰았다.',
+    lt_gandras: '“황새”: 하얀 몸체에 검은 날개 끝, 길고 붉은 다리. 진짜 새처럼 봄마다 같은 들판으로 돌아온다.',
+    lt_gulbe: '“백조”는 섬 성 아래 호수에 살며, 너무 부드럽게 이륙해서 오리들도 비키지 않는다.',
+    lt_gediminas: '언덕 위에서 울부짖는 쇠늑대 꿈을 꾼 대공의 이름을 땄다. 성벽 벽돌처럼 붉어서 코너마다 울부짖는 듯하다.',
+    lt_vilkas: '대공의 꿈속 “쇠늑대”: 회색에 날렵하고 시끄럽다. 심사위원들은 그 울음소리가 기체보다 1초 먼저 결승선을 넘었다고 맹세했다.',
+  },
+  r: {
+    cliffs: '회색 절벽|예선 코스|모든 조종사는 이곳에서 박람회 출전권을 얻는다.|뇌우|회색 바위 절벽',
+    france: '프랑스|샹파뉴 포도밭|포도밭, 포플러, 그리고 어두워지면 우르릉거리는 지평선.|폭우와 먼 불꽃놀이|성의 작은 탑 · 계류 기구',
+    germany: '독일 제국|라인 계곡|강 안개가 성을 감춘다. 탐조등은 아무것도 감추지 않는다.|안개와 탐조등|성의 망루 · 비행선 계류탑',
+    uk: '영국|영국 해협 해안|백악, 갈매기, 그리고 옆으로 들이치는 비.|북해의 강풍|등대 · 하얀 백악',
+    austria: '오스트리아-헝가리|알프스 고개|희박한 공기, 굵은 우박, 그리고 절대 양보하지 않는 케이블카.|알프스 우박 폭풍|눈 덮인 기둥 · 케이블카',
+    poland: '폴란드|비스와 평원|붉은 벽돌, 하얀 들판, 그리고 예의 없는 바람.|눈보라|고딕 벽돌 탑 · 종탑',
+    italy: '이탈리아|화산의 만|아래엔 유적, 위엔 사이프러스, 그리고 기분 나쁜 산.|분화와 화산재|대리석 기둥',
+    russia: '러시아|북쪽 타이가|하늘이 초록빛으로 춤춘다. 눈은 신경도 안 쓴다.|밤의 눈보라와 오로라|통나무 탑 · 거대한 고드름',
+    lithuania: '리투아니아 대공국|트라카이 호수|섬의 성, 굴뚝마다 황새, 그리고 바람에 흔들리는 호박.|발트해 돌풍과 참나무 잎|조각한 길가 사당 · 거대한 호박',
+    ottoman: '오스만 제국|아나톨리아 고원|돌 굴뚝, 색유리, 그리고 모래의 벽.|모래 폭풍|요정의 굴뚝 · 모자이크 등불',
+    usa: '미국|대평원 에어쇼|곡예비행의 땅, 하늘이 돌기 시작하기 전까지는.|먼지와 토네이도|급수탑 · 철도 가대교',
+    africa: '아프리카|동부 사바나|북처럼 다가오는 폭풍 아래 황금빛 풀.|열대 뇌우|바오바브 · 사암과 덩굴',
+    japan: '일본|동쪽의 섬들|등불이 흔들리고, 꽃잎이 날리고, 바다가 일어선다.|태풍과 꽃잎|탑 · 종이 등불',
+  },
+  b: { standard: '기본|소박하고 정직한 불덩이와 연기. 모든 비행기에 무료 제공.', oil: '기름 연기|정비사가 밭 세 개 너머에서도 알아보는 느리고 기름진 검은 기둥.', shock: '충격파|구름을 밀어내는 하얀 섬광과 두 개의 고리.', comic: '한 푼짜리 만화|한 푼짜리 그림 잡지에서 바로 튀어나온, 글자까지 포함.', fireworks: '폐막 불꽃|박람회 폐막식처럼 세 발의 색색 불꽃.', electric: '마그네토 방전|흥분한 마그네토에서 탁탁 튀는 파란 불꽃.', feathers: '베개 싸움|화물은 매트리스였다. 부드럽고, 하얗고, 체면이 안 선다.', silver: '은빛 비|반짝이는 마르크 동전의 소나기. 장식일 뿐: 은행이 먼저 센다.', phoenix: '불사조|불새가 잔해에서 날아올라 돈도 안 내고 떠난다.' },
+  t: { standard: '배기 연기|부지런한 엔진에서 나오는 가느다란 회색 연기. 모든 비행기에 기본.', white: '박람회 화이트|관중석 전체가 코스 내내 따라볼 수 있는 짙은 흰 연기.', candy: '솜사탕|은은하게 축제 냄새가 나는 분홍, 하늘색, 레몬색 연기.', tricolour: '삼색 리본|명예의 한 바퀴를 위한 빨강, 하양, 파랑의 깔끔한 세 줄.', sash: '리투아니아 띠|노랑, 초록, 빨강을 축제 띠처럼 하늘에 짜 넣는다.', gold: '황금 불꽃|프로펠러가 불꽃놀이로 만들어진 듯한 황금 불꽃 비.', confetti: '색종이 퍼레이드|온갖 색의 종이 꽃가루. 아래의 청소부들은 즐겁지 않다.', rainbow: '무지개|일곱 색을 한꺼번에. 챔피언과 자랑쟁이 전용.', comet: '혜성 꼬리|1910년 대혜성을 기리는 푸르고 하얗게 빛나는 꼬리.' },
+};
+
+const COUNTRY_KEYS = Object.keys(COUNTRIES);
+const CLASS_LIST = ['School biplane', 'Racing biplane', 'Long-distance tourer', 'Aerobatic triplane', 'Racing sesquiplane', 'Night-mail giant', 'Ultralight sport plane', 'Sport monoplane', 'Aerobatic sesquiplane', 'Heavy cargo biplane', 'Twin-engine air-taxi', 'Three-engine airliner', 'Aerial survey biplane', 'Harbour flying boat', 'Touring flying boat', 'Survey biplane', 'Touring monoplane', 'Altitude record plane', 'Parasol monoplane', 'Two-seat sport biplane', 'Aerobatic trainer', 'Cargo biplane', 'Racing floatplane', 'Coastal survey biplane', 'Touring floatplane', 'Twin-engine racer', 'Racing monoplane'];
+const LX = () => L10N[save.lang] || L10N.en;
+const tCountry = k => (LX().k || [])[COUNTRY_KEYS.indexOf(k)] || COUNTRIES[k].name;
+const tClass = c => (LX().c || [])[CLASS_LIST.indexOf(c)] || c;
+const tStory = pl => (LX().p || {})[pl.id] || pl.history;
+const tGold = () => LX().gold || L10N.en.gold;
+function tRegion(r) { const s = (LX().r || {})[r.id], [name, place, text, wname, obs] = s ? s.split('|') : []; return { name: name || r.name, place: place || r.place, text: text || r.text, wname: wname || r.wname, obs: obs || r.obs }; }
+function tItem(kind, it) { const s = (LX()[kind] || {})[it.id], [name, text] = s ? s.split('|') : []; return { name: name || it.name, text: text || it.text }; }
 
 // =====================================================================
 //  SAVE DATA  (version 3; converts saves from versions 1 and 2)
@@ -1494,7 +2372,7 @@ function spawn(x) {
   const lo = Math.max(margin, pc - MAX_SHIFT - gap / 2), hi = Math.min(GROUND - margin - gap, pc + MAX_SHIFT - gap / 2);
   const gapTop = lo + Math.random() * Math.max(0, hi - lo), gapBot = gapTop + gap, o = OBST[G.region.id];
   G.obs.push({ x, gapTop, gapBot, passed: false, top: makeSprite(o.top, gapTop + 12, -1), bot: makeSprite(o.bot, GROUND - gapBot + 4, 1) });
-  if (Math.random() < .7) G.coins.push({ x, y: gapTop + gap / 2 + rnd(-gap * .2, gap * .2), spin: rnd(0, TAU) });
+  if (Math.random() < .7) G.coins.push({ x, y: gapTop + gap / 2 + rnd(-gap * .2, gap * .2), spin: rnd(0, TAU), gold: G.score > 2 && Math.random() < GOLD_CHANCE });
   if (Math.random() < .3) { const pr = G.obs[G.obs.length - 2], py = pr ? (pr.gapTop + pr.gapBot) / 2 : H / 2; G.coins.push({ x: x - SPACING / 2, y: (py + gapTop + gap / 2) / 2, spin: rnd(0, TAU) }); }
 }
 function makeBolt() {
@@ -1509,9 +2387,11 @@ function collides(o, p) {
 }
 
 // ---- input
-function flap() { if (G.state === 'ready') G.state = 'playing'; if (G.state === 'playing') { G.plane.vy = FLAP_V; Sound.flap(); } }
+function flap() { if (quitOpen) return; if (G.state === 'ready') G.state = 'playing'; if (G.state === 'playing') { G.plane.vy = FLAP_V; Sound.flap(); } }
 window.addEventListener('keydown', e => {
   Sound.init(); if (e.repeat) return;
+  if (e.code === 'Escape' || e.code === 'BrowserBack') { e.preventDefault(); goBack(); return; }
+  if (quitOpen) { if (e.code === 'Enter') doQuit(); return; }
   if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
     if (G.state === 'ready' || G.state === 'playing') { e.preventDefault(); flap(); } else if (G.state === 'over' && G.overShown) { e.preventDefault(); startGame(); }
   }
@@ -1559,7 +2439,7 @@ function update(dt) {
   for (const o of G.obs) { o.x -= speed * dt; if (!o.passed && o.x + CLIFF_W / 2 < p.x - 20) { o.passed = true; G.score++; const m = coinMult(G.score); if (m > G.mult) { G.mult = m; G.pops.push({ x: W / 2, y: 150, life: 1.4, s: T('multUp', { n: m }), size: 30 }); Sound.coin(); } } }
   for (const cn of G.coins) {
     cn.x -= speed * dt;
-    if (Math.hypot(cn.x - p.x, cn.y - p.y) < 28) { cn.taken = true; const v = G.region.value * G.mult; G.runCoins += v; save.coins += v; Sound.coin(); G.pops.push({ x: cn.x, y: cn.y - 12, life: .8, s: '+' + v }); for (let i = 0; i < 10; i++) { const a = rnd(0, TAU), q = rnd(60, 160); G.sparks.push({ x: cn.x, y: cn.y, vx: Math.cos(a) * q, vy: Math.sin(a) * q, life: rnd(.25, .5) }); } }
+    if (Math.hypot(cn.x - p.x, cn.y - p.y) < 28) { cn.taken = true; const v = G.region.value * G.mult * (cn.gold ? GOLD_VALUE : 1); if (cn.gold) Sound.gold(); G.runCoins += v; save.coins += v; Sound.coin(); G.pops.push({ x: cn.x, y: cn.y - 12, life: .8, s: '+' + v }); for (let i = 0; i < 10; i++) { const a = rnd(0, TAU), q = rnd(60, 160); G.sparks.push({ x: cn.x, y: cn.y, vx: Math.cos(a) * q, vy: Math.sin(a) * q, life: rnd(.25, .5) }); } }
   }
   G.coins = G.coins.filter(cn => !cn.taken && cn.x > -40); if (G.obs[0].x < -CLIFF_W) G.obs.shift();
   const lastO = G.obs[G.obs.length - 1]; if (lastO.x < W + 160 - SPACING) spawn(lastO.x + SPACING);
@@ -1622,7 +2502,7 @@ function draw() {
   ctx.save(); if (G.shake > 0) ctx.translate(rnd(-5, 5) * G.shake * 2, rnd(-5, 5) * G.shake * 2);
   drawSky(); cloudLayer(far, .6, .15); stormBackdrop(wx, e); cloudLayer(near, .85, 0); drawLand(wx, e); if (wx.fog) drawFog(e, false);
   for (const o of G.obs) if (o.x < W + 80) { ctx.drawImage(o.top.cv, o.x - o.top.w / 2, o.gapTop - o.top.h + o.top.pad, o.top.w, o.top.h); ctx.drawImage(o.bot.cv, o.x - o.bot.w / 2, o.gapBot - o.bot.pad, o.bot.w, o.bot.h); }
-  for (const cn of G.coins) drawCoin(ctx, cn.x, cn.y + Math.sin(cn.spin * .5) * 3, 12, cn.spin);
+  for (const cn of G.coins) { if (cn.gold) { const gl = ctx.createRadialGradient(cn.x, cn.y, 4, cn.x, cn.y, 30); gl.addColorStop(0, 'rgba(255,220,110,.55)'); gl.addColorStop(1, 'rgba(255,220,110,0)'); ctx.fillStyle = gl; ctx.fillRect(cn.x - 30, cn.y - 30, 60, 60); } drawCoin(ctx, cn.x, cn.y + Math.sin(cn.spin * .5) * 3, cn.gold ? 14 : 12, cn.spin, cn.gold); }
   ctx.fillStyle = '#f4f7fa'; for (const s of G.sparks) { ctx.globalAlpha = clamp(s.life * 2, 0, 1); ctx.fillRect(s.x - 1.5, s.y - 1.5, 3, 3); } ctx.globalAlpha = 1;
   drawGround();
   if (G.state !== 'over') { if (e > 0 && wx.dark) { const gl = ctx.createRadialGradient(p.x, p.y, 6, p.x, p.y, 62); gl.addColorStop(0, `rgba(255,240,205,${.34 * e})`); gl.addColorStop(1, 'rgba(255,240,205,0)'); ctx.fillStyle = gl; ctx.fillRect(p.x - 62, p.y - 62, 124, 124); } if (G.trail) G.trail.draw(ctx); ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.angle); drawPlane(ctx, save.sel, p.prop); ctx.restore(); } else if (G.trail) G.trail.draw(ctx);
@@ -1638,14 +2518,14 @@ function draw() {
     ctx.fillStyle = 'rgba(20,24,18,.5)'; ctx.beginPath(); ctx.roundRect(W - 106, 14, 92, 34, 6); ctx.fill(); drawCoin(ctx, W - 88, 31, 11, 0); text(String(G.runCoins), W - 24, 41, 26, ELITE, 'right');
     if (G.mult > 1) { ctx.fillStyle = 'rgba(142,42,30,.78)'; ctx.beginPath(); ctx.roundRect(W - 106, 52, 92, 26, 6); ctx.fill(); text('×' + G.mult, W - 60, 72, 22, ELITE); }
   }
-  if (G.state === 'ready') { text(G.region.name, W / 2, 168, 46); text(G.region.place, W / 2, 198, 18, ELITE); text(T('tap'), W / 2, H / 2 + 80, 22, ELITE); text(G.region.value > 1 ? T('worth', { n: G.region.value }) : T('gatesHint'), W / 2, H / 2 + 112, 17, ELITE); }
+  if (G.state === 'ready') { { const tr3 = tRegion(G.region); text(tr3.name, W / 2, 168, 46); text(tr3.place, W / 2, 198, 18, ELITE); } text(T('tap'), W / 2, H / 2 + 80, 22, ELITE); text(G.region.value > 1 ? T('worth', { n: G.region.value }) : T('gatesHint'), W / 2, H / 2 + 112, 17, ELITE); }
 }
 
 // =====================================================================
 //  UI
 // =====================================================================
 const $ = id => document.getElementById(id);
-let screenId = 'menu', storeTab = 'planes', planeFilter = 'all', boomCards = [], trailCards = [];
+let quitOpen = false, screenId = 'menu', storeTab = 'planes', planeFilter = 'all', boomCards = [], trailCards = [];
 const NO_SOUND_BTN = new Set(['store', 'levels', 'settings', 'tutorial']);
 // long translations: shrink a button's text until it fits on one line
 function fitButtons(root) { root.querySelectorAll('.btn, .tabs button, .toggle').forEach(b => { b.style.fontSize = ''; let fs = parseFloat(getComputedStyle(b).fontSize), guard = 0; while (b.scrollWidth > b.clientWidth + 1 && fs > 11 && guard++ < 40) { fs -= 1; b.style.fontSize = fs + 'px'; } }); }
@@ -1663,7 +2543,7 @@ function paintCoins(root = document) { root.querySelectorAll('canvas.coin-ic').f
 function refreshMoney() { for (const id of ['menuCoins', 'storeCoins', 'levelCoins', 'ovTotal']) $(id).textContent = save.coins; $('menuBest').textContent = save.best; $('btnSound').textContent = save.sound ? '♪' : '♪̸'; $('btnSound').classList.toggle('off', !save.sound); }
 function toMenu() { save.region = REGION_BY_ID[save.region] ? save.region : 'cliffs'; reset(); G.state = 'menu'; refreshMoney(); show('menu'); Sound.play('menu'); }
 function startGame() { reset(); G.state = 'ready'; show(null); Sound.play(G.region.id); }
-function showOver() { $('ovRegion').textContent = G.region.name; $('ovScore').textContent = G.score; $('ovBest').textContent = save.bests[G.region.id] || 0; $('ovCoins').textContent = G.runCoins; $('ovNew').textContent = G.newBest && G.score > 0 ? T('newRecord') : ''; refreshMoney(); show('over'); }
+function showOver() { $('ovRegion').textContent = tRegion(G.region).name; $('ovScore').textContent = G.score; $('ovBest').textContent = save.bests[G.region.id] || 0; $('ovCoins').textContent = G.runCoins; $('ovNew').textContent = G.newBest && G.score > 0 ? T('newRecord') : ''; refreshMoney(); show('over'); }
 function flagCanvas(key, w = 30, h = 20) { const fc = document.createElement('canvas'); fc.width = w * 2; fc.height = h * 2; fc.className = 'flag'; fc.style.width = w + 'px'; fc.style.height = h + 'px'; const c = fc.getContext('2d'); c.scale(2, 2); drawFlag(c, key, w, h); return fc; }
 // previews are painted only when a card scrolls into view
 const lazy = new IntersectionObserver(es => es.forEach(x => { if (x.isIntersecting && x.target._paint) { x.target._paint(); x.target._paint = null; lazy.unobserve(x.target); } }));
@@ -1683,12 +2563,12 @@ function card(selected, extra = '') { const el = document.createElement('div'); 
 const ITEM_LABELS = cost => ({ owned: cost ? T('owned') : T('included'), active: T('inUse'), select: T('select') });
 function buildPlanes() {
   const list = $('storeList'); list.innerHTML = ''; boomCards = []; trailCards = [];
-  const bar = document.createElement('div'); bar.className = 'filter'; const chip = (key, label) => { const b = document.createElement('button'); b.title = label; b.setAttribute('aria-label', label); if (key === 'all') b.textContent = T('all'); else b.appendChild(flagCanvas(key, 27, 18)); b.classList.toggle('on', planeFilter === key); b.onclick = () => { planeFilter = key; buildPlanes(); $('storeList').scrollTop = 0; }; bar.appendChild(b); }; chip('all', T('all')); Object.entries(COUNTRIES).forEach(([k, v]) => chip(k, v.name)); list.appendChild(bar);
+  const bar = document.createElement('div'); bar.className = 'filter'; const chip = (key, label) => { const b = document.createElement('button'); b.title = label; b.setAttribute('aria-label', label); if (key === 'all') b.textContent = T('all'); else b.appendChild(flagCanvas(key, 27, 18)); b.classList.toggle('on', planeFilter === key); b.onclick = () => { planeFilter = key; buildPlanes(); $('storeList').scrollTop = 0; }; bar.appendChild(b); }; chip('all', T('all')); Object.entries(COUNTRIES).forEach(([k, v]) => chip(k, tCountry(k))); list.appendChild(bar);
   // v1.1: cheapest first, so the list reads as a ladder of prices
   [...PLANES].sort((a, b) => a.cost - b.cost || a.name.localeCompare(b.name)).filter(p => planeFilter === 'all' || p.ck === planeFilter).forEach(pl => {
     const owned = save.owned.includes(pl.id), selected = save.sel === pl.id, el = card(selected); el.appendChild(preview(c => planePreview(c, pl)));
-    const info = document.createElement('div'); info.className = 'info'; info.innerHTML = `<h3>${pl.name}</h3><p class="history">${pl.history}</p><dl class="specs"><dt>${T('country')}</dt><dd class="country"></dd><dt>${T('firstFlight')}</dt><dd>${pl.year}</dd><dt>${T('power')}</dt><dd>${pl.power}</dd><dt>${T('speed')}</dt><dd>${pl.kmh} km/h</dd><dt>${T('cls')}</dt><dd>${pl.cls}</dd></dl>`;
-    const cdd = info.querySelector('.country'); cdd.appendChild(flagCanvas(pl.ck)); cdd.appendChild(document.createTextNode(COUNTRIES[pl.ck].name));
+    const info = document.createElement('div'); info.className = 'info'; info.innerHTML = `<h3>${pl.name}</h3><p class="history">${tStory(pl)}</p><dl class="specs"><dt>${T('country')}</dt><dd class="country"></dd><dt>${T('firstFlight')}</dt><dd>${pl.year}</dd><dt>${T('power')}</dt><dd>${pl.power}</dd><dt>${T('speed')}</dt><dd>${pl.kmh} km/h</dd><dt>${T('cls')}</dt><dd>${tClass(pl.cls)}</dd></dl>`;
+    const cdd = info.querySelector('.country'); cdd.appendChild(flagCanvas(pl.ck)); cdd.appendChild(document.createTextNode(tCountry(pl.ck)));
     footer(info, pl.cost, owned, selected, { ...ITEM_LABELS(pl.cost), owned: pl.cost ? T('hangar') : T('included') }, () => { save.owned.push(pl.id); save.sel = pl.id; keepScroll(list, buildPlanes); }, () => { save.sel = pl.id; persist(); keepScroll(list, buildPlanes); });
     el.appendChild(info); list.appendChild(el);
   });
@@ -1699,7 +2579,7 @@ function buildBooms() {
   const list = $('storeList'); list.innerHTML = ''; boomCards = []; trailCards = [];
   BOOMS.forEach((bm, i) => {
     const owned = save.booms.includes(bm.id), selected = save.boom === bm.id, el = card(selected); boomCards.push({ cv: liveCanvas(el), id: bm.id, t: -i * .25, boom: null });
-    const info = document.createElement('div'); info.className = 'info'; info.innerHTML = `<h3>${bm.name}</h3><p class="history">${bm.text}</p>`;
+    const info = document.createElement('div'); info.className = 'info'; const tb = tItem('b', bm); info.innerHTML = `<h3>${tb.name}</h3><p class="history">${tb.text}</p>`;
     footer(info, bm.cost, owned, selected, ITEM_LABELS(bm.cost), () => { save.booms.push(bm.id); save.boom = bm.id; keepScroll(list, buildBooms); }, () => { save.boom = bm.id; persist(); keepScroll(list, buildBooms); });
     el.appendChild(info); list.appendChild(el);
   });
@@ -1709,7 +2589,7 @@ function buildTrails() {
   const list = $('storeList'); list.innerHTML = ''; boomCards = []; trailCards = [];
   TRAILS.forEach((tr, i) => {
     const owned = save.trails.includes(tr.id), selected = save.trail === tr.id, el = card(selected), trail = new Trail(tr.id); prewarm(trail, i * .9, 280, 76, 1.15); trailCards.push({ cv: liveCanvas(el), trail, t: i * .9 });
-    const info = document.createElement('div'); info.className = 'info'; info.innerHTML = `<h3>${tr.name}</h3><p class="history">${tr.text}</p>`;
+    const info = document.createElement('div'); info.className = 'info'; const tt = tItem('t', tr); info.innerHTML = `<h3>${tt.name}</h3><p class="history">${tt.text}</p>`;
     footer(info, tr.cost, owned, selected, ITEM_LABELS(tr.cost), () => { save.trails.push(tr.id); save.trail = tr.id; keepScroll(list, buildTrails); }, () => { save.trail = tr.id; persist(); keepScroll(list, buildTrails); });
     el.appendChild(info); list.appendChild(el);
   });
@@ -1742,7 +2622,7 @@ function buildLevels() {
   const list = $('levelList'); list.innerHTML = '';
   REGIONS.forEach(r => {
     const owned = save.regions.includes(r.id), selected = save.region === r.id, el = card(selected, owned ? '' : ' locked'); el.appendChild(preview(c => regionPreview(c, r)));
-    const info = document.createElement('div'); info.className = 'info'; info.innerHTML = `<h3><span class="fl"></span>${r.name}<span class="num">${r.place}</span></h3><p class="history">${r.text}</p><dl class="specs"><dt>${T('obstacles')}</dt><dd>${r.obs}</dd><dt>${T('storm')}</dt><dd>${r.wname}</dd><dt>${T('coinValue')}</dt><dd>×${r.value}</dd><dt>${T('bestScore')}</dt><dd>${save.bests[r.id] || 0}</dd></dl>`;
+    const tr2 = tRegion(r), info = document.createElement('div'); info.className = 'info'; info.innerHTML = `<h3><span class="fl"></span>${tr2.name}<span class="num">${tr2.place}</span></h3><p class="history">${tr2.text}</p><dl class="specs"><dt>${T('obstacles')}</dt><dd>${tr2.obs}</dd><dt>${T('storm')}</dt><dd>${tr2.wname}</dd><dt>${T('coinValue')}</dt><dd>×${r.value}</dd><dt>${T('bestScore')}</dt><dd>${save.bests[r.id] || 0}</dd></dl>`;
     if (r.flag) info.querySelector('.fl').appendChild(flagCanvas(r.flag));
     footer(info, r.cost, owned, selected, { owned: r.cost ? T('owned') : T('free'), active: T('takeOff'), select: T('takeOff'), always: true }, () => { save.regions.push(r.id); save.region = r.id; keepScroll(list, buildLevels); }, () => { save.region = r.id; persist(); startGame(); });
     el.appendChild(info); list.appendChild(el);
@@ -1775,7 +2655,7 @@ $('setMute').onclick = () => { toggleSound(); buildSettings(); };
 const TUT_STEPS = 5; let tutStep = 0, tutT = 0, tutTrail = null, tutRocks = null;
 function openTutorial() { tutStep = 0; tutT = 0; tutTrail = new Trail(save.trail); renderTut(); show('tutorial'); }
 function renderTut() {
-  $('tutStep').textContent = `${tutStep + 1} / ${TUT_STEPS}`; $('tutHead').textContent = T(`t${tutStep + 1}h`); $('tutText').textContent = T(`t${tutStep + 1}`);
+  $('tutStep').textContent = `${tutStep + 1} / ${TUT_STEPS}`; $('tutHead').textContent = T(`t${tutStep + 1}h`); $('tutText').textContent = T(`t${tutStep + 1}`) + (tutStep === 2 ? ' ' + tGold() : '');
   $('tutDots').innerHTML = Array.from({ length: TUT_STEPS }, (_, i) => `<i class="${i === tutStep ? 'on' : ''}"></i>`).join('');
   $('tutPrev').disabled = tutStep === 0; $('tutNext').textContent = tutStep === TUT_STEPS - 1 ? T('done') : T('next'); fitButtons($('tutorial'));
 }
@@ -1799,7 +2679,7 @@ function animateTut(dt) {
     plane(110, gy + gap / 2 + Math.sin(t * 3) * 6, Math.sin(t * 3) * .06, 1.1); label(String(Math.floor((t * sp + 50) / period)), w / 2, 34, 30);
   } else if (tutStep === 2) {                            // coins and the growing multiplier
     skyGrad(c, w, h, '#6a9ecb', '#e4eef2'); puff(c, 300, 30, 12, 'rgba(255,255,255,.9)');
-    for (let k = 0; k < 5; k++) { const x = w + 20 - ((t * 110 + k * 80) % 400); if (x > 132) drawCoin(c, x, 92 + Math.sin(k * 1.7) * 10, 10, t * 4 + k); }
+    for (let k = 0; k < 5; k++) { const x = w + 20 - ((t * 110 + k * 80) % 400); if (x > 132) drawCoin(c, x, 92 + Math.sin(k * 1.7) * 10, k === 3 ? 12 : 10, t * 4 + k, k === 3); }
     plane(110, 92 + Math.sin(t * 3) * 5, 0, 1.2); const m = 1 + Math.floor(t / 1.4) % 5;
     c.fillStyle = 'rgba(142,42,30,.85)'; c.beginPath(); c.roundRect(w - 96, 12, 82, 34, 6); c.fill(); label('×' + m, w - 55, 37, 26);
   } else if (tutStep === 3) {                            // a regional storm
@@ -1818,14 +2698,25 @@ $('tabPlanes').onclick = () => openStore('planes'); $('tabBooms').onclick = () =
 $('btnBack').onclick = toMenu; $('btnLevelBack').onclick = toMenu; $('btnSetBack').onclick = toMenu; $('btnRetry').onclick = startGame; $('btnRegions').onclick = () => { toMenu(); openLevels(); }; $('btnMenu').onclick = toMenu;
 $('btnSound').onclick = () => { toggleSound(); $('btnSound').blur(); };
 
+// ---- Back arrow / Escape (v1.2): sub-screens go back to the menu; elsewhere ask before quitting.
+// ?app=android|win is set by the native wrappers, which handle the system back button themselves.
+const APP = new URLSearchParams(location.search).get('app') || '';
+function openQuit() { quitOpen = true; $('quitBox').classList.add('on'); fitButtons($('quitBox')); }
+function closeQuit() { quitOpen = false; $('quitBox').classList.remove('on'); }
+function doQuit() { closeQuit(); persist(); if (window.SoaringNative && window.SoaringNative.quit) window.SoaringNative.quit(); else { window.close(); toMenu(); } }
+function goBack() { if (quitOpen) return closeQuit(); if (['store', 'levels', 'settings'].includes(screenId)) return toMenu(); if (screenId === 'tutorial') return closeTutorial(); openQuit(); }
+window.soaringBack = goBack;
+$('quitYes').onclick = doQuit; $('quitNo').onclick = closeQuit;
+if (!APP) { try { history.pushState({ soaring: 1 }, ''); window.addEventListener('popstate', () => { history.pushState({ soaring: 1 }, ''); goBack(); }); } catch (e) {} }
+
 let last = performance.now();
 function frame(now) {
-  const dt = clamp((now - last) / 1000, 0, 1 / 30); last = now; update(dt); draw();
+  const dt = clamp((now - last) / 1000, 0, 1 / 30); last = now; if (!(quitOpen && G.state === 'playing')) update(dt); draw();
   if (screenId === 'store' && storeTab === 'booms') animateBooms(dt); if (screenId === 'store' && storeTab === 'trails') animateTrails(dt); if (screenId === 'tutorial') animateTut(dt);
   requestAnimationFrame(frame);
 }
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { paintCoins(); const el = screenId && $(screenId); if (el) fitButtons(el); });
-if (location.hash === '#debug') window.__soaring = { G, save, REGIONS, PLANES, BOOMS, TRAILS, OBST, WEATHER, SCENES, TRACKS, I18N, LANGS, Boom, Trail, Sound, drawPlane, drawFlag, spawn, makeSprite, update, draw, startGame, toMenu, openStore, openLevels, openSettings, openTutorial, applyLang, COUNTRIES, collides, loadSave, persist, regionPreview, planePreview, coinMult };
+if (location.hash === '#debug') window.__soaring = { G, save, REGIONS, PLANES, BOOMS, TRAILS, OBST, WEATHER, SCENES, TRACKS, I18N, LANGS, Boom, Trail, Sound, drawPlane, drawFlag, spawn, makeSprite, update, draw, startGame, toMenu, openStore, openLevels, openSettings, openTutorial, applyLang, goBack, L10N, CLASS_LIST, COUNTRIES, collides, loadSave, persist, regionPreview, planePreview, coinMult };
 applyLang(); paintCoins(); toMenu(); if (!save.tutSeen) openTutorial(); requestAnimationFrame(frame);
 })();
 </script>
