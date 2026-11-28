@@ -7,7 +7,7 @@
 | **Platforms** | Android (portrait and landscape, touch) and Windows (keyboard and mouse); built in Unity 6 |
 | **Audience** | 10+, casual players; short sessions of 2–10 minutes on the phone or between tasks on a PC |
 | **Language** | English |
-| **Version** | 1.0.12 (major.minor.build; the last number is the build and grows with each scene update) |
+| **Version** | 1.0.13 (major.minor.build; the last number is the build and grows with each scene update) |
 
 ## Idea
 
@@ -32,9 +32,9 @@ Swipe → tiles slide and merge → score grows → a new tile appears → plan 
 
 ## Screens
 
-Splash → start menu (New Game, Continue, Settings; a door icon to quit; version shown) → game (score, best,
-Undo, New Game and Pause icons in one row; a door icon back to the menu) → win / game over / pause windows.
-Details are in the GDD.
+Splash → start menu (New Game, Continue, Tutorial in three colours; a gear for settings, a door to quit;
+version shown) → game (score, best, Undo, New Game and Pause icons in one row; a door icon back to the menu)
+→ win / game over / pause windows. Details are in the GDD.
 
 ---
 

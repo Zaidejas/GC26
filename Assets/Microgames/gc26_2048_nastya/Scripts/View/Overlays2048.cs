@@ -20,6 +20,8 @@ namespace GC26._2048Nastya
         [SerializeField] CanvasGroup menuPanel;
         [SerializeField] Button menuNewGameButton;
         [SerializeField] Button continueButton;
+        [SerializeField] Button tutorialButton;
+        [Tooltip("The gear icon in the top-right corner")]
         [SerializeField] Button settingsButton;
         [Tooltip("The door icon in the bottom-left corner")]
         [SerializeField] Button quitButton;
@@ -29,7 +31,6 @@ namespace GC26._2048Nastya
         [SerializeField] CanvasGroup settingsPanel;
         [SerializeField] Button settingsSoundButton;
         [SerializeField] TMP_Text settingsSoundLabel;
-        [SerializeField] Button tutorialButton;
         [SerializeField] Button themesButton;
         [SerializeField] Button settingsDebugButton;
         [SerializeField] Button settingsBackButton;
@@ -83,7 +84,7 @@ namespace GC26._2048Nastya
         public event Action MenuNewGameClicked;
         /// <summary>"Continue" in the start menu.</summary>
         public event Action ContinueClicked;
-        /// <summary>"Tutorial" in the settings: a new game with comments.</summary>
+        /// <summary>"Tutorial" in the start menu: a new game with comments.</summary>
         public event Action TutorialClicked;
         /// <summary>The door icon in the start menu (the game asks "Are you sure?").</summary>
         public event Action QuitClicked;

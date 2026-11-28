@@ -7,6 +7,7 @@ Writes 128x128 PNGs to Art/:
   gc26_2048_nastya_NewGameIcon.png  a circular arrow (start over)
   gc26_2048_nastya_PauseIcon.png    two bars
   gc26_2048_nastya_ExitIcon.png     a door frame with an arrow going out to the left
+  gc26_2048_nastya_SettingsIcon.png a classic gear
 """
 import math
 import os
@@ -101,6 +102,25 @@ def exit_icon():
     return union(frame, arrow)
 
 
+def settings_icon():
+    # A classic gear: eight slightly tapered teeth around a ring with a round hole.
+    body, tip, hole, teeth = 38.0, 56.0, 16.0, 8
+
+    def inside(x, y):
+        dx, dy = x - C, y - C
+        r = math.hypot(dx, dy)
+        if r <= hole or r > tip:
+            return False
+        if r <= body:
+            return True
+        step = 2 * math.pi / teeth
+        a = math.atan2(dy, dx)
+        off = (a + step / 2) % step - step / 2          # angle to the nearest tooth axis
+        half_width = 11.0 - (r - body) * 0.2             # teeth narrow towards the tip
+        return abs(r * math.sin(off)) <= half_width
+    return inside
+
+
 # ---------- output ----------
 
 def coverage(shape, px, py):
@@ -140,6 +160,7 @@ def main():
     write('NewGameIcon', new_game_icon())
     write('PauseIcon', pause_icon())
     write('ExitIcon', exit_icon())
+    write('SettingsIcon', settings_icon())
 
 
 if __name__ == '__main__':

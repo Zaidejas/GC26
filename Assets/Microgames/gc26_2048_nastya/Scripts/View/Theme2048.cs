@@ -38,6 +38,14 @@ namespace GC26._2048Nastya
         public Color hudMutedText = Hex(0xC28A8E);
         public Color button = Hex(0x933B5B);
 
+        [Header("Start menu buttons: each its own colour from the tile palette")]
+        public Color menuNewGame = Hex(0xC44569);      // berry (tile 1024)
+        public Color menuNewGameText = Hex(0xFFF9F2);
+        public Color menuContinue = Hex(0xAABAAE);     // sea sage (tile 4)
+        public Color menuContinueText = Hex(0x1D2420);
+        public Color menuTutorial = Hex(0x9F9679);     // olive (tile 8)
+        public Color menuTutorialText = Hex(0xFFF9F2);
+
         [Header("Splash and menu title gradient, left to right")]
         public Color titleStart = Hex(0x933B5B);  // Amaranth
         public Color titleMiddle = Hex(0xB5728A); // Thulian Pink

@@ -105,9 +105,10 @@ Shell menu ──Begin()──► [Splash] ──► [Start menu] ──► [Gam
 - A tap, a click or any key skips it at once.
 
 ### 4.0.1 Start menu
-- No title (the splash shows it): three buttons in the middle, **New Game**, **Continue**, **Settings**, and
-  the **Quit** button in the bottom-left corner: a door icon with an arrow going out to the left.
-  The game version is shown at the bottom as `v1.0.<build>` (for example `v1.0.12`); the build number grows with every scene update.
+- No title (the splash shows it): three buttons in the middle, each in its own colour from the tile palette:
+  **New Game** (berry), **Continue** (sea sage) and **Tutorial** (olive). **Settings** is a gear icon in the
+  top-right corner, **Quit** a door icon with an arrow going out to the left in the bottom-left corner.
+  The game version is shown at the bottom as `v1.0.<build>` (for example `v1.0.13`); the build number grows with every scene update.
 - **Continue** is available only when a saved game was loaded; it returns to that board.
 - **New Game** starts a fresh game; when a saved game exists it first asks "Start a new game?".
 - **Tutorial**: the start of a real game with comments, not a separate lesson. The board, the moves and the
@@ -117,7 +118,7 @@ Shell menu ──Begin()──► [Splash] ──► [Start menu] ──► [Gam
   and the player goes on with the same game alone. On the very first launch this is how the first game starts;
   from the menu it starts a new game with comments (it asks first when a saved game would be lost).
 - **Settings**: a full screen like the start menu (not a dialog): **Sound Effects: On/Off** (saved between
-  sessions), **Tutorial**, **Themes**, **Debug Menu** and **Back**.
+  sessions), **Themes**, **Debug Menu** and **Back**.
 - **Themes**: a full screen with **Back**; the choice of colour themes is planned and not designed yet.
 - **Back:** the phone's Back button (and Esc on a PC) steps back: Debug Menu or Themes → Settings → start menu; in the
   start menu it asks "Quit the game?"; with a question open it closes the question; in a game it pauses.
@@ -387,9 +388,10 @@ A whole move must finish in **≤ 0.25 s**.
 - Касание, клик или любая клавиша сразу её пропускают.
 
 ### 4.0.1 Стартовое меню
-- Без названия (его показывает заставка): три кнопки посередине — **New Game** (новая игра), **Continue**
-  (продолжить), **Settings** (настройки), а в левом нижнем углу кнопка **Quit** (выход): значок двери со
-  стрелкой влево. Внизу — версия игры в виде `v1.0.<сборка>` (например `v1.0.12`); номер сборки растёт с каждым обновлением сцены.
+- Без названия (его показывает заставка): три кнопки посередине, каждая своего цвета из палитры плиток:
+  **New Game** (новая игра, ягодный), **Continue** (продолжить, морской шалфей) и **Tutorial** (обучение,
+  оливковый). **Settings** (настройки) — значок шестерёнки в правом верхнем углу, **Quit** (выход) — значок
+  двери со стрелкой влево в левом нижнем углу. Внизу — версия игры в виде `v1.0.<сборка>` (например `v1.0.13`); номер сборки растёт с каждым обновлением сцены.
 - **Continue** доступна, только если загружена сохранённая партия; возвращает к ней.
 - **New Game** начинает новую партию; если есть сохранённая, сначала спрашивает «Start a new game?».
 - **Tutorial**: начало настоящей партии с комментариями, а не отдельный урок. Поле, ходы и новые плитки —
@@ -399,7 +401,7 @@ A whole move must finish in **≤ 0.25 s**.
   закрывает его, и игрок продолжает ту же партию сам. При самом первом запуске так начинается первая партия;
   из меню обучение начинает новую партию с комментариями (сначала спрашивает, если сохранённая партия пропадёт).
 - **Settings**: отдельный экран на весь экран, как стартовое меню (не диалоговое окно): **Sound Effects: On/Off**
-  (сохраняется между запусками), **Tutorial** (обучение), **Themes** (темы), **Debug Menu** и **Back**.
+  (сохраняется между запусками), **Themes** (темы), **Debug Menu** и **Back**.
 - **Themes** (темы): отдельный экран с кнопкой **Back**; выбор цветовых тем запланирован, но ещё не продуман.
 - **Назад:** системная кнопка «Назад» на телефоне (и Esc на ПК) ведёт назад: Debug Menu или Themes → Settings → стартовое меню;
   в стартовом меню спрашивает «Quit the game?»; если открыт вопрос — закрывает его; во время партии ставит паузу.

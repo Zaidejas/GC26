@@ -857,12 +857,12 @@ namespace GC26._2048Nastya.Tests
         }
 
         [UnityTest]
-        public IEnumerator Settings_HasTheTutorial()
+        public IEnumerator MenuTutorial_WithoutSavedProgress_StartsAtOnce()
         {
             var game = UnityEngine.Object.FindAnyObjectByType<Game2048Nastya>();
             yield return RelaunchWithMenu(game);
             SkipSplash();
-            Overlays().ShowSettings();
+            Assert.AreEqual(Overlays2048.Kind.Menu, Overlays().Open, "Tutorial is a start menu button");
             game.StartTutorial(); // no saved progress yet: starts at once
             Assert.IsNotNull(game.Tutorial);
             Assert.IsFalse(Overlays().IsOpen);

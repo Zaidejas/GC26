@@ -27,6 +27,7 @@ namespace GC26._2048Nastya.EditorTools
         const string NewGameIconPath = Root + "/Art/gc26_2048_nastya_NewGameIcon.png";
         const string PauseIconPath = Root + "/Art/gc26_2048_nastya_PauseIcon.png";
         const string ExitIconPath = Root + "/Art/gc26_2048_nastya_ExitIcon.png";
+        const string SettingsIconPath = Root + "/Art/gc26_2048_nastya_SettingsIcon.png";
         const string ThemePath = Root + "/Art/gc26_2048_nastya_Theme.asset";
         const string CellPrefabPath = Root + "/Prefabs/gc26_2048_nastya_Cell.prefab";
         const string TilePrefabPath = Root + "/Prefabs/gc26_2048_nastya_Tile.prefab";
@@ -278,7 +279,7 @@ namespace GC26._2048Nastya.EditorTools
             var boardView = BuildBoard(safe.transform, cellPrefab, tilePrefab);
             var hint = BuildHint(safe.transform);
             Wire(hud, "hintText", hint);
-            Wire(hud, "exitButton", CornerIconButton(safe.transform, "ExitButton", ExitIconPath));
+            Wire(hud, "exitButton", CornerIconButton(safe.transform, "ExitButton", ExitIconPath, Vector2.zero));
             var overlays = BuildOverlays(canvasGo.transform);
             var confirmPanel = BuildConfirm(canvasGo.transform, hud, out var yes, out var no);
             var splash = BuildSplash(canvasGo.transform);
@@ -358,14 +359,26 @@ namespace GC26._2048Nastya.EditorTools
             return button;
         }
 
-        /// <summary>A square icon button in the bottom-left corner (the door: leave this screen).</summary>
-        static Button CornerIconButton(Transform parent, string name, string iconPath)
+        /// <summary>
+        /// A square icon button in a corner: bottom-left (0, 0) for the door that leaves this screen,
+        /// top-right (1, 1) for the settings gear.
+        /// </summary>
+        static Button CornerIconButton(Transform parent, string name, string iconPath, Vector2 corner)
         {
-            var button = IconButton(parent, name, iconPath, Vector2.zero, Vector2.zero, out _);
+            var button = IconButton(parent, name, iconPath, corner, corner, out _);
             var rect = (RectTransform)button.transform;
-            rect.pivot = Vector2.zero;
+            rect.pivot = corner;
             rect.sizeDelta = new Vector2(CornerButtonSize, CornerButtonSize);
-            rect.anchoredPosition = new Vector2(CornerMargin, CornerMargin * 0.5f);
+            var inward = Vector2.one - 2f * corner; // +1 away from the left/bottom edge, -1 from the right/top
+            rect.anchoredPosition = new Vector2(CornerMargin * inward.x, CornerMargin * 0.5f * inward.y);
+            return button;
+        }
+
+        /// <summary>A button in its own colour, with a text colour that reads on it.</summary>
+        static Button Paint(Button button, Color background, Color text)
+        {
+            button.targetGraphic.color = background;
+            button.GetComponentInChildren<TMP_Text>().color = text;
             return button;
         }
 
@@ -546,8 +559,8 @@ namespace GC26._2048Nastya.EditorTools
             Stretch(root, Vector2.zero, Vector2.one);
             var overlays = root.AddComponent<Overlays2048>();
 
-            // Start menu (GDD 4.0): opaque, three buttons in the middle, the quit door in the bottom-left corner,
-            // version at the bottom.
+            // Start menu (GDD 4.0): opaque, three buttons in their own colours in the middle, the settings gear in
+            // the top-right corner, the quit door in the bottom-left corner, version at the bottom.
             var menu = Node("MenuPanel", root.transform);
             Stretch(menu, Vector2.zero, Vector2.one);
             menu.AddComponent<Image>().color = _theme.background;
@@ -556,14 +569,18 @@ namespace GC26._2048Nastya.EditorTools
             var menuButtonsRect = (RectTransform)menuButtons.transform;
             menuButtonsRect.anchorMin = menuButtonsRect.anchorMax = new Vector2(0.5f, 0.5f);
             menuButtonsRect.sizeDelta = new Vector2(DialogButtonWidth, ButtonsHeight(3));
-            Wire(overlays, "menuNewGameButton", DialogButton(menuButtons.transform, 0, 3, "NewGameButton", "New Game"));
-            Wire(overlays, "continueButton", DialogButton(menuButtons.transform, 1, 3, "ContinueButton", "Continue"));
-            Wire(overlays, "settingsButton", DialogButton(menuButtons.transform, 2, 3, "SettingsButton", "Settings"));
-            // Inside a safe area, so the door stays clear of rounded corners and the phone's gesture bar.
+            Wire(overlays, "menuNewGameButton", Paint(DialogButton(menuButtons.transform, 0, 3, "NewGameButton", "New Game"),
+                _theme.menuNewGame, _theme.menuNewGameText));
+            Wire(overlays, "continueButton", Paint(DialogButton(menuButtons.transform, 1, 3, "ContinueButton", "Continue"),
+                _theme.menuContinue, _theme.menuContinueText));
+            Wire(overlays, "tutorialButton", Paint(DialogButton(menuButtons.transform, 2, 3, "TutorialButton", "Tutorial"),
+                _theme.menuTutorial, _theme.menuTutorialText));
+            // Inside a safe area, so the corner icons stay clear of the notch, rounded corners and the gesture bar.
             var menuSafe = Node("SafeArea", menu.transform);
             Stretch(menuSafe, Vector2.zero, Vector2.one);
             menuSafe.AddComponent<SafeArea2048>();
-            Wire(overlays, "quitButton", CornerIconButton(menuSafe.transform, "QuitButton", ExitIconPath));
+            Wire(overlays, "settingsButton", CornerIconButton(menuSafe.transform, "SettingsButton", SettingsIconPath, Vector2.one));
+            Wire(overlays, "quitButton", CornerIconButton(menuSafe.transform, "QuitButton", ExitIconPath, Vector2.zero));
             var version = Text(Node("Version", menu.transform), "v" + Game2048Nastya.Version, 32f, _theme.hudMutedText,
                 TextAlignmentOptions.Bottom, false);
             Stretch(version.gameObject, new Vector2(0f, 0.02f), new Vector2(1f, 0.08f));
@@ -583,14 +600,13 @@ namespace GC26._2048Nastya.EditorTools
             var settingsButtons = Node("Buttons", settings.transform);
             var settingsButtonsRect = (RectTransform)settingsButtons.transform;
             settingsButtonsRect.anchorMin = settingsButtonsRect.anchorMax = new Vector2(0.5f, 0.42f);
-            settingsButtonsRect.sizeDelta = new Vector2(DialogButtonWidth, ButtonsHeight(5));
-            var settingsSound = DialogButton(settingsButtons.transform, 0, 5, "SoundButton", "Sound Effects: On");
+            settingsButtonsRect.sizeDelta = new Vector2(DialogButtonWidth, ButtonsHeight(4));
+            var settingsSound = DialogButton(settingsButtons.transform, 0, 4, "SoundButton", "Sound Effects: On");
             Wire(overlays, "settingsSoundButton", settingsSound);
             Wire(overlays, "settingsSoundLabel", settingsSound.GetComponentInChildren<TMP_Text>());
-            Wire(overlays, "tutorialButton", DialogButton(settingsButtons.transform, 1, 5, "TutorialButton", "Tutorial"));
-            Wire(overlays, "themesButton", DialogButton(settingsButtons.transform, 2, 5, "ThemesButton", "Themes"));
-            Wire(overlays, "settingsDebugButton", DialogButton(settingsButtons.transform, 3, 5, "DebugButton", "Debug Menu"));
-            Wire(overlays, "settingsBackButton", DialogButton(settingsButtons.transform, 4, 5, "BackButton", "Back"));
+            Wire(overlays, "themesButton", DialogButton(settingsButtons.transform, 1, 4, "ThemesButton", "Themes"));
+            Wire(overlays, "settingsDebugButton", DialogButton(settingsButtons.transform, 2, 4, "DebugButton", "Debug Menu"));
+            Wire(overlays, "settingsBackButton", DialogButton(settingsButtons.transform, 3, 4, "BackButton", "Back"));
             settings.SetActive(false);
 
             // Themes: a full screen like the settings; the choice of themes comes later.
