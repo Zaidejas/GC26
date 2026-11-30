@@ -25,7 +25,7 @@
 | `Tools~/` | `make_mouse_face.py` рисует `mouse_face.png` и `mouse_run.png` по контурам мышки из прототипа (Python 3.8+, без библиотек). Unity эту папку не импортирует |
 | `Editor/` | `CheeseSceneBuilder`: меню **GC26 → gc26_2048 → Build Main Scene** (пересобирает сцену) и **Play**; `CheeseBuildMenu` и `CheeseVersionTool`: меню **GC26 → gc26_2048 → Build** (версия и сборки, см. «Версия») |
 | `Tests/Editor/` | Edit-mode тесты (Window → General → Test Runner → EditMode): `CheeseBoardTests` (поле, ход, столкновения, партия, читы), `CheeseMouseTests` (мышь и норка), `CheeseLocaleTests` (переводы, лимит ходов в текстах), `IdleTimerTests`, `CheeseVersionTests`, `CheeseVersionToolTests` |
-| `Docs~/` | `gc26_2048_docs.zip`: GDD, план, задачи (`Tasks_2048.md`), памятка для продолжения работы на другом компьютере (`HANDOFF_2048.md`), HTML-прототип. Unity эту папку не импортирует. Рабочая копия документов — вне репозитория; при изменении игры обновляйте `Tasks_2048.md` и пересобирайте архив |
+| `Docs~/` | `gc26_2048_docs.zip`: GDD и план (PDF и Markdown), задачи (`Tasks_2048.md`), памятка для продолжения работы на другом компьютере (`HANDOFF_2048.md`), HTML-прототип. Unity эту папку не импортирует. Рабочая копия документов — вне репозитория; при изменении игры обновляйте `Tasks_2048.md` и пересобирайте архив |
 
 ## Версия
 
