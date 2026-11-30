@@ -1301,7 +1301,7 @@ body {
     const dots = [...layer.querySelectorAll(".slot:not([data-i]) .ball")];
     const witch = witchNext && !reduced; witchNext = false;
     if (witchAsked) { witchAsked = false; if (reduced) toast("No witch: this device asks for less motion"); }
-    if (witch) { pickFlight(); flyWitch(); }
+    if (witch) { pickFlight(); flyWitch(); } else stopWitch(); // Continue, or back from another screen: no witch
     // With the witch, each mushroom pops up just after her middle passes over its column, so they appear along her
     // trail, whichever way she flies; without her, in reading order.
     const whenOver = (i) => { // ms until her middle is over column i % 9
@@ -1354,7 +1354,16 @@ body {
       s.style.setProperty("--sx", ((Math.random() - 0.5) * 3) + "cqw");
       wrap.appendChild(s); s.addEventListener("animationend", () => s.remove(), { once: true });
     }, 70);
-    setTimeout(() => clearInterval(flyWitch.sparkle), WITCH_START + WITCH_MS + 100);
+    clearTimeout(flyWitch.end);
+    flyWitch.end = setTimeout(stopWitch, WITCH_START + WITCH_MS + 100);
+  }
+  // Takes her flight off her. It must not stay on: browsers restart the animation of an element whose screen is
+  // shown again, so she flew on Continue too.
+  function stopWitch() {
+    clearTimeout(flyWitch.end); clearInterval(flyWitch.sparkle);
+    $("#witch").style.animation = "";
+    document.querySelectorAll(".witch-spark").forEach((s) => s.remove());
+    witchUntil = 0;
   }
   function makeFireflies() {
     const flies = $("#flies"); if (flies.childElementCount) return;
@@ -2095,7 +2104,7 @@ body {
 
   function showScreen(name, alreadyDrawn) {
     ["menu", "game", "howto", "scores"].forEach((n) => { $("#screen-" + n).hidden = n !== name; });
-    if (name !== "game") { resetCoach(); hideTimeUp(); }
+    if (name !== "game") { resetCoach(); hideTimeUp(); stopWitch(); }
     if (name === "menu") renderMenu();
     if (name === "game" && !alreadyDrawn) render();
     if (name === "game") { playEntrance(); setTimeout(checkTips, 900); }
