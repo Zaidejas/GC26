@@ -9,7 +9,7 @@
 | **Orientation** | Portrait only |
 | **Input** | Touch: tap, long press, drag, pinch; Android Back button |
 | **Target player** | Anyone who likes short logic puzzles on the go; one round lasts from 10 seconds to a few minutes, playable one-handed on small boards |
-| **Related documents** | [Minesweeper_TDD.md](Minesweeper_TDD.md) (architecture, code, development plan and tasks), [Minesweeper_Prototype/](Minesweeper_Prototype/README.md) (playable browser prototype), [task board](https://github.com/users/Zaidejas/projects/6) |
+| **Related documents** | [Minesweeper_Concept.md](Minesweeper_Concept.md) (one-page concept), [Minesweeper_TDD.md](Minesweeper_TDD.md) (architecture, code, development plan and tasks), [Minesweeper_Prototype/](Minesweeper_Prototype/README.md) (playable browser prototype), [task board](https://github.com/users/Zaidejas/projects/6) |
 
 > **How to open:** this is a Markdown file; it opens in any text editor and looks best in VS Code (`Ctrl+Shift+V`) or on GitHub. The prototype opens by double-clicking `Minesweeper_Prototype/index.html`.
 
@@ -112,9 +112,11 @@ Boards are arranged for a **tall, portrait** screen.
 | Beginner | 9 × 9 | 10 | 12% | Whole board fits with large cells; no zoom needed |
 | Intermediate | 16 × 16 | 40 | 16% | Whole board fits; zoom helps on small phones |
 | Expert | 16 × 30 | 99 | 21% | Whole board fits; small cells, made easy to hit by slide-to-aim and the magnifier (3.5). On wider screens the same 480 cells can be arranged as 20 × 24 or 30 × 16 |
-| Custom *(optional)* | Chosen by the player | Chosen by the player (at most cells − 9) | — | — |
 
-Expert is the classic 30×16 board turned upright, so it has the same difficulty as the original.
+Expert is the classic 30×16 board turned upright, so it has the same difficulty as the original. (A custom board size is a future idea, section 11; it is not in the game.)
+
+### 2.4 Characters
+Red Flags has no characters or story: it's a pure logic puzzle. The only "face" is the smiley button in the top bar, which reacts to the game: 🙂 normal, 😮 while a finger is on a cell, 😵 after a loss, 😎 after a win. Tapping it starts a new board.
 
 ## 3. Rules
 
@@ -413,7 +415,8 @@ Anything that would throw away a **game in progress** asks first. A game is in p
 |---|---|---|
 | Face button (restart) | Are you sure you want to start a new game and lose your progress? | New game |
 | Pause → Menu | Are you sure you want to go to the menu and lose your progress? | Menu |
-| Pause → Exit | Are you sure you want to exit and lose your progress? | Exit |
+| Pause → Exit (game in progress) | Are you sure you want to exit and lose your progress? | Exit |
+| Pause → Exit (no game in progress), or Back / Esc on the level screen | Are you sure you want to exit? (safe button: **Stay**) | Exit |
 | Android Back / Escape in the game | Are you sure you want to go to the menu and lose your progress? | Menu |
 
 **Button words mean the same everywhere:**
@@ -425,6 +428,12 @@ The pause menu (☰ in the top bar) has **Resume**, **Menu** and **Exit**.
 - Two buttons: **Keep playing** (big, yellow, on top: the safe choice) and the red "Yes" button.
 - Only the buttons close it; a tap next to the dialog does nothing, so a stray tap can't decide for the player. Android Back means **Keep playing**.
 - **Keep playing** returns to the same game exactly as it was. The timer is paused while the question is shown.
+
+### 6.9 Settings
+Opened with the **Settings** button on the level screen and in the pause menu. A pop-up like the others (× in the corner, Back closes it; opened from pause, closing it returns to pause):
+- **Sound: On / Off**: a click plays when it's switched on.
+- **Vibration: On / Off**: a short buzz when it's switched on; a note says vibration works on phones.
+- **Done** closes it. Both choices are saved at once (section 8).
 
 ### 6.8 Debug mode (testing only)
 For testing. It exists only in the Unity Editor and in **development builds**; a normal build has none of it.
@@ -443,15 +452,14 @@ For testing. It exists only in the Unity Editor and in **development builds**; a
 | Event | Visual | Sound | Vibration |
 |---|---|---|---|
 | Finger down on a hidden cell | Tile looks pressed, face 😮 | — | — |
-| Open one cell | Tile "pops" (short scale animation) | Soft click | — |
-| Flood fill | Opened tiles pop | Sweep / whoosh | — |
+| Open one cell | The cell opens | Soft click | — |
+| Flood fill / chord | The area opens | Short rising sweep | — |
 | Place or remove a yellow flag | Yellow flag appears or disappears | Short tick | Short buzz (long press only) |
-| Chord | Neighbours pop | Click | — |
-| Lose | Hit red flag highlighted, all red flags shown, camera shake, random loss line | Loss sound | Yes |
-| Win | Remaining red flags covered with yellow flags, 😎 | Short victory jingle | — |
+| Lose | Hit red flag highlighted, all red flags shown, wrong yellow flags crossed out, 😵, random loss line | Low buzz | Yes |
+| Win | Remaining red flags covered with yellow flags, 😎 | Four-note jingle | — |
 | New record | "New record!" text | — (the jingle is enough) | — |
 
-Sound and vibration can each be turned off in the settings; the choices are remembered. Sound volume follows the phone's media volume.
+All sounds are made in code (short tones), so the game ships no audio files and uses no outside content. Sound and vibration can each be turned off in **Settings** (6.9); the choices are remembered. Sound volume follows the device's media volume. Vibration only works on phones.
 
 ## 8. Saved data
 
@@ -462,6 +470,9 @@ Stored locally on the phone with `PlayerPrefs`:
 | `best_Beginner`, `best_Intermediate`, `best_Expert` | Best winning time in seconds |
 | `sound` | 1 = on, 0 = off |
 | `vibration` | 1 = on, 0 = off |
+| `zoom_hint_seen` | 1 once the "Zoom in and out" hint was shown |
+
+(Each key is stored as `MicrogameSave.Key("gc26_minesweeper", key)`, as the class rules require.)
 
 No account, internet connection or special permissions are needed. Uninstalling the app deletes this data.
 
@@ -493,12 +504,13 @@ No account, internet connection or special permissions are needed. Uninstalling 
 | App closed and opened again | The tutorial shows again in the first game |
 | Player taps the board area to close "How to play" | The pop-up closes; no cell is opened or flagged |
 | Android Back while "How to play" is open | The pop-up closes; the game stays open |
-| Restart, Menu, Exit or Back before the first tap, or after a win or loss | Happens at once, no question (nothing to lose) |
+| Restart, Menu or Back before the first tap, or after a win or loss | Happens at once, no question (nothing to lose) |
+| Exit (pause menu, or Back on the level screen) at any time | Always asks "Are you sure you want to exit?" first |
 | Android Back while "Are you sure?" is shown | Same as **Keep playing** |
 | Very narrow phone (320 px wide) | The top bar's digits get slightly smaller so all five items (menu, counter, face, timer, ?) fit |
 ## 10. Out of scope
 
-Landscape mode, desktop and web versions, multiplayer, online leaderboards, ads and in-app purchases, saving an unfinished round, and replays.
+Landscape mode on phones, a web version of the Unity game (the browser prototype covers the web), multiplayer, online leaderboards, ads and in-app purchases, saving an unfinished round, and replays.
 
 ## 11. Possible future ideas
 

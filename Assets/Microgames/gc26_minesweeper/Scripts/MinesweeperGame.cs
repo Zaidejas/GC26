@@ -50,7 +50,7 @@ namespace GC26.Minesweeper
         Canvas canvas;
         GameObject menuScreen, gameScreen, tutorialBox, endPanel, helpOverlay, pauseOverlay, confirmOverlay;
         RectTransform tutorialRect;
-        Text confirmTitle, confirmYesLabel;
+        Text confirmTitle, confirmYesLabel, confirmNoLabel;
         Action confirmYes;                      // what "Yes" does in the "Are you sure?" dialog
         readonly List<Text> levelLabels = new List<Text>();
         RectTransform boardArea, boardRect, highlightFrame;
@@ -84,7 +84,7 @@ namespace GC26.Minesweeper
         bool InGame => gameScreen != null && gameScreen.activeSelf;
         bool OverlayOpen => (helpOverlay != null && helpOverlay.activeSelf) || (pauseOverlay != null && pauseOverlay.activeSelf)
                             || (confirmOverlay != null && confirmOverlay.activeSelf) || (zoomHintOverlay != null && zoomHintOverlay.activeSelf)
-                            || (debugOverlay != null && debugOverlay.activeSelf);
+                            || (debugOverlay != null && debugOverlay.activeSelf) || (settingsOverlay != null && settingsOverlay.activeSelf);
 
         // ---- zoom (GDD 3.5): pinch / mouse wheel; the view never leaves the board and has no scroll bars
         const float ZoomTargetCell = 130f;      // zooming in stops once cells are this big (canvas units)
@@ -134,6 +134,9 @@ namespace GC26.Minesweeper
 
             string testDir = SelfTestFolder();
             if (testDir != null) StartCoroutine(SelfTest(testDir));
+            string shotsDir = ShotsFolder();      // MinesweeperGameCapture.cs: Full HD screenshots
+            if (shotsDir != null) StartCoroutine(FullHdShots(shotsDir));
+            if (DemoMode()) StartCoroutine(Demo());   // MinesweeperGameCapture.cs: self-playing round for the video
         }
 
         /// <summary>Called by "Exit" in the pause menu and by Back on the level screen.</summary>
@@ -528,9 +531,10 @@ namespace GC26.Minesweeper
             if (helpOverlay.activeSelf) { HideHelp(); return; }
             if (zoomHintOverlay.activeSelf) { HideZoomHint(); return; }
             if (debugOverlay != null && debugOverlay.activeSelf) { HideDebug(); return; }
+            if (settingsOverlay.activeSelf) { HideSettings(); return; }
             if (pauseOverlay.activeSelf) { pauseOverlay.SetActive(false); return; }
             if (InGame) { RequestMenu(); return; }
-            ExitToMenu(0);
+            RequestExit();                                                 // level screen: "Are you sure you want to exit?"
         }
 
         // =====================================================================
@@ -542,10 +546,20 @@ namespace GC26.Minesweeper
         void ConfirmIfGameInProgress(string question, string yesLabel, Action onYes)
         {
             pauseOverlay.SetActive(false);
-            if (!InGame || state != MinesweeperState.Playing) { onYes(); return; }
+            if (!GameInProgress) { onYes(); return; }
+            Confirm(question, yesLabel, onYes);
+        }
+
+        bool GameInProgress => InGame && state == MinesweeperState.Playing;
+
+        // Always asks (leaving Red Flags). The safe button says "Keep playing" in a game, "Stay" on the level screen.
+        void Confirm(string question, string yesLabel, Action onYes)
+        {
+            pauseOverlay.SetActive(false);
             SetPressedCell(null);
             confirmTitle.text = question;
             confirmYesLabel.text = yesLabel;
+            confirmNoLabel.text = InGame ? "Keep playing" : "Stay";
             confirmYes = onYes;
             confirmOverlay.SetActive(true);
         }
@@ -573,8 +587,10 @@ namespace GC26.Minesweeper
         void RequestMenu() =>
             ConfirmIfGameInProgress("Are you sure you want to go to the menu and lose your progress?", "Menu", ShowMenu);
 
+        // Leaving Red Flags always asks first; during a game the question mentions the lost progress.
         void RequestExit() =>
-            ConfirmIfGameInProgress("Are you sure you want to exit and lose your progress?", "Exit", () => ExitToMenu(0));
+            Confirm(GameInProgress ? "Are you sure you want to exit and lose your progress?" : "Are you sure you want to exit?",
+                    "Exit", () => ExitToMenu(0));
 
         // =====================================================================
         // Screens
@@ -589,6 +605,7 @@ namespace GC26.Minesweeper
             confirmOverlay.SetActive(false);
             endPanel.SetActive(false);
             if (debugOverlay != null) debugOverlay.SetActive(false);
+            settingsOverlay.SetActive(false);
             gameScreen.SetActive(false);
             ClearBoard();
             board = null;
@@ -647,7 +664,12 @@ namespace GC26.Minesweeper
             if (IsOver || OverlayOpen) return;
 
             MinesweeperCell c = board.GetCell(x, y);
-            if (c.IsRevealed) AfterOpen(board.Chord(x, y));          // tap a number = chord
+            if (c.IsRevealed)                                         // tap a number = chord
+            {
+                var opened = board.Chord(x, y);
+                if (opened.Count > 0) PlaySound(Sfx.Flood);
+                AfterOpen(opened);
+            }
             else if (flagMode) ToggleFlag(x, y);
             else if (!c.IsFlagged)
             {
@@ -661,7 +683,9 @@ namespace GC26.Minesweeper
                     firstTap = new Vector2Int(x, y);
                 }
                 DebugLog($"tap {x},{y}");
-                AfterOpen(board.Reveal(x, y));
+                var opened = board.Reveal(x, y);
+                if (opened.Count > 0 && !board.GetCell(x, y).IsMine) PlaySound(opened.Count > 1 ? Sfx.Flood : Sfx.Open);
+                AfterOpen(opened);
                 if (firstReveal) { TutorialAfterFirstReveal(); return; }
             }
             else if (!flagTapHintShown)
@@ -701,6 +725,7 @@ namespace GC26.Minesweeper
         {
             if (!board.ToggleFlag(x, y)) return false;
             DebugLog($"{(board.GetCell(x, y).IsFlagged ? "yellow flag on" : "yellow flag off")} {x},{y}");
+            PlaySound(Sfx.Flag);
             cells[x, y].Show(board.GetCell(x, y), false, false, sprites);
             UpdateHud();
             return true;
@@ -720,6 +745,7 @@ namespace GC26.Minesweeper
             state = MinesweeperState.Lost;
             DebugLog($"lost: red flag at {hit.x},{hit.y} after {elapsed:F0} s (board {boardSeed})");
             RefreshAll(true, hit);
+            PlaySound(Sfx.Lose);
             Vibrate();
             UpdateHud();
             ShowEnd("You hit a red flag!", MinesweeperLossLines.PickRandom(lossLines, random));
@@ -729,6 +755,7 @@ namespace GC26.Minesweeper
         {
             state = MinesweeperState.Won;
             DebugLog($"won in {elapsed:F0} s (board {boardSeed})");
+            PlaySound(Sfx.Win);
             // Cover the remaining red flags with yellow flags.
             for (int x = 0; x < board.Width; x++)
                 for (int y = 0; y < board.Height; y++)
@@ -1086,6 +1113,7 @@ namespace GC26.Minesweeper
             BuildHelp(app);
             BuildPause(app);
             BuildZoomHint(app);
+            BuildSettings(app);           // MinesweeperGameSettings.cs
             if (DebugAllowed) BuildDebug(app);   // MinesweeperGameDebug.cs; not in normal builds
             BuildConfirm(app);            // last, so it draws on top of everything
         }
@@ -1125,6 +1153,9 @@ namespace GC26.Minesweeper
             // No Exit button here: Exit is in the pause menu, and Back on the level screen leaves Red Flags.
             RectTransform spacer = NewRect("Spacer", menu);
             Layout(spacer, h: 20, fh: 1);
+
+            Button settings = MakeButton(menu, "Settings", "Settings", 50, ButtonColor, TextColor, ShowSettings, out _);
+            Layout(settings, h: 140);
         }
 
         // Game screen: top bar, tutorial, board, bottom bar, end-of-round panel.
@@ -1413,6 +1444,7 @@ namespace GC26.Minesweeper
             RectTransform dialog = MakeOverlay(app, "Pause", out pauseOverlay, closeOnTap: false);
             AddText(NewRect("Title", dialog), "Paused", 64, TextColor, FontStyle.Bold);
             Layout(MakeButton(dialog, "Resume", "Resume", 50, YellowColor, DarkText, () => pauseOverlay.SetActive(false), out _), h: 130);
+            Layout(MakeButton(dialog, "Settings", "Settings", 50, ButtonColor, TextColor, ShowSettings, out _), h: 130);
             Layout(MakeButton(dialog, "Menu", "Menu", 50, ButtonColor, TextColor, RequestMenu, out _), h: 130);   // level screen
             Layout(MakeButton(dialog, "Exit", "Exit", 50, ButtonColor, TextColor, RequestExit, out _), h: 130);   // leave Red Flags
             AddCloseButton(dialog, () => pauseOverlay.SetActive(false));                                         // × = Resume
@@ -1425,7 +1457,7 @@ namespace GC26.Minesweeper
         {
             RectTransform dialog = MakeOverlay(app, "Confirm", out confirmOverlay, closeOnTap: false);
             confirmTitle = AddText(NewRect("Question", dialog), "", 52, TextColor, FontStyle.Bold);
-            Layout(MakeButton(dialog, "KeepPlaying", "Keep playing", 50, YellowColor, DarkText, ConfirmNo, out _), h: 130);
+            Layout(MakeButton(dialog, "KeepPlaying", "Keep playing", 50, YellowColor, DarkText, ConfirmNo, out confirmNoLabel), h: 130);
             Layout(MakeButton(dialog, "Yes", "", 50, RedColor, Color.white, ConfirmYes, out confirmYesLabel), h: 130);
             AddCloseButton(dialog, ConfirmNo);                                                                   // × = Keep playing (safe)
             confirmOverlay.SetActive(false);
@@ -1727,6 +1759,20 @@ namespace GC26.Minesweeper
             zoomHintOverlay.transform.Find("Dialog/Close").GetComponent<Button>().onClick.Invoke();
             log.Add($"zoom hint × closes it: {!zoomHintOverlay.activeSelf}");
             PlayerPrefs.DeleteKey(ZoomHintKey);                  // so the first Expert board below still shows it
+
+            // Settings from pause: switches flip and are saved; closing goes back to pause.
+            ShowPause();
+            ShowSettings();
+            yield return null;
+            bool soundBefore = SoundOn;
+            log.Add($"pause -> Settings: settings shown {settingsOverlay.activeSelf}, pause hidden {!pauseOverlay.activeSelf}, '{soundLabel.text}', '{vibrationLabel.text}'");
+            yield return Screenshot(folder, "6b_settings");
+            ToggleSound();
+            log.Add($"Sound switch flips and is saved: {SoundOn != soundBefore} ('{soundLabel.text}')");
+            ToggleSound();
+            settingsOverlay.transform.Find("Dialog/Close").GetComponent<Button>().onClick.Invoke();
+            log.Add($"settings × goes back to pause: {!settingsOverlay.activeSelf && pauseOverlay.activeSelf}, sound back to {SoundOn == soundBefore}");
+            pauseOverlay.SetActive(false);
             log.Add($"every pop-up's × sits in the same corner: {SameCorner(helpCloseButton, pauseClose, confirmOverlay.transform.Find("Dialog/Close").GetComponent<Button>(), zoomHintOverlay.transform.Find("Dialog/Close").GetComponent<Button>())}");
 
             // Restart during a game must ask first; "Keep playing" keeps everything.
@@ -1755,9 +1801,17 @@ namespace GC26.Minesweeper
             bool ranAtOnce = false;
             ConfirmIfGameInProgress("test", "Yes", () => ranAtOnce = true);
             log.Add($"after the round is over, leaving doesn't ask: {ranAtOnce && !confirmOverlay.activeSelf}");
+            RequestExit();
+            log.Add($"but Exit after the round still asks: {confirmOverlay.activeSelf} ('{confirmTitle.text}', '{confirmNoLabel.text}' / '{confirmYesLabel.text}')");
+            ConfirmNo();
             RequestMenu();
             yield return null;
             log.Add($"after the round, pause Menu goes straight to the level screen: {menuScreen.activeSelf && !InGame}");
+            OnBack();                                            // Back / Esc on the level screen
+            log.Add($"Back on the level screen asks before exiting: {confirmOverlay.activeSelf} ('{confirmTitle.text}', '{confirmNoLabel.text}' / '{confirmYesLabel.text}')");
+            yield return Screenshot(folder, "1b_exit_question");
+            ConfirmNo();
+            log.Add($"'Stay' keeps Red Flags open on the level screen: {menuScreen.activeSelf && !confirmOverlay.activeSelf}");
             StartGame(MinesweeperDifficulty.Beginner);
             yield return null;
 

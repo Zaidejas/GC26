@@ -1,8 +1,10 @@
 using System.IO;
 using UnityEditor;
+using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace GC26.Minesweeper.EditorTools
 {
@@ -42,12 +44,21 @@ namespace GC26.Minesweeper.EditorTools
         {
             if (!File.Exists(ScenePath)) CreateMainScene();
 
+            // A clean folder, so files from an older build (e.g. the DirectX 12 ones) don't stay and count.
+            string folder = Path.GetDirectoryName(BuildPath);
+            if (Directory.Exists(folder)) Directory.Delete(folder, true);
+
             // Remember the shared settings, change them for this build only, then put them back.
             string productName = PlayerSettings.productName;
             string bundleVersion = PlayerSettings.bundleVersion;
             FullScreenMode mode = PlayerSettings.fullScreenMode;
             int width = PlayerSettings.defaultScreenWidth, height = PlayerSettings.defaultScreenHeight;
             bool resizable = PlayerSettings.resizableWindow;
+            bool splash = PlayerSettings.SplashScreen.show;
+            var standalone = NamedBuildTarget.Standalone;
+            ManagedStrippingLevel stripping = PlayerSettings.GetManagedStrippingLevel(standalone);
+            bool defaultApis = PlayerSettings.GetUseDefaultGraphicsAPIs(BuildTarget.StandaloneWindows64);
+            GraphicsDeviceType[] apis = PlayerSettings.GetGraphicsAPIs(BuildTarget.StandaloneWindows64);
             BuildReport report;
             try
             {
@@ -57,6 +68,13 @@ namespace GC26.Minesweeper.EditorTools
                 PlayerSettings.defaultScreenWidth = 540;
                 PlayerSettings.defaultScreenHeight = 960;
                 PlayerSettings.resizableWindow = true;
+
+                // Smaller build (must stay under 100 MB): no splash screen (its logo is a 2.7 MB texture),
+                // unused .NET code stripped, and only DirectX 11 (drops the DirectX 12 / DirectStorage files).
+                PlayerSettings.SplashScreen.show = false;
+                PlayerSettings.SetManagedStrippingLevel(standalone, ManagedStrippingLevel.Medium);
+                PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.StandaloneWindows64, false);
+                PlayerSettings.SetGraphicsAPIs(BuildTarget.StandaloneWindows64, new[] { GraphicsDeviceType.Direct3D11 });
 
                 report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
                 {
@@ -74,9 +92,18 @@ namespace GC26.Minesweeper.EditorTools
                 PlayerSettings.defaultScreenWidth = width;
                 PlayerSettings.defaultScreenHeight = height;
                 PlayerSettings.resizableWindow = resizable;
+                PlayerSettings.SplashScreen.show = splash;
+                PlayerSettings.SetManagedStrippingLevel(standalone, stripping);
+                PlayerSettings.SetGraphicsAPIs(BuildTarget.StandaloneWindows64, apis);
+                PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.StandaloneWindows64, defaultApis);
             }
 
-            Debug.Log($"[{MinesweeperGame.Id}] build {report.summary.result}: v{MinesweeperVersion.Number}, {BuildPath}, {report.summary.totalSize / (1024 * 1024)} MB, {report.summary.totalErrors} error(s)");
+            // The size players get: the whole folder, without the "DoNotShip" debug files.
+            long shipped = 0;
+            if (Directory.Exists(folder))
+                foreach (string f in Directory.GetFiles(folder, "*", SearchOption.AllDirectories))
+                    if (!f.Contains("DoNotShip")) shipped += new FileInfo(f).Length;
+            Debug.Log($"[{MinesweeperGame.Id}] build {report.summary.result}: v{MinesweeperVersion.Number}, {BuildPath}, {shipped / (1024f * 1024f):F1} MB to ship, {report.summary.totalErrors} error(s)");
             if (Application.isBatchMode && report.summary.result != BuildResult.Succeeded) EditorApplication.Exit(1);
         }
     }

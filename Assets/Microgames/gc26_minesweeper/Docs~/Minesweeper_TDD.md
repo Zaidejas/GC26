@@ -1121,6 +1121,9 @@ Device Simulator profiles to check: a 16:9 phone, a tall 20:9 phone with a notch
 - [ ] The level screen has no Exit button and shows "Best" only for levels already won; the end panel says "New game"
 - [ ] Tapping the red flag counter or the timer shows a short hint below the top bar; it stays until the next tap anywhere (tapping the same counter again closes it; tapping the hint itself never opens the cell under it)
 - [ ] The first tap on a yellow flag shows "A cell with a yellow flag doesn't open…" with how to remove it; later taps don't
+- [ ] Leaving Red Flags always asks first: pause → Exit (with or without a game in progress) and Back / Esc on the level screen; "Stay" / "Keep playing" keeps it open
+- [ ] Settings opens from the level screen and from pause; Sound and Vibration switch on/off and are remembered; with Sound on, opening, flood fill, flags, win and loss play their sounds; closing from pause returns to pause
+- [ ] The Windows build folder (without the DoNotShip folder) is under 100 MB
 - [ ] Debug (Editor / development build only): F1 or 5 taps on the version opens it; Show red flags, Win now, Lose now, Next safe cell, Play board (same number + shape + first tap = same board) and Reset saved data work; a normal build has no debug pop-up
 - [ ] The "Zoom in and out" hint with its animation appears the first time Expert opens (after the tutorial if it's running), never again after "Got it" / Back
 - [ ] The tile under the finger looks pressed and the face shows 😮; both reset on lift or drag

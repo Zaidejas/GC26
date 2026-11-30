@@ -4,7 +4,7 @@
 - Неймспейс: `GC26.Minesweeper`
 - Стартовая сцена: `Scenes/gc26_minesweeper_Main.unity` (компонент `MinesweeperGame` на объекте `MinesweeperGame`)
 - Команда: Tvareena
-- Дизайн: [`Docs~/Minesweeper_GDD.md`](Docs~/Minesweeper_GDD.md), техническое описание: [`Docs~/Minesweeper_TDD.md`](Docs~/Minesweeper_TDD.md), браузерный прототип: [`Docs~/Minesweeper_Prototype/`](Docs~/Minesweeper_Prototype/README.md)
+- Концепт: [`Docs~/Minesweeper_Concept.md`](Docs~/Minesweeper_Concept.md), дизайн: [`Docs~/Minesweeper_GDD.md`](Docs~/Minesweeper_GDD.md), техническое описание: [`Docs~/Minesweeper_TDD.md`](Docs~/Minesweeper_TDD.md), браузерный прототип: [`Docs~/Minesweeper_Prototype/`](Docs~/Minesweeper_Prototype/README.md)
 - `Docs~` ends with `~`, so Unity doesn't import it; it lives in the game folder because of rule 1 (only your own folder).
 
 Как играть (How to play):
@@ -34,6 +34,8 @@ In Unity: **GC26 → Minesweeper → Version → Bump Version...** — describe 
 
 | Version | Changes |
 |---|---|
+| 0.12.1 | Exit always asks "Are you sure you want to exit?" (pause → Exit, and Back / Esc on the level screen), not only during a game; the safe button says "Stay" on the level screen |
+| 0.12.0 | Settings (level screen and pause): Sound and Vibration on/off; sounds made in code for opening, flood fill, flags, win and loss. Smaller Windows build (no splash, code stripping, DirectX 11 only). Full HD screenshot mode (`-minesweeperShots`); self-playing demo for recording the gameplay video (`-minesweeperDemo`). One-page concept document |
 | 0.11.0 | Debug mode (Editor and development builds only): F1 or 5 taps on the version; show red flags, win / lose now, next safe cell, board numbers to replay a board, reset saved data, info line, console logs |
 | 0.10.1 | Counter / timer / yellow-flag hints stay until the next tap or click anywhere (tapping the counter again closes it), instead of disappearing after 3 s |
 | 0.10.0 | × close button in the top-right corner of every pop-up; level screen: no Exit button, Best only once a level is won; tapping the counter or timer explains it; first tap on a yellow flag explains why it doesn't open; "New game" instead of "Play again" |
