@@ -71,6 +71,19 @@ namespace GC26._2048
             return t;
         }
 
+        /// <summary>
+        /// Outlines the label. The mobile TMP shader draws an outline only with the OUTLINE_ON keyword, which
+        /// outlineWidth does not turn on. Builds keep that shader variant: TMP's "LiberationSans SDF - Outline"
+        /// material in Resources uses it.
+        /// </summary>
+        public static void Outline(this TextMeshProUGUI label, float width, Color color)
+        {
+            label.fontMaterial.EnableKeyword(ShaderUtilities.Keyword_Outline); // this label's own material copy
+            label.outlineWidth = width;
+            label.outlineColor = color;
+            label.UpdateMeshPadding(); // room for the outline around the letters
+        }
+
         /// <summary>Rounded button; with an <paramref name="icon"/> the icon sits left of the text, both centred.</summary>
         public static Button Button(Transform parent, string text, bool primary, CheeseArt art, Action onClick,
             float fontSize = 46f, Sprite icon = null)

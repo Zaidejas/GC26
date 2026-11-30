@@ -57,6 +57,7 @@ namespace GC26._2048
 
         string settingsReturn, rulesReturn, confirmReturn;
         bool playing;
+        Coroutine resultsLater;
         Direction? queued;
         int recordAtStart;
         int lastScore;
@@ -229,6 +230,7 @@ namespace GC26._2048
             var result = session.Move(dir);
             if (!result.Changed) return;
             lastScore = session.Score;
+            SaveRecords(); // now, not after the animation: the player may leave the game before it ends
             mousePeek.Shoo(); // a move (and its merges) starts: the mouse hides before its time is up
             sound.Play(CheeseSound.Rustle);
             boardView.Play(result, () => AfterMove(result));
@@ -253,8 +255,6 @@ namespace GC26._2048
             if (r.MouseRan) sound.Play(r.Eaten.Count > 0 ? CheeseSound.Beep : CheeseSound.Rustle);
             if (r.Eaten.Count > 0 && r.Cheeses == 0) StartCoroutine(Bump(cheeseCard)); // the count just dropped
             if (r.Points > 0) StartCoroutine(FloatPoints(r.Points));
-            if (session.Score > storage.Best) storage.Best = session.Score;
-            if (session.BestLevel > storage.BestLevel) storage.BestLevel = session.BestLevel;
             if (session.MovesLeft > 0 && session.MovesLeft <= CheeseRules.WarnMovesLeft) sound.Play(CheeseSound.Beep);
 
             RenderHud();
@@ -262,9 +262,7 @@ namespace GC26._2048
 
             if (session.IsOver)
             {
-                playing = false;
-                queued = null;
-                StartCoroutine(ShowResultsLater());
+                EndGame();
                 return;
             }
             if (queued.HasValue)
@@ -275,10 +273,33 @@ namespace GC26._2048
             }
         }
 
+        void SaveRecords()
+        {
+            if (session.Score > storage.Best) storage.Best = session.Score;
+            if (session.BestLevel > storage.BestLevel) storage.BestLevel = session.BestLevel;
+        }
+
         // ---------------- game flow ----------------
+
+        /// <summary>The game is over: the results window opens a moment later.</summary>
+        void EndGame()
+        {
+            playing = false;
+            queued = null;
+            CancelResults();
+            resultsLater = StartCoroutine(ShowResultsLater());
+        }
+
+        /// <summary>The player started another game or left before the results window opened: it must not open there.</summary>
+        void CancelResults()
+        {
+            if (resultsLater != null) StopCoroutine(resultsLater);
+            resultsLater = null;
+        }
 
         void ShowTitle()
         {
+            CancelResults();
             if (playing) storage.SaveGame(session);
             playing = false;
             queued = null;
@@ -315,6 +336,7 @@ namespace GC26._2048
 
         void NewGame()
         {
+            CancelResults();
             storage.DeleteGame();
             session.StartNew();
             recordAtStart = storage.Best;
@@ -345,6 +367,7 @@ namespace GC26._2048
         IEnumerator ShowResultsLater()
         {
             yield return new WaitForSecondsRealtime(0.45f);
+            resultsLater = null;
             FillResults();
             Show(Results);
         }
@@ -424,6 +447,7 @@ namespace GC26._2048
             StartCoroutine(Bump(cheeseCard));
             RenderHud();
             storage.SaveGame(session);
+            if (session.IsOver) EndGame(); // the cheese took the last free cell and no moves are left
         }
 
         // ---------------- small effects ----------------
@@ -442,8 +466,7 @@ namespace GC26._2048
         {
             StartCoroutine(Bump(scoreCard));
             var label = CheeseUi.Label(scoreCard, "+" + points, 44f, CheeseArt.CheeseDeep, TextAlignmentOptions.Right, true);
-            label.outlineWidth = 0.2f;
-            label.outlineColor = CheeseArt.Ink;
+            label.Outline(0.2f, CheeseArt.Ink);
             var rt = label.rectTransform;
             rt.Place(0f, -0.45f, 0.95f, 0.1f);
             var start = rt.anchoredPosition;
@@ -528,8 +551,7 @@ namespace GC26._2048
             eyebrow.rectTransform.Place(0.05f, 0.028f, 0.95f, 0.058f);
 
             var logo = Bind(CheeseUi.Label(s, "", 150f, CheeseArt.Cheese, TextAlignmentOptions.Center, true), "title");
-            logo.outlineWidth = 0.22f;
-            logo.outlineColor = CheeseArt.Ink;
+            logo.Outline(0.22f, CheeseArt.Ink);
             logo.textWrappingMode = TextWrappingModes.NoWrap;
             logo.enableAutoSizing = true;
             logo.fontSizeMin = 70f;
@@ -569,8 +591,7 @@ namespace GC26._2048
             var s = CheeseUi.Rect("GameScreen", frame).Fill();
 
             var title = Bind(CheeseUi.Label(s, "", 80f, CheeseArt.Cheese, TextAlignmentOptions.Left, true), "title");
-            title.outlineWidth = 0.2f;
-            title.outlineColor = CheeseArt.Ink;
+            title.Outline(0.2f, CheeseArt.Ink);
             title.textWrappingMode = TextWrappingModes.NoWrap;
             title.enableAutoSizing = true;
             title.fontSizeMin = 40f;
@@ -716,7 +737,7 @@ namespace GC26._2048
             {
                 icon = CheeseUi.Picture(card, "Icon", null);
                 icon.rectTransform.Place(0.08f, 0.42f, 0.4f, 0.92f);
-                textLeft = 0.38f;
+                textLeft = 0.45f;
             }
             var value = CheeseUi.Label(card, "0", 52f, CheeseArt.Ink, withIcon ? TextAlignmentOptions.Left : TextAlignmentOptions.Center, true);
             value.textWrappingMode = TextWrappingModes.NoWrap;

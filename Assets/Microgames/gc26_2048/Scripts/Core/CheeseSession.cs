@@ -87,13 +87,16 @@ namespace GC26._2048
 
         /// <summary>
         /// Debug cheat: puts one cheese into a random empty cell (null when the field is full). Not a move: score,
-        /// moves and records stay as they are; the mouse treats it like any new cheese.
+        /// moves and records stay as they are; the mouse treats it like any new cheese. If it takes the last free
+        /// cell and no moves are left, the game ends.
         /// </summary>
         public TileEvent? CheatAddCheese()
         {
             if (IsOver) return null;
             var e = Board.SpawnRandom(rng, CheeseRules.CheeseLevel);
-            if (e.HasValue) Mouse.CheeseAppeared();
+            if (!e.HasValue) return null;
+            Mouse.CheeseAppeared();
+            if (!Board.HasMoves()) Ended = EndReason.BoardFull;
             return e;
         }
 

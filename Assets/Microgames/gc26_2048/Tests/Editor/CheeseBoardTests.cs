@@ -203,6 +203,24 @@ namespace GC26._2048.Tests
         }
 
         [Test]
+        public void CheatThatLeavesNoMovesEndsTheGame()
+        {
+            var s = new CheeseSession(1);
+            s.Restore(new[] { 1, 2, 1, 2, 2, 1, 2, 1, 1, 2, 1, 2, 2, 1, 2, 0 }, 0, 50, false, 2);
+            Assert.IsTrue(s.CheatAddCheese().HasValue);
+            Assert.AreEqual(EndReason.BoardFull, s.Ended);
+        }
+
+        [Test]
+        public void CheatThatFillsTheFieldButLeavesAMergeKeepsTheGameGoing()
+        {
+            var s = new CheeseSession(1);
+            s.Restore(new[] { 1, 1, 2, 1, 2, 3, 1, 2, 1, 2, 3, 1, 2, 1, 2, 0 }, 0, 50, false, 3);
+            Assert.IsTrue(s.CheatAddCheese().HasValue);
+            Assert.IsFalse(s.IsOver);
+        }
+
+        [Test]
         public void SessionEndsWhenMovesRunOut()
         {
             var s = new CheeseSession(1);
