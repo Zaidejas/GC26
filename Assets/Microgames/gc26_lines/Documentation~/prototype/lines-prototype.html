@@ -504,7 +504,7 @@ body {
 @keyframes super-toast { 0% { opacity: 0; transform: translate(-50%, -50%) scale(0.6); } 12% { opacity: 1; transform: translate(-50%, -50%) scale(1.06); }
   20% { transform: translate(-50%, -50%) scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -58%) scale(1); } }
 .toast small { display: block; font-weight: 600; font-size: 3.4cqw; opacity: 0.85; margin-top: 0.4cqw; }
-.toast { text-align: center; }
+.toast { text-align: center; width: max-content; max-width: 86cqw; } /* as wide as its text: at left 50% it would wrap at half the board */
 /* Aiming the puffball: a gold square shows the 3×3 that will burst, and the mushrooms in it tremble. */
 .aim { transition: left 0.08s, top 0.08s; z-index: 2; }
 .slot.doomed { animation: doomed 0.18s ease-in-out infinite alternate !important; }
@@ -599,7 +599,16 @@ body {
   box-shadow: 0 0 5cqw rgba(255, 190, 90, 0.5);
 }
 .phone.forest .screen button.primary:disabled { background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.15); color: var(--soft); box-shadow: none; }
-.phone.forest .modal { background: rgba(6, 8, 20, 0.6); }
+.phone.forest .modal { background: rgba(6, 8, 20, 0.6);
+  /* Every pop-up blurs what is behind it. Not the tutorials, hints and short messages: there the board must stay sharp. */
+  backdrop-filter: blur(1.6cqw); -webkit-backdrop-filter: blur(1.6cqw); }
+/* "Time's up!": the same dim and blur as the game-over pop-up that follows, so one turns into the other. It covers
+   the whole screen, so nothing can be tapped meanwhile. */
+.time-up b { font-family: var(--font-display); font-weight: 600; font-size: 13cqw; line-height: 1.3; white-space: nowrap;
+  background: linear-gradient(180deg, #fff2c2, #ffc35a 70%, #ff9a3c); -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 0 2.5cqw rgba(255, 200, 90, 0.7)); animation: time-up 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+.screen:lang(ru) .time-up b { font-size: 11cqw; }
+@keyframes time-up { from { opacity: 0; transform: scale(0.5); } to { opacity: 1; transform: scale(1); } }
 .phone.forest .card {
   background: linear-gradient(180deg, #2a1f4d, #1c1636); color: var(--text);
   border: 0.4cqw solid rgba(255, 233, 190, 0.22); box-shadow: 0 0 8cqw rgba(160, 120, 255, 0.3);
@@ -685,7 +694,7 @@ body {
   .grow, .pop, .slot.shake, .p, .gain.show, .land { animation-duration: 0.01s; }
   .deco .ball { animation: none; }
   .dust { display: none; }
-  .fly, .slot.idle, .board-wrap.enter, .ball.enter-pop { animation: none; }
+  .fly, .slot.idle, .board-wrap.enter, .ball.enter-pop, .time-up b { animation: none; }
   .phone { transition: none; }
 }
 </style>
@@ -895,6 +904,8 @@ body {
             <button type="button" class="btn primary wide" id="resume" data-i18n="resume">Resume</button>
           </div>
         </div>
+
+        <div class="modal time-up" id="time-up" role="alert" hidden><b data-i18n="timeUp">Time's up!</b></div>
 
         <div class="modal" id="over" hidden>
           <div class="card" role="dialog" aria-modal="true" aria-labelledby="over-title">
@@ -1213,7 +1224,7 @@ body {
     layer.textContent = "";
     if (!S.over) S.preview.cells.forEach((i, k) => {
       if (S.board[i] >= 0) return;
-      const s = document.createElement("div"); s.className = "slot"; place(s, i);
+      const s = document.createElement("div"); s.className = "slot"; s.dataset.next = i; place(s, i);
       s.appendChild(ballEl(S.preview.colors[k], "dot" + (S.preview.ice[k] ? " iced" : ""))); layer.appendChild(s);
     });
     for (let i = 0; i < CELLS; i++) {
@@ -1507,10 +1518,19 @@ body {
   }
   function timeUp() {
     S.over = true; S.undo = null; selected = -1;
+    if (aiming) { aiming = false; aimCell = -1; hideBubble(); $("#grid").style.touchAction = ""; }
+    const { zero, short } = overCase();
+    S.pendingScore = zero || short ? null : S.score; // safe already, if the app closes before the game-over pop-up
     render(); save();
-    const b = $("#best-toast"); b.textContent = t("timeUp"); playOnce(b, "show");
-    setTimeout(() => { if (S.over && currentScreen() === "game") showOver(); }, 1300);
+    const ended = S;
+    $("#time-up").hidden = false;
+    clearTimeout(timeUpTimer);
+    timeUpTimer = setTimeout(() => { if (S === ended && S.over && currentScreen() === "game") showOver(); else hideTimeUp(); }, TIME_UP_MS);
   }
+  // "Time's up!" stays alone on the screen this long before the game-over pop-up (it used to be covered after 1.3 s).
+  const TIME_UP_MS = 2500;
+  let timeUpTimer = 0;
+  function hideTimeUp() { clearTimeout(timeUpTimer); $("#time-up").hidden = true; }
   // The Classic | Timed choice: a round badge for each mode.
   const MODE_ICONS = {
     classic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 12.5a8.5 7 0 0 1 17 0z"/><path d="M9.5 12.5v5.5a2.5 2.5 0 0 0 5 0v-5.5"/><circle cx="9" cy="8.5" r="1"/><circle cx="14.5" cy="7.5" r="1"/></svg>',
@@ -1550,7 +1570,15 @@ body {
     if (aiming) { if (i === aimCell) superBurst(i); else { aimCell = i; drawAim(); } return; }
     if (S.board[i] >= 0 && S.ice[i]) { frozen(i); return; }
     if (S.board[i] >= 0) { if (i !== selected) { selected = i; Sound.play("select"); render(); } return; }
-    if (selected >= 0) move(i);
+    if (selected >= 0) { move(i); return; } // also onto a preview: that mushroom will grow somewhere else (GDD)
+    if (S.preview.cells.includes(i)) stillGrowing(i);
+  }
+  // Nothing selected and a preview tapped: it isn't a mushroom yet. The preview shakes, and a message says so.
+  function stillGrowing(i) {
+    const s = layer.querySelector('.slot[data-next="' + i + '"]');
+    if (s) { s.classList.remove("shake"); void s.offsetWidth; s.classList.add("shake"); }
+    toast(t("growing"), t("growingHint"));
+    buzz("tick");
   }
   // A frozen mushroom can't be picked up: it shakes with a little crack (the selection stays).
   function frozen(i) {
@@ -1868,6 +1896,7 @@ body {
   function newGame() {
     S = newState(); selected = -1; busy = false; aiming = false; aimCell = -1; hideBubble(); setPaused(false); resetCoach();
     bestAtStart = bestScore(); celebrated = false;
+    hideTimeUp();
     $("#confirm").hidden = true; $("#over").hidden = true;
     render(S.board.map((c, i) => (c >= 0 ? i : -1)).filter((i) => i >= 0));
     save();
@@ -1884,13 +1913,19 @@ body {
   const nextPlaceholder = () => t("player") + ((parseInt(readStore(PLACEHOLDER_KEY), 10) || 0) + 1);
   const defaultName = () => readStore(NAME_KEY) || nextPlaceholder();
 
+  // What the game-over pop-up does with the score: 0 points, or not enough for a full top 10, isn't asked for a name.
+  function overCase() {
+    const list = loadScores(playMode());
+    const zero = S.score <= 0, short = !zero && list.length >= 10 && S.score <= list[9].score;
+    return { list, zero, short };
+  }
   function showOver() {
+    hideTimeUp();
     $("#final").textContent = S.score;
     $("#over-note").textContent = S.noMoves ? t("noMovesNote") : t("finalScore"); // walled in by ice, not a full board
     // 0 points never go on the leaderboard, and neither does a score that can't beat 10th place (older scores win
     // ties): no name to ask, just a line saying why (with 10th place's score as the goal), and Menu or Play again.
-    const list = loadScores(playMode());
-    const zero = S.score <= 0, short = !zero && list.length >= 10 && S.score <= list[9].score;
+    const { list, zero, short } = overCase();
     $("#over-form").hidden = zero || short; $("#over-zero").hidden = !(zero || short);
     $("#over-hint").textContent = zero ? t("zeroHint") : short ? t("notTopHint", list[9].score) : "";
     if (zero || short) { S.pendingScore = null; save(); $("#over").hidden = false; Sound.play("gameOver"); buzz("gameOver"); return; }
@@ -1971,7 +2006,7 @@ body {
     en: {
       title: "Glowcaps", tagline: "Line up five of a kind", continue: "Continue", scoreShort: "score", newGame: "New game",
       howToPlay: "How to play", leaderboard: "Leaderboard", score: "Score", next: "Next", undo: "Undo", reset: "Reset",
-      noPath: "No path", confirmTitle: "Start a new game?", confirmText: "Your current game will be lost.",
+      noPath: "No path", growing: "Still growing", growingHint: "You can move it once it has grown", confirmTitle: "Start a new game?", confirmText: "Your current game will be lost.",
       cancel: "Cancel", yes: "Yes", gameOver: "Game over", finalScore: "Final score",
       nameLabel: "Your name for the leaderboard", save: "Save", player: "Player",
       back: "Back", nextButton: "Next", gotIt: "Got it",
@@ -2003,7 +2038,7 @@ body {
     ru: {
       title: "Грибочки", tagline: "Собери пять в ряд", continue: "Продолжить", scoreShort: "счёт", newGame: "Новая игра",
       howToPlay: "Как играть", leaderboard: "Рекорды", score: "Счёт", next: "Следующие", undo: "Отменить", reset: "Заново",
-      noPath: "Нет пути", confirmTitle: "Начать новую игру?", confirmText: "Текущая игра будет потеряна.",
+      noPath: "Нет пути", growing: "Ещё растёт", growingHint: "Его можно будет двигать, когда вырастет", confirmTitle: "Начать новую игру?", confirmText: "Текущая игра будет потеряна.",
       cancel: "Отмена", yes: "Да", gameOver: "Игра окончена", finalScore: "Итоговый счёт",
       nameLabel: "Твоё имя для таблицы рекордов", save: "Сохранить", player: "Игрок",
       back: "Назад", nextButton: "Далее", gotIt: "Понятно",
@@ -2060,7 +2095,7 @@ body {
 
   function showScreen(name, alreadyDrawn) {
     ["menu", "game", "howto", "scores"].forEach((n) => { $("#screen-" + n).hidden = n !== name; });
-    if (name !== "game") resetCoach();
+    if (name !== "game") { resetCoach(); hideTimeUp(); }
     if (name === "menu") renderMenu();
     if (name === "game" && !alreadyDrawn) render();
     if (name === "game") { playEntrance(); setTimeout(checkTips, 900); }
