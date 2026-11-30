@@ -53,6 +53,20 @@ namespace GC26.Minesweeper
             elapsed = 87f;
             yield return CaptureFullHd(Path.Combine(folder, "3_game_expert.png"));
 
+            // Losing, three times, each with a different line from loss_lines.txt (4_lose_1.png …).
+            for (int k = 0; k < 3 && k < lossLines.Length; k++)
+            {
+                StartGame(MinesweeperDifficulty.Beginner);
+                yield return null;
+                OnTap(4, 4);
+                for (int i = 0; i < 2; i++) DebugNextSafeCell();
+                DebugLoseNow();
+                endLine.text = lossLines[(lossLines.Length - 1 - k * 2 + lossLines.Length * 3) % lossLines.Length];
+                endLine.gameObject.SetActive(true);
+                elapsed = 14f + 9f * k;
+                yield return CaptureFullHd(Path.Combine(folder, $"4_lose_{k + 1}.png"));
+            }
+
             if (hintBefore == 1) PlayerPrefs.SetInt(ZoomHintKey, 1); else PlayerPrefs.DeleteKey(ZoomHintKey);
             PlayerPrefs.Save();
             Application.Quit();
@@ -128,30 +142,249 @@ namespace GC26.Minesweeper
             }, longPress);
         }
 
+        float demoSpeed = 1f;                    // >1 = quicker taps (the win clip)
+
         // The finger glides to "target", presses (a long press holds longer), and "action" happens.
+        // Works in world space, so it's right whether the canvas draws to the window or to a capture texture.
         IEnumerator DemoTapAt(RectTransform target, Action action, bool longPress = false)
         {
+            Vector3 to = target.TransformPoint(target.rect.center);
             var root = (RectTransform)demoFinger.parent;
-            Vector2 screen = RectTransformUtility.WorldToScreenPoint(null, target.TransformPoint(target.rect.center));
-            RectTransformUtility.ScreenPointToLocalPointInRectangle(root, screen, null, out Vector2 to);
-            Vector2 from = demoFinger.gameObject.activeSelf ? demoFinger.anchoredPosition : to + new Vector2(120f, -260f);
+            Vector3 from = demoFinger.gameObject.activeSelf ? demoFinger.position
+                         : to + root.TransformVector(new Vector3(120f, -260f, 0f));
             demoFinger.gameObject.SetActive(true);
-            for (float t = 0; t < 0.22f; t += Time.unscaledDeltaTime)
+            float glide = 0.22f / demoSpeed;
+            for (float t = 0; t < glide; t += Time.unscaledDeltaTime)
             {
-                demoFinger.anchoredPosition = Vector2.Lerp(from, to, Mathf.SmoothStep(0f, 1f, t / 0.22f));
+                demoFinger.position = Vector3.Lerp(from, to, Mathf.SmoothStep(0f, 1f, t / glide));
                 yield return null;
             }
-            demoFinger.anchoredPosition = to;
+            demoFinger.position = to;
             float hold = longPress ? longPressSeconds : 0.08f;
+            if (longPress && target.GetComponent<MinesweeperCellView>() is MinesweeperCellView cell) SetPressedCell(cell);
             for (float t = 0; t < hold; t += Time.unscaledDeltaTime)
             {
                 float s = Mathf.Lerp(1f, 0.75f, Mathf.Clamp01(t / 0.08f));
                 demoFinger.localScale = new Vector3(s, s, 1f);
                 yield return null;
             }
+            SetPressedCell(null);
             action();
             demoFinger.localScale = Vector3.one;
-            yield return new WaitForSecondsRealtime(0.18f);
+            yield return new WaitForSecondsRealtime(0.18f / demoSpeed);
+        }
+
+        // ---- GIF clips: RedFlags.exe -minesweeperGifs <folder>
+        // Four short looping clips (540×960, 10 frames a second), each played by itself with a visible finger:
+        //   tutorial.gif, gameplay_yellow_flag.gif, lose.gif, win.gif
+        // Frames come straight from the game (the canvas draws into a texture), MinesweeperGifEncoder writes them.
+
+        const int GifWidth = 540, GifHeight = 960;
+        const float GifFrameSeconds = 0.1f;
+
+        static string GifsFolder()
+        {
+            string[] args = Environment.GetCommandLineArgs();
+            for (int i = 0; i < args.Length - 1; i++)
+                if (args[i] == "-minesweeperGifs") return args[i + 1];
+            return null;
+        }
+
+        Camera gifCamera;
+        RenderTexture gifTexture;
+        readonly System.Collections.Generic.List<byte[]> gifFrames = new System.Collections.Generic.List<byte[]>();
+        bool gifRecording;
+
+        IEnumerator MakeGifs(string folder)
+        {
+            Directory.CreateDirectory(folder);
+            string bestKey = BestKey(MinesweeperDifficulty.Beginner);
+            int bestBefore = PlayerPrefs.GetInt(bestKey, -1), hintBefore = PlayerPrefs.GetInt(ZoomHintKey, 0);
+            flagTapHintShown = true;
+            BuildDemoFinger();
+            yield return new WaitForSecondsRealtime(1f);
+            StartGifCapture();
+            yield return null; yield return null;
+
+            // 1. Tutorial: first tap, the number, marking a red flag, good luck.
+            tutorialSeen = false;
+            StartGame(MinesweeperDifficulty.Beginner);
+            yield return GifRecord(folder, "tutorial.gif", GifTutorial());
+
+            // 2. Playing, with yellow flags: long press, then the Flag button and a tap.
+            tutorialSeen = true;
+            StartGame(MinesweeperDifficulty.Beginner);
+            yield return GifRecord(folder, "gameplay_yellow_flag.gif", GifGameplay());
+
+            // 3. Losing: a few safe cells, then a red flag.
+            StartGame(MinesweeperDifficulty.Beginner);
+            yield return GifRecord(folder, "lose.gif", GifLose());
+
+            // 4. Winning: quick taps until every safe cell is open.
+            StartGame(MinesweeperDifficulty.Beginner);
+            demoSpeed = 2f;
+            yield return GifRecord(folder, "win.gif", GifWin());
+            demoSpeed = 1f;
+
+            StopGifCapture();
+            if (bestBefore >= 0) PlayerPrefs.SetInt(bestKey, bestBefore); else PlayerPrefs.DeleteKey(bestKey);
+            if (hintBefore == 1) PlayerPrefs.SetInt(ZoomHintKey, 1); else PlayerPrefs.DeleteKey(ZoomHintKey);
+            PlayerPrefs.Save();
+            Application.Quit();
+        }
+
+        IEnumerator GifTutorial()
+        {
+            yield return Wait(1.6f);                              // "Tap any cell to start…"
+            yield return DemoTapCell(2, 7);                       // low on the board, clear of the bubble
+            yield return Wait(2.2f);                              // "This cell has N red flags around it…"
+            yield return DemoTapAt((RectTransform)tutorialOkButton.transform, OnTutorialButton);
+            yield return Wait(2.4f);                              // "…must hide a red flag. Long press it…"
+            if (tutorialStep == 3 && tutorialTarget != null)
+                yield return DemoTapCell(tutorialTarget.X, tutorialTarget.Y, longPress: true);
+            yield return Wait(1.8f);                              // "Avoid the red flags! Good luck!"
+            if (tutorialStep == 4) yield return DemoTapAt((RectTransform)tutorialOkButton.transform, OnTutorialButton);
+            demoFinger.gameObject.SetActive(false);
+            yield return Wait(0.8f);
+        }
+
+        IEnumerator GifGameplay()
+        {
+            yield return Wait(0.6f);
+            yield return DemoTapCell(4, 4);
+            for (int i = 0; i < 2; i++) yield return DemoTapSafe();
+            MinesweeperCellView f = FindObviousRedFlag();
+            if (f != null) { yield return DemoTapCell(f.X, f.Y, longPress: true); yield return Wait(0.5f); }
+            for (int i = 0; i < 2; i++) yield return DemoTapSafe();
+            // Flag mode: the Flag button, then a tap puts the flag.
+            f = FindObviousRedFlag();
+            if (f != null)
+            {
+                yield return DemoTapAt(flagOutline.GetComponent<RectTransform>(), () => SetFlagMode(true));
+                yield return DemoTapCell(f.X, f.Y);
+                yield return Wait(0.4f);
+                yield return DemoTapAt(revealOutline.GetComponent<RectTransform>(), () => SetFlagMode(false));
+            }
+            for (int i = 0; i < 2; i++) yield return DemoTapSafe();
+            demoFinger.gameObject.SetActive(false);
+            yield return Wait(1f);
+        }
+
+        IEnumerator GifLose()
+        {
+            yield return Wait(0.6f);
+            yield return DemoTapCell(4, 4);
+            for (int i = 0; i < 2; i++) yield return DemoTapSafe();
+            Vector2Int? mine = null;
+            for (int y = 0; y < board.Height && mine == null; y++)
+                for (int x = 0; x < board.Width && mine == null; x++)
+                {
+                    MinesweeperCell c = board.GetCell(x, y);
+                    if (!c.IsMine || c.IsFlagged) continue;
+                    foreach (var n in board.Neighbours(x, y))
+                        if (board.GetCell(n.x, n.y).IsRevealed) { mine = new Vector2Int(x, y); break; }
+                }
+            if (mine != null) yield return DemoTapCell(mine.Value.x, mine.Value.y);
+            demoFinger.gameObject.SetActive(false);
+            yield return Wait(2.8f);                              // the loss panel and its line
+        }
+
+        IEnumerator GifWin()
+        {
+            yield return Wait(0.5f);
+            yield return DemoTapCell(4, 4);
+            for (int step = 0; step < 60 && !IsOver; step++)
+            {
+                MinesweeperCellView f = FindObviousRedFlag();
+                if (f != null && step % 4 == 3) { yield return DemoTapCell(f.X, f.Y, longPress: true); continue; }
+                Vector2Int? safe = DemoNextSafeCell() ?? AnySafeCell();
+                if (safe == null) break;
+                yield return DemoTapCell(safe.Value.x, safe.Value.y);
+            }
+            if (!IsOver) DebugWinNow();
+            demoFinger.gameObject.SetActive(false);
+            yield return Wait(2.8f);                              // "You won!"
+        }
+
+        IEnumerator DemoTapSafe()
+        {
+            Vector2Int? safe = DemoNextSafeCell();
+            if (safe != null) yield return DemoTapCell(safe.Value.x, safe.Value.y);
+        }
+
+        Vector2Int? AnySafeCell()
+        {
+            for (int y = 0; y < board.Height; y++)
+                for (int x = 0; x < board.Width; x++)
+                {
+                    MinesweeperCell c = board.GetCell(x, y);
+                    if (!c.IsMine && !c.IsRevealed && !c.IsFlagged) return new Vector2Int(x, y);
+                }
+            return null;
+        }
+
+        static IEnumerator Wait(float seconds)
+        {
+            for (float t = 0; t < seconds; t += Time.unscaledDeltaTime) yield return null;
+        }
+
+        // Records "scene" frame by frame, then writes the GIF.
+        IEnumerator GifRecord(string folder, string file, IEnumerator scene)
+        {
+            yield return null; yield return null;                 // the new board is laid out
+            gifFrames.Clear();
+            gifRecording = true;
+            StartCoroutine(GifGrabFrames());
+            yield return scene;
+            gifRecording = false;
+            yield return null;
+            MinesweeperGifEncoder.Write(Path.Combine(folder, file), GifWidth, GifHeight, gifFrames, Mathf.RoundToInt(GifFrameSeconds * 100f));
+            Debug.Log($"[{Id}] wrote {file}: {gifFrames.Count} frames");
+            gifFrames.Clear();
+        }
+
+        IEnumerator GifGrabFrames()
+        {
+            var tex = new Texture2D(GifWidth, GifHeight, TextureFormat.RGBA32, false);
+            float next = Time.unscaledTime;
+            while (gifRecording)
+            {
+                yield return new WaitForEndOfFrame();
+                if (Time.unscaledTime < next) continue;
+                next += GifFrameSeconds;
+                RenderTexture.active = gifTexture;
+                tex.ReadPixels(new Rect(0, 0, GifWidth, GifHeight), 0, 0);
+                tex.Apply();
+                RenderTexture.active = null;
+                gifFrames.Add(tex.GetRawTextureData());
+            }
+            Destroy(tex);
+        }
+
+        // The canvas draws into a 540×960 texture for the whole recording (not into the window).
+        void StartGifCapture()
+        {
+            gifTexture = new RenderTexture(GifWidth, GifHeight, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+            var camGo = new GameObject("GifCaptureCamera");
+            gifCamera = camGo.AddComponent<Camera>();
+            gifCamera.clearFlags = CameraClearFlags.SolidColor;
+            gifCamera.backgroundColor = OuterColor;
+            gifCamera.orthographic = true;
+            gifCamera.targetTexture = gifTexture;
+            gifCamera.cullingMask = ~0;
+            canvas.renderMode = RenderMode.ScreenSpaceCamera;
+            canvas.worldCamera = gifCamera;
+            canvas.planeDistance = 1f;
+        }
+
+        void StopGifCapture()
+        {
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.worldCamera = null;
+            gifCamera.targetTexture = null;
+            Destroy(gifCamera.gameObject);
+            gifTexture.Release();
+            Destroy(gifTexture);
         }
 
         void BuildDemoFinger()

@@ -141,6 +141,8 @@ namespace GC26.Minesweeper
             if (testDir != null) StartCoroutine(SelfTest(testDir));
             string shotsDir = ShotsFolder();      // MinesweeperGameCapture.cs: Full HD screenshots
             if (shotsDir != null) StartCoroutine(FullHdShots(shotsDir));
+            string gifsDir = GifsFolder();        // MinesweeperGameCapture.cs: four short GIF clips
+            if (gifsDir != null) StartCoroutine(MakeGifs(gifsDir));
             if (DemoMode()) StartCoroutine(Demo());   // MinesweeperGameCapture.cs: self-playing round for the video
         }
 
