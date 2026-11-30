@@ -373,6 +373,24 @@ namespace GC26.Lines.View
             RedrawDots();
         }
 
+        /// <summary>The preview in <paramref name="cell"/> shakes (tapped, but not a ball yet).</summary>
+        public void ShakeDotAt(Cell cell, float strength, float seconds)
+        {
+            int i = dotData.FindIndex(d => d.cell == cell);
+            if (i < 0 || i >= dots.Count) return;
+            var t = dots[i].transform;
+            Tween.Kill(t);
+            t.localPosition = CellToLocal(cell); // a second tap mid-shake starts from the cell's middle again
+            Tween.Shake(t, strength, seconds);
+        }
+
+        /// <summary>Where the preview in <paramref name="cell"/> is drawn now, or null (tests).</summary>
+        public Vector3? DotPositionAt(Cell cell)
+        {
+            int i = dotData.FindIndex(d => d.cell == cell);
+            return i < 0 ? (Vector3?)null : dots[i].transform.localPosition;
+        }
+
         /// <summary>Hides the dot in <paramref name="cell"/> (a ball has just moved onto it).</summary>
         public void HideDotAt(Cell cell)
         {
@@ -456,6 +474,7 @@ namespace GC26.Lines.View
                 var sprite = pieces.SpriteFor(color);
                 dots[i].sprite = sprite;
                 dots[i].color = PieceSet.GhostColor;
+                Tween.Kill(dots[i].transform); // a shake from before would pull it back to its old cell
                 dots[i].transform.localPosition = CellToLocal(cell);
                 var size = sprite.bounds.size;
                 dots[i].transform.localScale = Vector3.one * (pieces.DotSizeInCell / Mathf.Max(size.x, size.y));

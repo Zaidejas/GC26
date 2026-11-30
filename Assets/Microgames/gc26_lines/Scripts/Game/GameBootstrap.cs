@@ -164,7 +164,7 @@ namespace GC26.Lines.Game
             menu.SettingsClicked += OpenSettings;
             hud.SettingsClicked += OpenSettings;
             menu.DebugRequested += () => { if (!hud.Dialog.IsOpen && !hud.Settings.IsOpen) hud.DebugTools.Open(); };
-            hud.DebugTools.ToolChosen += tool => hud.DebugTools.SetStatus(RunDebug(tool));
+            hud.DebugTools.ToolChosen += tool => { hud.DebugTools.SetStatus(RunDebug(tool)); hud.Backdrop.Refresh(); }; // e.g. Continue gone behind it
             hud.Settings.Changed += OnSettingsChanged;
             hud.Settings.HowToPlayClicked += () => ShowHowToPlay(fromGame: GameScreenShowing);
             menu.LeaderboardClicked += () => ShowLeaderboard();
@@ -416,6 +416,7 @@ namespace GC26.Lines.Game
             celebrateUntil = 0f;
             lastClockSecond = -1;
             timeUpPending = false;
+            hud.TimeUp.Close();
             // L04: the best is the top finished game of this mode. A continued game already above it gets the crown without fireworks.
             var best = ScoresFor(controller.Game.Timed);
             BestAtStart = best != null && best.Count > 0 ? best.entries[0].score : 0;
@@ -463,6 +464,7 @@ namespace GC26.Lines.Game
         void OnGameOver(int score)
         {
             timeUpPending = false;
+            hud.TimeUp.Close(); // the game-over pop-up opens on the same background
             // Only a score that gets on the board asks for a name (0 points, or one not above a full top 10's 10th,
             // gets Menu / Play again instead).
             var board = ScoresFor(Controller != null && Controller.Game.Timed);
@@ -858,13 +860,21 @@ namespace GC26.Lines.Game
             hud.PulseClock();
         }
 
+        /// <summary>"Time's up!" stays alone on the screen this long (game over used to cover it after 1.3 s).</summary>
+        public const float TimeUpSeconds = 2.5f;
+
         void TimeUp()
         {
             timeUpPending = true;
-            hud.ShowTimeUp();
             var game = Controller.Game;
-            Tween.Delay(1.3f, () =>
+            // The score is safe from now on, even if the app closes before the game-over pop-up opens.
+            ScorePending = ScoresFor(game.Timed).Qualifies(game.Score);
+            SaveGame();
+            hud.Bubble.Hide();
+            hud.TimeUp.Show();
+            Tween.Delay(TimeUpSeconds, () =>
             {
+                if (this == null) return; // the game's scene was closed meanwhile (the shared menu)
                 if (Controller == null || Controller.Game != game || !timeUpPending) return;
                 presenter.ShowGameOver(game.Score);
             });

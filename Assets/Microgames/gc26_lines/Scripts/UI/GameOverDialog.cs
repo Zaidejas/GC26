@@ -74,7 +74,7 @@ namespace GC26.Lines.UI
             root.offsetMin = root.offsetMax = Vector2.zero;
 
             var dim = gameObject.AddComponent<Image>();
-            dim.color = Palette.Dim;
+            dim.color = Color.clear; // only catches taps: the dim and blur are PopupBackdrop's
             dim.raycastTarget = true; // nothing behind can be tapped
 
             cardGlow = NewRect("Glow", root).gameObject.AddComponent<Image>();

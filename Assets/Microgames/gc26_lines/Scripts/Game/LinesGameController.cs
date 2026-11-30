@@ -98,8 +98,18 @@ namespace GC26.Lines.Game
                 return true;
             }
 
+            // With a ball selected, an empty cell is where it goes, also one with a preview (that ball then grows
+            // somewhere else). With nothing selected, a preview can't be picked up: say so.
             if (Selected is Cell from) StartMove(from, cell);
+            else if (IsPreview(cell)) presenter.ShowStillGrowing(cell);
             return true;
+        }
+
+        bool IsPreview(Cell cell)
+        {
+            foreach (var next in Game.Preview.Cells)
+                if (next == cell) return true;
+            return false;
         }
 
         /// <summary>Drops the selection and any aiming (when leaving the game screen, pausing, opening Settings).</summary>

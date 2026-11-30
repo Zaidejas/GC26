@@ -87,6 +87,12 @@ namespace GC26.Lines.UI
         public PillButton SettingsButton => settingsButton;
         /// <summary>The Settings pop-up (opened from the game screen or the main menu).</summary>
         public SettingsDialog Settings => settings;
+        PopupBackdrop backdrop;
+        TimeUpOverlay timeUp;
+        /// <summary>The blurred, dimmed screen behind every pop-up.</summary>
+        public PopupBackdrop Backdrop => backdrop;
+        /// <summary>L09: "Time's up!" alone on the screen, before the game-over pop-up.</summary>
+        public TimeUpOverlay TimeUp => timeUp;
         GameObject popups; // own canvas on top, so dialogs also work while the HUD is hidden (main menu)
         /// <summary>The "Start a new game?" question (and later pop-ups).</summary>
         public ConfirmDialog Dialog => dialog;
@@ -209,6 +215,8 @@ namespace GC26.Lines.UI
             popupCanvas.sortingOrder = 30;
             popups.AddComponent<CanvasScaler>().uiScaleMode = CanvasScaler.ScaleMode.ConstantPixelSize;
             popups.AddComponent<GraphicRaycaster>();
+            backdrop = PopupBackdrop.Create(popups, camera); // first, so it is behind every pop-up
+            timeUp = TimeUpOverlay.Create((RectTransform)popups.transform);
             gameOver = GameOverDialog.Create((RectTransform)popups.transform);
             dialog = ConfirmDialog.Create((RectTransform)popups.transform);
             settings = SettingsDialog.Create((RectTransform)popups.transform);
@@ -238,6 +246,8 @@ namespace GC26.Lines.UI
             dialog.RefreshTexts();
             gameOver.RefreshTexts();
             settings.RefreshTexts();
+            timeUp.RefreshTexts();
+            backdrop.Refresh(); // the words behind an open pop-up changed too
             if (unit > 0f && area != null && area.sizeDelta.x > 0f) AlignScore();
         }
 
@@ -298,6 +308,8 @@ namespace GC26.Lines.UI
             gameOver.ApplyLayout(u);
             settings.ApplyLayout(u);
             debugPanel.ApplyLayout(u);
+            timeUp.ApplyLayout(u);
+            backdrop.ApplyLayout(u);
         }
 
         /// <summary>Shows or hides the game's HUD (score, next, buttons). Dialogs are not affected.</summary>
@@ -644,9 +656,6 @@ namespace GC26.Lines.UI
             timeGain.fontSize = TimeGainSize * u;
             Place(timeGain.rectTransform, left + textW + 2f * u, centre.y - TimeGainSize * 0.65f * u, 20f * u, TimeGainSize * 1.3f * u);
         }
-
-        /// <summary>"Time's up!" over the board, the same way as "New best!".</summary>
-        public void ShowTimeUp() => ShowBanner(Texts.Get("timeUp"));
 
         /// <summary>"New best!" pops up over the board, stays a moment, then rises a little and fades (2 s).</summary>
         public void ShowNewBest() => ShowBanner(Texts.Get("newBestShort"));

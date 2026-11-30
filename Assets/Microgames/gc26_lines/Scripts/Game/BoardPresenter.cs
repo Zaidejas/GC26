@@ -83,6 +83,14 @@ namespace GC26.Lines.Game
             Tween.Shake(ball.transform, ShakeStrength, ShakeSeconds);
         }
 
+        /// <summary>A preview was tapped with nothing selected: it shakes, with "Still growing" and a light tick.</summary>
+        public void ShowStillGrowing(Cell cell)
+        {
+            hud?.ShowAlert(UI.Texts.Get("growing"), UI.Texts.Get("growingHint"));
+            Haptics?.Play(GC26.Lines.Haptics.LinesFeel.Tick);
+            board.ShakeDotAt(cell, ShakeStrength, ShakeSeconds);
+        }
+
         /// <summary>L16: the aimed 3×3 square (or none).</summary>
         public void ShowAim(Cell? centre) => board.ShowAim(centre);
 

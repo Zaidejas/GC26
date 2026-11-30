@@ -110,6 +110,26 @@ namespace GC26.Lines.Tests
         }
 
         [UnityTest]
+        public IEnumerator TimesUp_TheSceneClosesMeanwhile_NothingBreaks()
+        {
+            SaveTimedGame(score: 30, timeLeft: 5f);
+            yield return Launch();
+            var game = Object.FindAnyObjectByType<GameBootstrap>();
+            game.Menu.Modes.TimedButton.onClick.Invoke();
+            game.Menu.ContinueButton.Click();
+            SkipTutorials(game);
+            yield return null;
+            game.TickClock(10f);
+            Assert.IsTrue(game.Hud.TimeUp.IsOpen);
+            yield return LoadGameScene(); // as when the shared menu closes the game (any error fails the test)
+            yield return new WaitForSeconds(GameBootstrap.TimeUpSeconds + 0.3f);
+            var next = Object.FindAnyObjectByType<GameBootstrap>();
+            Assert.IsFalse(next.Hud.GameOver.IsOpen);
+            Assert.AreEqual(1, next.TimedScores.Count, "The score was safe: it is on the Timed leaderboard");
+            Assert.AreEqual(30, next.TimedScores.entries[0].score);
+        }
+
+        [UnityTest]
         public IEnumerator Last30Seconds_Tick_ThenTimesUp_AndTheScoreGoesToTheTimedList()
         {
             SaveTimedGame(score: 30, timeLeft: 26f);
@@ -128,10 +148,21 @@ namespace GC26.Lines.Tests
             Assert.IsTrue(game.TimeUpShowing, "Time's up!");
             Assert.IsTrue(game.Controller.Game.IsOver);
             Assert.IsFalse(game.Hud.GameOver.IsOpen, "The pop-up waits a moment");
+            Assert.IsTrue(game.Hud.TimeUp.IsOpen, "\"Time's up!\" alone on the screen");
+            Assert.AreEqual("Time's up!", game.Hud.TimeUp.Text);
+            var saved = new SaveService(timed: true).Load();
+            Assert.IsTrue(saved.isOver && saved.hasPendingScore, "The score is safe already, if the app closes now");
             game.Hud.BackButton.Click();
             Assert.IsTrue(game.GameScreenShowing, "Leaving waits too");
-            yield return new WaitForSeconds(1.6f);
+            game.AskToReset();
+            game.OpenSettings();
+            Assert.IsFalse(game.Hud.Dialog.IsOpen || game.Hud.Settings.IsOpen, "Nothing opens meanwhile");
+            yield return new WaitForSeconds(2f);
+            Assert.IsTrue(game.Hud.TimeUp.IsOpen, "Still there after 2 s: long enough to read");
+            Assert.IsFalse(game.Hud.GameOver.IsOpen);
+            yield return new WaitForSeconds(0.8f);
             Assert.IsTrue(game.Hud.GameOver.IsOpen);
+            Assert.IsFalse(game.Hud.TimeUp.IsOpen, "Game over takes its place");
             Assert.IsFalse(game.Hud.GameOver.IsZero);
 
             game.Hud.GameOver.SetName("Speedy");
@@ -160,7 +191,7 @@ namespace GC26.Lines.Tests
             SkipTutorials(game);
             yield return null;
             game.TickClock(3f);
-            yield return new WaitForSeconds(1.6f);
+            yield return new WaitForSeconds(GameBootstrap.TimeUpSeconds + 0.3f);
             Assert.IsTrue(game.Hud.GameOver.IsOpen);
             Assert.IsTrue(game.Hud.GameOver.IsZero);
             Assert.IsFalse(game.ScorePending);

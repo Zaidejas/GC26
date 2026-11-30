@@ -34,6 +34,9 @@ namespace GC26.Lines.Game
         /// <summary>L15: the player tapped a frozen ball (shake, ice crack, "Frozen — can't move").</summary>
         void ShowFrozen(Cell cell);
 
+        /// <summary>The player tapped a preview with nothing selected: it isn't a ball yet (shake, "Still growing").</summary>
+        void ShowStillGrowing(Cell cell);
+
         /// <summary>L16: the 3×3 square around <paramref name="centre"/> is aimed at (gold square, trembling balls), or none.</summary>
         void ShowAim(Cell? centre);
 

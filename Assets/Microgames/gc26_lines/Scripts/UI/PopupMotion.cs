@@ -4,8 +4,8 @@ using UnityEngine;
 namespace GC26.Lines.UI
 {
     /// <summary>
-    /// How pop-ups come and go: the dim background fades in while the card grows from 90 % with a
-    /// slight overshoot; closing fades everything out a little faster. The pop-up counts as closed
+    /// How pop-ups come and go: the blurred, dimmed background (<see cref="PopupBackdrop"/>, one for all pop-ups)
+    /// fades in while the card grows from 90 % with a slight overshoot; closing fades everything out a little faster. The pop-up counts as closed
     /// (and stops catching taps) the moment closing starts.
     /// </summary>
     public sealed class PopupMotion
@@ -15,6 +15,7 @@ namespace GC26.Lines.UI
         readonly GameObject root;
         readonly CanvasGroup group;
         readonly RectTransform card;
+        readonly PopupBackdrop backdrop; // on the pop-ups' canvas
 
         public bool IsOpen { get; private set; }
 
@@ -24,11 +25,13 @@ namespace GC26.Lines.UI
             this.card = card;
             group = root.GetComponent<CanvasGroup>();
             if (group == null) group = root.AddComponent<CanvasGroup>();
+            backdrop = root.GetComponentInParent<PopupBackdrop>(true);
         }
 
         public void Open()
         {
             IsOpen = true;
+            if (backdrop != null) backdrop.Show(this);
             Tween.Kill(group);
             Tween.Kill(card);
             root.SetActive(true);
@@ -43,6 +46,7 @@ namespace GC26.Lines.UI
         {
             if (!IsOpen) return;
             IsOpen = false;
+            if (backdrop != null) backdrop.Hide(this);
             Tween.Kill(group);
             Tween.Kill(card);
             group.blocksRaycasts = false; // taps go through straight away

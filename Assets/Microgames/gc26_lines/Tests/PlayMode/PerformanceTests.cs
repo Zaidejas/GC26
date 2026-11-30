@@ -39,9 +39,17 @@ namespace GC26.Lines.Tests
             yield return null; yield return null;
             long quiet = long.MaxValue;
             for (int i = 0; i < 5; i++) { yield return null; quiet = System.Math.Min(quiet, garbage.LastValue); }
-            for (int i = 0; i < calls; i++) work();
-            yield return null; // the frame with the work is now finished
-            results[name] = System.Math.Max(0, garbage.LastValue - quiet) / calls;
+            // Three tries, and the least counts: garbage the work really makes is there every time, while something
+            // that happens once (letters being prepared, the new game's entrance ending) can fall into one of them.
+            long least = long.MaxValue;
+            for (int attempt = 0; attempt < 3; attempt++)
+            {
+                for (int i = 0; i < calls; i++) work();
+                yield return null; // the frame with the work is now finished
+                least = System.Math.Min(least, garbage.LastValue);
+                yield return null;
+            }
+            results[name] = System.Math.Max(0, least - quiet) / calls;
         }
 
         [UnityTest]

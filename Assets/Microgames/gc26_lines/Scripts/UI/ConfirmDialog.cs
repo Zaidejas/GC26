@@ -51,7 +51,7 @@ namespace GC26.Lines.UI
             root.SetAsLastSibling(); // on top of everything else on the canvas
 
             var dim = gameObject.AddComponent<Image>();
-            dim.color = Palette.Dim;
+            dim.color = Color.clear; // only catches taps: the dim and blur are PopupBackdrop's
             dim.raycastTarget = true; // swallows taps on whatever is behind
 
             cardGlow = NewRect("Glow", root).gameObject.AddComponent<Image>();

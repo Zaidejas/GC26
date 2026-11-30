@@ -33,6 +33,7 @@ namespace GC26.Lines.Tests
             public void PlayClear(IReadOnlyList<Cell> cells, int points, Action done) => Play($"clear {cells.Count} +{points}", done);
             public void PlaySpawn(IReadOnlyList<Cell> cells, IReadOnlyList<BallColor> colors, IReadOnlyList<bool> frozen, Action done) => Play("spawn " + cells.Count, done);
             public void ShowFrozen(Cell cell) => Log.Add("frozen " + cell);
+            public void ShowStillGrowing(Cell cell) => Log.Add("growing " + cell);
             public Cell? Aim;
             public void ShowAim(Cell? centre) { Aim = centre; Log.Add(centre.HasValue ? "aim " + centre : "no aim"); }
             public void PlayBurst(BurstResult burst, Action done) => Play("burst " + burst.Cells.Count, done);
@@ -115,6 +116,27 @@ namespace GC26.Lines.Tests
             Assert.AreEqual(TurnState.Idle, controller.State);
             Assert.IsEmpty(screen.Log);
             Assert.AreEqual(79, controller.Game.Board.EmptyCount);
+        }
+
+        [Test]
+        public void TapPreview_WithoutSelection_SaysStillGrowing_AndChangesNothing()
+        {
+            var (controller, screen) = Start(OneBall(), PreviewAt(C(8, 8), C(7, 8), C(6, 8)));
+            controller.Tap(C(7, 8));
+            CollectionAssert.AreEqual(new[] { "growing " + C(7, 8) }, screen.Log);
+            Assert.AreEqual(TurnState.Idle, controller.State);
+            Assert.AreEqual(79, controller.Game.Board.EmptyCount);
+        }
+
+        [Test]
+        public void TapPreview_WithABallSelected_StillMovesThere()
+        {
+            var (controller, screen) = Start(OneBall(), PreviewAt(C(8, 8), C(7, 8), C(6, 8)));
+            controller.Tap(C(0, 0));
+            screen.Log.Clear();
+            controller.Tap(C(7, 8));
+            CollectionAssert.Contains(screen.Log, "move");
+            CollectionAssert.DoesNotContain(screen.Log, "growing " + C(7, 8));
         }
 
         // ---- Blocked ----
