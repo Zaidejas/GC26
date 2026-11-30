@@ -80,6 +80,11 @@ namespace GC26.Minesweeper
         Image[,] loupeTiles, loupeIcons;
         Text[,] loupeLabels;
 
+        // True on phones and tablets, and in Unity's Device Simulator. The Simulator turns the mouse into a
+        // finger, so right-click doesn't exist there: the texts must say "Long press". UnityEngine.Device.Application
+        // follows the Simulator; the plain Application.isMobilePlatform doesn't (it said "Right-click" there).
+        internal static bool TouchDevice => UnityEngine.Device.Application.isMobilePlatform || Pointer.current is Touchscreen;
+
         bool IsOver => state == MinesweeperState.Won || state == MinesweeperState.Lost;
         bool InGame => gameScreen != null && gameScreen.activeSelf;
         bool OverlayOpen => (helpOverlay != null && helpOverlay.activeSelf) || (pauseOverlay != null && pauseOverlay.activeSelf)
@@ -692,7 +697,7 @@ namespace GC26.Minesweeper
             {
                 // Tapped a yellow flag: it's protected and doesn't open. Say so (once) and how to remove it.
                 flagTapHintShown = true;
-                string how = Application.isMobilePlatform ? "Long press" : "Right-click";
+                string how = TouchDevice ? "Long press" : "Right-click";
                 ShowHint($"A cell with a yellow flag doesn't open.\n{how} it to remove the flag.");
             }
             TutorialAfterAction();
@@ -877,9 +882,10 @@ namespace GC26.Minesweeper
             if (target == null) { TutorialGoodLuck(); return; }      // none on this board yet
             tutorialStep = 3;
             SetTutorialTarget(target);
-            // Phones and tablets: long press. Computers: right-click (long press also works there).
-            string how = Application.isMobilePlatform ? "Long press" : "Right-click";
-            ShowTutorial($"The numbers show this cell must hide a red flag. {how} it to mark it with a yellow flag.", "Skip");
+            // Phones, tablets and the Device Simulator: long press. Computers: right-click (long press also works).
+            // The Flag button is mentioned too: it works everywhere.
+            string how = TouchDevice ? "Long press" : "Right-click";
+            ShowTutorial($"The numbers show this cell must hide a red flag. {how} it (or use the Flag button) to mark it with a yellow flag.", "Skip");
         }
 
         // Step 4: the send-off.
@@ -1425,7 +1431,7 @@ namespace GC26.Minesweeper
         {
             RectTransform dialog = MakeOverlay(app, "ZoomHint", out zoomHintOverlay, closeOnTap: false);
             AddText(NewRect("Title", dialog), "Zoom in and out", 64, TextColor, FontStyle.Bold);
-            bool touch = Application.isMobilePlatform;
+            bool touch = TouchDevice;
             RectTransform demo = NewRect("Demo", dialog);
             demo.gameObject.AddComponent<MinesweeperZoomHintDemo>().Init(sprites, font, touch);
             RectTransform captionRt = NewRect("Caption", dialog);

@@ -34,6 +34,7 @@ In Unity: **GC26 → Minesweeper → Version → Bump Version...** — describe 
 
 | Version | Changes |
 |---|---|
+| 0.12.2 | Unity's Device Simulator counts as a touch device: the tutorial, How to play and hints say "Long press" there (right-click doesn't exist in the Simulator); the tutorial's yellow-flag step also mentions the Flag button |
 | 0.12.1 | Exit always asks "Are you sure you want to exit?" (pause → Exit, and Back / Esc on the level screen), not only during a game; the safe button says "Stay" on the level screen |
 | 0.12.0 | Settings (level screen and pause): Sound and Vibration on/off; sounds made in code for opening, flood fill, flags, win and loss. Smaller Windows build (no splash, code stripping, DirectX 11 only). Full HD screenshot mode (`-minesweeperShots`); self-playing demo for recording the gameplay video (`-minesweeperDemo`). One-page concept document |
 | 0.11.0 | Debug mode (Editor and development builds only): F1 or 5 taps on the version; show red flags, win / lose now, next safe cell, board numbers to replay a board, reset saved data, info line, console logs |

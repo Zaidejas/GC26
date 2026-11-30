@@ -160,7 +160,7 @@ namespace GC26.Minesweeper
                     StartCoroutine(RedFlagPage());
                     break;
                 default:
-                    string how = Application.isMobilePlatform ? "Long press" : "Right-click";
+                    string how = MinesweeperGame.TouchDevice ? "Long press" : "Right-click";
                     caption.text = $"{how} to mark it with a <color=#{yellowHex}>yellow flag</color>";
                     StartCoroutine(YellowFlagPage());
                     break;
