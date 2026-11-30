@@ -17,7 +17,8 @@ namespace GC26.Minesweeper
     /// Builds its whole UI from code when it begins, so the scene needs only this component
     /// (plus a camera for running the scene on its own). Rules: see Docs~/Minesweeper_GDD.md.
     /// </summary>
-    public class MinesweeperGame : MonoBehaviour, IMicrogame
+    // "partial": the debug mode lives in MinesweeperGameDebug.cs.
+    public partial class MinesweeperGame : MonoBehaviour, IMicrogame
     {
         public const string Id = "gc26_minesweeper";
 
@@ -65,6 +66,8 @@ namespace GC26.Minesweeper
 
         // ---- game state
         MinesweeperBoard board;
+        int boardSeed;                          // the "board number": same number + shape + first tap = same board
+        Vector2Int? firstTap;
         MinesweeperDifficulty level;
         MinesweeperCellView[,] cells;
         MinesweeperState state;
@@ -80,7 +83,8 @@ namespace GC26.Minesweeper
         bool IsOver => state == MinesweeperState.Won || state == MinesweeperState.Lost;
         bool InGame => gameScreen != null && gameScreen.activeSelf;
         bool OverlayOpen => (helpOverlay != null && helpOverlay.activeSelf) || (pauseOverlay != null && pauseOverlay.activeSelf)
-                            || (confirmOverlay != null && confirmOverlay.activeSelf) || (zoomHintOverlay != null && zoomHintOverlay.activeSelf);
+                            || (confirmOverlay != null && confirmOverlay.activeSelf) || (zoomHintOverlay != null && zoomHintOverlay.activeSelf)
+                            || (debugOverlay != null && debugOverlay.activeSelf);
 
         // ---- zoom (GDD 3.5): pinch / mouse wheel; the view never leaves the board and has no scroll bars
         const float ZoomTargetCell = 130f;      // zooming in stops once cells are this big (canvas units)
@@ -151,6 +155,7 @@ namespace GC26.Minesweeper
             if (canvas == null) return;
 
             if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) OnBack();
+            UpdateDebug();                        // F1, and the live info line (debug builds only)
 
             if (!InGame) return;
             if (hintRect.gameObject.activeSelf && OverlayOpen) HideHint();
@@ -522,6 +527,7 @@ namespace GC26.Minesweeper
             if (confirmOverlay.activeSelf) { ConfirmNo(); return; }       // Back = "Keep playing"
             if (helpOverlay.activeSelf) { HideHelp(); return; }
             if (zoomHintOverlay.activeSelf) { HideZoomHint(); return; }
+            if (debugOverlay != null && debugOverlay.activeSelf) { HideDebug(); return; }
             if (pauseOverlay.activeSelf) { pauseOverlay.SetActive(false); return; }
             if (InGame) { RequestMenu(); return; }
             ExitToMenu(0);
@@ -582,10 +588,16 @@ namespace GC26.Minesweeper
             pauseOverlay.SetActive(false);
             confirmOverlay.SetActive(false);
             endPanel.SetActive(false);
+            if (debugOverlay != null) debugOverlay.SetActive(false);
             gameScreen.SetActive(false);
             ClearBoard();
             board = null;
+            RefreshLevelLabels();
+            menuScreen.SetActive(true);
+        }
 
+        void RefreshLevelLabels()
+        {
             for (int i = 0; i < MinesweeperDifficulty.All.Length; i++)
             {
                 var lv = MinesweeperDifficulty.All[i];
@@ -593,7 +605,6 @@ namespace GC26.Minesweeper
                 string bestText = best >= 0 ? $" · Best: {best} s" : "";      // nothing until the level is won once
                 levelLabels[i].text = $"<b>{lv.Name}</b>\n<size=40>{lv.Width}×{lv.Height} · {lv.Mines} red flags{bestText}</size>";
             }
-            menuScreen.SetActive(true);
         }
 
         void StartGame(MinesweeperDifficulty difficulty)
@@ -610,7 +621,10 @@ namespace GC26.Minesweeper
             CancelPress();
             HideHint();
             var shape = ShapeForScreen();
-            board = new MinesweeperBoard(shape.cols, shape.rows, level.Mines);
+            boardSeed = TakeNextSeed();
+            firstTap = null;
+            board = new MinesweeperBoard(shape.cols, shape.rows, level.Mines, boardSeed);
+            DebugLog($"new {level.Name} board {boardSeed}, {shape.cols}×{shape.rows}");
             state = MinesweeperState.Ready;
             elapsed = 0f;
             SetFlagMode(false);
@@ -644,7 +658,9 @@ namespace GC26.Minesweeper
                     // re-rolled until they can be solved from here by logic alone (MinesweeperSolver).
                     board.PlaceMinesFair(x, y);
                     state = MinesweeperState.Playing;
+                    firstTap = new Vector2Int(x, y);
                 }
+                DebugLog($"tap {x},{y}");
                 AfterOpen(board.Reveal(x, y));
                 if (firstReveal) { TutorialAfterFirstReveal(); return; }
             }
@@ -684,6 +700,7 @@ namespace GC26.Minesweeper
         bool ToggleFlag(int x, int y)
         {
             if (!board.ToggleFlag(x, y)) return false;
+            DebugLog($"{(board.GetCell(x, y).IsFlagged ? "yellow flag on" : "yellow flag off")} {x},{y}");
             cells[x, y].Show(board.GetCell(x, y), false, false, sprites);
             UpdateHud();
             return true;
@@ -701,6 +718,7 @@ namespace GC26.Minesweeper
         void Lose(Vector2Int hit)
         {
             state = MinesweeperState.Lost;
+            DebugLog($"lost: red flag at {hit.x},{hit.y} after {elapsed:F0} s (board {boardSeed})");
             RefreshAll(true, hit);
             Vibrate();
             UpdateHud();
@@ -710,6 +728,7 @@ namespace GC26.Minesweeper
         void Win()
         {
             state = MinesweeperState.Won;
+            DebugLog($"won in {elapsed:F0} s (board {boardSeed})");
             // Cover the remaining red flags with yellow flags.
             for (int x = 0; x < board.Width; x++)
                 for (int y = 0; y < board.Height; y++)
@@ -1005,7 +1024,7 @@ namespace GC26.Minesweeper
                 if (shape.cols != board.Width || shape.rows != board.Height)
                 {
                     CancelPress();
-                    board = new MinesweeperBoard(shape.cols, shape.rows, level.Mines);
+                    board = new MinesweeperBoard(shape.cols, shape.rows, level.Mines, boardSeed);
                     BuildCells();
                     RefreshAll(false, null);
                     lastAreaSize = area;
@@ -1067,6 +1086,7 @@ namespace GC26.Minesweeper
             BuildHelp(app);
             BuildPause(app);
             BuildZoomHint(app);
+            if (DebugAllowed) BuildDebug(app);   // MinesweeperGameDebug.cs; not in normal builds
             BuildConfirm(app);            // last, so it draws on top of everything
         }
 
@@ -1321,7 +1341,17 @@ namespace GC26.Minesweeper
             v.pivot = new Vector2(0.5f, 0);
             v.sizeDelta = new Vector2(0, 40);
             v.anchoredPosition = Vector2.zero;
-            AddText(v, "v" + MinesweeperVersion.Number, 26, new Color(TextColor.r, TextColor.g, TextColor.b, 0.5f), FontStyle.Normal);
+            Text label = AddText(v, "v" + MinesweeperVersion.Number, 26, new Color(TextColor.r, TextColor.g, TextColor.b, 0.5f), FontStyle.Normal);
+            if (!DebugAllowed) return;
+            // Debug builds: 5 quick taps on the version open the debug pop-up (phones have no F1).
+            // Only the middle of the line counts, so taps near the bottom bar's buttons aren't caught.
+            v.anchorMin = v.anchorMax = new Vector2(0.5f, 0);
+            v.sizeDelta = new Vector2(260, 40);
+            label.raycastTarget = true;
+            var b = v.gameObject.AddComponent<Button>();
+            b.transition = Selectable.Transition.None;
+            b.targetGraphic = label;
+            b.onClick.AddListener(OnVersionTapped);
         }
 
         // "How to play" (GDD 6.6): OK or a tap anywhere closes it; the tap never reaches the board.

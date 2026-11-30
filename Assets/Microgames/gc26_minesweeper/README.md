@@ -22,7 +22,7 @@
 | Folder | What's inside |
 |---|---|
 | `Scripts/Core/` | The rules in plain C# (`MinesweeperBoard`, `MinesweeperCell`, `MinesweeperState`, `MinesweeperDifficulty`, `MinesweeperLossLines`) and `MinesweeperSolver`, which checks that a board can be solved without guessing |
-| `Scripts/` | `MinesweeperGame` (the `IMicrogame`; builds the whole UI from code), `MinesweeperCellView` (tap / long press / right click), `MinesweeperHowToPlayDemo` (the animation in How to play), `MinesweeperSprites` (graphics drawn in code), `MinesweeperSafeArea` |
+| `Scripts/` | `MinesweeperGame` (the `IMicrogame`; builds the whole UI from code) and `MinesweeperGameDebug` (its debug mode: Editor and development builds only, F1 or 5 taps on the version), `MinesweeperCellView` (tap / long press / right click), `MinesweeperHowToPlayDemo` (the animation in How to play), `MinesweeperSprites` (graphics drawn in code), `MinesweeperSafeArea` |
 | `Resources/gc26_minesweeper/loss_lines.txt` | Lines shown after a loss, one per line; `#` lines are comments. Add lines here, no code changes needed |
 | `Editor/` | `GC26 → Minesweeper → Create Main Scene` and `Build Windows Player` |
 | `Tests/EditMode/` | Unit tests for the rules (Test Runner → EditMode) |
@@ -34,6 +34,7 @@ In Unity: **GC26 → Minesweeper → Version → Bump Version...** — describe 
 
 | Version | Changes |
 |---|---|
+| 0.11.0 | Debug mode (Editor and development builds only): F1 or 5 taps on the version; show red flags, win / lose now, next safe cell, board numbers to replay a board, reset saved data, info line, console logs |
 | 0.10.1 | Counter / timer / yellow-flag hints stay until the next tap or click anywhere (tapping the counter again closes it), instead of disappearing after 3 s |
 | 0.10.0 | × close button in the top-right corner of every pop-up; level screen: no Exit button, Best only once a level is won; tapping the counter or timer explains it; first tap on a yellow flag explains why it doesn't open; "New game" instead of "Play again" |
 | 0.9.0 | Zoom: pinch with two fingers (or the mouse wheel) to zoom in and out, drag with two fingers (or the wheel held) to move; no scroll bars, the view stays on the board. First time on Expert: a "Zoom in and out" hint with an animation |

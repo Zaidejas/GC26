@@ -15,6 +15,18 @@ namespace GC26.Minesweeper.Tests
         }
 
         [Test]
+        public void SameBoardNumber_AndFirstTap_GiveTheSameBoard()   // debug "Play board" relies on this
+        {
+            var a = new MinesweeperBoard(20, 24, 99, seed: 482913);
+            var b = new MinesweeperBoard(20, 24, 99, seed: 482913);
+            a.PlaceMinesFair(4, 7);
+            b.PlaceMinesFair(4, 7);
+            for (int x = 0; x < 20; x++)
+                for (int y = 0; y < 24; y++)
+                    Assert.AreEqual(a.GetCell(x, y).IsMine, b.GetCell(x, y).IsMine, $"cell {x},{y}");
+        }
+
+        [Test]
         public void ShapeFor_KeepsCellCount_AndFitsTheScreen()
         {
             var expert = MinesweeperDifficulty.Expert;

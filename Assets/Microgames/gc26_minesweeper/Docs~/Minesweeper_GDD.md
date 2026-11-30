@@ -426,6 +426,18 @@ The pause menu (☰ in the top bar) has **Resume**, **Menu** and **Exit**.
 - Only the buttons close it; a tap next to the dialog does nothing, so a stray tap can't decide for the player. Android Back means **Keep playing**.
 - **Keep playing** returns to the same game exactly as it was. The timer is paused while the question is shown.
 
+### 6.8 Debug mode (testing only)
+For testing. It exists only in the Unity Editor and in **development builds**; a normal build has none of it.
+
+- **Open:** F1 on a computer, or **5 quick taps on the version number** at the bottom of the screen (within 2 s). It is a pop-up like the others (× in the corner, Back/Esc closes it, the timer pauses).
+- **Info line:** board number, level and shape, first tap, cell size, zoom, and whether the input is touch or mouse.
+- **Show red flags (On/Off):** hidden cells with a red flag show it faintly. Red flags only exist after the first tap.
+- **Win now / Lose now:** ends the round at once (taps the middle cell first if nothing is open yet). Win now saves a best time like a real win; use Reset saved data afterwards.
+- **Next safe cell:** opens a safe cell, preferably next to the opened area.
+- **Board number + Play board:** every board has a 6-digit number. The same number, board shape and first tap give exactly the same board, so a bug report can say e.g. "board 482913, 20×24, first tap 4,7". Type the number and press Play board to start that board.
+- **Reset saved data:** clears the best times and the zoom hint, and shows the tutorial and the yellow-flag hint again.
+- **Logs:** new boards (number and shape), taps, yellow flags, wins and losses go to the Unity console / player log as `[gc26_minesweeper] …`.
+
 ## 7. Feedback: audio, vibration and visuals
 
 | Event | Visual | Sound | Vibration |

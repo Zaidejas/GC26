@@ -51,6 +51,7 @@ namespace GC26.Minesweeper
             {
                 if (gameOver && c.IsMine && !c.IsFlagged) { background.sprite = s.OpenTile; SetIcon(s.RedFlag); }
                 else if (c.IsFlagged) SetIcon(gameOver && !c.IsMine ? s.WrongFlag : s.YellowFlag);
+                else if (c.IsMine && game != null && game.DebugShowMines) SetIcon(s.RedFlag, 0.35f);   // debug: faint red flag
                 return;
             }
 
@@ -63,9 +64,10 @@ namespace GC26.Minesweeper
             }
         }
 
-        void SetIcon(Sprite sprite)
+        void SetIcon(Sprite sprite, float alpha = 1f)
         {
             icon.sprite = sprite;
+            icon.color = new Color(1f, 1f, 1f, alpha);
             icon.enabled = true;
         }
 
