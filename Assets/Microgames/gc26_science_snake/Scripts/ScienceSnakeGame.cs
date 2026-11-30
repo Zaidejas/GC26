@@ -446,7 +446,7 @@ namespace GC26.ScienceSnake
         readonly List<Text> floatPool = new List<Text>();
         readonly Dictionary<Vector2Int, PressButton> padKeys = new Dictionary<Vector2Int, PressButton>();
         float toastTimer;
-        const float TopH = 54, FactsH = 92, PadH = 140;
+        const float TopH = 54, FactsH = 150, PadH = 140;
 
         void BuildUI()
         {
@@ -563,13 +563,19 @@ namespace GC26.ScienceSnake
             UiKit.Center(UiKit.Icon(pause.transform, Procedural.PauseIcon, Color.white, 18).rectTransform, new Vector2(18, 18));
 
             // fact / text strip: never stops the game
+            // text about hunger: a white card under the top bar, clear sans-serif type, centred in the card
             var facts = UiKit.Image(gameGO.transform, "Facts", UiKit.Panel); UiKit.Top(facts.rectTransform, TopH, FactsH);
             factCG = facts.gameObject.AddComponent<CanvasGroup>();
-            factKick = UiKit.Text(facts.transform, "Kick", 12, Muted, TextAnchor.UpperCenter, FontStyle.Bold);
-            UiKit.Top(factKick.rectTransform, 9, 16);
-            factText = UiKit.Text(facts.transform, "Text", 15, UiKit.Ink, TextAnchor.UpperCenter, serif: true);
-            factText.lineSpacing = 1.05f;
-            UiKit.Stretch(factText.rectTransform, 18, 2, 18, 28);
+            var factCard = UiKit.Image(facts.transform, "Card", Color.white, 14, false);
+            UiKit.Stretch(factCard.rectTransform, 12, 10, 12, 8);
+            UiKit.Drop(factCard, UiKit.Hex("#cfe3d0"), 2);
+            factKick = UiKit.Text(factCard.transform, "Kick", 13, UiKit.Hex("#4a6b52"), TextAnchor.UpperCenter, FontStyle.Bold);
+            UiKit.Top(factKick.rectTransform, 9, 18);
+            factText = UiKit.Text(factCard.transform, "Text", 18, UiKit.Ink, TextAnchor.MiddleCenter);
+            factText.lineSpacing = 1.12f;
+            factText.horizontalOverflow = HorizontalWrapMode.Wrap; factText.verticalOverflow = VerticalWrapMode.Truncate;
+            factText.resizeTextForBestFit = true; factText.resizeTextMinSize = 15; factText.resizeTextMaxSize = 18;   // long sentences shrink a little instead of running over the label
+            UiKit.Stretch(factText.rectTransform, 16, 6, 16, 32);
 
             middle = UiKit.Rect(gameGO.transform, "Board area");
             toastBg = UiKit.Image(middle, "Toast", new Color(.09f, .23f, .13f, .93f), 12, false);
