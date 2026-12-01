@@ -49,10 +49,17 @@ final class Model {
         void clear() { moved = false; scoreGained = 0; maxValue = 0; moves.clear(); merges.clear(); }
     }
 
+    /** The Levels screen (Levels2048): board sizes; a bigger board asks for a bigger tile. */
+    static final int[] LEVELS = {4, 6, 8};
+
+    static int goalFor(int size) { return size >= 8 ? 8192 : size >= 6 ? 4096 : 2048; }
+
+    static String levelCaption(int size) { return size + " x " + size + "  (" + goalFor(size) + ")"; }
+
     static boolean isPowerOfTwo(int v) { return v >= 2 && (v & (v - 1)) == 0; }
 
     static final class Board {
-        static final int DEFAULT_SIZE = 4, MIN_SIZE = 3, MAX_SIZE = 6;
+        static final int DEFAULT_SIZE = 4, MIN_SIZE = 3, MAX_SIZE = 8;
 
         final int size;
         private final Tile[][] cells; // [x][y]
@@ -255,7 +262,10 @@ final class Model {
             return true;
         }
 
-        boolean shouldShowWin(MoveResult r) { return !wonShown && r.moved && r.maxValue >= WIN_VALUE; }
+        /** The tile that wins this game: depends on the board size. */
+        int goal() { return goalFor(board.size); }
+
+        boolean shouldShowWin(MoveResult r) { return !wonShown && r.moved && r.maxValue >= goal(); }
 
         boolean tryUndo() {
             if (undo == null) return false;

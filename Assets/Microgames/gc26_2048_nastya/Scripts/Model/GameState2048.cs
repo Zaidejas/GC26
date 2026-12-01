@@ -18,6 +18,7 @@ namespace GC26._2048Nastya
     /// <summary>One game: board, score, best score and flags (TDD 4.5). Pure C#.</summary>
     public sealed class GameState2048
     {
+        /// <summary>The classic goal (4×4). Bigger boards ask for more: see <see cref="Goal"/>.</summary>
         public const int WinValue = 2048;
         public const int StartTiles = 2;
 
@@ -82,8 +83,11 @@ namespace GC26._2048Nastya
             return true;
         }
 
-        /// <summary>True the first time a <see cref="WinValue"/> tile appears in this game.</summary>
-        public bool ShouldShowWin(MoveResult2048 result) => !WonShown && result.Moved && result.MaxValue >= WinValue;
+        /// <summary>The tile that wins this game: depends on the board size (<see cref="Levels2048"/>).</summary>
+        public int Goal => Levels2048.GoalFor(Board.Size);
+
+        /// <summary>True the first time a <see cref="Goal"/> tile appears in this game.</summary>
+        public bool ShouldShowWin(MoveResult2048 result) => !WonShown && result.Moved && result.MaxValue >= Goal;
 
         /// <summary>Restores the state before the last valid move. The best score is kept.</summary>
         public bool TryUndo()

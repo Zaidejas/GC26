@@ -17,7 +17,7 @@ namespace GC26._2048Nastya
         /// Layout version of the entry scene. ColoursBuilder2048 stamps it into the scene; bump it whenever the
         /// builder adds or rewires objects, and the editor rebuilds an older scene by itself.
         /// </summary>
-        public const int SceneVersion = 17;
+        public const int SceneVersion = 18;
 
         /// <summary>Shown in the start menu: major.minor.build, the build being <see cref="SceneVersion"/>.</summary>
         public static readonly string Version = "1.0." + SceneVersion;
@@ -92,7 +92,7 @@ namespace GC26._2048Nastya
 
             _spawner = new TileSpawner2048(new System.Random());
             _save = TestSaveStore ?? SaveStore2048.ForGame();
-            boardView.Build(BoardSize, theme);
+            boardView.Build(_save.Level, theme);
             ApplySound();
 
             hud.PauseClicked += Pause;
@@ -111,6 +111,7 @@ namespace GC26._2048Nastya
             overlays.TutorialClicked += StartTutorial;
             overlays.GoalClosed += FinishTutorial;
             overlays.ThemeClicked += ChooseTheme;
+            overlays.LevelClicked += ChooseLevel;
             overlays.QuitClicked += AskQuit;
             overlays.DebugAlmostWinClicked += DebugAlmostWin;
             overlays.DebugAlmostOverClicked += DebugAlmostGameOver;
@@ -170,6 +171,7 @@ namespace GC26._2048Nastya
                 overlays.TutorialClicked -= StartTutorial;
                 overlays.GoalClosed -= FinishTutorial;
                 overlays.ThemeClicked -= ChooseTheme;
+                overlays.LevelClicked -= ChooseLevel;
                 overlays.QuitClicked -= AskQuit;
                 overlays.DebugAlmostWinClicked -= DebugAlmostWin;
                 overlays.DebugAlmostOverClicked -= DebugAlmostGameOver;
@@ -196,8 +198,7 @@ namespace GC26._2048Nastya
             _buffered = null;
 
             ApplyTheme(SavedTheme());
-            int best = _save.LoadBest();
-            var saved = _save.LoadGame(best);
+            var saved = _save.LoadGame(0); // with the best score of its own level
             _canContinue = saved != null;
             if (saved != null) Show(saved);
             else StartNewGame();
@@ -235,6 +236,7 @@ namespace GC26._2048Nastya
 
         void StartTutorialGame()
         {
+            _save.Level = Board2048.DefaultSize; // the tutorial always teaches the classic 4×4
             StartNewGame();
             BeginTutorial();
         }
@@ -282,10 +284,13 @@ namespace GC26._2048Nastya
             UpdateInput();
         }
 
+        /// <summary>A new game on the board size of the chosen level (<see cref="SaveStore2048.Level"/>).</summary>
         public void StartNewGame()
         {
-            int best = Math.Max(_state?.Best ?? 0, _save.LoadBest());
-            Show(GameState2048.NewGame(_spawner, best, BoardSize));
+            int size = _save.Level;
+            int best = _save.LoadBest(size);
+            if (_state != null && _state.Board.Size == size) best = Math.Max(best, _state.Best);
+            Show(GameState2048.NewGame(_spawner, best, size));
             _save.SaveGame(_state);
         }
 
@@ -295,7 +300,12 @@ namespace GC26._2048Nastya
             hud.CloseConfirm();
             _buffered = null;
             _state = state;
-            boardView.Render(_state.Board);
+            // The board on screen is the current level (a resumed 6×6 game makes 6×6 the level).
+            int size = _state.Board.Size;
+            _save.Level = size;
+            overlays.SetSelectedLevel(Array.IndexOf(Levels2048.Sizes, size));
+            boardView.Render(_state.Board); // drops a running animation first, so Build cannot finish it
+            boardView.Build(size, theme);
             hud.SetScore(_state.Score, _state.Best);
             hud.SetUndoAvailable(_state.CanUndo);
             UpdateInput();
@@ -364,7 +374,7 @@ namespace GC26._2048Nastya
                 _buffered = null;
                 _save.SaveGame(_state);
                 if (sfx != null) sfx.Win();
-                overlays.ShowWin();
+                overlays.ShowWin(_state.Goal);
                 UpdateInput();
                 return;
             }
@@ -446,6 +456,7 @@ namespace GC26._2048Nastya
                 case Overlays2048.Kind.Settings: overlays.BackToMenu(); return;
                 case Overlays2048.Kind.Debug: overlays.ShowSettings(); return;
                 case Overlays2048.Kind.Themes: overlays.ShowSettings(); return;
+                case Overlays2048.Kind.Levels: overlays.BackToMenu(); return;
                 case Overlays2048.Kind.Menu: AskQuit(); return;
             }
             if (overlays.IsOpen) return; // win / game over have their own buttons
@@ -575,6 +586,28 @@ namespace GC26._2048Nastya
             boardView.Retheme(value);
             if (sfx != null) sfx.Use(value);
             overlays.SetSelectedTheme(themes == null ? -1 : Array.IndexOf(themes, value));
+        }
+
+        // ---------- levels: 4×4, 6×6, 8×8 ----------
+
+        /// <summary>
+        /// A button in the Levels screen: a new game on that board starts at once. It replaces the game in
+        /// progress, so it asks first when there is progress to lose.
+        /// </summary>
+        public void ChooseLevel(int index)
+        {
+            if (overlays.Open != Overlays2048.Kind.Levels || index < 0 || index >= Levels2048.Sizes.Length) return;
+            int size = Levels2048.Sizes[index];
+            if (_state != null && _state.Moves > 0 && !_state.IsOver)
+                hud.ShowConfirm("Start a new game?", "The current game will be lost.", "New Game", () => PlayLevel(size));
+            else
+                PlayLevel(size);
+        }
+
+        void PlayLevel(int size)
+        {
+            _save.Level = size;
+            StartNewGame();
         }
 
         // ---------- frame rate (rule 6: restore what we change) ----------

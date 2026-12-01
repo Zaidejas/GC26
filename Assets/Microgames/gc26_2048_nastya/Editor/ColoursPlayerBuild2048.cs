@@ -38,6 +38,21 @@ namespace GC26._2048Nastya.EditorTools
             if (ok) EditorUtility.RevealInFinder(ReportPath);
         }
 
+        /// <summary>
+        /// Batch mode, Windows only (the APK is the native build in Android~):
+        /// Unity.exe -batchmode -quit -projectPath . -executeMethod GC26._2048Nastya.EditorTools.ColoursPlayerBuild2048.BuildWindows
+        /// </summary>
+        public static void BuildWindows()
+        {
+            var report = new StringBuilder();
+            var sizes = new StringBuilder();
+            bool ok = Build(BuildTarget.StandaloneWindows64, BuildTargetGroup.Standalone,
+                $"Builds/Colours_v{Game2048Nastya.Version}_Windows/Colours.exe", report, sizes);
+            File.WriteAllText(ReportPath, report + "\n" + sizes);
+            Debug.Log("[gc26_2048_nastya] " + report);
+            if (!ok) EditorApplication.Exit(1);
+        }
+
         static bool Build(BuildTarget target, BuildTargetGroup group, string path, StringBuilder report,
             StringBuilder sizes)
         {

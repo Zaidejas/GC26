@@ -708,18 +708,23 @@ namespace GC26._2048Nastya.Tests
             var buttons = overlays.GetComponentsInChildren<Button>(true)
                 .Concat(confirm.GetComponentsInChildren<Button>(true)).ToArray();
             Assert.GreaterOrEqual(buttons.Length, 15);
-            var size = ((RectTransform)buttons[0].transform).sizeDelta;
-            foreach (var b in buttons)
-                Assert.AreEqual(size, ((RectTransform)b.transform).sizeDelta, b.name);
+            // Buttons with a caption are one size; the corner icons (gear, door) are another, all alike.
+            foreach (var group in buttons.GroupBy(b => b.GetComponentInChildren<TMPro.TMP_Text>(true) != null))
+            {
+                var size = ((RectTransform)group.First().transform).sizeDelta;
+                foreach (var b in group)
+                    Assert.AreEqual(size, ((RectTransform)b.transform).sizeDelta, b.name);
+            }
             yield break;
         }
 
         [UnityTest]
-        public IEnumerator HudTitle_2048UnderColours_RightAligned_SameFontAndSize()
+        public IEnumerator SplashTitle_2048UnderColours_RightAligned_SameFontAndSize()
         {
-            yield return null; // let the layout settle
-            var hud = UnityEngine.Object.FindAnyObjectByType<Hud2048>();
-            var texts = hud.GetComponentsInChildren<TMPro.TMP_Text>(true);
+            // The two-line title lives on the splash screen (the HUD has none). The splash is hidden in tests,
+            // so check the structure that lines it up: one vertical layout giving both lines the same width.
+            var splash = UnityEngine.Object.FindAnyObjectByType<Splash2048>(FindObjectsInactive.Include);
+            var texts = splash.GetComponentsInChildren<TMPro.TMP_Text>(true);
             var name = texts.Single(t => t.text == "Colours");
             var number = texts.Single(t => t.text == "2048" && t.transform.parent == name.transform.parent);
 
@@ -727,11 +732,12 @@ namespace GC26._2048Nastya.Tests
             Assert.AreEqual(name.fontSize, number.fontSize);
             Assert.AreEqual(name.fontStyle, number.fontStyle);
             Assert.AreEqual(TMPro.TextAlignmentOptions.Right, number.alignment);
-
-            var a = name.rectTransform;
-            var b = number.rectTransform;
-            Assert.Less(b.position.y, a.position.y, "2048 is below Colours");
-            Assert.AreEqual(a.rect.width, b.rect.width, 0.5f, "same width, so the right edges line up");
+            Assert.Greater(number.transform.GetSiblingIndex(), name.transform.GetSiblingIndex(), "2048 is below Colours");
+            var layout = name.transform.parent.GetComponent<VerticalLayoutGroup>();
+            Assert.IsNotNull(layout, "the lines are stacked by a vertical layout");
+            Assert.IsTrue(layout.childControlWidth && layout.childForceExpandWidth,
+                "same width, so the right edges line up");
+            yield break;
         }
 
         // ---------- exam requirements: "Are you sure?" on leaving, debug menu ----------
@@ -912,6 +918,41 @@ namespace GC26._2048Nastya.Tests
             game.StartTutorial(); // no saved progress yet: starts at once
             Assert.IsNotNull(game.Tutorial);
             Assert.IsFalse(Overlays().IsOpen);
+        }
+
+        [UnityTest]
+        public IEnumerator Levels_EveryBoardPlays_AndTheLevelIsRemembered()
+        {
+            var game = UnityEngine.Object.FindAnyObjectByType<Game2048Nastya>();
+            var hud = UnityEngine.Object.FindAnyObjectByType<Hud2048>();
+            yield return RelaunchWithMenu(game);
+            SkipSplash();
+            var overlays = Overlays();
+
+            for (int i = 0; i < Levels2048.Sizes.Length; i++)
+            {
+                int size = Levels2048.Sizes[i];
+                overlays.ShowLevels();
+                game.ChooseLevel(i);
+                if (hud.IsConfirmOpen) hud.ConfirmYes(); // the previous level's game had moves
+                yield return null; // the old cells are destroyed at the end of the frame
+                Assert.IsFalse(overlays.IsOpen, $"{size}x{size}: the game starts at once");
+                Assert.AreEqual(size, game.State.Board.Size);
+                Assert.AreEqual(Levels2048.GoalFor(size), game.State.Goal);
+                Assert.AreEqual(size, _store.Level);
+                Assert.AreEqual(size * size, View().GetComponentsInChildren<Image>(true)
+                    .Count(img => img.name.StartsWith("Cell")), $"{size}x{size} cells on screen");
+                AssertViewMatchesModel(game, $"{size}x{size} new game");
+
+                for (int m = 0; m < 20 && !game.State.IsOver; m++)
+                    game.Move((Direction2048)(m % 4));
+                game.FinishAnimation();
+                yield return null;
+                AssertViewMatchesModel(game, $"{size}x{size} after moves");
+            }
+
+            yield return RelaunchWithMenu(game);
+            Assert.AreEqual(8, game.State.Board.Size, "Continue brings back the 8x8 game");
         }
     }
 }

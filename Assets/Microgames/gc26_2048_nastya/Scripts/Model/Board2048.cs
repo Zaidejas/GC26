@@ -11,7 +11,7 @@ namespace GC26._2048Nastya
     {
         public const int DefaultSize = 4;
         public const int MinSize = 3;
-        public const int MaxSize = 6;
+        public const int MaxSize = 8;
 
         public int Size { get; }
 

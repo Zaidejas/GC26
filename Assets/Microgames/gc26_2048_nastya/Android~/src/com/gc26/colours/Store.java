@@ -21,7 +21,7 @@ final class Store {
     /** Writes the game in progress. A finished game is not resumable, so it removes the save instead. */
     void saveGame(Model.GameState s) {
         if (s == null) return;
-        saveBest(s.best);
+        saveBest(s.best, s.board.size);
         if (s.isOver) { clearGame(); return; }
         try {
             JSONObject o = new JSONObject();
@@ -39,7 +39,7 @@ final class Store {
         }
     }
 
-    /** The saved game, or null when there is none, it is broken or it had ended. */
+    /** The saved game, or null when there is none, it is broken or it had ended. Best: its own level's. */
     Model.GameState loadGame(int best) {
         String json = prefs.getString("game", null);
         if (json == null || json.trim().isEmpty()) return null;
@@ -56,7 +56,7 @@ final class Store {
                 cells[i] = a.getInt(i);
                 if (cells[i] != 0 && !Model.isPowerOfTwo(cells[i])) throw new IllegalArgumentException("bad tile " + cells[i]);
             }
-            Model.GameState s = new Model.GameState(Model.Board.fromValues(size, cells), score, best, moves,
+            Model.GameState s = new Model.GameState(Model.Board.fromValues(size, cells), score, Math.max(best, loadBest(size)), moves,
                     o.optBoolean("wonShown", false));
             return s.isOver ? null : s;
         } catch (Exception e) {
@@ -67,9 +67,23 @@ final class Store {
 
     void clearGame() { prefs.edit().remove("game").apply(); }
 
-    int loadBest() { return Math.max(0, prefs.getInt("best", 0)); }
+    /** Each level keeps its own best score; 4x4 keeps the old key. */
+    private static String bestKey(int size) { return size == Model.Board.DEFAULT_SIZE ? "best" : "best" + size; }
 
-    void saveBest(int best) { if (best > prefs.getInt("best", 0)) prefs.edit().putInt("best", best).apply(); }
+    int loadBest(int size) { return Math.max(0, prefs.getInt(bestKey(size), 0)); }
+
+    void saveBest(int best, int size) {
+        if (best > prefs.getInt(bestKey(size), 0)) prefs.edit().putInt(bestKey(size), best).apply();
+    }
+
+    /** Board size of the chosen level; new games use it. 4 until the player picks one. */
+    int level() {
+        int size = prefs.getInt("level", Model.Board.DEFAULT_SIZE);
+        for (int l : Model.LEVELS) if (l == size) return size;
+        return Model.Board.DEFAULT_SIZE;
+    }
+
+    void setLevel(int size) { prefs.edit().putInt("level", size).apply(); }
 
     boolean tutorialDone() { return prefs.getBoolean("tutorial", false); }
     void setTutorialDone(boolean v) { prefs.edit().putBoolean("tutorial", v).apply(); }

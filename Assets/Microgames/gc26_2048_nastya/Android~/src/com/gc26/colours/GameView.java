@@ -36,10 +36,9 @@ import java.util.Random;
  * Layout is in reference units of a 1080×1920 portrait screen, like the Unity canvas.
  */
 final class GameView extends View {
-    static final String VERSION = "1.0.17";
-    static final int BOARD_SIZE = Model.Board.DEFAULT_SIZE;
+    static final String VERSION = "1.0.18";
 
-    enum Kind { NONE, WIN, GAME_OVER, PAUSE, MENU, SETTINGS, THEMES, DEBUG, GOAL }
+    enum Kind { NONE, WIN, GAME_OVER, PAUSE, MENU, SETTINGS, THEMES, DEBUG, GOAL, LEVELS }
 
     private final Activity activity;
     private final Store save;
@@ -155,8 +154,7 @@ final class GameView extends View {
         buffered = null;
 
         applyTheme(savedTheme());
-        int best = save.loadBest();
-        Model.GameState saved = save.loadGame(best);
+        Model.GameState saved = save.loadGame(0); // with the best score of its own level
         canContinue = saved != null;
         if (saved != null) show(saved);
         else startNewGame();
@@ -182,6 +180,7 @@ final class GameView extends View {
     }
 
     private void startTutorialGame() {
+        save.setLevel(Model.Board.DEFAULT_SIZE); // the tutorial always teaches the classic 4x4
         startNewGame();
         beginTutorial();
     }
@@ -215,8 +214,10 @@ final class GameView extends View {
     }
 
     private void startNewGame() {
-        int best = Math.max(state == null ? 0 : state.best, save.loadBest());
-        show(Model.GameState.newGame(spawner, best, BOARD_SIZE));
+        int size = save.level();
+        int best = save.loadBest(size);
+        if (state != null && state.board.size == size) best = Math.max(best, state.best);
+        show(Model.GameState.newGame(spawner, best, size));
         save.saveGame(state);
     }
 
@@ -227,6 +228,7 @@ final class GameView extends View {
         animating = false;
         bumpStart = -1f;
         state = s;
+        save.setLevel(s.board.size); // the board on screen is the current level
         invalidate();
     }
 
@@ -330,7 +332,8 @@ final class GameView extends View {
         if (confirmOpen) { closeConfirm(); return; }
         switch (open) {
             case PAUSE: resume(); return;
-            case SETTINGS: showOverlay(Kind.MENU, false); return;
+            case SETTINGS:
+            case LEVELS: showOverlay(Kind.MENU, false); return;
             case DEBUG:
             case THEMES: showOverlay(Kind.SETTINGS, false); return;
             case MENU: askQuit(); return;
@@ -426,6 +429,22 @@ final class GameView extends View {
         invalidate();
     }
 
+    // ---------- levels: 4x4, 6x6, 8x8 ----------
+
+    /** A button in the Levels screen: a new game on that board, asking first when progress would be lost. */
+    private void chooseLevel(int index) {
+        if (open != Kind.LEVELS) return;
+        final int size = Model.LEVELS[index];
+        if (state != null && state.moves > 0 && !state.isOver)
+            showConfirm("Start a new game?", "The current game will be lost.", "New Game", () -> playLevel(size));
+        else playLevel(size);
+    }
+
+    private void playLevel(int size) {
+        save.setLevel(size);
+        startNewGame();
+    }
+
     // ---------- debug menu ----------
 
     private void debugAlmostWin() {
@@ -440,7 +459,7 @@ final class GameView extends View {
     private void debugSetBoard(int[] values, boolean wonShown) {
         if (state == null) return;
         finishAnimation();
-        show(new Model.GameState(Model.Board.fromValues(BOARD_SIZE, values), state.score, state.best, state.moves, wonShown));
+        show(new Model.GameState(Model.Board.fromValues(Model.Board.DEFAULT_SIZE, values), state.score, state.best, state.moves, wonShown));
         save.saveGame(state);
     }
 
@@ -590,7 +609,7 @@ final class GameView extends View {
         buttons.clear();
 
         c.drawColor(theme.background);
-        boolean full = open == Kind.MENU || open == Kind.SETTINGS || open == Kind.THEMES;
+        boolean full = open == Kind.MENU || open == Kind.SETTINGS || open == Kind.THEMES || open == Kind.LEVELS;
         if (!full) drawGame(c, t);
 
         if (open != Kind.NONE) {
@@ -684,7 +703,8 @@ final class GameView extends View {
 
     private float cell() {
         float side = boardRect.width();
-        return Math.max(0f, (side * (1f - 2f * 0.03f) - side * 0.025f * (BOARD_SIZE - 1)) / BOARD_SIZE);
+        int n = state.board.size;
+        return Math.max(0f, (side * (1f - 2f * 0.03f) - side * 0.025f * (n - 1)) / n);
     }
 
     /** Centre of cell (x, y) in pixels; y = 0 is the top row. */
@@ -710,8 +730,9 @@ final class GameView extends View {
         fill.setColor(theme.board);
         c.drawRoundRect(boardRect, side * 0.04f, side * 0.04f, fill);
         fill.setColor(theme.emptyCell);
-        for (int y = 0; y < BOARD_SIZE; y++)
-            for (int x = 0; x < BOARD_SIZE; x++) {
+        int n = state.board.size;
+        for (int y = 0; y < n; y++)
+            for (int x = 0; x < n; x++) {
                 tmp.set(cellX(x) - cs / 2, cellY(y) - cs / 2, cellX(x) + cs / 2, cellY(y) + cs / 2);
                 c.drawRoundRect(tmp, cs * 0.1f, cs * 0.1f, fill);
             }
@@ -727,8 +748,8 @@ final class GameView extends View {
             float pe = animating ? e - Theme.SLIDE : 1e3f;
             float pop = 1f + (MERGE_POP - 1f) * hump(progress(pe, Theme.POP));
             float grow = easeOut(progress(pe, Theme.SPAWN));
-            for (int y = 0; y < BOARD_SIZE; y++)
-                for (int x = 0; x < BOARD_SIZE; x++) {
+            for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++) {
                     Model.Tile tile = state.board.get(x, y);
                     if (tile == null) continue;
                     float scale = tile.id == spawnId ? grow : popIds.contains(tile.id) ? pop : 1f;
@@ -810,6 +831,19 @@ final class GameView extends View {
                 drawScreen(c, "Themes", names, Theme.ALL, actions, selected, () -> showOverlay(Kind.SETTINGS, false));
                 break;
             }
+            case LEVELS: {
+                String[] captions = new String[Model.LEVELS.length];
+                Runnable[] actions = new Runnable[captions.length];
+                int selected = -1;
+                for (int i = 0; i < captions.length; i++) {
+                    final int index = i;
+                    captions[i] = Model.levelCaption(Model.LEVELS[i]);
+                    actions[i] = () -> chooseLevel(index);
+                    if (state != null && state.board.size == Model.LEVELS[i]) selected = i;
+                }
+                drawScreen(c, "Levels", captions, null, actions, selected, () -> showOverlay(Kind.MENU, false));
+                break;
+            }
             case DEBUG:
                 drawDialog(c, "Debug Menu", "Test boards: press Left after choosing one.",
                         new String[]{"Board: One Move to 2048", "Board: One Move to Game Over", "Reset All Progress", "Back"},
@@ -821,7 +855,7 @@ final class GameView extends View {
                         new String[]{"Let's Go"}, new Runnable[]{this::finishTutorial});
                 break;
             case WIN:
-                drawDialog(c, "You made 2048!", "Keep going for a bigger tile?", new String[]{"Keep Going", "New Game"},
+                drawDialog(c, "You made " + state.goal() + "!", "Keep going for a bigger tile?", new String[]{"Keep Going", "New Game"},
                         new Runnable[]{this::keepGoing, this::onOverlayNewGame});
                 break;
             case GAME_OVER:
@@ -838,16 +872,19 @@ final class GameView extends View {
 
     private String soundLabel() { return save.soundOn() ? "Sound Effects: On" : "Sound Effects: Off"; }
 
-    /** Start menu: New Game / Continue / Tutorial centered, the gear, the door and the version (no title). */
+    /** Start menu: New Game / Continue / Levels / Tutorial centered, the gear, the door and the version (no title). */
     private void drawMenu(Canvas c) {
         c.drawColor(theme.background); // opaque in every theme: nothing behind the menu (splash title) shows through
         float cx = (L + R) / 2;
-        float bw = 760 * s, bh = 150 * s, gap = 40 * s, y = (T + B) / 2 - (3 * bh + 2 * gap) / 2;
+        float bw = 760 * s, bh = 150 * s, gap = 40 * s, y = (T + B) / 2 - (4 * bh + 3 * gap) / 2;
         button(c, "New Game", cx - bw / 2, y, cx + bw / 2, y + bh, theme.menuNewGame, theme.menuNewGameText, true,
                 this::menuNewGame, false);
         y += bh + gap;
         button(c, "Continue", cx - bw / 2, y, cx + bw / 2, y + bh, theme.menuContinue, theme.menuContinueText,
                 canContinue, this::continueGame, false);
+        y += bh + gap;
+        button(c, "Levels", cx - bw / 2, y, cx + bw / 2, y + bh, theme.button, theme.hudText, true,
+                () -> showOverlay(Kind.LEVELS, false), false);
         y += bh + gap;
         button(c, "Tutorial", cx - bw / 2, y, cx + bw / 2, y + bh, theme.menuTutorial, theme.menuTutorialText, true,
                 this::startTutorial, false);

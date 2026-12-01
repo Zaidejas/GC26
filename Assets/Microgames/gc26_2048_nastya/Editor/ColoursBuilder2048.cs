@@ -581,7 +581,7 @@ namespace GC26._2048Nastya.EditorTools
             Stretch(root, Vector2.zero, Vector2.one);
             var overlays = root.AddComponent<Overlays2048>();
 
-            // Start menu (GDD 4.0): opaque, three buttons in their own colours in the middle, the settings gear in
+            // Start menu (GDD 4.0): opaque, four buttons in the middle (three in their own colours), the settings gear in
             // the top-right corner, the quit door in the bottom-left corner, version at the bottom.
             var menu = Node("MenuPanel", root.transform);
             Stretch(menu, Vector2.zero, Vector2.one);
@@ -590,12 +590,13 @@ namespace GC26._2048Nastya.EditorTools
             var menuButtons = Node("Buttons", menu.transform);
             var menuButtonsRect = (RectTransform)menuButtons.transform;
             menuButtonsRect.anchorMin = menuButtonsRect.anchorMax = new Vector2(0.5f, 0.5f);
-            menuButtonsRect.sizeDelta = new Vector2(DialogButtonWidth, ButtonsHeight(3));
-            Wire(overlays, "menuNewGameButton", Paint(DialogButton(menuButtons.transform, 0, 3, "NewGameButton", "New Game"),
+            menuButtonsRect.sizeDelta = new Vector2(DialogButtonWidth, ButtonsHeight(4));
+            Wire(overlays, "menuNewGameButton", Paint(DialogButton(menuButtons.transform, 0, 4, "NewGameButton", "New Game"),
                 ThemeColor2048.MenuNewGame, ThemeColor2048.MenuNewGameText));
-            Wire(overlays, "continueButton", Paint(DialogButton(menuButtons.transform, 1, 3, "ContinueButton", "Continue"),
+            Wire(overlays, "continueButton", Paint(DialogButton(menuButtons.transform, 1, 4, "ContinueButton", "Continue"),
                 ThemeColor2048.MenuContinue, ThemeColor2048.MenuContinueText));
-            Wire(overlays, "tutorialButton", Paint(DialogButton(menuButtons.transform, 2, 3, "TutorialButton", "Tutorial"),
+            Wire(overlays, "levelsButton", DialogButton(menuButtons.transform, 2, 4, "LevelsButton", "Levels"));
+            Wire(overlays, "tutorialButton", Paint(DialogButton(menuButtons.transform, 3, 4, "TutorialButton", "Tutorial"),
                 ThemeColor2048.MenuTutorial, ThemeColor2048.MenuTutorialText));
             var menuSafe = PanelSafeArea(menu.transform);
             Wire(overlays, "settingsButton", CornerIconButton(menuSafe, "SettingsButton", SettingsIconPath, Vector2.one));
@@ -663,6 +664,37 @@ namespace GC26._2048Nastya.EditorTools
             Wire(overlays, "themesBackButton", CornerIconButton(PanelSafeArea(themes.transform), "BackButton", ExitIconPath, Vector2.zero));
             themes.SetActive(false);
 
+            // Levels: a full screen like the themes, one button per board size; the current one has a frame.
+            var levels = Node("LevelsPanel", root.transform);
+            Stretch(levels, Vector2.zero, Vector2.one);
+            Bg(levels);
+            Wire(overlays, "levelsPanel", levels.AddComponent<CanvasGroup>());
+            var levelsTitle = Text(Node("Title", levels.transform), "Levels", 110f, ThemeColor2048.Text,
+                TextAlignmentOptions.Center, true);
+            var levelsTitleRect = Stretch(levelsTitle.gameObject, new Vector2(0f, 0.74f), new Vector2(1f, 0.86f));
+            levelsTitleRect.offsetMin = new Vector2(40f, 0f);
+            levelsTitleRect.offsetMax = new Vector2(-40f, 0f);
+            var levelsButtons = Node("Buttons", levels.transform);
+            var levelsButtonsRect = (RectTransform)levelsButtons.transform;
+            levelsButtonsRect.anchorMin = levelsButtonsRect.anchorMax = new Vector2(0.5f, 0.42f);
+            int levelCount = Levels2048.Sizes.Length;
+            levelsButtonsRect.sizeDelta = new Vector2(DialogButtonWidth, ButtonsHeight(levelCount));
+            var levelButtons = new Object[levelCount];
+            for (int i = 0; i < levelCount; i++)
+            {
+                int size = Levels2048.Sizes[i];
+                var button = DialogButton(levelsButtons.transform, i, levelCount, $"Level{size}x{size}Button",
+                    Levels2048.Caption(size));
+                var frame = button.gameObject.AddComponent<Outline>(); // Overlays2048.SetSelectedLevel
+                frame.effectColor = new Color(1f, 1f, 1f, 0.9f);
+                frame.effectDistance = new Vector2(6f, -6f);
+                frame.enabled = i == 0;
+                levelButtons[i] = button;
+            }
+            WireArray(overlays, "levelButtons", levelButtons);
+            Wire(overlays, "levelsBackButton", CornerIconButton(PanelSafeArea(levels.transform), "BackButton", ExitIconPath, Vector2.zero));
+            levels.SetActive(false);
+
             // Debug menu
             var debug = OverlayPanel(root.transform, "DebugPanel", "Debug Menu", 4, 70f, out var debugDialog,
                 "Test boards: press Left after choosing one.");
@@ -682,6 +714,7 @@ namespace GC26._2048Nastya.EditorTools
             var win = OverlayPanel(root.transform, "WinPanel", "You made 2048!", 2, 90f, out var winDialog,
                 "Keep going for a bigger tile?");
             Wire(overlays, "winPanel", win);
+            Wire(overlays, "winTitleText", winDialog.Find("Title").GetComponent<TMP_Text>());
             Wire(overlays, "keepGoingButton", DialogButton(winDialog, 0, 2, "KeepGoingButton", "Keep Going"));
             Wire(overlays, "winNewGameButton", DialogButton(winDialog, 1, 2, "NewGameButton", "New Game"));
 

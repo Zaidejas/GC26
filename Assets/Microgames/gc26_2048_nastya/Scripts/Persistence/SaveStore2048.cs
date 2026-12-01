@@ -29,7 +29,7 @@ namespace GC26._2048Nastya
         public const string FileName = "game.json";
 
         readonly string _folder;
-        readonly string _bestKey, _tutorialKey, _soundKey, _themeKey;
+        readonly string _bestKey, _tutorialKey, _soundKey, _themeKey, _levelKey;
 
         /// <param name="folder">Where game.json lives.</param>
         /// <param name="keyPrefix">PlayerPrefs prefix, for example "gc26_2048_nastya_" (tests use their own).</param>
@@ -40,6 +40,7 @@ namespace GC26._2048Nastya
             _tutorialKey = keyPrefix + "tutorial";
             _soundKey = keyPrefix + "sound";
             _themeKey = keyPrefix + "theme";
+            _levelKey = keyPrefix + "level";
         }
 
         /// <summary>The real save location of this game.</summary>
@@ -55,7 +56,7 @@ namespace GC26._2048Nastya
         public void SaveGame(GameState2048 state)
         {
             if (state == null) return;
-            SaveBest(state.Best);
+            SaveBest(state.Best, state.Board.Size);
             if (state.IsOver)
             {
                 ClearGame();
@@ -84,7 +85,10 @@ namespace GC26._2048Nastya
             }
         }
 
-        /// <summary>The saved game, or null when there is none or it is broken (then a new game should start).</summary>
+        /// <summary>
+        /// The saved game, or null when there is none or it is broken (then a new game should start).
+        /// Its best score is the larger of <paramref name="best"/> and the stored best for its board size.
+        /// </summary>
         public GameState2048 LoadGame(int best)
         {
             string json;
@@ -106,7 +110,7 @@ namespace GC26._2048Nastya
             }
 
             var state = new GameState2048(Board2048.FromValues(data.size, data.cells),
-                data.score, best, data.moves, data.wonShown);
+                data.score, Math.Max(best, LoadBest(data.size)), data.moves, data.wonShown);
             return state.IsOver ? null : state; // a finished game is never resumed
         }
 
@@ -162,12 +166,26 @@ namespace GC26._2048Nastya
 
         // ---------- small values in PlayerPrefs ----------
 
-        public int LoadBest() => Math.Max(0, PlayerPrefs.GetInt(_bestKey, 0));
+        /// <summary>Each level keeps its own best score; 4×4 keeps the old key, so earlier saves still count.</summary>
+        string BestKey(int size) => size == Board2048.DefaultSize ? _bestKey : _bestKey + size;
+
+        public int LoadBest(int size = Board2048.DefaultSize) => Math.Max(0, PlayerPrefs.GetInt(BestKey(size), 0));
 
         /// <summary>Keeps the larger of the stored and the given best score.</summary>
-        public void SaveBest(int best)
+        public void SaveBest(int best, int size = Board2048.DefaultSize)
         {
-            if (best > PlayerPrefs.GetInt(_bestKey, 0)) PlayerPrefs.SetInt(_bestKey, best);
+            if (best > PlayerPrefs.GetInt(BestKey(size), 0)) PlayerPrefs.SetInt(BestKey(size), best);
+        }
+
+        /// <summary>Board size of the chosen level (Levels screen); new games use it. 4 until the player picks one.</summary>
+        public int Level
+        {
+            get
+            {
+                int size = PlayerPrefs.GetInt(_levelKey, Board2048.DefaultSize);
+                return Array.IndexOf(Levels2048.Sizes, size) >= 0 ? size : Board2048.DefaultSize;
+            }
+            set => PlayerPrefs.SetInt(_levelKey, value);
         }
 
         /// <summary>The first-launch tutorial was finished or skipped; later launches open the start menu.</summary>
@@ -198,7 +216,8 @@ namespace GC26._2048Nastya
         public void DeleteAll()
         {
             ClearGame();
-            PlayerPrefs.DeleteKey(_bestKey);
+            foreach (int size in Levels2048.Sizes) PlayerPrefs.DeleteKey(BestKey(size));
+            PlayerPrefs.DeleteKey(_levelKey);
             PlayerPrefs.DeleteKey(_tutorialKey);
             PlayerPrefs.DeleteKey(_soundKey);
             PlayerPrefs.DeleteKey(_themeKey);

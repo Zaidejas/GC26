@@ -14,13 +14,14 @@ namespace GC26._2048Nastya
     /// </summary>
     public sealed class Overlays2048 : MonoBehaviour
     {
-        public enum Kind { None, Win, GameOver, Pause, Menu, Settings, Themes, Debug, Goal }
+        public enum Kind { None, Win, GameOver, Pause, Menu, Settings, Themes, Debug, Goal, Levels }
 
         [Header("Start menu")]
         [SerializeField] CanvasGroup menuPanel;
         [SerializeField] Button menuNewGameButton;
         [SerializeField] Button continueButton;
         [SerializeField] Button tutorialButton;
+        [SerializeField] Button levelsButton;
         [Tooltip("The gear icon in the top-right corner")]
         [SerializeField] Button settingsButton;
         [Tooltip("The door icon in the bottom-left corner")]
@@ -42,6 +43,12 @@ namespace GC26._2048Nastya
         [Tooltip("The door icon in the bottom-left corner")]
         [SerializeField] Button themesBackButton;
 
+        [Header("Levels: one button per board size, in the order of Levels2048.Sizes")]
+        [SerializeField] CanvasGroup levelsPanel;
+        [SerializeField] Button[] levelButtons;
+        [Tooltip("The door icon in the bottom-left corner")]
+        [SerializeField] Button levelsBackButton;
+
         [Header("Debug menu (exam requirement: a debug mode in the build)")]
         [SerializeField] CanvasGroup debugPanel;
         [SerializeField] Button debugAlmostWinButton;
@@ -55,6 +62,7 @@ namespace GC26._2048Nastya
 
         [Header("Win: \"You made 2048!\"")]
         [SerializeField] CanvasGroup winPanel;
+        [SerializeField] TMP_Text winTitleText;
         [SerializeField] Button keepGoingButton;
         [SerializeField] Button winNewGameButton;
 
@@ -94,6 +102,8 @@ namespace GC26._2048Nastya
         public event Action DebugResetClicked;
         /// <summary>A theme button in the Themes screen, by its index.</summary>
         public event Action<int> ThemeClicked;
+        /// <summary>A board size button in the Levels screen, by its index in <see cref="Levels2048.Sizes"/>.</summary>
+        public event Action<int> LevelClicked;
         /// <summary>"Let's Go" on the "Make 2048!" window at the end of the tutorial.</summary>
         public event Action GoalClosed;
 
@@ -129,6 +139,13 @@ namespace GC26._2048Nastya
                 int index = i;
                 themeButtons[i].onClick.AddListener(() => ThemeClicked?.Invoke(index));
             }
+            levelsButton.onClick.AddListener(ShowLevels);
+            levelsBackButton.onClick.AddListener(BackToMenu);
+            for (int i = 0; i < levelButtons.Length; i++)
+            {
+                int index = i;
+                levelButtons[i].onClick.AddListener(() => LevelClicked?.Invoke(index));
+            }
             debugAlmostWinButton.onClick.AddListener(() => DebugAlmostWinClicked?.Invoke());
             debugAlmostOverButton.onClick.AddListener(() => DebugAlmostOverClicked?.Invoke());
             debugResetButton.onClick.AddListener(() => DebugResetClicked?.Invoke());
@@ -149,8 +166,14 @@ namespace GC26._2048Nastya
         public void BackToMenu() => Show(Kind.Menu, menuPanel, 0f);
         public void ShowDebug() => Show(Kind.Debug, debugPanel, 0f);
         public void ShowThemes() => Show(Kind.Themes, themesPanel, 0f);
+        public void ShowLevels() => Show(Kind.Levels, levelsPanel, 0f);
 
-        public void ShowWin() => Show(Kind.Win, winPanel, fadeIn);
+        /// <summary>"You made 2048!" (or 4096, 8192 on the bigger levels).</summary>
+        public void ShowWin(int goal)
+        {
+            if (winTitleText != null) winTitleText.SetText("You made {0}!", goal);
+            Show(Kind.Win, winPanel, fadeIn);
+        }
         public void ShowGoal() => Show(Kind.Goal, goalPanel, fadeIn);
 
         public void ShowGameOver(int score, int best)
@@ -174,6 +197,13 @@ namespace GC26._2048Nastya
                 if (themeButtons[i].TryGetComponent<Outline>(out var frame)) frame.enabled = i == index;
         }
 
+        /// <summary>Marks the current level's button with a light frame, like the chosen theme.</summary>
+        public void SetSelectedLevel(int index)
+        {
+            for (int i = 0; i < levelButtons.Length; i++)
+                if (levelButtons[i].TryGetComponent<Outline>(out var frame)) frame.enabled = i == index;
+        }
+
         public int SelectedTheme
         {
             get
@@ -191,7 +221,7 @@ namespace GC26._2048Nastya
             Open = Kind.None;
         }
 
-        CanvasGroup[] Panels() => new[] { menuPanel, settingsPanel, themesPanel, debugPanel, goalPanel, winPanel, gameOverPanel, pausePanel };
+        CanvasGroup[] Panels() => new[] { menuPanel, settingsPanel, themesPanel, levelsPanel, debugPanel, goalPanel, winPanel, gameOverPanel, pausePanel };
 
         void Show(Kind kind, CanvasGroup panel, float duration)
         {
