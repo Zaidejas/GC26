@@ -8,6 +8,8 @@ Writes 128x128 PNGs to Art/:
   gc26_2048_nastya_PauseIcon.png    two bars
   gc26_2048_nastya_ExitIcon.png     a door frame with an arrow going out to the left
   gc26_2048_nastya_SettingsIcon.png a classic gear
+  gc26_2048_nastya_SoundOnIcon.png  headphones (sound on)
+  gc26_2048_nastya_SoundOffIcon.png the same headphones crossed out (sound off)
 """
 import math
 import os
@@ -121,6 +123,27 @@ def settings_icon():
     return inside
 
 
+def headphones():
+    # A headband arc over the top and a rounded ear cup on each side.
+    band = arc(40.0, 0.0, 180.0)
+    left = union(segment(C - 40, C, C - 40, 52), rounded_rect(C - 50, 22, C - 28, 70, 9))
+    right = union(segment(C + 40, C, C + 40, 52), rounded_rect(C + 28, 22, C + 50, 70, 9))
+    return union(band, left, right)
+
+
+def sound_on_icon():
+    return headphones()
+
+
+def sound_off_icon():
+    # The headphones with a gap cut around a diagonal slash from the top-left to the bottom-right.
+    a, b = (16.0, 112.0), (112.0, 16.0)
+    slash = segment(a[0], a[1], b[0], b[1])
+    gap = segment(a[0], a[1], b[0], b[1], width=W * 2.6)
+    phones = headphones()
+    return lambda x, y: slash(x, y) or (phones(x, y) and not gap(x, y))
+
+
 # ---------- output ----------
 
 def coverage(shape, px, py):
@@ -161,6 +184,8 @@ def main():
     write('PauseIcon', pause_icon())
     write('ExitIcon', exit_icon())
     write('SettingsIcon', settings_icon())
+    write('SoundOnIcon', sound_on_icon())
+    write('SoundOffIcon', sound_off_icon())
 
 
 if __name__ == '__main__':

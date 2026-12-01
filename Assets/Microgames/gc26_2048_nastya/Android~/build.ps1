@@ -1,6 +1,6 @@
 # Builds Colours.apk without Unity and without Gradle: aapt2 -> javac -> d8 -> zipalign -> apksigner.
 # Uses the Android SDK and the JDK that come with the Unity Editor's Android module (or $env:ANDROID_SDK / $env:JDK).
-# Sounds and icons are taken from ../Audio and ../Art, so the game and the APK share one copy.
+# Sounds and icons are taken from ../Audio and ../Art, the font from TextMesh Pro, so the game and the APK share one copy.
 # Usage:  powershell -ExecutionPolicy Bypass -File build.ps1
 $ErrorActionPreference = 'Stop'
 $here = $PSScriptRoot
@@ -23,13 +23,15 @@ function Invoke-Tool { param([string]$exe) & $exe @args; if ($LASTEXITCODE -ne 0
 
 $build = Join-Path $here 'build'
 if (Test-Path $build) { Remove-Item -Recurse -Force $build }
-New-Item -ItemType Directory -Force "$build\classes", "$build\dex", "$build\assets\sfx", "$build\assets\icons" | Out-Null
+New-Item -ItemType Directory -Force "$build\classes", "$build\dex", "$build\assets\sfx", "$build\assets\icons", "$build\assets\fonts" | Out-Null
 
 Write-Host '1/6 assets'
 Copy-Item (Join-Path $here '..\Audio\*.wav') "$build\assets\sfx"
-foreach ($n in 'Undo', 'NewGame', 'Pause', 'Exit', 'Settings') {
+foreach ($n in 'Undo', 'NewGame', 'Pause', 'Exit', 'Settings', 'SoundOn', 'SoundOff') {
     Copy-Item (Join-Path $here "..\Art\gc26_2048_nastya_${n}Icon.png") "$build\assets\icons"
 }
+# The font the Unity build uses (TextMesh Pro's LiberationSans, SIL OFL), so no phone font is needed.
+Copy-Item (Join-Path $here '..\..\..\TextMesh Pro\Fonts\LiberationSans.ttf') "$build\assets\fonts"
 
 Write-Host '2/6 resources'
 Invoke-Tool $aapt2 compile --dir (Join-Path $here 'res') -o "$build\res.zip"

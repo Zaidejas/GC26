@@ -36,7 +36,7 @@ import java.util.Random;
  * Layout is in reference units of a 1080×1920 portrait screen, like the Unity canvas.
  */
 final class GameView extends View {
-    static final String VERSION = "1.0.16";
+    static final String VERSION = "1.0.17";
     static final int BOARD_SIZE = Model.Board.DEFAULT_SIZE;
 
     enum Kind { NONE, WIN, GAME_OVER, PAUSE, MENU, SETTINGS, THEMES, DEBUG, GOAL }
@@ -111,9 +111,11 @@ final class GameView extends View {
         this.sfx = sfx;
         setFocusable(true);
         setFocusableInTouchMode(true);
-        text.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
+        // Our own font from the APK (the one the Unity build uses), so the game looks the same on every phone.
+        text.setTypeface(Typeface.create(Typeface.createFromAsset(activity.getAssets(), "fonts/LiberationSans.ttf"),
+                Typeface.BOLD));
         stroke.setStyle(Paint.Style.STROKE);
-        for (String n : new String[]{"Undo", "NewGame", "Pause", "Exit", "Settings"}) icons.put(n, loadIcon(activity, n));
+        for (String n : new String[]{"Undo", "NewGame", "Pause", "Exit", "Settings", "SoundOn", "SoundOff"}) icons.put(n, loadIcon(activity, n));
         applySound();
         loadOrStartGame(true);
     }
@@ -641,10 +643,12 @@ final class GameView extends View {
         bx += bw + iw * 0.02f;
         iconButton(c, "Pause", bx, hudTop, bx + bw, hudTop + hudH, true, this::pause);
 
-        // Bottom band: the exit door
+        // Bottom band: the exit door on the left, the sound headphones on the right
         float door = 140 * s;
         float doorTop = B - 40 * s - door;
         iconButton(c, "Exit", left, doorTop, left + door, doorTop + door, true, this::askLeave);
+        iconButton(c, save.soundOn() ? "SoundOn" : "SoundOff", right - door, doorTop, right, doorTop + door, true,
+                this::toggleSound);
 
         // Board, centred between the HUD and the hint band
         float hintH = 170 * s;
@@ -825,8 +829,8 @@ final class GameView extends View {
                         new String[]{"Try Again", "To Menu"}, new Runnable[]{this::startNewGame, this::onToMenuClicked});
                 break;
             case PAUSE:
-                drawDialog(c, "Paused", null, new String[]{"Resume", "New Game", soundLabel(), "To Menu"},
-                        new Runnable[]{this::resume, this::onOverlayNewGame, this::toggleSound, this::onToMenuClicked});
+                drawDialog(c, "Paused", null, new String[]{"Resume", "New Game", "To Menu"},
+                        new Runnable[]{this::resume, this::onOverlayNewGame, this::onToMenuClicked});
                 break;
             default: break;
         }

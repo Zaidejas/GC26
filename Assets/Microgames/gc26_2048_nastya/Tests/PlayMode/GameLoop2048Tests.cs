@@ -530,6 +530,24 @@ namespace GC26._2048Nastya.Tests
             Assert.IsTrue(_store.SoundOn);
         }
 
+        [UnityTest]
+        public IEnumerator HeadphonesButton_OnTheBoard_TogglesSoundAndIcon()
+        {
+            var hud = UnityEngine.Object.FindAnyObjectByType<Hud2048>();
+            var sfx = UnityEngine.Object.FindAnyObjectByType<Sfx2048>();
+            Assert.IsTrue(hud.ShowsSoundOn, "headphones while the sound is on");
+
+            hud.ClickSound();
+            yield return null;
+            Assert.IsTrue(sfx.Muted);
+            Assert.IsFalse(_store.SoundOn, "saved");
+            Assert.IsFalse(hud.ShowsSoundOn, "crossed-out headphones while the sound is off");
+
+            hud.ClickSound();
+            Assert.IsFalse(sfx.Muted);
+            Assert.IsTrue(hud.ShowsSoundOn);
+        }
+
         // ---------- splash and title ----------
 
         /// <summary>Launches the game again (standalone "To menu"), this time with the splash and the start menu.</summary>

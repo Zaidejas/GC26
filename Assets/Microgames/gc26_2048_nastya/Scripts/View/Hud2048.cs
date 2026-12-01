@@ -7,7 +7,7 @@ namespace GC26._2048Nastya
 {
     /// <summary>
     /// One row at the top: score, best and the Undo, New game and Pause icon buttons; the Exit icon button in the
-    /// bottom-left corner; and the "Are you sure?" dialog.
+    /// bottom-left corner; the sound on/off icon button in the bottom-right corner; and the "Are you sure?" dialog.
     /// </summary>
     public sealed class Hud2048 : MonoBehaviour
     {
@@ -20,6 +20,11 @@ namespace GC26._2048Nastya
         [SerializeField] Graphic undoIcon;
         [Tooltip("The door in the bottom-left corner: back to the menu (asks first)")]
         [SerializeField] Button exitButton;
+        [Tooltip("The headphones in the bottom-right corner: sound effects on/off")]
+        [SerializeField] Button soundButton;
+        [SerializeField] Image soundIcon;
+        [SerializeField] Sprite soundOnSprite;
+        [SerializeField] Sprite soundOffSprite;
 
         [Tooltip("The line under the board: tutorial instructions (GDD 4.0.1)")]
         [SerializeField] TMP_Text hintText;
@@ -36,6 +41,7 @@ namespace GC26._2048Nastya
         public event Action NewGameClicked;
         public event Action UndoClicked;
         public event Action ExitClicked;
+        public event Action SoundClicked;
 
         Action _onConfirm;
 
@@ -47,6 +53,7 @@ namespace GC26._2048Nastya
             newGameButton.onClick.AddListener(() => NewGameClicked?.Invoke());
             if (undoButton != null) undoButton.onClick.AddListener(() => UndoClicked?.Invoke());
             if (exitButton != null) exitButton.onClick.AddListener(() => ExitClicked?.Invoke());
+            if (soundButton != null) soundButton.onClick.AddListener(() => SoundClicked?.Invoke());
             confirmYesButton.onClick.AddListener(Confirm);
             confirmNoButton.onClick.AddListener(CloseConfirm);
             confirmPanel.SetActive(false);
@@ -70,6 +77,17 @@ namespace GC26._2048Nastya
                 undoIcon.color = c;
             }
         }
+
+        /// <summary>Headphones when the sound effects are on, crossed-out headphones when they are off.</summary>
+        public void SetSound(bool on)
+        {
+            if (soundIcon != null) soundIcon.sprite = on ? soundOnSprite : soundOffSprite;
+        }
+
+        public bool ShowsSoundOn => soundIcon != null && soundIcon.sprite == soundOnSprite;
+
+        /// <summary>A click on the headphones (tests).</summary>
+        public void ClickSound() => soundButton.onClick.Invoke();
 
         public bool IsUndoAvailable => undoButton != null && undoButton.interactable;
 

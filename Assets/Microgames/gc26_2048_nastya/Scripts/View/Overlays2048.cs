@@ -69,8 +69,6 @@ namespace GC26._2048Nastya
         [SerializeField] Button resumeButton;
         [SerializeField] Button pauseNewGameButton;
         [SerializeField] Button pauseMenuButton;
-        [SerializeField] Button soundButton;
-        [SerializeField] TMP_Text soundLabel;
 
         [SerializeField] float fadeIn = 0.4f;
 
@@ -81,7 +79,7 @@ namespace GC26._2048Nastya
         public event Action NewGameClicked;
         /// <summary>"To menu" on the game over overlay or in the pause menu.</summary>
         public event Action ToMenuClicked;
-        /// <summary>"Sound Effects: On/Off" in the pause menu or in the settings.</summary>
+        /// <summary>"Sound Effects: On/Off" in the settings.</summary>
         public event Action SoundClicked;
         /// <summary>"New Game" in the start menu.</summary>
         public event Action MenuNewGameClicked;
@@ -115,7 +113,6 @@ namespace GC26._2048Nastya
             resumeButton.onClick.AddListener(() => ResumeClicked?.Invoke());
             pauseNewGameButton.onClick.AddListener(() => NewGameClicked?.Invoke());
             pauseMenuButton.onClick.AddListener(() => ToMenuClicked?.Invoke());
-            soundButton.onClick.AddListener(() => SoundClicked?.Invoke());
 
             menuNewGameButton.onClick.AddListener(() => MenuNewGameClicked?.Invoke());
             continueButton.onClick.AddListener(() => ContinueClicked?.Invoke());
@@ -167,9 +164,7 @@ namespace GC26._2048Nastya
 
         public void SetSound(bool on)
         {
-            string label = on ? "Sound Effects: On" : "Sound Effects: Off";
-            soundLabel.SetText(label);
-            settingsSoundLabel.SetText(label);
+            settingsSoundLabel.SetText(on ? "Sound Effects: On" : "Sound Effects: Off");
         }
 
         /// <summary>Marks the chosen theme's button with a light frame.</summary>

@@ -28,6 +28,8 @@ namespace GC26._2048Nastya.EditorTools
         const string PauseIconPath = Root + "/Art/gc26_2048_nastya_PauseIcon.png";
         const string ExitIconPath = Root + "/Art/gc26_2048_nastya_ExitIcon.png";
         const string SettingsIconPath = Root + "/Art/gc26_2048_nastya_SettingsIcon.png";
+        const string SoundOnIconPath = Root + "/Art/gc26_2048_nastya_SoundOnIcon.png";
+        const string SoundOffIconPath = Root + "/Art/gc26_2048_nastya_SoundOffIcon.png";
         const string ThemePath = Root + "/Art/gc26_2048_nastya_Theme.asset";
         const string CellPrefabPath = Root + "/Prefabs/gc26_2048_nastya_Cell.prefab";
         const string TilePrefabPath = Root + "/Prefabs/gc26_2048_nastya_Tile.prefab";
@@ -282,6 +284,11 @@ namespace GC26._2048Nastya.EditorTools
             var hint = BuildHint(safe.transform);
             Wire(hud, "hintText", hint);
             Wire(hud, "exitButton", CornerIconButton(safe.transform, "ExitButton", ExitIconPath, Vector2.zero));
+            var sound = CornerIconButton(safe.transform, "SoundButton", SoundOnIconPath, Vector2.right);
+            Wire(hud, "soundButton", sound);
+            Wire(hud, "soundIcon", sound.transform.Find("Icon").GetComponent<Image>());
+            Wire(hud, "soundOnSprite", IconSprite(SoundOnIconPath));
+            Wire(hud, "soundOffSprite", IconSprite(SoundOffIconPath));
             var overlays = BuildOverlays(canvasGo.transform);
             var confirmPanel = BuildConfirm(canvasGo.transform, hud, out var yes, out var no);
             var splash = BuildSplash(canvasGo.transform);
@@ -365,7 +372,7 @@ namespace GC26._2048Nastya.EditorTools
 
         /// <summary>
         /// A square icon button in a corner: bottom-left (0, 0) for the door that leaves this screen,
-        /// top-right (1, 1) for the settings gear.
+        /// bottom-right (1, 0) for the sound headphones, top-right (1, 1) for the settings gear.
         /// </summary>
         static Button CornerIconButton(Transform parent, string name, string iconPath, Vector2 corner)
         {
@@ -687,14 +694,12 @@ namespace GC26._2048Nastya.EditorTools
             Wire(overlays, "gameOverMenuButton", DialogButton(overDialog, 1, 2, "MenuButton", "To Menu"));
 
             // Pause (T42)
-            var pause = OverlayPanel(root.transform, "PausePanel", "Paused", 4, 0f, out var pauseDialog);
+            // The sound toggle is not here: it is the headphones in the bottom-right corner of the board.
+            var pause = OverlayPanel(root.transform, "PausePanel", "Paused", 3, 0f, out var pauseDialog);
             Wire(overlays, "pausePanel", pause);
-            Wire(overlays, "resumeButton", DialogButton(pauseDialog, 0, 4, "ResumeButton", "Resume"));
-            Wire(overlays, "pauseNewGameButton", DialogButton(pauseDialog, 1, 4, "NewGameButton", "New Game"));
-            var sound = DialogButton(pauseDialog, 2, 4, "SoundButton", "Sound Effects: On");
-            Wire(overlays, "soundButton", sound);
-            Wire(overlays, "soundLabel", sound.GetComponentInChildren<TMP_Text>());
-            Wire(overlays, "pauseMenuButton", DialogButton(pauseDialog, 3, 4, "MenuButton", "To Menu"));
+            Wire(overlays, "resumeButton", DialogButton(pauseDialog, 0, 3, "ResumeButton", "Resume"));
+            Wire(overlays, "pauseNewGameButton", DialogButton(pauseDialog, 1, 3, "NewGameButton", "New Game"));
+            Wire(overlays, "pauseMenuButton", DialogButton(pauseDialog, 2, 3, "MenuButton", "To Menu"));
 
             return overlays;
         }

@@ -17,7 +17,7 @@ namespace GC26._2048Nastya
         /// Layout version of the entry scene. ColoursBuilder2048 stamps it into the scene; bump it whenever the
         /// builder adds or rewires objects, and the editor rebuilds an older scene by itself.
         /// </summary>
-        public const int SceneVersion = 15;
+        public const int SceneVersion = 17;
 
         /// <summary>Shown in the start menu: major.minor.build, the build being <see cref="SceneVersion"/>.</summary>
         public static readonly string Version = "1.0." + SceneVersion;
@@ -99,6 +99,7 @@ namespace GC26._2048Nastya
             hud.NewGameClicked += OnNewGameRequested;
             hud.UndoClicked += Undo;
             hud.ExitClicked += AskLeave;
+            hud.SoundClicked += ToggleSound;
             overlays.KeepGoingClicked += KeepGoing;
             overlays.TryAgainClicked += StartNewGame;
             overlays.ResumeClicked += Resume;
@@ -154,6 +155,7 @@ namespace GC26._2048Nastya
                 hud.NewGameClicked -= OnNewGameRequested;
                 hud.UndoClicked -= Undo;
                 hud.ExitClicked -= AskLeave;
+                hud.SoundClicked -= ToggleSound;
             }
             if (overlays != null)
             {
@@ -481,7 +483,7 @@ namespace GC26._2048Nastya
             else sfx.Slide();
         }
 
-        /// <summary>T53: the pause menu toggle; saved at once, so it survives a restart.</summary>
+        /// <summary>T53: the headphones in the bottom-right corner of the board, or the settings; saved at once.</summary>
         public void ToggleSound()
         {
             _save.SoundOn = !_save.SoundOn;
@@ -493,6 +495,7 @@ namespace GC26._2048Nastya
             bool on = _save.SoundOn;
             if (sfx != null) sfx.Muted = !on;
             overlays.SetSound(on);
+            hud.SetSound(on);
         }
 
         // ---------- "Are you sure?" (exam: leaving the game asks first) ----------
