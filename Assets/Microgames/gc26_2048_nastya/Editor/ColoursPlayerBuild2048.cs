@@ -58,8 +58,11 @@ namespace GC26._2048Nastya.EditorTools
                 PlayerSettings.bundleVersion = Game2048Nastya.Version;
                 PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, AndroidId);
                 // The project carries the packages of every GC26 game (Visual Scripting, Localization, ...);
-                // High stripping drops the code this game never calls.
-                PlayerSettings.SetManagedStrippingLevel(named, ManagedStrippingLevel.High);
+                // High stripping drops the code this game never calls. Only on Windows (Mono), where the build
+                // was tested and is close to the 100 MB limit; the Android build (IL2CPP) did not respond to
+                // touches with High, so it keeps Unity's safe default, Minimal (the APK stays far below 100 MB).
+                PlayerSettings.SetManagedStrippingLevel(named,
+                    target == BuildTarget.Android ? ManagedStrippingLevel.Minimal : ManagedStrippingLevel.High);
                 if (target == BuildTarget.StandaloneWindows64)
                 {
                     // A flat 2D UI game needs nothing from DirectX 12: D3D11 alone leaves out the D3D12 folder.

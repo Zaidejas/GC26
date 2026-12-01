@@ -1,5 +1,14 @@
-<!-- High code stripping in the exam builds must keep the game's own code whole:
-     SaveData2048 fields are read only through JsonUtility, which the linker cannot see. -->
+<!-- High code stripping in the exam builds (ColoursPlayerBuild2048) must keep whole everything that is
+     found through reflection, which the linker cannot see:
+     - GC26._2048Nastya: SaveData2048 fields are read only through JsonUtility.
+     - Unity.InputSystem: devices (touchscreen, keyboard), controls, composites and processors are created from
+       layout names. Without this, touches, swipes and the Back button do nothing on Android.
+     - UnityEngine.UI, Unity.TextMeshPro: buttons, the EventSystem and text components set up from the scene.
+     - GC26.Core: the shell API the game talks to. -->
 <linker>
   <assembly fullname="GC26._2048Nastya" preserve="all"/>
+  <assembly fullname="GC26.Core" preserve="all"/>
+  <assembly fullname="Unity.InputSystem" preserve="all"/>
+  <assembly fullname="UnityEngine.UI" preserve="all"/>
+  <assembly fullname="Unity.TextMeshPro" preserve="all"/>
 </linker>

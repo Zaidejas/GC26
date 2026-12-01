@@ -1,0 +1,84 @@
+package com.gc26.colours;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.util.Log;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+/**
+ * Saves, as in SaveStore2048: the game in progress as JSON (version, size, cells, score, moves, wonShown),
+ * the best score and the small flags. Never throws: a missing or broken save just means "start a new game".
+ */
+final class Store {
+    private static final String TAG = "Colours";
+    private static final int VERSION = 1;
+    private final SharedPreferences prefs;
+
+    Store(Context context) { prefs = context.getSharedPreferences("gc26_2048_nastya", Context.MODE_PRIVATE); }
+
+    /** Writes the game in progress. A finished game is not resumable, so it removes the save instead. */
+    void saveGame(Model.GameState s) {
+        if (s == null) return;
+        saveBest(s.best);
+        if (s.isOver) { clearGame(); return; }
+        try {
+            JSONObject o = new JSONObject();
+            o.put("version", VERSION);
+            o.put("size", s.board.size);
+            JSONArray cells = new JSONArray();
+            for (int v : s.board.toValues()) cells.put(v);
+            o.put("cells", cells);
+            o.put("score", s.score);
+            o.put("moves", s.moves);
+            o.put("wonShown", s.wonShown);
+            prefs.edit().putString("game", o.toString()).apply();
+        } catch (Exception e) {
+            Log.w(TAG, "could not save the game: " + e.getMessage());
+        }
+    }
+
+    /** The saved game, or null when there is none, it is broken or it had ended. */
+    Model.GameState loadGame(int best) {
+        String json = prefs.getString("game", null);
+        if (json == null || json.trim().isEmpty()) return null;
+        try {
+            JSONObject o = new JSONObject(json);
+            int version = o.getInt("version"), size = o.getInt("size"), score = o.getInt("score"), moves = o.getInt("moves");
+            if (version != VERSION) throw new IllegalArgumentException("version " + version);
+            if (size < Model.Board.MIN_SIZE || size > Model.Board.MAX_SIZE) throw new IllegalArgumentException("size " + size);
+            JSONArray a = o.getJSONArray("cells");
+            if (a.length() != size * size) throw new IllegalArgumentException(a.length() + " cells");
+            if (score < 0 || moves < 0) throw new IllegalArgumentException("negative score or moves");
+            int[] cells = new int[a.length()];
+            for (int i = 0; i < cells.length; i++) {
+                cells[i] = a.getInt(i);
+                if (cells[i] != 0 && !Model.isPowerOfTwo(cells[i])) throw new IllegalArgumentException("bad tile " + cells[i]);
+            }
+            Model.GameState s = new Model.GameState(Model.Board.fromValues(size, cells), score, best, moves,
+                    o.optBoolean("wonShown", false));
+            return s.isOver ? null : s;
+        } catch (Exception e) {
+            Log.w(TAG, "ignoring the saved game: " + e.getMessage());
+            return null;
+        }
+    }
+
+    void clearGame() { prefs.edit().remove("game").apply(); }
+
+    int loadBest() { return Math.max(0, prefs.getInt("best", 0)); }
+
+    void saveBest(int best) { if (best > prefs.getInt("best", 0)) prefs.edit().putInt("best", best).apply(); }
+
+    boolean tutorialDone() { return prefs.getBoolean("tutorial", false); }
+    void setTutorialDone(boolean v) { prefs.edit().putBoolean("tutorial", v).apply(); }
+
+    boolean soundOn() { return prefs.getBoolean("sound", true); }
+    void setSoundOn(boolean v) { prefs.edit().putBoolean("sound", v).apply(); }
+
+    String themeName() { return prefs.getString("theme", ""); }
+    void setThemeName(String v) { prefs.edit().putString("theme", v == null ? "" : v).apply(); }
+
+    void deleteAll() { prefs.edit().clear().apply(); }
+}
