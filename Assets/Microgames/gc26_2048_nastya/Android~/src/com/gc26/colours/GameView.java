@@ -36,7 +36,7 @@ import java.util.Random;
  * Layout is in reference units of a 1080×1920 portrait screen, like the Unity canvas.
  */
 final class GameView extends View {
-    static final String VERSION = "1.0.15";
+    static final String VERSION = "1.0.16";
     static final int BOARD_SIZE = Model.Board.DEFAULT_SIZE;
 
     enum Kind { NONE, WIN, GAME_OVER, PAUSE, MENU, SETTINGS, THEMES, DEBUG, GOAL }
@@ -836,6 +836,7 @@ final class GameView extends View {
 
     /** Start menu: New Game / Continue / Tutorial centered, the gear, the door and the version (no title). */
     private void drawMenu(Canvas c) {
+        c.drawColor(theme.background); // opaque in every theme: nothing behind the menu (splash title) shows through
         float cx = (L + R) / 2;
         float bw = 760 * s, bh = 150 * s, gap = 40 * s, y = (T + B) / 2 - (3 * bh + 2 * gap) / 2;
         button(c, "New Game", cx - bw / 2, y, cx + bw / 2, y + bh, theme.menuNewGame, theme.menuNewGameText, true,
