@@ -834,11 +834,10 @@ final class GameView extends View {
 
     private String soundLabel() { return save.soundOn() ? "Sound Effects: On" : "Sound Effects: Off"; }
 
-    /** Start menu: the title, New Game / Continue / Tutorial, the gear, the door and the version. */
+    /** Start menu: New Game / Continue / Tutorial centered, the gear, the door and the version (no title). */
     private void drawMenu(Canvas c) {
         float cx = (L + R) / 2;
-        drawTitle(c, cx, T + (B - T) * 0.3f);
-        float bw = 760 * s, bh = 150 * s, gap = 40 * s, y = T + (B - T) * 0.52f;
+        float bw = 760 * s, bh = 150 * s, gap = 40 * s, y = (T + B) / 2 - (3 * bh + 2 * gap) / 2;
         button(c, "New Game", cx - bw / 2, y, cx + bw / 2, y + bh, theme.menuNewGame, theme.menuNewGameText, true,
                 this::menuNewGame, false);
         y += bh + gap;
