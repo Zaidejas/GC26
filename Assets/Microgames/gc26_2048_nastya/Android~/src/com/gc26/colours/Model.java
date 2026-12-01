@@ -52,7 +52,7 @@ final class Model {
     /** The Levels screen (Levels2048): board sizes; a bigger board asks for a bigger tile. */
     static final int[] LEVELS = {4, 6, 8};
 
-    static int goalFor(int size) { return size >= 8 ? 8192 : size >= 6 ? 4096 : 2048; }
+    static int goalFor(int size) { return size >= 8 ? 16384 : size >= 6 ? 8192 : 1024; }
 
     static String levelCaption(int size) { return size + " x " + size + "  (" + goalFor(size) + ")"; }
 
@@ -222,7 +222,7 @@ final class Model {
 
     /** One game: board, score, best score and flags. */
     static final class GameState {
-        static final int WIN_VALUE = 2048, START_TILES = 2;
+        static final int START_TILES = 2;
 
         Board board;
         int score, best, moves;
@@ -278,7 +278,7 @@ final class Model {
         }
     }
 
-    /** The first game with comments under the board; ends with "Make 2048!". */
+    /** The first game with comments under the board; ends with "Make 1024!". */
     static final class Tutorial {
         enum Step { MOVE, NEW_TILE, MERGE, SCORE, GOAL }
 
@@ -292,7 +292,7 @@ final class Model {
                 case NEW_TILE: return "After every move a new 2 or 4 appears. Move again.";
                 case MERGE: return "Two equal tiles merge into one. Push two equal tiles together.";
                 case SCORE: return "Each merge adds the new tile to your score. Keep going!";
-                default: return "Make 2048!";
+                default: return "Make 1024!";
             }
         }
 

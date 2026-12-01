@@ -2,16 +2,16 @@ namespace GC26._2048Nastya
 {
     /// <summary>
     /// The Levels screen: board sizes and the tile each one asks for. A bigger board has more room,
-    /// so its goal is higher: 4×4 → 2048 (the classic, level 1), 6×6 → 4096, 8×8 → 8192.
+    /// so its goal is higher: 4×4 → 1024 (level 1), 6×6 → 8192, 8×8 → 16384.
     /// </summary>
     public static class Levels2048
     {
         public static readonly int[] Sizes = { 4, 6, 8 };
 
         /// <summary>The tile that wins a game on a <paramref name="size"/>×<paramref name="size"/> board.</summary>
-        public static int GoalFor(int size) => size >= 8 ? 8192 : size >= 6 ? 4096 : 2048;
+        public static int GoalFor(int size) => size >= 8 ? 16384 : size >= 6 ? 8192 : 1024;
 
-        /// <summary>Button caption, for example "6 x 6  (4096)". ASCII only: the game font may lack × and ·.</summary>
+        /// <summary>Button caption, for example "6 x 6  (8192)". ASCII only: the game font may lack × and ·.</summary>
         public static string Caption(int size) => $"{size} x {size}  ({GoalFor(size)})";
     }
 }

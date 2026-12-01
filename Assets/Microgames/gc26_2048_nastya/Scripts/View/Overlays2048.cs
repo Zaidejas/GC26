@@ -56,7 +56,7 @@ namespace GC26._2048Nastya
         [SerializeField] Button debugResetButton;
         [SerializeField] Button debugBackButton;
 
-        [Header("End of the tutorial: \"Make 2048!\"")]
+        [Header("End of the tutorial: \"Make 1024!\"")]
         [SerializeField] CanvasGroup goalPanel;
         [SerializeField] Button goalButton;
 
@@ -104,7 +104,7 @@ namespace GC26._2048Nastya
         public event Action<int> ThemeClicked;
         /// <summary>A board size button in the Levels screen, by its index in <see cref="Levels2048.Sizes"/>.</summary>
         public event Action<int> LevelClicked;
-        /// <summary>"Let's Go" on the "Make 2048!" window at the end of the tutorial.</summary>
+        /// <summary>"Let's Go" on the "Make 1024!" window at the end of the tutorial.</summary>
         public event Action GoalClosed;
 
         public Kind Open { get; private set; }
@@ -168,7 +168,7 @@ namespace GC26._2048Nastya
         public void ShowThemes() => Show(Kind.Themes, themesPanel, 0f);
         public void ShowLevels() => Show(Kind.Levels, levelsPanel, 0f);
 
-        /// <summary>"You made 2048!" (or 4096, 8192 on the bigger levels).</summary>
+        /// <summary>"You made 1024!" (or 8192, 16384 on the bigger levels).</summary>
         public void ShowWin(int goal)
         {
             if (winTitleText != null) winTitleText.SetText("You made {0}!", goal);

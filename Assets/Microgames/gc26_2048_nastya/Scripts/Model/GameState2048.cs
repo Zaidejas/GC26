@@ -18,8 +18,6 @@ namespace GC26._2048Nastya
     /// <summary>One game: board, score, best score and flags (TDD 4.5). Pure C#.</summary>
     public sealed class GameState2048
     {
-        /// <summary>The classic goal (4×4). Bigger boards ask for more: see <see cref="Goal"/>.</summary>
-        public const int WinValue = 2048;
         public const int StartTiles = 2;
 
         public Board2048 Board;

@@ -3,7 +3,7 @@ namespace GC26._2048Nastya
     /// <summary>
     /// The tutorial (GDD 4.0.1) is the start of a real game with comments: the player plays a normal game and
     /// the line under the board explains what just happened. Nothing is prepared or restricted: every move counts,
-    /// new tiles spawn as usual. After the last comment the game shows "Make 2048!" and the player is on their own.
+    /// new tiles spawn as usual. After the last comment the game shows "Make 1024!" and the player is on their own.
     /// Pure C#, like the rest of the model.
     /// </summary>
     public sealed class Tutorial2048
@@ -12,7 +12,7 @@ namespace GC26._2048Nastya
 
         public Step Current { get; private set; } = Step.Move;
 
-        /// <summary>All comments are given; the game shows the "Make 2048!" window.</summary>
+        /// <summary>All comments are given; the game shows the "Make 1024!" window.</summary>
         public bool ReachedGoal => Current == Step.Goal;
 
         public string Text => TextFor(Current);
@@ -23,7 +23,7 @@ namespace GC26._2048Nastya
             Step.NewTile => "After every move a new 2 or 4 appears. Move again.",
             Step.Merge => "Two equal tiles merge into one. Push two equal tiles together.",
             Step.Score => "Each merge adds the new tile to your score. Keep going!",
-            _ => "Make 2048!",
+            _ => "Make 1024!",
         };
 
         /// <summary>

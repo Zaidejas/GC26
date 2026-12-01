@@ -7,7 +7,7 @@ namespace GC26._2048Nastya
     /// <summary>
     /// One tile on screen (prefab gc26_2048_nastya_Tile). Only displays; never changes game state.
     /// High tiles get a soft glow behind them and a light outline (GDD 5.2, also for color-blind players);
-    /// 2048 and above pulse their glow.
+    /// tiles at the level goal and above pulse their glow.
     /// </summary>
     public sealed class TileView2048 : MonoBehaviour
     {
@@ -28,14 +28,17 @@ namespace GC26._2048Nastya
 
         /// <summary>Glow strength from the theme, 0..1 (0 = no glow).</summary>
         public float Glow { get; private set; }
-        public bool IsPulsing => enabled && Glow > 0f && Value >= GameState2048.WinValue;
+        public bool IsPulsing => enabled && Glow > 0f && Value >= _goal;
 
         Color _glowColor;
+        int _goal = int.MaxValue;
 
         void Awake() => enabled = false; // Update runs only for pulsing tiles
 
-        public void Set(int value, Theme2048 theme, float tileSize)
+        /// <param name="goal">The level goal (Levels2048): tiles from this value up pulse.</param>
+        public void Set(int value, Theme2048 theme, float tileSize, int goal)
         {
+            _goal = goal;
             var style = theme.StyleFor(value);
             background.color = style.tile;
             label.color = style.text;
@@ -58,7 +61,7 @@ namespace GC26._2048Nastya
                 float w = outlineWidth * Glow * tileSize / Theme2048.ReferenceTileSize;
                 outline.effectDistance = new Vector2(w, -w);
             }
-            enabled = glow != null && Glow > 0f && value >= GameState2048.WinValue;
+            enabled = glow != null && Glow > 0f && value >= goal;
         }
 
         public void Place(Vector2 position, float size)
@@ -72,7 +75,7 @@ namespace GC26._2048Nastya
         void Update()
         {
             if (glow == null) { enabled = false; return; } // an older prefab without the glow layer
-            // 2048+: the glow breathes. Unscaled time, like every animation in this game.
+            // The level goal and above: the glow breathes. Unscaled time, like every animation in this game.
             float k = 1f - pulseDepth * (0.5f + 0.5f * Mathf.Cos(Time.unscaledTime * 2f * Mathf.PI / pulsePeriod));
             var c = _glowColor;
             c.a *= k;

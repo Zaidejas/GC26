@@ -199,7 +199,7 @@ final class GameView extends View {
         showOverlay(Kind.GOAL, true);
     }
 
-    /** "Let's Go" on the "Make 2048!" window: the tutorial is over. */
+    /** "Let's Go" on the "Make 1024!" window: the tutorial is over. */
     private void finishTutorial() {
         if (tutorial == null) return;
         tutorial = null;
@@ -448,7 +448,7 @@ final class GameView extends View {
     // ---------- debug menu ----------
 
     private void debugAlmostWin() {
-        debugSetBoard(new int[]{1024, 1024, 0, 0, 512, 256, 128, 64, 0, 0, 0, 0, 2, 0, 0, 0}, false);
+        debugSetBoard(new int[]{512, 512, 0, 0, 256, 128, 64, 32, 0, 0, 0, 0, 2, 0, 0, 0}, false);
     }
 
     private void debugAlmostGameOver() {
@@ -641,7 +641,7 @@ final class GameView extends View {
     private boolean needsFrames(float t) {
         if (animating || splashOn || bumpStart >= 0) return true;
         if (openFades && open != Kind.NONE && t - openedAt < OVERLAY_FADE) return true;
-        return state != null && open == Kind.NONE && state.board.maxValue() >= Model.GameState.WIN_VALUE; // glow pulse
+        return state != null && open == Kind.NONE && state.board.maxValue() >= state.goal(); // glow pulse
     }
 
     // ---------- game screen ----------
@@ -767,7 +767,7 @@ final class GameView extends View {
         int color = theme.tileColor[i];
         if (glow > 0f) {
             float a = glow * 0.75f;
-            if (value >= Model.GameState.WIN_VALUE) // 2048 and above: the glow breathes
+            if (state != null && value >= state.goal()) // the level goal and above: the glow breathes
                 a *= 1f - 0.45f * (0.5f + 0.5f * (float) Math.cos(t * 2f * Math.PI / 1.2f));
             int ga = Math.round(a * 255);
             fill.setShader(new RadialGradient(cx, cy, half * 1.45f,
@@ -846,12 +846,12 @@ final class GameView extends View {
             }
             case DEBUG:
                 drawDialog(c, "Debug Menu", "Test boards: press Left after choosing one.",
-                        new String[]{"Board: One Move to 2048", "Board: One Move to Game Over", "Reset All Progress", "Back"},
+                        new String[]{"Board: One Move to 1024", "Board: One Move to Game Over", "Reset All Progress", "Back"},
                         new Runnable[]{this::debugAlmostWin, this::debugAlmostGameOver, this::askResetProgress,
                                 () -> showOverlay(Kind.SETTINGS, false)});
                 break;
             case GOAL:
-                drawDialog(c, "Make 2048!", "Join tiles until one of them reaches 2048.\nTip: keep your biggest tile in a corner.",
+                drawDialog(c, "Make 1024!", "Join tiles until one of them reaches 1024.\nTip: keep your biggest tile in a corner.",
                         new String[]{"Let's Go"}, new Runnable[]{this::finishTutorial});
                 break;
             case WIN:

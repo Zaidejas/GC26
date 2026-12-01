@@ -96,7 +96,7 @@ namespace GC26._2048Nastya
             _theme = theme;
             if (boardImage != null) boardImage.color = theme.board;
             foreach (var cell in _cells) cell.color = theme.emptyCell;
-            foreach (var view in _views.Values) view.Set(view.Value, theme, CellSize);
+            foreach (var view in _views.Values) view.Set(view.Value, theme, CellSize, Levels2048.GoalFor(_size));
         }
 
         /// <summary>
@@ -285,7 +285,7 @@ namespace GC26._2048Nastya
                         view = _pool.Get();
                         _views.Add(tile.Id, view);
                     }
-                    view.Set(tile.Value, _theme, CellSize);
+                    view.Set(tile.Value, _theme, CellSize, Levels2048.GoalFor(board.Size));
                     view.Place(CellPosition(x, y), CellSize);
                 }
             }
