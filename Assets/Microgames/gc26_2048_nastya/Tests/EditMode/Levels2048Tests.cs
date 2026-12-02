@@ -4,12 +4,12 @@ using NUnit.Framework;
 
 namespace GC26._2048Nastya.Tests
 {
-    /// <summary>Levels: 4×4 → 1024, 6×6 → 8192, 8×8 → 16384. Every level must be playable, winnable and saved.</summary>
+    /// <summary>Levels: 4×4 → 2048, 6×6 → 4096, 8×8 → 8192. Every level must be playable, winnable and saved.</summary>
     public class Levels2048Tests
     {
-        [TestCase(4, 1024)]
-        [TestCase(6, 8192)]
-        [TestCase(8, 16384)]
+        [TestCase(4, 2048)]
+        [TestCase(6, 4096)]
+        [TestCase(8, 8192)]
         public void Goal_GrowsWithTheBoard(int size, int goal)
         {
             Assert.AreEqual(goal, Levels2048.GoalFor(size));
@@ -40,13 +40,12 @@ namespace GC26._2048Nastya.Tests
             Assert.AreEqual(1, size * size - board.EmptyCount());
         }
 
-        /// <summary>A smaller tile than the level goal is not a win: only the level's own goal is.</summary>
-        [TestCase(4, 256, false)]
-        [TestCase(4, 512, true)]
-        [TestCase(6, 2048, false)]
-        [TestCase(6, 4096, true)]
-        [TestCase(8, 4096, false)]
-        [TestCase(8, 8192, true)]
+        /// <summary>On a bigger board 2048 is not the win any more: only the level's own goal is.</summary>
+        [TestCase(4, 1024, true)]
+        [TestCase(6, 1024, false)]
+        [TestCase(6, 2048, true)]
+        [TestCase(8, 2048, false)]
+        [TestCase(8, 4096, true)]
         public void Win_OnlyAtTheLevelGoal(int size, int half, bool wins)
         {
             var values = new int[size * size];

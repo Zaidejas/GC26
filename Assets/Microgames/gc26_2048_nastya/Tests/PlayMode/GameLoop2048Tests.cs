@@ -328,7 +328,7 @@ namespace GC26._2048Nastya.Tests
         }
 
         [UnityTest]
-        public IEnumerator FirstLaunch_TheFirstGameStartsWithComments_ThenMake1024()
+        public IEnumerator FirstLaunch_TheFirstGameStartsWithComments_ThenMake2048()
         {
             var game = UnityEngine.Object.FindAnyObjectByType<Game2048Nastya>();
             var hud = UnityEngine.Object.FindAnyObjectByType<Hud2048>();
@@ -376,7 +376,7 @@ namespace GC26._2048Nastya.Tests
             Assert.AreEqual(4, game.State.Score);
 
             yield return PlayUntilCommentChanges(game);
-            Assert.AreEqual(Overlays2048.Kind.Goal, Overlays().Open, "\"Make 1024!\" closes the tutorial");
+            Assert.AreEqual(Overlays2048.Kind.Goal, Overlays().Open, "\"Make 2048!\" closes the tutorial");
             Assert.IsFalse(game.CanPlay);
             int moves = game.State.Moves;
 
@@ -437,19 +437,19 @@ namespace GC26._2048Nastya.Tests
         }
 
         [UnityTest]
-        public IEnumerator HighTiles_Glow_AndTheLevelGoalPulses()
+        public IEnumerator HighTiles_Glow_And2048Pulses()
         {
             var game = UnityEngine.Object.FindAnyObjectByType<Game2048Nastya>();
             SetBoard(game,
                 2, 128, 0, 0,
                 0, 0, 0, 0,
                 0, 0, 0, 0,
-                0, 0, 0, 1024); // 4x4: the goal is 1024
+                0, 0, 0, 2048);
             yield return null;
             var tiles = UnityEngine.Object.FindObjectsByType<TileView2048>(FindObjectsInactive.Exclude);
             var two = tiles.Single(t => t.Value == 2);
             var big = tiles.Single(t => t.Value == 128);
-            var win = tiles.Single(t => t.Value == 1024);
+            var win = tiles.Single(t => t.Value == 2048);
 
             Assert.AreEqual(0f, two.Glow, "low tiles have no glow");
             Assert.Greater(big.Glow, 0f);

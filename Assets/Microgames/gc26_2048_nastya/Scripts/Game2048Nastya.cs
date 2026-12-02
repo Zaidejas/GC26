@@ -250,7 +250,7 @@ namespace GC26._2048Nastya
             UpdateInput();
         }
 
-        /// <summary>After each valid move: the next comment, and at the end the "Make 1024!" window.</summary>
+        /// <summary>After each valid move: the next comment, and at the end the "Make 2048!" window.</summary>
         void AdvanceTutorial()
         {
             if (_tutorial == null || !_tutorial.OnValidMove(_result)) return;
@@ -265,7 +265,7 @@ namespace GC26._2048Nastya
             UpdateInput();
         }
 
-        /// <summary>"Let's Go" on the "Make 1024!" window: the tutorial is over, the player is on their own.</summary>
+        /// <summary>"Let's Go" on the "Make 2048!" window: the tutorial is over, the player is on their own.</summary>
         public void FinishTutorial()
         {
             if (_tutorial == null) return;
@@ -629,11 +629,11 @@ namespace GC26._2048Nastya
 
         // ---------- debug menu (T55; Settings > Debug Menu, or right-click the component in Play mode) ----------
 
-        [ContextMenu("Debug: board one move from 1024 (press Left)")]
+        [ContextMenu("Debug: board one move from 2048 (press Left)")]
         public void DebugAlmostWin() => DebugSetBoard(new[]
         {
-            512, 512, 0, 0,
-            256, 128, 64, 32,
+            1024, 1024, 0, 0,
+            512, 256, 128, 64,
             0, 0, 0, 0,
             2, 0, 0, 0,
         }, wonShown: false);

@@ -2,7 +2,7 @@ using NUnit.Framework;
 
 namespace GC26._2048Nastya.Tests
 {
-    /// <summary>The tutorial comments follow the real game: move, new tile, merge, score, then "Make 1024!".</summary>
+    /// <summary>The tutorial comments follow the real game: move, new tile, merge, score, then "Make 2048!".</summary>
     public class Tutorial2048Tests
     {
         static MoveResult2048 Move(bool merged)

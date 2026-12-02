@@ -699,14 +699,14 @@ namespace GC26._2048Nastya.EditorTools
             var debug = OverlayPanel(root.transform, "DebugPanel", "Debug Menu", 4, 70f, out var debugDialog,
                 "Test boards: press Left after choosing one.");
             Wire(overlays, "debugPanel", debug);
-            Wire(overlays, "debugAlmostWinButton", DialogButton(debugDialog, 0, 4, "AlmostWinButton", "Board: One Move to 1024"));
+            Wire(overlays, "debugAlmostWinButton", DialogButton(debugDialog, 0, 4, "AlmostWinButton", "Board: One Move to 2048"));
             Wire(overlays, "debugAlmostOverButton", DialogButton(debugDialog, 1, 4, "AlmostOverButton", "Board: One Move to Game Over"));
             Wire(overlays, "debugResetButton", DialogButton(debugDialog, 2, 4, "ResetButton", "Reset All Progress"));
             Wire(overlays, "debugBackButton", DialogButton(debugDialog, 3, 4, "BackButton", "Back"));
 
             // End of the tutorial (GDD 4.0.1)
-            var goal = OverlayPanel(root.transform, "GoalPanel", "Make 1024!", 1, 150f, out var goalDialog,
-                "Join tiles until one of them reaches 1024.\nTip: keep your biggest tile in a corner.");
+            var goal = OverlayPanel(root.transform, "GoalPanel", "Make 2048!", 1, 150f, out var goalDialog,
+                "Join tiles until one of them reaches 2048.\nTip: keep your biggest tile in a corner.");
             Wire(overlays, "goalPanel", goal);
             Wire(overlays, "goalButton", DialogButton(goalDialog, 0, 1, "GoButton", "Let's Go"));
 
