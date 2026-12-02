@@ -129,6 +129,7 @@ namespace GC26.Minesweeper
         {
             // Scene opened on its own (no shell): run it, e.g. in the Editor or in the Windows build.
             if (started || MicrogameRunner.IsRunning) return;
+            runningAlone = true;
 #if UNITY_STANDALONE && !UNITY_EDITOR
             // Portrait window that fits the screen.
             int h = Mathf.Min(960, Screen.currentResolution.height - 120);
@@ -155,8 +156,12 @@ namespace GC26.Minesweeper
             var e = exit;
             exit = null;
             if (e != null) { e(score); return; }
-            QuitApp();                    // already used once and still here: leave anyway, never a dead button
+            // Already used once and still here. Running on our own: leave anyway, never a dead button.
+            // Inside the GC26 menu the shell is unloading this scene: never quit the whole app (exit once, rule).
+            if (runningAlone) QuitApp();
         }
+
+        bool runningAlone;                // started by our own Start(), not by the GC26 shell
 
         // Application.Quit does nothing in the Editor, so there Exit stops Play mode instead.
         static void QuitApp()

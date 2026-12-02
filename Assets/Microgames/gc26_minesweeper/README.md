@@ -23,6 +23,7 @@
 |---|---|
 | `Scripts/Core/` | The rules in plain C# (`MinesweeperBoard`, `MinesweeperCell`, `MinesweeperState`, `MinesweeperDifficulty`, `MinesweeperLossLines`) and `MinesweeperSolver`, which checks that a board can be solved without guessing |
 | `Scripts/` | `MinesweeperGame` (the `IMicrogame`; builds the whole UI from code) and `MinesweeperGameDebug` (its debug mode: Editor and development builds only, F1 or 5 taps on the version), `MinesweeperCellView` (tap / long press / right click), `MinesweeperHowToPlayDemo` (the animation in How to play), `MinesweeperSprites` (graphics drawn in code), `MinesweeperSafeArea` |
+| `Resources/gc26_minesweeper/gc26_minesweeper_icon.png` | The game's tile in the GC26 main menu (PNG 256×256, as RULES.md requires) |
 | `Resources/gc26_minesweeper/loss_lines.txt` | Lines shown after a loss, one per line; `#` lines are comments. Add lines here, no code changes needed |
 | `Editor/` | `GC26 → Minesweeper → Create Main Scene` and `Build Windows Player` |
 | `Tests/EditMode/` | Unit tests for the rules (Test Runner → EditMode) |
@@ -34,6 +35,7 @@ In Unity: **GC26 → Minesweeper → Version → Bump Version...** — describe 
 
 | Version | Changes |
 |---|---|
+| 0.13.4 | GC26 main menu: menu icon `Resources/gc26_minesweeper/gc26_minesweeper_icon.png` (PNG 256×256), one-line description in `microgame.json`; Exit pressed twice inside the GC26 menu no longer quits the whole app |
 | 0.13.3 | Loss window dark red with a red edge; Reveal / Flag hidden while the end panel shows; background colour (not black) outside the safe area; compact tutorial bubble; bigger version number with a clear gap above it; Exit works in the Editor (stops Play mode) and never goes dead |
 | 0.13.2 | The end-of-round panel ("You hit a red flag!" / "You won!") has no × any more: only New game and Menu |
 | 0.13.1 | Input fixes: the timer stands still while the tutorial explains and doesn't count time in the background; a slow tap on a number still opens its neighbours; yellow flags before the first tap count as progress (Restart / Menu ask); a held cell keeps the mode it was pressed in; Enter / Space / arrow keys no longer press buttons. Build Windows Player stops with a message, instead of half deleting the old build, while Red Flags is still running |

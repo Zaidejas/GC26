@@ -1,7 +1,7 @@
 {
   "id": "gc26_minesweeper",
   "title": "Red Flags",
-  "description": "Minesweeper with a twist: avoid the hidden red flags, mark suspicious cells with yellow flags. Portrait, touch controls.",
+  "description": "Minesweeper with red flags: open safe cells, flag the rest.",
   "entry_scene": "gc26_minesweeper_Main",
   "authors": ["Tvareena"]
 }
