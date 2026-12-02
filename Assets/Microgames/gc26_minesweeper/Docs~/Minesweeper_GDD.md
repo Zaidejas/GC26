@@ -304,7 +304,11 @@ All layouts are **portrait** and stay inside the phone's **safe area** (clear of
 - ⚙ opens the settings panel: **Sound** on/off and **Vibration** on/off.
 - No Exit button on this screen: **Exit** is in the pause menu (the class rules' way out), and Android Back / Esc on this screen leaves Red Flags.
 - A level shows **Best: N s** only once it has been won; before that its line shows just the size and red flags.
-- Every pop-up (How to play, pause, "Are you sure?", zoom hint, end-of-round panel, tutorial bubble) has a **× close button in its top-right corner**. It does the safe thing: pause × = Resume, "Are you sure?" × = Keep playing, end panel × hides the panel to look at the board, tutorial × ends the tutorial.
+- Every pop-up (How to play, pause, "Are you sure?", zoom hint, settings, tutorial bubble) has a **× close button in its top-right corner**. It does the safe thing: pause × = Resume, "Are you sure?" × = Keep playing, tutorial × ends the tutorial. The end-of-round panel ("You won!" / "You hit a red flag!") has no ×: its only choices are **New game** and **Menu**, and while it shows the Reveal / Flag buttons are hidden. The loss panel is dark red with a red edge, so it doesn't look like the other windows; the win panel keeps the normal colour.
+- The tutorial bubble is compact (760 units wide, centred), not the full width of the screen.
+- The strips outside the safe area (notch at the top, gesture bar at the bottom) have the game's background colour, not black.
+- The version number is a little bigger and sits in its own clear strip under the bottom bar and the Settings button.
+- **Exit** with no GC26 shell closes the app; in the Unity Editor it stops Play mode (Unity can't quit there). It never becomes a dead button.
 
 ### 6.2 Game screen
 ```

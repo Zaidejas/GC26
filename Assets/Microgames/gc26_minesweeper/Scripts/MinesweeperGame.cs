@@ -34,6 +34,9 @@ namespace GC26.Minesweeper
         static readonly Color RedColor = Hex(0xE0302B);
         static readonly Color YellowColor = Hex(0xF2C418);
         static readonly Color DarkText = Hex(0x222222);
+        static readonly Color LossPanelColor = Hex(0x4A1D24);     // dark red: the loss window
+        const float TutorialWidth = 760f;
+        const float VersionHeight = 48f;           // the version line; the bottom bar keeps 72 units clear for it
 
         // The tutorial runs in the first game each time Red Flags is opened (GDD 6.5). A normal field,
         // not static and not saved: class rule 6 forbids state that outlives the game's scene.
@@ -62,7 +65,9 @@ namespace GC26.Minesweeper
         MinesweeperHowToPlayDemo helpDemo;
         Text helpButtonLabel;
         Button helpCloseButton;
-        Outline revealOutline, flagOutline;
+        Outline revealOutline, flagOutline, endOutline;
+        GameObject revealButton, flagButton;
+        Image endPanelImage;
 
         // ---- game state
         MinesweeperBoard board;
@@ -132,9 +137,7 @@ namespace GC26.Minesweeper
             Begin(score =>
             {
                 Debug.Log($"[{Id}] exit, score = {score}");
-#if !UNITY_EDITOR
-                Application.Quit();       // standalone build: "Exit" closes the app
-#endif
+                QuitApp();                // no shell: "Exit" closes the app (in the Editor: stops Play mode)
             });
 
             string testDir = SelfTestFolder();
@@ -151,7 +154,18 @@ namespace GC26.Minesweeper
         {
             var e = exit;
             exit = null;
-            e?.Invoke(score);
+            if (e != null) { e(score); return; }
+            QuitApp();                    // already used once and still here: leave anyway, never a dead button
+        }
+
+        // Application.Quit does nothing in the Editor, so there Exit stops Play mode instead.
+        static void QuitApp()
+        {
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.isPlaying = false;
+#else
+            Application.Quit();
+#endif
         }
 
         void OnApplicationPause(bool paused) => appPaused = paused;
@@ -525,7 +539,7 @@ namespace GC26.Minesweeper
         void PlaceTutorialBubble()
         {
             var screen = (RectTransform)gameScreen.transform;
-            float half = tutorialRect.rect.height / 2f;
+            float half = tutorialRect.rect.height / 2f;    // up to date: ShowTutorial re-lays it out at once
             float y = 0f;                                          // 0 = middle of the game screen
             if (tutorialTarget != null)
             {
@@ -679,6 +693,7 @@ namespace GC26.Minesweeper
             elapsed = 0f;
             SetFlagMode(false);
             endPanel.SetActive(false);
+            SetModeButtonsVisible(true);
             pauseOverlay.SetActive(false);
             EndTutorial();
             BuildCells();
@@ -821,7 +836,18 @@ namespace GC26.Minesweeper
             endTitle.text = title;
             endLine.text = line;
             endLine.gameObject.SetActive(!string.IsNullOrEmpty(line));
+            // The loss panel is dark red with a red edge, so it doesn't look like the other windows.
+            bool lost = state == MinesweeperState.Lost;
+            endPanelImage.color = lost ? LossPanelColor : PanelColor;
+            endOutline.enabled = lost;
+            SetModeButtonsVisible(false);         // the round is over: only New game and Menu
             endPanel.SetActive(true);
+        }
+
+        void SetModeButtonsVisible(bool on)
+        {
+            revealButton.SetActive(on);
+            flagButton.SetActive(on);
         }
 
         void SetFlagMode(bool on)
@@ -985,6 +1011,10 @@ namespace GC26.Minesweeper
             tutorialOkButton.SetActive(buttonLabel != null);
             if (buttonLabel != null) tutorialOkLabel.text = buttonLabel;
             tutorialBox.SetActive(true);
+            // Size the bubble for the new text NOW (not next frame), so it's placed with its real height
+            // and never overlaps the highlighted cell, even for one frame.
+            LayoutRebuilder.ForceRebuildLayoutImmediate(tutorialRect);
+            PlaceTutorialBubble();
         }
 
         void EndTutorial()
@@ -1134,7 +1164,9 @@ namespace GC26.Minesweeper
 
             RectTransform outer = NewRect("Background", canvasGo.transform);
             Stretch(outer);
-            AddImage(outer, OuterColor, null);
+            // Behind the safe area (the notch strip at the top, the gesture strip at the bottom): the same
+            // colour as the game's background, not black, so the edges don't look like a frame.
+            AddImage(outer, BgColor, null);
 
             RectTransform safe = NewRect("SafeArea", canvasGo.transform);
             Stretch(safe);
@@ -1162,7 +1194,7 @@ namespace GC26.Minesweeper
             Stretch(menu);
             menuScreen = menu.gameObject;
             var col = menu.gameObject.AddComponent<VerticalLayoutGroup>();
-            col.padding = new RectOffset(80, 80, 180, 80);
+            col.padding = new RectOffset(80, 80, 180, 96);    // room for the version number under Settings
             col.spacing = 40;
             col.childAlignment = TextAnchor.UpperCenter;
             col.childControlWidth = col.childControlHeight = true;
@@ -1232,11 +1264,9 @@ namespace GC26.Minesweeper
             RectTransform tut = NewRect("Tutorial", g);
             tutorialRect = tut;
             tut.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
-            tut.anchorMin = new Vector2(0, 0.5f);
-            tut.anchorMax = new Vector2(1, 0.5f);
-            tut.pivot = new Vector2(0.5f, 0.5f);
-            tut.offsetMin = new Vector2(40, 0);
-            tut.offsetMax = new Vector2(-40, 0);
+            // A compact bubble (760 units wide, centred), not the full width of the screen.
+            tut.anchorMin = tut.anchorMax = tut.pivot = new Vector2(0.5f, 0.5f);
+            tut.sizeDelta = new Vector2(TutorialWidth, 0);
             tut.anchoredPosition = Vector2.zero;
             tut.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
             tutorialBox = tut.gameObject;
@@ -1282,9 +1312,9 @@ namespace GC26.Minesweeper
             // ---- bottom bar: Reveal / Flag mode
             RectTransform bottom = NewRect("BottomBar", g);
             AddImage(bottom, PanelColor, null);
-            Layout(bottom, h: 190, fh: 0);
+            Layout(bottom, h: 216, fh: 0);
             var bh = bottom.gameObject.AddComponent<HorizontalLayoutGroup>();
-            bh.padding = new RectOffset(30, 30, 30, 40);
+            bh.padding = new RectOffset(30, 30, 30, 72);    // a clear gap above the version number
             bh.spacing = 24;
             bh.childControlWidth = bh.childControlHeight = true;
             bh.childForceExpandWidth = bh.childForceExpandHeight = true;
@@ -1299,6 +1329,8 @@ namespace GC26.Minesweeper
             flagIcon.anchoredPosition = new Vector2(-70, 0);
             AddImage(flagIcon, Color.white, sprites.YellowFlag).raycastTarget = false;
             flagLabel.alignment = TextAnchor.MiddleCenter;
+            revealButton = reveal.gameObject;
+            flagButton = flag.gameObject;
 
             // ---- end-of-round panel, above the bottom bar (outside the column layout)
             RectTransform end = NewRect("EndPanel", g);
@@ -1308,9 +1340,12 @@ namespace GC26.Minesweeper
             end.pivot = new Vector2(0.5f, 0);
             end.offsetMin = new Vector2(30, 0);
             end.offsetMax = new Vector2(-30, 0);
-            end.anchoredPosition = new Vector2(0, 220);
-            AddImage(end, PanelColor, sprites.Rounded);
+            end.anchoredPosition = new Vector2(0, 246);
+            endPanelImage = AddImage(end, PanelColor, sprites.Rounded);
             end.gameObject.AddComponent<Shadow>().effectDistance = new Vector2(0, -10);
+            endOutline = end.gameObject.AddComponent<Outline>();      // red edge on the loss panel only
+            endOutline.effectColor = RedColor;
+            endOutline.effectDistance = new Vector2(5, -5);
             var ev = end.gameObject.AddComponent<VerticalLayoutGroup>();
             ev.padding = new RectOffset(40, 40, 40, 40);
             ev.spacing = 24;
@@ -1329,8 +1364,7 @@ namespace GC26.Minesweeper
             rh.childForceExpandWidth = rh.childForceExpandHeight = true;
             MakeButton(row, "NewGame", "New game", 46, YellowColor, DarkText, NewRound, out _);
             MakeButton(row, "Levels", "Menu", 46, ButtonColor, TextColor, ShowMenu, out _);
-            // × hides the panel to look at the finished board; the face button still starts a new game.
-            AddCloseButton(end, () => endPanel.SetActive(false), 90f, 20f);
+            // No ×: after a win or loss the only choices are New game and Menu (Back also goes to Menu).
             endPanel = end.gameObject;
             endPanel.SetActive(false);
 
@@ -1407,14 +1441,14 @@ namespace GC26.Minesweeper
             v.anchorMin = new Vector2(0, 0);
             v.anchorMax = new Vector2(1, 0);
             v.pivot = new Vector2(0.5f, 0);
-            v.sizeDelta = new Vector2(0, 40);
-            v.anchoredPosition = Vector2.zero;
-            Text label = AddText(v, "v" + MinesweeperVersion.Number, 26, new Color(TextColor.r, TextColor.g, TextColor.b, 0.5f), FontStyle.Normal);
+            v.sizeDelta = new Vector2(0, VersionHeight);
+            v.anchoredPosition = new Vector2(0, 8);
+            Text label = AddText(v, "v" + MinesweeperVersion.Number, 32, new Color(TextColor.r, TextColor.g, TextColor.b, 0.6f), FontStyle.Normal);
             if (!DebugAllowed) return;
             // Debug builds: 5 quick taps on the version open the debug pop-up (phones have no F1).
             // Only the middle of the line counts, so taps near the bottom bar's buttons aren't caught.
             v.anchorMin = v.anchorMax = new Vector2(0.5f, 0);
-            v.sizeDelta = new Vector2(260, 40);
+            v.sizeDelta = new Vector2(300, VersionHeight);
             label.raycastTarget = true;
             var b = v.gameObject.AddComponent<Button>();
             b.transition = Selectable.Transition.None;
@@ -1689,6 +1723,7 @@ namespace GC26.Minesweeper
             StartGame(MinesweeperDifficulty.Beginner);
             yield return null; yield return null; yield return null;
             log.Add($"tutorial step 1 shown: {tutorialBox.activeSelf && tutorialStep == 1} ({tutorialText.text})");
+            log.Add($"tutorial bubble is compact: {tutorialRect.rect.width:F0} of {((RectTransform)gameScreen.transform).rect.width:F0} units wide; Reveal / Flag shown {revealButton.activeSelf && flagButton.activeSelf}");
             log.Add($"Beginner {board.Width}×{board.Height} (expected 9×9), cell size {grid.cellSize.x:F0} units, magnifier for a finger: {LoupeFor(true)} (expected False)");
             yield return Screenshot(folder, "2_tutorial_step1");
 
@@ -1846,9 +1881,8 @@ namespace GC26.Minesweeper
             yield return null; yield return null;
             log.Add($"after tapping a red flag: state {state}, panel '{endTitle.text}', line '{endLine.text}'");
             yield return Screenshot(folder, "5_loss");
-            log.Add($"end panel buttons: '{endPanel.transform.Find("Buttons/NewGame/Label").GetComponent<Text>().text}', has ×: {endPanel.transform.Find("Close") != null}");
-            endPanel.transform.Find("Close").GetComponent<Button>().onClick.Invoke();
-            log.Add($"end panel × hides it to look at the board: {!endPanel.activeSelf}");
+            log.Add($"end panel buttons: '{endPanel.transform.Find("Buttons/NewGame/Label").GetComponent<Text>().text}' and '{endPanel.transform.Find("Buttons/Levels/Label").GetComponent<Text>().text}', no ×: {endPanel.transform.Find("Close") == null}");
+            log.Add($"loss window: Reveal / Flag hidden {!revealButton.activeSelf && !flagButton.activeSelf}, dark red {endPanelImage.color == LossPanelColor} with a red edge {endOutline.enabled}");
             bool ranAtOnce = false;
             ConfirmIfGameInProgress("test", "Yes", () => ranAtOnce = true);
             log.Add($"after the round is over, leaving doesn't ask: {ranAtOnce && !confirmOverlay.activeSelf}");

@@ -1118,10 +1118,13 @@ Device Simulator profiles to check: a 16:9 phone, a tall 20:9 phone with a notch
 - [ ] Pinch zooms in and out around the fingers; a two-finger drag moves the zoomed view; neither ever opens or flags a cell, even when the fingers lift one at a time
 - [ ] The zoomed view can't be dragged off the board, there are no scroll bars, and zoomed out the whole board fits; every new board starts zoomed out
 - [ ] Computer: the mouse wheel zooms around the pointer, dragging with the wheel held moves the view
-- [ ] Every pop-up (How to play, pause, "Are you sure?", zoom hint, end panel, tutorial) has × in the top-right corner, doing the safe thing (Resume / Keep playing / hide panel / end tutorial)
+- [ ] Every pop-up (How to play, pause, "Are you sure?", zoom hint, settings, tutorial) has × in the top-right corner, doing the safe thing (Resume / Keep playing / end tutorial); the end-of-round panel has only New game and Menu, no ×
 - [ ] The level screen has no Exit button and shows "Best" only for levels already won; the end panel says "New game"
 - [ ] Tapping the red flag counter or the timer shows a short hint below the top bar; it stays until the next tap anywhere (tapping the same counter again closes it; tapping the hint itself never opens the cell under it)
 - [ ] The first tap on a yellow flag shows "A cell with a yellow flag doesn't open…" with how to remove it; later taps don't
+- [ ] After a loss or win: Reveal / Flag are hidden, only New game and Menu; the loss panel is dark red with a red edge
+- [ ] The safe-area strips (top and bottom) have the background colour; the tutorial bubble is compact; the version number doesn't touch any button
+- [ ] Exit: closes the Windows / Android build; in the Editor it stops Play mode
 - [ ] The timer stands still during tutorial steps 2–4 and doesn't jump after the app returns from the background
 - [ ] A slow tap (held over 0.4 s) on an opened number still opens its neighbours; a long press on a hidden cell still flags
 - [ ] Yellow flags before the first tap: Restart / Menu / Back ask first
