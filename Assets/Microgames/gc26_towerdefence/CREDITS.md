@@ -1,0 +1,31 @@
+# Last Bastion — Credits and licenses / Авторы и лицензии
+
+Everything not made by the team is listed here with its source and license.
+All files in `Art/ThirdParty/` were downloaded on **2026-12-02**; the original readme with the license is kept next to them in `Art/ThirdParty/FoozleSpire/Licenses/`.
+
+Всё, что сделано не нами, перечислено здесь с источником и лицензией.
+
+## Art / Графика
+
+| Asset | Author | Source | License | Used for |
+|---|---|---|---|---|
+| Spire – Enemy Pack 1 (Flying) | Baldur, distributed by Foozle | https://foozlecc.itch.io/spire-enemy-pack-1 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) — free for any use, attribution not required | Bat (Voidbutterfly), Warlord (Clampbeetle) |
+| Spire – Enemy Pack 2 (Ground) | Baldur, distributed by Foozle | https://foozlecc.itch.io/spire-enemy-pack-2 | CC0 1.0 | Grunt (Scorpion), Runner (Firebug), Brute (Magma Crab), Shaman (Leafbug) |
+| Spire – Tower Pack 1 | Baldur, distributed by Foozle | https://foozlecc.itch.io/spire-tower-pack-1 | CC0 1.0 | Archer (Tower 01 + crossbow), Frost (Tower 02 base) |
+| Spire – Tileset 1 | Baldur, distributed by Foozle | https://foozlecc.itch.io/spire-tileset-1 | CC0 1.0 | Grass and road tiles (alternative, not used right now) |
+| Tiny Town | Kenney (kenney.nl) | https://kenney.nl/assets/tiny-town | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) — free for any use, credit optional | Grass and road tiles (enlarged 4x without smoothing) |
+
+The sprite sheets were cut and repacked (only the frames the game uses, at most 1024×1024), which CC0 allows.
+Листы кадров переупакованы (только нужные кадры, не больше 1024×1024) — CC0 это разрешает.
+
+## Fonts / Шрифты
+
+| Asset | Source | License |
+|---|---|---|
+| Liberation Sans (TextMesh Pro default font) | Unity TextMesh Pro package | SIL Open Font License 1.1 |
+
+## Made by the team / Сделано нами
+
+Code, game design, levels, waves and all shapes drawn in code (circles, squares, stars, the play triangle).
+Pixel art in `Art/Own/` (sources in `Art/Own/Source~/*.piskel`): grass tiles `Grass_01`, `Grass_02`.
+Код, геймдизайн, уровни, волны и все фигуры, нарисованные кодом.

@@ -40,6 +40,12 @@ namespace GC26.Towerdefence
 
         PathLine _line;
         EnemyPath _path;
+        PlaceholderArt _art;
+        Sprite[] _frames;   // sprite-sheet frames, null for the placeholder circle
+        int _dir;           // 0 down, 1 up, 2 side
+        bool _flip;
+        float _animTime;
+        Vector3 _lastPos;
         Action<EnemyUnit> _release;
         float _slowUntil;
         float _healGlowUntil;
@@ -70,6 +76,7 @@ namespace GC26.Towerdefence
             var go = pool.Get(key, parent, () => Build(data, art));
             var unit = go.GetComponent<EnemyUnit>();
             unit._release = u => pool.Release(key, u.gameObject);
+            unit._art = art;
             unit.Init(data, path, hpMultiplier);
             return unit;
         }
@@ -86,11 +93,20 @@ namespace GC26.Towerdefence
             {
                 go = new GameObject();
                 var sr = go.AddComponent<SpriteRenderer>();
-                sr.sprite = art.Circle;
-                sr.color = data.color;
                 sr.sortingOrder = data.flying ? 20 : 10;
-                // The placeholder sprite is 1 unit wide, size is a radius.
-                go.transform.localScale = Vector3.one * (data.size * 2f);
+                if (data.sheet != null)
+                {
+                    sr.sprite = SheetFrames(data, art)[0];
+                    sr.color = Color.white;
+                    go.transform.localScale = Vector3.one * data.spriteScale;
+                }
+                else
+                {
+                    sr.sprite = art.Circle;
+                    sr.color = data.color;
+                    // The placeholder sprite is 1 unit wide, size is a radius.
+                    go.transform.localScale = Vector3.one * (data.size * 2f);
+                }
             }
 
             go.name = data.displayName;
@@ -101,6 +117,9 @@ namespace GC26.Towerdefence
             EnemyHealthBar.Attach(unit, art);
             return go;
         }
+
+        static Sprite[] SheetFrames(EnemyData data, PlaceholderArt art) =>
+            art.Frames(data.sheet, data.frameSize, data.frameSize, new Vector2(0.5f, 0.5f), data.pixelsPerTile);
 
         /// <summary>Takes the enemy off the field without a kill or a castle hit (restart, back to menu).</summary>
         public void Despawn()
@@ -129,6 +148,11 @@ namespace GC26.Towerdefence
             _path.LayoutChanged += OnLayoutChanged;
             _line = path.For(data.flying);
             transform.position = _line.Start;
+            _lastPos = transform.position;
+            _frames = data.sheet != null && data.prefab == null && _art != null ? SheetFrames(data, _art) : null;
+            _dir = 0;
+            _flip = false;
+            _animTime = UnityEngine.Random.value; // not every enemy on the same frame
             IsAlive = true;
         }
 
@@ -152,6 +176,29 @@ namespace GC26.Towerdefence
                 return;
             }
             transform.position = _line.PositionAt(Distance);
+            Animate();
+        }
+
+        /// <summary>Picks the walking frames for the direction it moves (down, up or sideways) and steps them.</summary>
+        void Animate()
+        {
+            if (_frames == null || _body == null) return;
+            Vector3 d = transform.position - _lastPos;
+            _lastPos = transform.position;
+            if (d.sqrMagnitude > 1e-8f)
+            {
+                if (Mathf.Abs(d.x) >= Mathf.Abs(d.y))
+                {
+                    _dir = 2;
+                    _flip = d.x > 0f != Data.sideFacesRight; // mirror when it walks the other way
+                }
+                else _dir = d.y < 0f ? 0 : 1;
+            }
+            _animTime += Time.deltaTime * SpeedMultiplier;
+            int frame = Mathf.FloorToInt(_animTime * Data.framesPerSecond) % Data.moveFrames;
+            int index = _dir * Data.moveFrames + frame;
+            if (index < _frames.Length) _body.sprite = _frames[index];
+            _body.flipX = _dir == 2 && _flip;
         }
 
         /// <summary>Shield absorbs first, then armor reduces what is left (unless ignoreArmor, e.g. Sniper).</summary>
@@ -173,6 +220,7 @@ namespace GC26.Towerdefence
             if (Hp <= 0f)
             {
                 Hp = 0f;
+                PlayDeath();
                 Finish();
                 Died?.Invoke(this);
             }
@@ -192,12 +240,24 @@ namespace GC26.Towerdefence
         void LateUpdate()
         {
             if (_body == null) return;
+            // Sprites keep their own colors (white tint); the placeholder circle uses the data color.
+            Color baseColor = _frames != null ? Color.white : Data.color;
             // Pulse towards light green while healed, back to the normal color otherwise.
             float pulse = IsBeingHealed ? 0.55f + 0.25f * Mathf.Sin(Time.time * 18f) : 0f;
-            var color = Color.Lerp(Data.color, HealGlow, pulse);
-            // A hit shows as a short white flash, over the heal glow.
-            if (Time.time < _hitFlashUntil) color = Color.Lerp(color, Color.white, 0.75f);
+            var color = Color.Lerp(baseColor, HealGlow, pulse);
+            // A hit shows as a short flash: white on the circle, red on a sprite (white would not show).
+            if (Time.time < _hitFlashUntil)
+                color = _frames != null ? new Color(1f, 0.45f, 0.45f) : Color.Lerp(color, Color.white, 0.75f);
             _body.color = color;
+        }
+
+        /// <summary>The death frames for its current direction, played by a separate pooled object.</summary>
+        void PlayDeath()
+        {
+            if (_frames == null || _art == null) return;
+            int start = 3 * Data.moveFrames + _dir * Data.deathFrames;
+            _art.PlayOnce(_frames, start, Data.deathFrames, Data.framesPerSecond * 1.5f, transform.position,
+                transform.localScale.x, _dir == 2 && _flip, _body.sortingOrder, transform.parent);
         }
 
         /// <summary>The screen turned: same distance walked, on the turned line.</summary>

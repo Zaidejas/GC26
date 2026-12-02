@@ -30,8 +30,10 @@ namespace GC26.Towerdefence
         /// <summary>Half the size of the tap area around a slot, in tiles.</summary>
         const float TapHalfSize = 0.55f;
 
-        static readonly Color SlotColor = new(0.64f, 0.64f, 0.64f);
-        static readonly Color SlotSelectedColor = new(0.85f, 0.85f, 0.85f);
+        // A slot is a light stone rim (this color) around a dark inside, so it stands out on grass.
+        static readonly Color SlotColor = new(0.62f, 0.64f, 0.66f);
+        static readonly Color SlotSelectedColor = new(1f, 0.84f, 0.31f);
+        static readonly Color SlotInside = new(0.2f, 0.22f, 0.25f);
 
         SpriteRenderer[] _slotViews;
         TowerUnit[] _built;
@@ -246,7 +248,11 @@ namespace GC26.Towerdefence
             _built = new TowerUnit[slotMapPoints.Length];
             _slotViews = new SpriteRenderer[slotMapPoints.Length];
             for (int i = 0; i < slotMapPoints.Length; i++)
-                _slotViews[i] = art.NewShape($"Slot {i + 1}", art.Square, transform, SlotPosition(i), 0.76f, SlotColor, 1);
+            {
+                _slotViews[i] = art.NewShape($"Slot {i + 1}", art.Square, transform, SlotPosition(i), 0.78f, SlotColor, 1);
+                var inside = art.NewShape("Inside", art.Square, _slotViews[i].transform, SlotPosition(i), 1f, SlotInside, 2);
+                inside.transform.localScale = Vector3.one * 0.8f;
+            }
         }
 
         void ClearTowers()

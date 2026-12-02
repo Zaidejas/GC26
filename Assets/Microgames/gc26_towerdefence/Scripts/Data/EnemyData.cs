@@ -39,5 +39,19 @@ namespace GC26.Towerdefence
         public Color color = new(0.486f, 0.702f, 0.259f);
         [Tooltip("Optional. Leave empty to use a colored circle.")]
         public GameObject prefab;
+
+        [Header("Sprite sheet (optional; replaces the circle)")]
+        [Tooltip("Frames left to right, top to bottom: move down, move up, move side, then death down, up, side.")]
+        public Texture2D sheet;
+        [Min(8)] public int frameSize = 64;
+        [Tooltip("Pixels of the sheet per map tile: 64 for the Spire art, 16 or 32 for small pixel art.")]
+        [Min(1)] public int pixelsPerTile = 64;
+        [Min(1)] public int moveFrames = 8;
+        [Min(1)] public int deathFrames = 8;
+        [Min(1f)] public float framesPerSecond = 10f;
+        [Tooltip("Tick if the side frames look to the right (they are mirrored for the other way).")]
+        public bool sideFacesRight;
+        [Tooltip("Extra size multiplier on top of Pixels Per Tile (1 = as drawn).")]
+        [Min(0.1f)] public float spriteScale = 1f;
     }
 }

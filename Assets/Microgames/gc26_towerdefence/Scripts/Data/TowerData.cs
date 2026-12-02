@@ -52,5 +52,21 @@ namespace GC26.Towerdefence
         [Header("Look")]
         [Tooltip("Placeholder color until real art exists.")]
         public Color color = new(0.247f, 0.561f, 0.227f);
+
+        [Header("Sprites (optional; replace the square)")]
+        [Tooltip("Tower base: 3 frames side by side, one per level (I, II, III).")]
+        public Texture2D baseSheet;
+        public int baseFrameWidth = 64;
+        public int baseFrameHeight = 128;
+        [Tooltip("Pixels of the base and weapon sheets per map tile: 64 for the Spire art, 16 or 32 for small pixel art.")]
+        [Min(1)] public int pixelsPerTile = 64;
+        [Tooltip("Where the bottom of the base sits, from the slot center, in tiles.")]
+        public Vector2 baseOffset = new(0f, -0.45f);
+        [Tooltip("Optional weapon on top, one sheet per level; square frames, frame 0 is the resting pose, the rest is the shot.")]
+        public Texture2D[] weaponSheets;
+        [Tooltip("Weapon center, from the slot center, in tiles.")]
+        public Vector2 weaponOffset = new(0f, 0.75f);
+        [Tooltip("The weapon turns towards its target (the sprite points up).")]
+        public bool weaponAims = true;
     }
 }

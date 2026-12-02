@@ -24,3 +24,10 @@ MonoBehaviour:
   size: 0.26
   color: {r: 0.486, g: 0.702, b: 0.259, a: 1}
   prefab: {fileID: 0}
+  sheet: {fileID: 2800000, guid: 9434e8679d964868a18912c1bc1684ab, type: 3}
+  frameSize: 64
+  moveFrames: 8
+  deathFrames: 8
+  framesPerSecond: 10
+  sideFacesRight: 0
+  spriteScale: 1.0

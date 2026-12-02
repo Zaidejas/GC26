@@ -54,7 +54,16 @@ namespace GC26.Towerdefence
         TextMeshPro _label;
         float _cooldown;
         float _popAge = 1f; // 0..1 while the build/upgrade "pop" plays
-        const float BodySize = 0.8f;
+        const float PlaceholderSize = 0.8f;
+        float _bodySize = PlaceholderSize;
+
+        // Sprite look (optional): base per level and a weapon that turns to its target and plays its shot.
+        SpriteRenderer _base;
+        SpriteRenderer _weapon;
+        Sprite[] _baseFrames;
+        Sprite[] _weaponFrames;
+        float _shotAge = 1f;
+        const float ShotSeconds = 0.35f;
         const float PopSeconds = 0.3f;
 
         public static TowerUnit Build(TowerData data, int slot, Vector3 position, Transform parent,
@@ -82,9 +91,26 @@ namespace GC26.Towerdefence
             label.rectTransform.sizeDelta = new Vector2(0.75f, 0.75f);
             label.GetComponent<MeshRenderer>().sortingOrder = 6;
             tower._label = label;
+
+            if (data.baseSheet != null)
+            {
+                // Real art: the square stays invisible, the base and the weapon are children.
+                body.sprite = null;
+                tower._bodySize = 1f;
+                label.gameObject.SetActive(false);
+                tower._baseFrames = art.Frames(data.baseSheet, data.baseFrameWidth, data.baseFrameHeight, new Vector2(0.5f, 0f), data.pixelsPerTile);
+                tower._base = art.NewShape("Base", tower._baseFrames[0], body.transform, position, 1f, Color.white, 5);
+                tower._base.transform.localPosition = data.baseOffset;
+                if (data.weaponSheets != null && data.weaponSheets.Length > 0 && data.weaponSheets[0] != null)
+                {
+                    tower._weapon = art.NewShape("Weapon", null, body.transform, position, 1f, Color.white, 6);
+                    tower._weapon.transform.localPosition = data.weaponOffset;
+                }
+            }
+
             tower.RefreshLabel();
             tower._popAge = 0f;
-            body.transform.localScale = Vector3.one * BodySize * 0.6f;
+            body.transform.localScale = Vector3.one * tower._bodySize * 0.6f;
             return tower;
         }
 
@@ -103,15 +129,35 @@ namespace GC26.Towerdefence
             Mode = (TargetMode)(((int)Mode + 1) % System.Enum.GetValues(typeof(TargetMode)).Length);
         }
 
-        void RefreshLabel() => _label.text = Data.letter + new string('+', Level);
+        void RefreshLabel()
+        {
+            _label.text = Data.letter + new string('+', Level);
+            if (_base != null) _base.sprite = _baseFrames[Mathf.Min(Level, _baseFrames.Length - 1)];
+            if (_weapon != null)
+            {
+                var sheets = Data.weaponSheets;
+                var sheet = sheets[Mathf.Min(Level, sheets.Length - 1)];
+                if (sheet == null) sheet = sheets[0];
+                _weaponFrames = _art.Frames(sheet, sheet.height, sheet.height, new Vector2(0.5f, 0.5f), Data.pixelsPerTile);
+                _weapon.sprite = _weaponFrames[0];
+            }
+        }
 
         void LateUpdate()
         {
+            // Weapon shot: play the sheet once, then back to the resting frame.
+            if (_weapon != null && _weaponFrames != null && _shotAge < 1f)
+            {
+                _shotAge = Mathf.Min(1f, _shotAge + Time.deltaTime / ShotSeconds);
+                int frame = _shotAge >= 1f ? 0 : 1 + Mathf.FloorToInt(_shotAge * (_weaponFrames.Length - 1));
+                _weapon.sprite = _weaponFrames[Mathf.Min(frame, _weaponFrames.Length - 1)];
+            }
+
             if (_popAge >= 1f) return;
             // Grows from 60% with a little bounce over the top.
             _popAge = Mathf.Min(1f, _popAge + Time.deltaTime / PopSeconds);
             float s = Mathf.Lerp(0.6f, 1f, _popAge) + 0.18f * Mathf.Sin(Mathf.PI * _popAge);
-            transform.localScale = Vector3.one * BodySize * s;
+            transform.localScale = Vector3.one * _bodySize * s;
         }
 
         void Update()
@@ -155,6 +201,16 @@ namespace GC26.Towerdefence
 
         void Fire(EnemyUnit target)
         {
+            if (_weapon != null)
+            {
+                if (Data.weaponAims)
+                {
+                    Vector3 d = target.transform.position - _weapon.transform.position;
+                    _weapon.transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg - 90f);
+                }
+                _shotAge = 0f;
+            }
+
             switch (Data.attack)
             {
                 case TowerAttack.Projectile:

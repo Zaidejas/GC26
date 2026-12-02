@@ -1,0 +1,47 @@
+using UnityEditor;
+using UnityEngine;
+
+namespace GC26.Towerdefence.Editor
+{
+    /// <summary>
+    /// Import rules for every texture under our Art folder, so pixel art stays sharp and within the exam limits:
+    /// Sprite, point filtering (no blur), no compression, no mipmaps, max 1024x1024, full-rect mesh
+    /// (needed for tiled road and grass). One map tile = 64 px by default; art inside a folder named
+    /// "16px" or "32px" uses 16 or 32 px per tile, so small pixel art is shown big and sharp.
+    /// </summary>
+    public class TowerdefenceArtImport : AssetPostprocessor
+    {
+        const string ArtRoot = "Assets/Microgames/gc26_towerdefence/Art/";
+        public const int PixelsPerUnit = 64;
+
+        void OnPreprocessTexture()
+        {
+            if (!assetPath.StartsWith(ArtRoot)) return;
+            var importer = (TextureImporter)assetImporter;
+
+            importer.textureType = TextureImporterType.Sprite;
+            importer.spriteImportMode = SpriteImportMode.Single;
+            importer.spritePixelsPerUnit = PixelsPerUnitFor(assetPath);
+            importer.filterMode = FilterMode.Point;
+            importer.mipmapEnabled = false;
+            importer.textureCompression = TextureImporterCompression.Uncompressed;
+            importer.maxTextureSize = 1024;
+            importer.alphaIsTransparency = true;
+            importer.wrapMode = TextureWrapMode.Clamp;
+
+            var settings = new TextureImporterSettings();
+            importer.ReadTextureSettings(settings);
+            settings.spriteMeshType = SpriteMeshType.FullRect;
+            settings.spriteAlignment = (int)SpriteAlignment.Center;
+            importer.SetTextureSettings(settings);
+        }
+
+        /// <summary>Pixels per map tile from the folder name: ".../16px/..." = 16, ".../32px/..." = 32, else 64.</summary>
+        public static int PixelsPerUnitFor(string path)
+        {
+            if (path.Contains("/16px/")) return 16;
+            if (path.Contains("/32px/")) return 32;
+            return PixelsPerUnit;
+        }
+    }
+}

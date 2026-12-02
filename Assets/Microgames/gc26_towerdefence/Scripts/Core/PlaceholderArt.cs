@@ -97,6 +97,52 @@ namespace GC26.Towerdefence
             return sprite;
         }
 
+        readonly Dictionary<(Texture2D, int, int, Vector2, float), Sprite[]> _sheets = new();
+
+        /// <summary>
+        /// All frames of a sprite sheet, read left to right and top to bottom, cut once and cached.
+        /// 64 pixels = 1 world unit (one map tile), like the import settings.
+        /// </summary>
+        public Sprite[] Frames(Texture2D sheet, int frameWidth, int frameHeight, Vector2 pivot, float pixelsPerTile = 64f)
+        {
+            var key = (sheet, frameWidth, frameHeight, pivot, pixelsPerTile);
+            if (_sheets.TryGetValue(key, out var cached)) return cached;
+
+            int cols = Mathf.Max(1, sheet.width / frameWidth), rows = Mathf.Max(1, sheet.height / frameHeight);
+            var frames = new Sprite[cols * rows];
+            for (int r = 0; r < rows; r++)
+            for (int c = 0; c < cols; c++)
+            {
+                var rect = new Rect(c * frameWidth, sheet.height - (r + 1) * frameHeight, frameWidth, frameHeight);
+                var sprite = Sprite.Create(sheet, rect, pivot, pixelsPerTile, 0, SpriteMeshType.FullRect);
+                sprite.name = $"{sheet.name}_{r * cols + c}";
+                frames[r * cols + c] = sprite;
+                _owned.Add(sprite);
+            }
+            _sheets[key] = frames;
+            return frames;
+        }
+
+        /// <summary>Plays frames[start .. start+count) once at a position (death animations), pooled.</summary>
+        public void PlayOnce(Sprite[] frames, int start, int count, float fps, Vector3 position, float scale,
+            bool flipX, int order, Transform parent)
+        {
+            if (frames == null || start < 0 || start + count > frames.Length) return;
+            const string key = "anim-once";
+            GameObject go = pool != null
+                ? pool.Get(key, parent, () => NewShape("AnimOnce", null, null, Vector3.zero, 1f, Color.white, order).gameObject)
+                : NewShape("AnimOnce", null, parent, Vector3.zero, 1f, Color.white, order).gameObject;
+            go.transform.position = position;
+            go.transform.localScale = Vector3.one * scale;
+            var sr = go.GetComponent<SpriteRenderer>();
+            sr.flipX = flipX;
+            sr.sortingOrder = order;
+            sr.color = Color.white;
+            var anim = go.GetComponent<SpriteAnimationOnce>();
+            if (anim == null) anim = go.AddComponent<SpriteAnimationOnce>();
+            anim.Play(frames, start, count, fps, pool, key);
+        }
+
         /// <summary>A plain colored sprite object, e.g. a slot, a projectile or a flash.</summary>
         public SpriteRenderer NewShape(string name, Sprite sprite, Transform parent, Vector3 position, float size, Color color, int order)
         {

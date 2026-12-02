@@ -34,10 +34,42 @@ namespace GC26.Towerdefence
 
         [Tooltip("Draws the road and the castle. Empty = nothing drawn.")]
         [SerializeField] PlaceholderArt art;
+        [Tooltip("Optional tile repeated over the whole field.")]
+        [SerializeField] Sprite grassTile;
+        [Tooltip("Optional road tile, repeated along the road (its edges on the left and right).")]
+        [SerializeField] Sprite roadTile;
+        [Tooltip("Color multiplied over the grass and road tiles: lower = darker, calmer map.")]
+        [SerializeField] Color tileTint = new(0.62f, 0.68f, 0.62f);
+        [Tooltip("Road width in tiles: 0.72 as in the prototype, 1 for road tiles drawn to fill a whole tile.")]
+        [SerializeField, Range(0.3f, 1f)] float roadWidth = 0.72f;
+
+        [Header("Own grass (optional; replaces Grass Tile)")]
+        [Tooltip("Grass variants, each a sheet of square frames side by side (e.g. from Art/Own/32px). " +
+                 "Every tile of the field gets one of them at random; Weight = how often.")]
+        [SerializeField] GrassVariant[] grassVariants;
+        [Tooltip("Optional plain grass for the tiles under tower slots. Empty = the first variant.")]
+        [SerializeField] Texture2D plainGrass;
+        [SerializeField, Min(1)] int grassFrameSize = 32;
+        [Tooltip("Pixels of the sheet per map tile (16 or 32 for own pixel art).")]
+        [SerializeField, Min(1)] int grassPixelsPerTile = 32;
+        [SerializeField, Min(0.1f)] float grassFps = 1f;
+        [Tooltip("Color over the animated grass (white = as drawn).")]
+        [SerializeField] Color grassTint = Color.white;
+
+        [System.Serializable]
+        public class GrassVariant
+        {
+            public Texture2D sheet;
+            [Min(0f)] public float weight = 1f;
+        }
+
+        // One renderer per field tile, each with its own frames and animation offset.
+        readonly List<(SpriteRenderer renderer, Sprite[] frames, float phase)> _grassTiles = new();
+        SpriteRenderer _grass; // the single tiled grass when no own grass is set
 
         static readonly Color RoadColor = new(0.55f, 0.44f, 0.29f);
         static readonly Color CastleColor = new(0.62f, 0.62f, 0.66f);
-        const float RoadWidth = 0.72f; // as in the prototype
+
 
         int _layoutHash;
         SpriteRenderer _castle;
@@ -48,6 +80,12 @@ namespace GC26.Towerdefence
 
         void LateUpdate()
         {
+            // Own grass: each tile steps its frames at grassFps, shifted by its own phase,
+            // so flowers do not all move at the same moment.
+            foreach (var (renderer, frames, phase) in _grassTiles)
+                if (renderer != null && frames.Length > 1)
+                    renderer.sprite = frames[Mathf.FloorToInt(Time.time * grassFps + phase) % frames.Length];
+
             if (_castle == null || _castleFlash <= 0f) return;
             _castleFlash = Mathf.Max(0f, _castleFlash - Time.deltaTime * 3f);
             _castle.color = Color.Lerp(CastleColor, new Color(1f, 0.3f, 0.3f), _castleFlash);
@@ -99,6 +137,58 @@ namespace GC26.Towerdefence
             return h;
         }
 
+        /// <summary>
+        /// One tile per field cell: a random grass variant (fixed per level, so a restart looks the same),
+        /// plain grass under the tower slots. Returns false when no own grass is set.
+        /// </summary>
+        bool DrawOwnGrass()
+        {
+            if (grassVariants == null) return false;
+            var variants = new List<(Sprite[] frames, float weight)>();
+            foreach (var v in grassVariants)
+                if (v != null && v.sheet != null && v.weight > 0f)
+                    variants.Add((Sheet(v.sheet), v.weight));
+            if (variants.Count == 0) return false;
+
+            Sprite[] plain = plainGrass != null ? Sheet(plainGrass) : variants[0].frames;
+            var slotCells = new HashSet<Vector2Int>();
+            if (level != null && level.Data != null && level.Data.slots != null)
+                foreach (var s in level.Data.slots)
+                    slotCells.Add(new Vector2Int(Mathf.FloorToInt(s.x), Mathf.FloorToInt(s.y)));
+
+            float total = 0f;
+            foreach (var v in variants) total += v.weight;
+            // Seed from the level name with a fixed formula (string.GetHashCode differs between runtimes).
+            int seed = 17;
+            if (level != null && level.Data != null)
+                foreach (char c in level.Data.name) seed = seed * 31 + c;
+            var random = new System.Random(seed);
+
+            for (int y = 0; y < Rows; y++)
+            for (int x = 0; x < Columns; x++)
+            {
+                Sprite[] frames = plain;
+                double pick = random.NextDouble() * total;
+                if (!slotCells.Contains(new Vector2Int(x, y)))
+                {
+                    foreach (var v in variants)
+                    {
+                        frames = v.frames;
+                        pick -= v.weight;
+                        if (pick <= 0) break;
+                    }
+                }
+                float phase = (float)random.NextDouble() * frames.Length;
+                var tile = art.NewShape("Grass", frames[0], transform, MapToWorld(new Vector2(x + 0.5f, y + 0.5f)), 1f, grassTint, -10);
+                _grassTiles.Add((tile, frames, phase));
+                _roadView.Add(tile.gameObject);
+            }
+            return true;
+        }
+
+        Sprite[] Sheet(Texture2D sheet) =>
+            art.Frames(sheet, grassFrameSize, grassFrameSize, new Vector2(0.5f, 0.5f), grassPixelsPerTile);
+
         /// <summary>Brown bands along the road and a grey square for the castle (placeholder art).</summary>
         void DrawRoad()
         {
@@ -106,14 +196,39 @@ namespace GC26.Towerdefence
             _roadView.Clear();
             if (art == null || mapPoints == null || mapPoints.Length < 2) return;
 
+            _grass = null;
+            _grassTiles.Clear();
+            if (!DrawOwnGrass() && grassTile != null)
+            {
+                var grass = art.NewShape("Grass", grassTile, transform,
+                    transform.position + new Vector3(FieldWidth / 2f, FieldHeight / 2f), 1f, tileTint, -10);
+                grass.drawMode = SpriteDrawMode.Tiled;
+                grass.size = new Vector2(FieldWidth, FieldHeight);
+                _grass = grass;
+                _roadView.Add(grass.gameObject);
+            }
+
             for (int i = 0; i < mapPoints.Length - 1; i++)
             {
                 Vector3 a = MapToWorld(mapPoints[i]), b = MapToWorld(mapPoints[i + 1]);
                 Vector3 d = b - a;
-                var band = art.NewShape("Road", art.Rect, transform, (a + b) / 2f, 1f, RoadColor, 0);
-                // + width so the bands overlap into clean corners.
-                band.transform.localScale = new Vector3(d.magnitude + RoadWidth, RoadWidth, 1f);
-                band.transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg);
+                float angle = Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg;
+                SpriteRenderer band;
+                if (roadTile != null)
+                {
+                    // The tile runs up and down, so the band is turned a quarter more than the segment.
+                    band = art.NewShape("Road", roadTile, transform, (a + b) / 2f, 1f, tileTint, 0);
+                    band.drawMode = SpriteDrawMode.Tiled;
+                    band.size = new Vector2(roadWidth, d.magnitude + roadWidth);
+                    band.transform.rotation = Quaternion.Euler(0f, 0f, angle - 90f);
+                }
+                else
+                {
+                    band = art.NewShape("Road", art.Rect, transform, (a + b) / 2f, 1f, RoadColor, 0);
+                    // + width so the bands overlap into clean corners.
+                    band.transform.localScale = new Vector3(d.magnitude + roadWidth, roadWidth, 1f);
+                    band.transform.rotation = Quaternion.Euler(0f, 0f, angle);
+                }
                 _roadView.Add(band.gameObject);
             }
             var castle = art.NewShape("Castle", art.Square, transform, MapToWorld(mapPoints[^1]), 1.1f, CastleColor, 3);

@@ -39,5 +39,30 @@ namespace GC26.Towerdefence
 
         [Tooltip("Waves in play order. The level is won after the last one.")]
         public WaveData[] waves;
+
+#if UNITY_EDITOR
+        /// <summary>
+        /// Map art is a grid of tiles, so slots and road corners belong in tile centers (x.5, y.5) inside the
+        /// 16x9 field. Points elsewhere cut the grass tiles; this warns in the Console when you edit the level.
+        /// </summary>
+        void OnValidate()
+        {
+            static bool OnGrid(float v) => Mathf.Abs(Mathf.Repeat(v, 1f) - 0.5f) < 0.01f;
+            var problems = new System.Text.StringBuilder();
+            if (slots != null)
+                for (int i = 0; i < slots.Length; i++)
+                {
+                    var s = slots[i];
+                    if (!OnGrid(s.x) || !OnGrid(s.y)) problems.Append($" slot {i} ({s.x}, {s.y}) is not in a tile center;");
+                    if (s.x < 0f || s.x > 16f || s.y < 0f || s.y > 9f) problems.Append($" slot {i} ({s.x}, {s.y}) is outside the 16x9 field;");
+                }
+            if (path != null)
+                for (int i = 0; i < path.Length; i++)
+                    if (!OnGrid(path[i].x) || !OnGrid(path[i].y))
+                        problems.Append($" road point {i} ({path[i].x}, {path[i].y}) is not in a tile center;");
+            if (problems.Length > 0)
+                Debug.LogWarning($"[gc26_towerdefence] {name}:{problems}", this);
+        }
+#endif
     }
 }

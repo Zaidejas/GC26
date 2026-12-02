@@ -27,3 +27,13 @@ MonoBehaviour:
   chainJumpRange: 1.6
   ignoresArmor: 0
   color: {r: 0.247, g: 0.561, b: 0.227, a: 1}
+  baseSheet: {fileID: 2800000, guid: 0a9ed6d07b614f42b989e892a94ec7e0, type: 3}
+  baseFrameWidth: 64
+  baseFrameHeight: 128
+  baseOffset: {x: 0, y: -0.45}
+  weaponSheets:
+  - {fileID: 2800000, guid: 0dfec6a244254ce896264f1760513368, type: 3}
+  - {fileID: 2800000, guid: f30da5b4af7d4474803b59c577fcc3d2, type: 3}
+  - {fileID: 2800000, guid: ef4c3413ba814b41b1ef3a425c3e8b5a, type: 3}
+  weaponOffset: {x: 0, y: 0.8}
+  weaponAims: 1
