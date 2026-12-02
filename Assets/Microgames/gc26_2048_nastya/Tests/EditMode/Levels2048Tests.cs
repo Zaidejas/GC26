@@ -149,5 +149,65 @@ namespace GC26._2048Nastya.Tests
             Assert.AreEqual("Zodiac 5 x 5  (Pisces)", Levels2048.Caption(5));
             Assert.AreEqual("6 x 6  (4096)", Levels2048.Caption(6));
         }
+
+        // ---------- help on the hard levels: same goal, kinder spawns ----------
+
+        [TestCase(4, true)]
+        [TestCase(5, true)]
+        [TestCase(6, false)]
+        [TestCase(8, false)]
+        public void Help_OnlyOnTheHardLevels(int size, bool help)
+        {
+            Assert.AreEqual(help, Levels2048.GetsHelp(size));
+        }
+
+        [TestCase(4)]
+        [TestCase(5)]
+        public void Help_NewTileLandsNextToAnEqualTile(int size)
+        {
+            for (int seed = 0; seed < 50; seed++)
+            {
+                var values = new int[size * size];
+                values[0] = 2; // the only tile, top-left
+                var board = Board2048.FromValues(size, values);
+                var spawner = new TileSpawner2048(new Random(seed), fourChance: 0f) { Helpful = true };
+
+                var s = spawner.Spawn(board).Value;
+
+                Assert.IsTrue((s.X, s.Y) == (1, 0) || (s.X, s.Y) == (0, 1), $"seed {seed}: ({s.X}, {s.Y})");
+            }
+        }
+
+        [Test]
+        public void Help_SometimesNoTileAfterAMerge_NeverOtherwise()
+        {
+            var spawner = new TileSpawner2048(new Random(7)) { Helpful = true };
+            int skipped = 0, games = 400;
+            for (int i = 0; i < games; i++)
+            {
+                Assert.IsNotNull(spawner.Spawn(new Board2048(4)), "a move without a merge always brings a tile");
+                if (spawner.Spawn(new Board2048(4), afterMerge: true) == null) skipped++;
+            }
+            Assert.That(skipped, Is.InRange(games * 0.15, games * 0.35), "about 25% after a merge");
+        }
+
+        [Test]
+        public void Help_OffOnTheBigBoards_AndWhenNotHelpful()
+        {
+            var big = new TileSpawner2048(new Random(1)) { Helpful = true };
+            var classic = new TileSpawner2048(new Random(1)); // Helpful is off by default
+            for (int i = 0; i < 200; i++)
+            {
+                Assert.IsNotNull(big.Spawn(new Board2048(6), afterMerge: true), "6x6 plays the classic rules");
+                Assert.IsNotNull(classic.Spawn(new Board2048(4), afterMerge: true), "no help unless asked");
+            }
+        }
+
+        [Test]
+        public void Help_KeepsTheGoal()
+        {
+            Assert.AreEqual(2048, Levels2048.GoalFor(4));
+            Assert.AreEqual(4096, Levels2048.GoalFor(Levels2048.ZodiacSize));
+        }
     }
 }

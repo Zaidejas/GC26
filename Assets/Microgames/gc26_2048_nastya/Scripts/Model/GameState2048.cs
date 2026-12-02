@@ -84,7 +84,7 @@ namespace GC26._2048Nastya
             Score += result.ScoreGained;
             if (Score > Best) { Best = Score; NewBest = true; }
             Moves++;
-            spawned = spawner.Spawn(Board);
+            spawned = spawner.Spawn(Board, result.Merges.Count > 0);
             IsOver = !Board.HasMoves();
             return true;
         }

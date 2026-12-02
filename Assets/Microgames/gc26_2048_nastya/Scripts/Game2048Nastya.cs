@@ -90,7 +90,7 @@ namespace GC26._2048Nastya
             UseShellCamera();
             SetFrameRate();
 
-            _spawner = new TileSpawner2048(new System.Random());
+            _spawner = new TileSpawner2048(new System.Random()) { Helpful = true }; // 4x4 and Zodiac get help
             _save = TestSaveStore ?? SaveStore2048.ForGame();
             boardView.Build(_save.Level, theme);
             ApplySound();

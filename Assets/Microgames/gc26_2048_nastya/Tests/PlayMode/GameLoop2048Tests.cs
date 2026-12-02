@@ -858,6 +858,9 @@ namespace GC26._2048Nastya.Tests
         public IEnumerator ChooseTheme_RecoloursEverything_AndIsRemembered()
         {
             var game = UnityEngine.Object.FindAnyObjectByType<Game2048Nastya>();
+            var hud = UnityEngine.Object.FindAnyObjectByType<Hud2048>();
+            int price = Gems2048.ThemePrice("Synthwave");
+            _store.Gems = price; // Synthwave is a paid theme: exactly enough gems to buy it
             yield return RelaunchWithMenu(game);
             SkipSplash();
             var overlays = Overlays();
@@ -867,6 +870,10 @@ namespace GC26._2048Nastya.Tests
             overlays.ShowSettings();
             overlays.ShowThemes();
             game.ChooseTheme(1);
+            Assert.IsTrue(hud.IsConfirmOpen, "a paid theme asks to buy it first");
+            Assert.AreEqual("Basic Theme", game.Theme.displayName, "nothing changes before the purchase");
+            hud.ConfirmYes();
+            Assert.AreEqual(0, _store.Gems, "the price is paid");
             Assert.AreEqual("Synthwave", game.Theme.displayName);
             Assert.AreEqual(1, overlays.SelectedTheme, "the chosen button gets the frame");
             Assert.AreEqual("Synthwave", _store.ThemeName, "the choice is saved");

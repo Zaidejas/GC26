@@ -26,6 +26,12 @@ namespace GC26._2048Nastya
 
         public static bool IsZodiac(int size) => size == ZodiacSize;
 
+        /// <summary>
+        /// The hard levels (classic 4×4 and Zodiac) get help from the spawner, the goal stays the same
+        /// (<see cref="TileSpawner2048.Helpful"/>). The big boards are easy enough without it.
+        /// </summary>
+        public static bool GetsHelp(int size) => size == 4 || IsZodiac(size);
+
         /// <summary>The tile that wins a game on a <paramref name="size"/>×<paramref name="size"/> board.</summary>
         public static int GoalFor(int size) => size >= 8 ? 8192 : size >= 6 || IsZodiac(size) ? 4096 : 2048;
 

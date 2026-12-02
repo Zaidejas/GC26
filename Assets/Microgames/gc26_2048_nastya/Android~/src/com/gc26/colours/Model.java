@@ -58,6 +58,9 @@ final class Model {
 
     static boolean isZodiac(int size) { return size == ZODIAC_SIZE; }
 
+    /** The hard levels (4x4 and Zodiac) get help from the spawner; the goal stays the same. */
+    static boolean getsHelp(int size) { return size == 4 || isZodiac(size); }
+
     static int goalFor(int size) { return size >= 8 ? 8192 : size >= 6 || isZodiac(size) ? 4096 : 2048; }
 
     static String goalName(int size) { return isZodiac(size) ? "Pisces" : String.valueOf(goalFor(size)); }
@@ -213,22 +216,49 @@ final class Model {
         }
     }
 
-    /** A uniformly random empty cell; 4 with a 10% chance, otherwise 2. */
+    /**
+     * A uniformly random empty cell; 4 with a 10% chance, otherwise 2. On the hard levels (4x4 and Zodiac,
+     * TileSpawner2048.Helpful) it helps without lowering the goal: the new tile lands next to an equal tile
+     * when it can, and after a move that merged, no tile comes with a 25% chance.
+     */
     static final class Spawner {
-        static final double FOUR_CHANCE = 0.1;
+        static final double FOUR_CHANCE = 0.1, SKIP_AFTER_MERGE_CHANCE = 0.25;
         private final Random rng;
         Spawner(Random rng) { this.rng = rng; }
 
-        Spawn spawn(Board board) {
+        Spawn spawn(Board board) { return spawn(board, false); }
+
+        Spawn spawn(Board board, boolean afterMerge) {
             int empty = board.emptyCount();
             if (empty == 0) return null;
+            boolean help = getsHelp(board.size);
+            if (help && afterMerge && rng.nextDouble() < SKIP_AFTER_MERGE_CHANCE) return null;
             int pick = rng.nextInt(empty);
             int value = rng.nextDouble() < FOUR_CHANCE ? 4 : 2;
+            if (help) {
+                int paired = 0;
+                for (int y = 0; y < board.size; y++) for (int x = 0; x < board.size; x++)
+                    if (board.isEmpty(x, y) && touches(board, x, y, value)) paired++;
+                if (paired > 0) {
+                    pick = rng.nextInt(paired);
+                    for (int y = 0; y < board.size; y++) for (int x = 0; x < board.size; x++)
+                        if (board.isEmpty(x, y) && touches(board, x, y, value) && pick-- == 0)
+                            return new Spawn(board.place(x, y, value), x, y);
+                }
+            }
             for (int y = 0; y < board.size; y++) for (int x = 0; x < board.size; x++) {
                 if (!board.isEmpty(x, y)) continue;
                 if (pick-- == 0) return new Spawn(board.place(x, y, value), x, y);
             }
             return null;
+        }
+
+        private static boolean touches(Board b, int x, int y, int value) {
+            return is(b, x - 1, y, value) || is(b, x + 1, y, value) || is(b, x, y - 1, value) || is(b, x, y + 1, value);
+        }
+
+        private static boolean is(Board b, int x, int y, int value) {
+            return x >= 0 && y >= 0 && x < b.size && y < b.size && b.get(x, y) != null && b.get(x, y).value == value;
         }
     }
 
@@ -279,7 +309,7 @@ final class Model {
             score += result.scoreGained;
             if (score > best) { best = score; newBest = true; }
             moves++;
-            spawned[0] = spawner.spawn(board);
+            spawned[0] = spawner.spawn(board, !result.merges.isEmpty());
             isOver = !board.hasMoves();
             return true;
         }
