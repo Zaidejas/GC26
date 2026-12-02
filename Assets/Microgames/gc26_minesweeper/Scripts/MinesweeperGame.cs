@@ -1774,6 +1774,24 @@ namespace GC26.Minesweeper
                 if (!(sel is InputField) && sel.navigation.mode != Navigation.Mode.None) keysOff = false;
             log.Add($"no button can be reached with arrow keys: {keysOff}");
 
+            // A real right-click through the Input System (mouse moved onto a hidden cell, right button down
+            // and up), not a direct call: proves the whole PC path, event system and raycast included.
+            Vector2Int? hidden = null;
+            for (int y = 0; y < board.Height && hidden == null; y++)
+                for (int x = 0; x < board.Width && hidden == null; x++)
+                {
+                    MinesweeperCell c = board.GetCell(x, y);
+                    if (!c.IsRevealed && !c.IsFlagged) hidden = new Vector2Int(x, y);
+                }
+            if (hidden.HasValue)
+            {
+                var hx = hidden.Value;
+                yield return SimulatedRightClick(cells[hx.x, hx.y]);
+                bool flaggedByClick = board.GetCell(hx.x, hx.y).IsFlagged;
+                yield return SimulatedRightClick(cells[hx.x, hx.y]);
+                log.Add($"real right-click (Input System mouse) on cell {hx.x},{hx.y}: yellow flag on {flaggedByClick}, second right-click takes it off {!board.GetCell(hx.x, hx.y).IsFlagged}");
+            }
+
             // How to play: one page per tap; a screenshot of each page mid-animation.
             ShowHelp();
             string[] pageShots = { "4a_help_tap", "4b_help_number", "4c_help_red_flag", "4d_help_yellow_flag" };
@@ -2011,6 +2029,22 @@ namespace GC26.Minesweeper
 
             File.WriteAllLines(Path.Combine(folder, "selftest.txt"), log);
             Application.Quit();
+        }
+
+        // Sends a right mouse click on "cell" through the Input System, as a real mouse would.
+        static IEnumerator SimulatedRightClick(MinesweeperCellView cell)
+        {
+            Mouse mouse = Mouse.current ?? InputSystem.AddDevice<Mouse>();
+            RectTransform rt = cell.Rect;
+            Vector2 pos = RectTransformUtility.WorldToScreenPoint(null, rt.TransformPoint(rt.rect.center));
+            InputSystem.QueueStateEvent(mouse, new UnityEngine.InputSystem.LowLevel.MouseState { position = pos });
+            yield return null; yield return null;
+            InputSystem.QueueStateEvent(mouse, new UnityEngine.InputSystem.LowLevel.MouseState { position = pos }
+                .WithButton(UnityEngine.InputSystem.LowLevel.MouseButton.Right, true));
+            yield return null; yield return null;
+            InputSystem.QueueStateEvent(mouse, new UnityEngine.InputSystem.LowLevel.MouseState { position = pos }
+                .WithButton(UnityEngine.InputSystem.LowLevel.MouseButton.Right, false));
+            yield return null; yield return null;
         }
 
         // All × buttons have the same anchor, size and inset (top-right corner of their pop-up).

@@ -35,6 +35,7 @@ In Unity: **GC26 → Minesweeper → Version → Bump Version...** — describe 
 
 | Version | Changes |
 |---|---|
+| 0.14.1 | Self-test: a real right-click through the Input System (mouse on a hidden cell, right button down/up) must place a yellow flag and a second one must remove it |
 | 0.14.0 | The game is called **Manosweeper**: level-screen title (motto "Avoid the red flags" above it), GC26 menu tile, window title, `Manosweeper.exe` in `Builds/Manosweeper_Windows/`. The hidden hazards are still red flags |
 | 0.13.4 | GC26 main menu: menu icon `Resources/gc26_minesweeper/gc26_minesweeper_icon.png` (PNG 256×256), one-line description in `microgame.json`; Exit pressed twice inside the GC26 menu no longer quits the whole app |
 | 0.13.3 | Loss window dark red with a red edge; Reveal / Flag hidden while the end panel shows; background colour (not black) outside the safe area; compact tutorial bubble; bigger version number with a clear gap above it; Exit works in the Editor (stops Play mode) and never goes dead |
