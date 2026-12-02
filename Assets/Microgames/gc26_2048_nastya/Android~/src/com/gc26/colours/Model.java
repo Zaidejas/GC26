@@ -227,6 +227,10 @@ final class Model {
         Board board;
         int score, best, moves;
         boolean wonShown, isOver;
+        /** Undos used in this game: the first is free, later ones cost a gem. */
+        int undos;
+        /** This game beat the best score it started with (a loss then still earns a gem). */
+        boolean newBest;
         Undo undo;
 
         GameState(Board board, int score, int best, int moves, boolean wonShown) {
@@ -255,7 +259,7 @@ final class Model {
             if (!result.moved) return false;
             undo = new Undo(before, score, moves);
             score += result.scoreGained;
-            if (score > best) best = score;
+            if (score > best) { best = score; newBest = true; }
             moves++;
             spawned[0] = spawner.spawn(board);
             isOver = !board.hasMoves();

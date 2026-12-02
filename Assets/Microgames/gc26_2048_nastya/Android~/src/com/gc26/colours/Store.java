@@ -33,6 +33,8 @@ final class Store {
             o.put("score", s.score);
             o.put("moves", s.moves);
             o.put("wonShown", s.wonShown);
+            o.put("undos", s.undos);
+            o.put("newBest", s.newBest);
             prefs.edit().putString("game", o.toString()).apply();
         } catch (Exception e) {
             Log.w(TAG, "could not save the game: " + e.getMessage());
@@ -58,6 +60,8 @@ final class Store {
             }
             Model.GameState s = new Model.GameState(Model.Board.fromValues(size, cells), score, Math.max(best, loadBest(size)), moves,
                     o.optBoolean("wonShown", false));
+            s.undos = o.optInt("undos", 0);
+            s.newBest = o.optBoolean("newBest", false);
             return s.isOver ? null : s;
         } catch (Exception e) {
             Log.w(TAG, "ignoring the saved game: " + e.getMessage());
@@ -93,6 +97,13 @@ final class Store {
 
     String themeName() { return prefs.getString("theme", ""); }
     void setThemeName(String v) { prefs.edit().putString("theme", v == null ? "" : v).apply(); }
+
+    /** Gems: earned by winning and by a new best score, spent on themes and undos. */
+    int gems() { return Math.max(0, prefs.getInt("gems", 0)); }
+    void setGems(int v) { prefs.edit().putInt("gems", Math.max(0, v)).apply(); }
+
+    boolean ownsTheme(String name) { return prefs.getBoolean("owned_" + name, false); }
+    void setOwnsTheme(String name) { prefs.edit().putBoolean("owned_" + name, true).apply(); }
 
     void deleteAll() { prefs.edit().clear().apply(); }
 }

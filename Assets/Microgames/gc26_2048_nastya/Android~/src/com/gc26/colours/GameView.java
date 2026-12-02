@@ -36,7 +36,7 @@ import java.util.Random;
  * Layout is in reference units of a 1080×1920 portrait screen, like the Unity canvas.
  */
 final class GameView extends View {
-    static final String VERSION = "1.0.18";
+    static final String VERSION = "1.0.19";
 
     enum Kind { NONE, WIN, GAME_OVER, PAUSE, MENU, SETTINGS, THEMES, DEBUG, GOAL, LEVELS }
 
@@ -140,6 +140,35 @@ final class GameView extends View {
     // =====================================================================================================
     // Game loop (Game2048Nastya)
     // =====================================================================================================
+
+    // ---------- gems (Gems2048) ----------
+
+    private static final int UNDO_PRICE = 1;
+    private static final String[] PAID_THEMES = {"Synthwave", "Darksynth", "Nu Disco"};
+    private static final int[] THEME_PRICES = {30, 50, 70};
+    private static final int GEM_COLOR = 0xFF59E6FF;
+    private static final float TOAST_TIME = 2f;
+    private String toast;
+    private float toastStart = -1f;
+
+    private static int themePrice(String name) {
+        for (int i = 0; i < PAID_THEMES.length; i++) if (PAID_THEMES[i].equals(name)) return THEME_PRICES[i];
+        return 0;
+    }
+
+    /** Reaching the goal tile: smaller boards are harder, so they pay more. */
+    private static int winReward(int size) { return size == 4 ? 15 : size == 6 ? 10 : size == 8 ? 5 : 0; }
+
+    private boolean owns(String themeName) { return themePrice(themeName) == 0 || save.ownsTheme(themeName); }
+
+    /** Adds the reward of a finished game and floats "+N gems" over the win / game over window. */
+    private void addGems(int amount) {
+        if (amount <= 0) return;
+        save.setGems(save.gems() + amount);
+        toast = "+" + amount + " gems";
+        toastStart = now();
+        invalidate();
+    }
 
     private boolean canPlay() { return state != null && open == Kind.NONE && !confirmOpen; }
 
@@ -282,6 +311,7 @@ final class GameView extends View {
             save.saveGame(state);
             sfx.win();
             showOverlay(Kind.WIN, true);
+            addGems(winReward(state.board.size));
             return;
         }
         if (state.isOver) { showGameOver(); return; }
@@ -295,15 +325,31 @@ final class GameView extends View {
         buffered = null;
         sfx.lose();
         showOverlay(Kind.GAME_OVER, true);
+        addGems(state.newBest ? 1 : 0);
     }
 
     /** One step back; a new game or a resumed game has nothing to undo. */
     private void undo() {
-        if (!canPlay()) return;
+        if (!canPlay() || !state.canUndo()) return;
+        if (state.undos == 0) { doUndo(); return; }
+        int gems = save.gems();
+        if (gems < UNDO_PRICE) showConfirm("Not enough gems", "An undo costs 1 gem. You have " + gems + ".", "OK", null);
+        else showConfirm("Undo for 1 gem?", "You have " + gems + " gems.", "Undo", this::paidUndo);
+    }
+
+    private void paidUndo() {
+        if (save.gems() < UNDO_PRICE) return;
+        if (doUndo()) save.setGems(save.gems() - UNDO_PRICE);
+    }
+
+    private boolean doUndo() {
+        if (!canPlay()) return false;
         finishAnimation();
-        if (!canPlay() || !state.tryUndo()) return;
+        if (!canPlay() || !state.tryUndo()) return false;
+        state.undos++;
         save.saveGame(state);
         invalidate();
+        return true;
     }
 
     private void onNewGameRequested() {
@@ -411,14 +457,30 @@ final class GameView extends View {
     // ---------- themes ----------
 
     private void chooseTheme(int index) {
-        save.setThemeName(Theme.ALL[index].name);
+        String name = Theme.ALL[index].name;
+        if (!owns(name)) {
+            int price = themePrice(name), gems = save.gems();
+            if (gems < price) showConfirm("Not enough gems", name + " costs " + price + " gems. You have " + gems + ".", "OK", null);
+            else showConfirm("Buy " + name + "?", "It costs " + price + " gems. You have " + gems + ".", "Buy", () -> buyTheme(index));
+            return;
+        }
+        save.setThemeName(name);
         applyTheme(Theme.ALL[index]);
         showOverlay(Kind.MENU, false);
     }
 
+    private void buyTheme(int index) {
+        String name = Theme.ALL[index].name;
+        int price = themePrice(name);
+        if (save.gems() < price) return;
+        save.setGems(save.gems() - price);
+        save.setOwnsTheme(name);
+        chooseTheme(index);
+    }
+
     private Theme savedTheme() {
         String name = save.themeName();
-        for (Theme t : Theme.ALL) if (t.name.equals(name)) return t;
+        for (Theme t : Theme.ALL) if (t.name.equals(name) && owns(name)) return t;
         return Theme.ALL[0];
     }
 
@@ -619,6 +681,17 @@ final class GameView extends View {
             drawOverlay(c);
             if (layer >= 0) c.restoreToCount(layer);
         }
+        if (toast != null && toastStart >= 0) {
+            float p = (t - toastStart) / TOAST_TIME;
+            if (p >= 1f || (open != Kind.WIN && open != Kind.GAME_OVER)) toastStart = -1f;
+            else {
+                int alpha = Math.round(255 * (p < 0.7f ? 1f : 1f - (p - 0.7f) / 0.3f));
+                text.setFakeBoldText(true);
+                drawFit(c, toast, W / 2f, T + (B - T) * 0.28f - 120 * s * easeOut(p), 80 * s,
+                        (alpha << 24) | (GEM_COLOR & 0xFFFFFF), (R - L) * 0.9f);
+                text.setFakeBoldText(false);
+            }
+        }
         if (confirmOpen) {
             buttons.clear();
             drawDialog(c, confirmTitle, confirmMessage, new String[]{confirmYes, "Cancel"},
@@ -641,6 +714,7 @@ final class GameView extends View {
     private boolean needsFrames(float t) {
         if (animating || splashOn || bumpStart >= 0) return true;
         if (openFades && open != Kind.NONE && t - openedAt < OVERLAY_FADE) return true;
+        if (toastStart >= 0) return true;
         return state != null && open == Kind.NONE && state.board.maxValue() >= Model.GameState.WIN_VALUE; // glow pulse
     }
 
@@ -824,6 +898,7 @@ final class GameView extends View {
                 for (int i = 0; i < names.length; i++) {
                     final int index = i;
                     names[i] = Theme.ALL[i].name;
+                    if (!owns(names[i])) names[i] += "  ·  " + themePrice(names[i]) + " gems";
                     actions[i] = () -> chooseTheme(index);
                 }
                 int selected = 0;
@@ -893,11 +968,28 @@ final class GameView extends View {
         iconButton(c, "Settings", R - pad - icon, T + 40 * s, R - pad, T + 40 * s + icon, true,
                 () -> showOverlay(Kind.SETTINGS, false));
         iconButton(c, "Exit", L + pad, B - 40 * s - icon, L + pad + icon, B - 40 * s, true, this::askQuit);
+        drawGems(c, L + pad, T + 40 * s, icon);
         text.setTextSize(32 * s);
         text.setColor(theme.hudMuted);
         text.setTextAlign(Paint.Align.RIGHT);
         c.drawText("v" + VERSION, R - pad, B - 40 * s - icon / 2 + 12 * s, text);
         text.setTextAlign(Paint.Align.LEFT);
+    }
+
+    /** Start menu, top-left corner: a gem (a turned square) and the number of gems. */
+    private void drawGems(Canvas c, float left, float top, float h) {
+        float gem = h * 0.4f, cx = left + h / 2, cy = top + h / 2;
+        c.save();
+        c.rotate(45f, cx, cy);
+        fill.setColor(GEM_COLOR);
+        c.drawRoundRect(new RectF(cx - gem / 2, cy - gem / 2, cx + gem / 2, cy + gem / 2), 8 * s, 8 * s, fill);
+        c.restore();
+        text.setTextSize(64 * s);
+        text.setColor(theme.hudText);
+        text.setFakeBoldText(true);
+        text.setTextAlign(Paint.Align.LEFT);
+        c.drawText(String.valueOf(save.gems()), left + h, cy + 22 * s, text);
+        text.setFakeBoldText(false);
     }
 
     /** A full-screen page (Settings, Themes): a title, a column of buttons and the door back. */
