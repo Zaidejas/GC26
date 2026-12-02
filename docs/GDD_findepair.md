@@ -128,11 +128,12 @@ The game has seven screens: splash, main menu, game board, pause, win screen, se
 | Screen | Contents |
 |---|---|
 | Splash | Flickering neon EMO PARTY logo; goes to the menu by itself or on tap |
-| Main menu | Logo "EMO PARTY — find the pair", "Play", "Settings", "Exit", record line |
+| Main menu | Logo "EMO PARTY — find the pair", "Play", "Settings", record line, version number; the Back key (Android Back / Esc) asks "Exit the game?" Yes/No. An "Exit" button is shown only inside the GC26 collection |
 | Game board | HUD (moves, time, pause) + card grid |
 | Pause | "Resume", "Restart", "Menu", "Exit" |
 | Win screen | "All pairs found!", stars, "New record!" badge, moves, time, record, "Play again", "Menu", "Exit" |
-| Settings | "Back", toggles "Sound", "Music", "Vibration", "How to play", "Reset record" |
+| Settings | "Back", toggles "Sound", "Music", "Vibration", "How to play", "Debug menu", "Reset record", version number |
+| Debug menu | "Auto-play a round" (solves the board to show the win screen), "FPS counter" on/off, "Set record: 5 moves", "Clear record", "Close" |
 | How to play | Rules text, "Got it" button |
 
 The "Exit" button (to the GC26 collection menu) is new compared with the HTML prototype; everything else is already in the prototype.
@@ -156,7 +157,7 @@ The "Exit" button (to the GC26 collection menu) is new compared with the HTML pr
 | Win | Window with confetti of hearts and stars | Short pop-punk riff | Double |
 | Background | Flickering neon graffiti | Calm indie / pop-punk tune (loop) | — |
 
-Sounds come from free CC0 libraries (Kenney, freesound.org). Sound, music and vibration can be turned off in the settings.
+All sounds are synthesized in code (no third-party audio files). Sound, music and vibration can be turned off in the settings.
 
 ## 7. Development plan (8 weeks, ≈160–200 hours)
 

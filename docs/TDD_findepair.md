@@ -288,7 +288,7 @@ Import settings are applied by **GC26 → Findepair → Rebuild Scene and Assets
 | Folder | Settings |
 |---|---|
 | `Art/Cards` | Sprite, Max Size 1024, compressed HQ; Android ASTC 6×6 |
-| `Art/Backgrounds` | Sprite, Max Size 2048, compressed HQ; Android ASTC 6×6 |
+| `Art/Backgrounds` | Sprite, Max Size 1024, compressed HQ; Android ASTC 6×6 |
 | `Art/FX` | Sprite, Max Size 256, compressed HQ |
 | `Art/UI` | Sprite, Max Size 256, uncompressed; 9-slice borders: `rounded` 56, `frame` 56, `glow` 88 |
 
