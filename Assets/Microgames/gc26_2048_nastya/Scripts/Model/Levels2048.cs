@@ -20,7 +20,7 @@ namespace GC26._2048Nastya
             "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces",
         };
 
-        /// <summary>Tile captions: the usual three-letter abbreviations, ASCII only (the game font has no ♈).</summary>
+        /// <summary>Three-letter captions: test names and the fallback when a tile has no sign icons.</summary>
         static readonly string[] Abbreviations =
             { "ARI", "TAU", "GEM", "CAN", "LEO", "VIR", "LIB", "SCO", "SAG", "CAP", "AQU", "PIS" };
 
@@ -48,10 +48,21 @@ namespace GC26._2048Nastya
         /// </summary>
         public static string SignCaption(int value)
         {
+            int year = SignYear(value);
+            return year == 1 ? Abbreviations[SignIndex(value)] : year + Abbreviations[SignIndex(value)];
+        }
+
+        /// <summary>The sign of a tile: 2 → 0 (Aries) ... 4096 → 11 (Pisces), 8192 → 0 again.</summary>
+        public static int SignIndex(int value) => Step(value) % 12;
+
+        /// <summary>1 for 2 ... 4096 (Aries to Pisces), 2 for the next twelve tiles, and so on.</summary>
+        public static int SignYear(int value) => Step(value) / 12 + 1;
+
+        static int Step(int value) // value = 2^(step+1)
+        {
             int k = 0;
-            while ((2 << k) < value) k++; // value = 2^(k+1)
-            int year = k / 12;
-            return year == 0 ? Abbreviations[k] : (year + 1) + Abbreviations[k % 12];
+            while ((2 << k) < value) k++;
+            return k;
         }
     }
 }

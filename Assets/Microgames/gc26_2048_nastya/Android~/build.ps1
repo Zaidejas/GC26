@@ -30,6 +30,8 @@ Copy-Item (Join-Path $here '..\Audio\*.wav') "$build\assets\sfx"
 foreach ($n in 'Undo', 'NewGame', 'Pause', 'Exit', 'Settings', 'SoundOn', 'SoundOff') {
     Copy-Item (Join-Path $here "..\Art\gc26_2048_nastya_${n}Icon.png") "$build\assets\icons"
 }
+# The Zodiac level: the sign icons (Docs~/generate_icons.py).
+Copy-Item (Join-Path $here '..\Art\gc26_2048_nastya_Sign*.png') "$build\assets\icons"
 # The font the Unity build uses (TextMesh Pro's LiberationSans, SIL OFL), so no phone font is needed.
 Copy-Item (Join-Path $here '..\..\..\TextMesh Pro\Fonts\LiberationSans.ttf') "$build\assets\fonts"
 

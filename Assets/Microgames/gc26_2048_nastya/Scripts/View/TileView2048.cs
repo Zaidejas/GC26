@@ -14,6 +14,10 @@ namespace GC26._2048Nastya
         [SerializeField] Image background;
         [SerializeField] TMP_Text label;
 
+        [Header("Zodiac level: the sign icons, in the order of Levels2048.Signs (Aries first)")]
+        [SerializeField] Image sign;
+        [SerializeField] Sprite[] signSprites;
+
         [Header("Glow and outline (T51), optional")]
         [SerializeField] Image glow;
         [SerializeField] Outline outline;
@@ -35,16 +39,34 @@ namespace GC26._2048Nastya
 
         void Awake() => enabled = false; // Update runs only for pulsing tiles
 
-        /// <param name="zodiac">The Zodiac level: the tile shows its sign ("ARI") instead of the number.</param>
+        /// <param name="zodiac">The Zodiac level: the tile shows its sign icon instead of the number.</param>
         public void Set(int value, Theme2048 theme, float tileSize, bool zodiac = false)
         {
             var style = theme.StyleFor(value);
             background.color = style.tile;
             label.color = style.text;
+            bool icon = zodiac && sign != null && signSprites != null && signSprites.Length == Levels2048.Signs.Length;
+            if (sign != null)
+            {
+                sign.enabled = icon;
+                if (icon)
+                {
+                    sign.sprite = signSprites[Levels2048.SignIndex(value)];
+                    sign.color = style.text;
+                }
+            }
             if (Value != value || _zodiac != zodiac)
-                label.SetText(zodiac ? Levels2048.SignCaption(value) : theme.TextFor(value));
-            // A sign is 3 letters ("ARI"), 4 after Pisces ("2ARI"): sized like a 3- or 4-digit number.
-            label.fontSize = theme.FontSizeFor(zodiac ? (value > 4096 ? 1000 : 100) : value, tileSize);
+            {
+                // With the icon the label only counts the years after Pisces: a small "2" in the corner.
+                int year = Levels2048.SignYear(value);
+                label.SetText(icon ? (year > 1 ? theme.TextFor(year) : string.Empty)
+                    : zodiac ? Levels2048.SignCaption(value) : theme.TextFor(value));
+                label.alignment = icon ? TextAlignmentOptions.TopRight : TextAlignmentOptions.Center;
+            }
+            // Without icons (an older prefab) a sign is 3 letters ("ARI"), 4 after Pisces: sized like 3 or 4 digits.
+            label.fontSize = icon ? theme.FontSizeFor(2, tileSize) * 0.4f
+                : theme.FontSizeFor(zodiac ? (value > 4096 ? 1000 : 100) : value, tileSize);
+            label.margin = icon ? new Vector4(0f, tileSize * 0.06f, tileSize * 0.1f, 0f) : Vector4.zero;
             Value = value;
             _zodiac = zodiac;
 

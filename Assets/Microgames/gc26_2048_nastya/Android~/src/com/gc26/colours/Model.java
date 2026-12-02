@@ -53,8 +53,9 @@ final class Model {
     static final int ZODIAC_SIZE = 5;
     static final int[] LEVELS = {4, 6, 8, ZODIAC_SIZE};
 
-    /** The Zodiac level: a tile shows its sign, 2 = Aries ... 4096 = Pisces (the goal). */
-    static final String[] SIGN_CAPTIONS = {"ARI", "TAU", "GEM", "CAN", "LEO", "VIR", "LIB", "SCO", "SAG", "CAP", "AQU", "PIS"};
+    /** The Zodiac level: a tile shows its sign icon, 2 = Aries ... 4096 = Pisces (the goal). */
+    static final String[] SIGNS = {"Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo",
+            "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces"};
 
     static boolean isZodiac(int size) { return size == ZODIAC_SIZE; }
 
@@ -69,12 +70,16 @@ final class Model {
         return (isZodiac(size) ? "Zodiac " : "") + size + " x " + size + "  (" + goalName(size) + ")";
     }
 
-    /** 2 -> "ARI" ... 4096 -> "PIS"; after Pisces a new year begins: 8192 -> "2ARI". */
-    static String signCaption(int value) {
+    /** 2 -> 0 (Aries) ... 4096 -> 11 (Pisces); after Pisces a new year begins: 8192 -> 0 again. */
+    static int signIndex(int value) { return step(value) % 12; }
+
+    /** 1 for 2 ... 4096, 2 for the next twelve tiles, and so on. */
+    static int signYear(int value) { return step(value) / 12 + 1; }
+
+    private static int step(int value) { // value = 2^(step+1)
         int k = 0;
         while ((2 << k) < value) k++;
-        int year = k / 12;
-        return year == 0 ? SIGN_CAPTIONS[k] : (year + 1) + SIGN_CAPTIONS[k % 12];
+        return k;
     }
 
     static boolean isPowerOfTwo(int v) { return v >= 2 && (v & (v - 1)) == 0; }

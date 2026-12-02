@@ -224,12 +224,26 @@ namespace GC26._2048Nastya.EditorTools
             outline.useGraphicAlpha = true;
             outline.enabled = false;
 
+            // The Zodiac level: a sign icon instead of the number (Docs~/generate_icons.py draws them).
+            var signGo = Node("Sign", go.transform);
+            var signRect = Stretch(signGo, new Vector2(0.18f, 0.18f), new Vector2(0.82f, 0.82f));
+            signRect.offsetMin = signRect.offsetMax = Vector2.zero;
+            var sign = signGo.AddComponent<Image>();
+            sign.preserveAspect = true;
+            sign.raycastTarget = false;
+            sign.enabled = false;
+            var signSprites = new Object[Levels2048.Signs.Length];
+            for (int i = 0; i < signSprites.Length; i++)
+                signSprites[i] = IconSprite($"{Root}/Art/gc26_2048_nastya_Sign{Levels2048.Signs[i]}.png");
+
             var label = Text(Node("Label", go.transform), "2", 110f, _theme.StyleFor(2).text, TextAlignmentOptions.Center, true);
             Stretch(label.gameObject, Vector2.zero, Vector2.one);
 
             var view = go.AddComponent<TileView2048>();
             Wire(view, "background", image);
             Wire(view, "label", label);
+            Wire(view, "sign", sign);
+            WireArray(view, "signSprites", signSprites);
             Wire(view, "glow", glow);
             Wire(view, "outline", outline);
             SavePrefab(go, TilePrefabPath);

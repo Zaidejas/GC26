@@ -137,6 +137,16 @@ namespace GC26._2048Nastya.Tests
             Assert.AreEqual(caption, Levels2048.SignCaption(value));
         }
 
+        [TestCase(2, 0, 1)]       // Aries
+        [TestCase(4096, 11, 1)]   // Pisces
+        [TestCase(8192, 0, 2)]    // Aries of the second year
+        [TestCase(16384, 1, 2)]   // Taurus of the second year
+        public void Zodiac_SignIconAndYear(int value, int index, int year)
+        {
+            Assert.AreEqual(index, Levels2048.SignIndex(value));
+            Assert.AreEqual(year, Levels2048.SignYear(value));
+        }
+
         [Test]
         public void Zodiac_IsAnAlternativeLevel_WithPiscesAsTheGoal()
         {
