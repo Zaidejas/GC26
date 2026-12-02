@@ -35,6 +35,9 @@ namespace GC26._2048
         /// <summary>The level after <paramref name="level"/>, or 0 after the last one.</summary>
         public static int Next(int level) => IsValid(level + 1) ? level + 1 : 0;
 
+        /// <summary>A won game beats the level's best result (0 = the level was never complete).</summary>
+        public static bool IsBetter(bool won, int score, int best) => won && score > best;
+
         /// <summary>The goal is checked only when the moves run out: a field that fills up first ends the level as lost.</summary>
         public static bool IsWon(EndReason ended, int cheeses) => ended == EndReason.OutOfMoves && cheeses >= CheeseGoal;
     }

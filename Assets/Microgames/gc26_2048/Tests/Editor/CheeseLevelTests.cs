@@ -58,6 +58,15 @@ namespace GC26._2048.Tests
         }
 
         [Test]
+        public void OnlyAWinWithMorePointsBeatsTheLevelBest()
+        {
+            Assert.IsTrue(CheeseLevels.IsBetter(true, 500, 0), "the first win sets the best");
+            Assert.IsTrue(CheeseLevels.IsBetter(true, 900, 800));
+            Assert.IsFalse(CheeseLevels.IsBetter(true, 800, 800));
+            Assert.IsFalse(CheeseLevels.IsBetter(false, 5000, 800), "a lost game does not count");
+        }
+
+        [Test]
         public void EveryLevelHasTheGameMoveLimit()
         {
             for (int level = 1; level <= CheeseLevels.Count; level++)

@@ -34,7 +34,7 @@ namespace GC26._2048
     }
 
     /// <summary>
-    /// Record, best item, levels complete and sound in PlayerPrefs (keys gc26_2048_*), the current game as JSON
+    /// Record, best item, levels complete, each level's best result and sound in PlayerPrefs (keys gc26_2048_*), the current game as JSON
     /// in MicrogameSave.Folder(gc26_2048) — as RULES.md asks.
     /// </summary>
     public class CheeseStorage
@@ -65,6 +65,15 @@ namespace GC26._2048
         {
             get => CheeseLevels.ClampDone(PlayerPrefs.GetInt(MicrogameSave.Key(gameId, "levels_done"), 0));
             set { PlayerPrefs.SetInt(MicrogameSave.Key(gameId, "levels_done"), CheeseLevels.ClampDone(value)); PlayerPrefs.Save(); }
+        }
+
+        /// <summary>Best score a level was completed with (0 = not complete yet); a replay can beat it.</summary>
+        public int LevelBest(int level) => PlayerPrefs.GetInt(MicrogameSave.Key(gameId, $"level_best_{level}"), 0);
+
+        public void SetLevelBest(int level, int score)
+        {
+            PlayerPrefs.SetInt(MicrogameSave.Key(gameId, $"level_best_{level}"), score);
+            PlayerPrefs.Save();
         }
 
         public bool Sound

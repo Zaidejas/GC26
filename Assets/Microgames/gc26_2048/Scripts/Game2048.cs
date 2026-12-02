@@ -17,13 +17,13 @@ namespace GC26._2048
     /// «Mousey's Cheese / Мышкин сыр» — the single IMicrogame in gc26_2048_Main. Builds its whole UI from code under
     /// this object, so everything it creates lives in the game scene and goes away when the shell unloads it.
     /// All text comes from <see cref="CheeseLocale"/> (English by default, Russian in Settings).
-    /// Screens: title → level map (<see cref="CheeseLevels"/>) → game of the chosen level → results.
+    /// Screens: title → level map (<see cref="CheeseLevels"/>) → game of the chosen level → back to the map, which shows how the level went.
     /// </summary>
     public class Game2048 : MonoBehaviour, IMicrogame
     {
         public const string Id = "gc26_2048";
 
-        const string Pause = "pause", Settings = "settings", Rules = "rules", Confirm = "confirm", Results = "results",
+        const string Pause = "pause", Settings = "settings", Rules = "rules", Confirm = "confirm", Replay = "replay",
             Cheats = "cheats";
 
         /// <summary>The debug button and its cheats exist only in the Editor and in development builds.</summary>
@@ -52,10 +52,6 @@ namespace GC26._2048
         TextMeshProUGUI menuBestText, menuFindText;
         Image menuFindIcon;
 
-        TextMeshProUGUI resultTitle, resultReason, resultScore, resultBest, resultFind, resultCheese, resultMoves;
-        Button nextButton, retryButton;
-        Image resultFindIcon;
-        GameObject resultRecord;
 
         string settingsReturn, rulesReturn, confirmReturn;
         /// <summary>What "yes" in the Start over? window does: restart this level or start another one.</summary>
@@ -64,6 +60,11 @@ namespace GC26._2048
         Coroutine resultsLater;
         Direction? queued;
         int recordAtStart;
+        /// <summary>Best result of the level being played, as it was when the game started (0 = never complete).</summary>
+        int levelBestAtStart;
+        /// <summary>Completed level the Play again? window asks about.</summary>
+        int replayLevel;
+        TextMeshProUGUI replayTitle, replayText;
         int lastScore;
 
         // ---------------- lifecycle and shell contract ----------------
@@ -162,8 +163,8 @@ namespace GC26._2048
         {
             ["play"] = "play", ["continue"] = "play", ["resume"] = "play",
             ["new_game"] = "plus",
-            ["next_level"] = "play",
             ["levels"] = "menu",
+            ["play_again"] = "restart",
             ["restart"] = "restart", ["confirm_yes"] = "restart",
             ["rules"] = "rules",
             ["settings"] = "settings",
@@ -192,7 +193,7 @@ namespace GC26._2048
             RefreshTitle();
             RefreshMap();
             RenderHud();
-            if (sheets[Results].gameObject.activeSelf) FillResults();
+            if (sheets[Replay].gameObject.activeSelf) FillReplay();
             sound.Play(CheeseSound.Chime, 2);
         }
 
@@ -220,6 +221,7 @@ namespace GC26._2048
                 else if (sheets[Settings].gameObject.activeSelf) Show(settingsReturn);
                 else if (sheets[Rules].gameObject.activeSelf) Show(rulesReturn);
                 else if (sheets[Confirm].gameObject.activeSelf) Show(confirmReturn);
+                else if (sheets[Replay].gameObject.activeSelf) Show(null);
                 else if (sheets.TryGetValue(Cheats, out var cheats) && cheats.gameObject.activeSelf) Show(null);
                 return;
             }
@@ -290,17 +292,22 @@ namespace GC26._2048
 
         // ---------------- game flow ----------------
 
-        /// <summary>The game is over: the results window opens a moment later.</summary>
+        /// <summary>The game is over: a moment later the level map opens and shows how the level went.</summary>
         void EndGame()
         {
-            if (session.Won) storage.LevelsDone = CheeseLevels.AfterWin(storage.LevelsDone, session.Level);
+            if (session.Won)
+            {
+                storage.LevelsDone = CheeseLevels.AfterWin(storage.LevelsDone, session.Level);
+                if (CheeseLevels.IsBetter(true, session.Score, storage.LevelBest(session.Level)))
+                    storage.SetLevelBest(session.Level, session.Score);
+            }
             playing = false;
             queued = null;
             CancelResults();
             resultsLater = StartCoroutine(ShowResultsLater());
         }
 
-        /// <summary>The player started another game or left before the results window opened: it must not open there.</summary>
+        /// <summary>The player started another game or left before the map opened: it must not open over that.</summary>
         void CancelResults()
         {
             if (resultsLater != null) StopCoroutine(resultsLater);
@@ -370,9 +377,31 @@ namespace GC26._2048
             }
             sound.Play(CheeseSound.Chime, 2);
             var saved = storage.LoadGame();
-            if (saved == null) NewGame(level);
-            else if (saved.Level == level) ContinueGame(); // the unfinished game of this level goes on
-            else Ask(() => NewGame(level), null); // a game of another level is saved: it would be lost
+            if (saved != null && saved.Level == level) ContinueGame(); // the unfinished game of this level goes on
+            else if (CheeseLevels.IsDone(level, storage.LevelsDone)) OpenReplay(level); // complete: ask before playing again
+            else StartLevel(level);
+        }
+
+        /// <summary>New game of a level; a saved game of another level would be lost, so that is asked first.</summary>
+        void StartLevel(int level)
+        {
+            var saved = storage.LoadGame();
+            if (saved == null || saved.Level == level) NewGame(level);
+            else Ask(() => NewGame(level), null);
+        }
+
+        /// <summary>"Level complete. Play it again?" with the level's best result, to beat it.</summary>
+        void OpenReplay(int level)
+        {
+            replayLevel = level;
+            FillReplay();
+            Show(Replay);
+        }
+
+        void FillReplay()
+        {
+            replayTitle.text = string.Format(loc["level_n"], replayLevel);
+            replayText.text = loc["replay_text"] + "\n" + string.Format(loc["level_best"], storage.LevelBest(replayLevel));
         }
 
         /// <summary>Opens the Start over? window; "yes" runs <paramref name="yes"/>, "cancel" goes back to <paramref name="from"/>.</summary>
@@ -391,6 +420,7 @@ namespace GC26._2048
             storage.DeleteGame();
             session.StartNew(level);
             recordAtStart = storage.Best;
+            levelBestAtStart = storage.LevelBest(session.Level);
             lastScore = 0;
             playing = true;
             queued = null;
@@ -409,40 +439,35 @@ namespace GC26._2048
             session.Restore(d.cells, d.score, d.moves, d.cheeseShown, d.bestLevel, d.MoveLimit, d.Level);
             session.Mouse.Restore((MouseState)d.mouse, d.mouseCountdown, d.mouseRow, d.mouseCol);
             recordAtStart = storage.Best;
+            levelBestAtStart = storage.LevelBest(session.Level);
             lastScore = session.Score;
             playing = true;
             queued = null;
             ShowGame();
         }
 
+
         IEnumerator ShowResultsLater()
         {
-            yield return new WaitForSecondsRealtime(0.45f);
+            yield return new WaitForSecondsRealtime(0.6f); // the last move is seen before the map opens
             resultsLater = null;
-            FillResults();
-            Show(Results);
+            ShowMap();
+            bool won = session.Won;
+            StartCoroutine(Toast(LevelOutcome(), won ? art.Item(CheeseRules.CheeseLevel) : art.MouseRun, mapScreen, 5f));
+            sound.Play(won ? CheeseSound.Fanfare : CheeseSound.Beep);
         }
 
-        void FillResults()
+        /// <summary>How the level went, shown on the map: complete or not, why, and a new record.</summary>
+        string LevelOutcome()
         {
             bool won = session.Won;
-            int next = CheeseLevels.Next(session.Level);
-            resultTitle.text = string.Format(loc[won ? "level_won" : "level_lost"], session.Level);
-            resultTitle.color = won ? (Color)CheeseArt.Ink : CheeseArt.Warn;
-            resultReason.text = !won
-                ? loc[session.Ended == EndReason.BoardFull ? "lost_field_full" : "lost_no_cheese"]
-                : loc[next == 0 && storage.LevelsDone >= CheeseLevels.Count ? "all_levels_done" : "won_reason"];
-            nextButton.gameObject.SetActive(won && next != 0);
-            retryButton.SetPrimary(!nextButton.gameObject.activeSelf);
-            resultScore.text = session.Score.ToString();
-            resultBest.text = storage.Best.ToString();
-            resultRecord.SetActive(session.Score > recordAtStart && session.Score > 0);
-            int level = session.BestLevel;
-            resultFindIcon.gameObject.SetActive(level > 0);
-            resultFindIcon.sprite = art.Item(level);
-            resultFind.text = level > 0 ? loc.ItemName(level) : "—";
-            resultCheese.text = session.Cheeses.ToString();
-            resultMoves.text = session.MovesMade.ToString();
+            string text = string.Format(loc[won ? "level_won" : "level_lost"], session.Level) + "\n" + (won
+                ? loc[storage.LevelsDone >= CheeseLevels.Count ? "all_levels_done" : "won_reason"]
+                : loc[session.Ended == EndReason.BoardFull ? "lost_field_full" : "lost_no_cheese"]);
+            if (session.Score > recordAtStart && session.Score > 0) text += $"\n{loc["new_record"]} {session.Score}";
+            else if (won && levelBestAtStart > 0 && session.Score > levelBestAtStart)
+                text += "\n" + string.Format(loc["new_level_best"], session.Score); // a replay beat the level's best
+            return text;
         }
 
         void RenderHud()
@@ -548,24 +573,26 @@ namespace GC26._2048
             Destroy(label.gameObject);
         }
 
-        IEnumerator Toast(string text, Sprite picture = null, RectTransform screen = null)
+        IEnumerator Toast(string text, Sprite picture = null, RectTransform screen = null, float seconds = 4f)
         {
             var box = CheeseUi.Box(screen != null ? screen : gameScreen, "Toast", art.Box, CheeseArt.Cheese, true);
             var rt = box.rectTransform;
-            rt.Place(0.1f, 0.47f, 0.9f, 0.56f);
+            // taller for every extra line of text, around the same middle
+            float half = 0.045f + 0.03f * (text.Split('\n').Length - 1);
+            rt.Place(0.06f, 0.515f - half, 0.94f, 0.515f + half);
             var icon = CheeseUi.Picture(rt, "Picture", picture != null ? picture : art.Item(CheeseRules.CheeseLevel));
-            icon.rectTransform.Place(0.04f, 0.1f, 0.24f, 0.9f);
+            icon.rectTransform.Place(0.03f, 0.5f - Mathf.Min(0.4f, 0.04f / half), 0.21f, 0.5f + Mathf.Min(0.4f, 0.04f / half));
             var label = CheeseUi.Label(rt, text, 70f, CheeseArt.Ink, TextAlignmentOptions.Center, true);
-            label.rectTransform.Place(0.24f, 0f, 0.97f, 1f);
-            label.textWrappingMode = TextWrappingModes.NoWrap;
+            label.rectTransform.Place(0.22f, 0.06f, 0.97f, 0.94f);
+            label.textWrappingMode = TextWrappingModes.Normal; // long texts wrap, then shrink to fit
             label.enableAutoSizing = true;
-            label.fontSizeMin = 36f;
+            label.fontSizeMin = 28f;
             label.fontSizeMax = 70f;
             var group = box.gameObject.AddComponent<CanvasGroup>();
             group.blocksRaycasts = false;
-            for (float t = 0; t < 1.8f; t += Time.unscaledDeltaTime)
+            for (float t = 0; t < seconds; t += Time.unscaledDeltaTime)
             {
-                float k = t / 1.8f;
+                float k = t / seconds;
                 rt.localScale = Vector3.one * (k < 0.15f ? Mathf.Lerp(0.6f, 1.05f, k / 0.15f) : 1f);
                 group.alpha = k < 0.15f ? k / 0.15f : k > 0.8f ? 1f - (k - 0.8f) / 0.2f : 1f;
                 yield return null;
@@ -675,7 +702,8 @@ namespace GC26._2048
         {
             public Image circle, glow, lockIcon;
             public TextMeshProUGUI number;
-            public GameObject doneBadge;
+            public GameObject doneBadge, bestChip;
+            public TextMeshProUGUI best;
             public readonly List<Image> pathIn = new List<Image>();
         }
 
@@ -763,6 +791,18 @@ namespace GC26._2048
                 CheeseUi.Picture(badge.transform, "Check", art.Icon("check")).rectTransform.Place(0.18f, 0.18f, 0.82f, 0.82f);
                 p.doneBadge = badge.gameObject;
 
+                // best result of a complete level, under its point
+                var chip = CheeseUi.Box(p.circle.transform, "Best", art.Box, CheeseArt.Panel);
+                var cr = chip.rectTransform;
+                cr.anchorMin = cr.anchorMax = new Vector2(0.5f, 0f);
+                cr.pivot = new Vector2(0.5f, 1f);
+                cr.sizeDelta = new Vector2(170f, 54f);
+                cr.anchoredPosition = new Vector2(0f, -8f);
+                p.best = CheeseUi.Label(cr, "0", 34f, CheeseArt.Ink, TextAlignmentOptions.Center, true);
+                p.best.rectTransform.Fill();
+                p.best.textWrappingMode = TextWrappingModes.NoWrap;
+                p.bestChip = chip.gameObject;
+
                 mapPoints.Add(p);
             }
 
@@ -795,6 +835,9 @@ namespace GC26._2048
                 p.number.gameObject.SetActive(open);
                 p.lockIcon.gameObject.SetActive(!open);
                 p.doneBadge.SetActive(isDone);
+                int best = storage.LevelBest(level);
+                p.bestChip.SetActive(isDone && best > 0);
+                p.best.text = best.ToString();
                 bool here = level == current && !allDone;
                 p.glow.gameObject.SetActive(here);
                 if (here) mapGlow = p.glow;
@@ -923,6 +966,12 @@ namespace GC26._2048
             Btn(confirm, "confirm_yes", true, () => confirmAction?.Invoke());
             Btn(confirm, "cancel", false, () => Show(confirmReturn));
 
+            var replay = Sheet(o, Replay, null);
+            replayTitle = replay.GetChild(0).GetComponent<TextMeshProUGUI>(); // filled in FillReplay
+            replayText = CheeseUi.Label(replay, "", 40f, CheeseArt.InkDim, TextAlignmentOptions.Left);
+            Btn(replay, "play_again", true, () => StartLevel(replayLevel));
+            Btn(replay, "cancel", false, () => Show(null));
+
             if (DebugTools)
             {
                 var cheats = Sheet(o, Cheats, "debug_title");
@@ -931,26 +980,6 @@ namespace GC26._2048
                 Btn(cheats, "close", false, () => Show(null));
             }
 
-            var results = Sheet(o, Results, null);
-            resultTitle = results.GetChild(0).GetComponent<TextMeshProUGUI>(); // filled in FillResults
-            resultTitle.fontSize = 60f;
-            resultReason = CheeseUi.Label(results, "", 34f, CheeseArt.InkDim, TextAlignmentOptions.Left);
-            var chip = CheeseUi.Box(results, "Record", art.Box, CheeseArt.Cheese);
-            chip.Size(70f);
-            Bind(CheeseUi.Label(chip.transform, "", 34f, CheeseArt.Ink, TextAlignmentOptions.Center, true), "new_record")
-                .rectTransform.Fill();
-            resultRecord = chip.gameObject;
-            Bind(CheeseUi.Label(results, "", 36f, CheeseArt.InkDim, TextAlignmentOptions.Left, true), "score");
-            resultScore = CheeseUi.Label(results, "0", 110f, CheeseArt.Ink, TextAlignmentOptions.Left, true);
-            resultBest = ResultRow(results, "best", out _);
-            resultFind = ResultRow(results, "best_item", out resultFindIcon);
-            resultCheese = ResultRow(results, "cheese_on_field", out _);
-            resultMoves = ResultRow(results, "moves_made", out _);
-            nextButton = LocButton(results, "next_level", true, () => NewGame(CheeseLevels.Next(session.Level)));
-            nextButton.Size(124f);
-            retryButton = LocButton(results, "restart", true, RestartLevel);
-            retryButton.Size(124f);
-            Btn(results, "levels", false, ShowMap);
 
             o.gameObject.SetActive(false);
             return o;
@@ -1017,22 +1046,6 @@ namespace GC26._2048
             Bind(button.GetComponentInChildren<TextMeshProUGUI>(), value);
             button.Size(120f, 300f, 0f);
             return button;
-        }
-
-        TextMeshProUGUI ResultRow(Transform sheet, string captionKey, out Image icon)
-        {
-            var row = CheeseUi.Rect(captionKey, sheet);
-            var h = CheeseUi.RowGroup(row.gameObject, 14f);
-            h.childForceExpandWidth = false;
-            row.Size(76f);
-            Bind(CheeseUi.Label(row, "", 40f, CheeseArt.InkDim, TextAlignmentOptions.Left), captionKey).Size(76f, -1f, 1f);
-            icon = CheeseUi.Picture(row, "Icon", null);
-            icon.Size(70f, 70f, 0f);
-            icon.gameObject.SetActive(false);
-            var value = CheeseUi.Label(row, "0", 42f, CheeseArt.Ink, TextAlignmentOptions.Right, true);
-            value.textWrappingMode = TextWrappingModes.NoWrap;
-            value.Size(76f);
-            return value;
         }
     }
 }
