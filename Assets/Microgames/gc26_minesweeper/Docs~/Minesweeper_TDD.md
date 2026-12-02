@@ -1122,6 +1122,11 @@ Device Simulator profiles to check: a 16:9 phone, a tall 20:9 phone with a notch
 - [ ] The level screen has no Exit button and shows "Best" only for levels already won; the end panel says "New game"
 - [ ] Tapping the red flag counter or the timer shows a short hint below the top bar; it stays until the next tap anywhere (tapping the same counter again closes it; tapping the hint itself never opens the cell under it)
 - [ ] The first tap on a yellow flag shows "A cell with a yellow flag doesn't open…" with how to remove it; later taps don't
+- [ ] The timer stands still during tutorial steps 2–4 and doesn't jump after the app returns from the background
+- [ ] A slow tap (held over 0.4 s) on an opened number still opens its neighbours; a long press on a hidden cell still flags
+- [ ] Yellow flags before the first tap: Restart / Menu / Back ask first
+- [ ] Holding a cell and tapping Flag with another finger: the held cell acts in its original mode
+- [ ] PC: Enter, Space, arrows and WASD never press a button
 - [ ] Leaving Red Flags always asks first: pause → Exit (with or without a game in progress) and Back / Esc on the level screen; "Stay" / "Keep playing" keeps it open
 - [ ] Settings opens from the level screen and from pause; Sound and Vibration switch on/off and are remembered; with Sound on, opening, flood fill, flags, win and loss play their sounds; closing from pause returns to pause
 - [ ] The Windows build folder (without the DoNotShip folder) is under 100 MB

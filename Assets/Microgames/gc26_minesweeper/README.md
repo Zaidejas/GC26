@@ -34,6 +34,7 @@ In Unity: **GC26 → Minesweeper → Version → Bump Version...** — describe 
 
 | Version | Changes |
 |---|---|
+| 0.13.1 | Input fixes: the timer stands still while the tutorial explains and doesn't count time in the background; a slow tap on a number still opens its neighbours; yellow flags before the first tap count as progress (Restart / Menu ask); a held cell keeps the mode it was pressed in; Enter / Space / arrow keys no longer press buttons. Build Windows Player stops with a message, instead of half deleting the old build, while Red Flags is still running |
 | 0.13.0 | GIF clips made by the game itself (`-minesweeperGifs <folder>`): tutorial, gameplay with yellow flags, losing, winning; 540×960, 10 frames a second, played with a visible finger. Own GIF writer (`MinesweeperGifEncoder`) with unit tests. The screenshot mode also saves three loss screens with different loss lines |
 | 0.12.2 | Unity's Device Simulator counts as a touch device: the tutorial, How to play and hints say "Long press" there (right-click doesn't exist in the Simulator); the tutorial's yellow-flag step also mentions the Flag button |
 | 0.12.1 | Exit always asks "Are you sure you want to exit?" (pause → Exit, and Back / Esc on the level screen), not only during a game; the safe button says "Stay" on the level screen |

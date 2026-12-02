@@ -45,7 +45,19 @@ namespace GC26.Minesweeper.EditorTools
             if (!File.Exists(ScenePath)) CreateMainScene();
 
             // A clean folder, so files from an older build (e.g. the DirectX 12 ones) don't stay and count.
+            // If Red Flags is still running from that folder its files are locked: stop BEFORE deleting
+            // anything, or the folder ends up half deleted and the old game no longer starts.
             string folder = Path.GetDirectoryName(BuildPath);
+            if (File.Exists(BuildPath))
+            {
+                try { using (File.Open(BuildPath, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) { } }
+                catch (IOException)
+                {
+                    Debug.LogError($"[{MinesweeperGame.Id}] build stopped: Red Flags is still running from {folder}. Close it and build again.");
+                    if (Application.isBatchMode) EditorApplication.Exit(1);
+                    return;
+                }
+            }
             if (Directory.Exists(folder)) Directory.Delete(folder, true);
 
             // Remember the shared settings, change them for this build only, then put them back.

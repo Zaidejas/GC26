@@ -504,7 +504,13 @@ No account, internet connection or special permissions are needed. Uninstalling 
 | App closed and opened again | The tutorial shows again in the first game |
 | Player taps the board area to close "How to play" | The pop-up closes; no cell is opened or flagged |
 | Android Back while "How to play" is open | The pop-up closes; the game stays open |
-| Restart, Menu or Back before the first tap, or after a win or loss | Happens at once, no question (nothing to lose) |
+| Restart, Menu or Back before the first tap (and no yellow flag yet), or after a win or loss | Happens at once, no question (nothing to lose) |
+| Yellow flags placed before the first tap, then Restart, Menu or Back | Asks "Are you sure…?" first: the flags are progress too |
+| Tutorial explanation (steps 2–4) on screen | The timer stands still while the player reads; it runs again after "Let's go!" or the next move |
+| App comes back from the background, or the PC window gets focus again | The time away isn't counted (any frame over 0.25 s counts as 0.25 s) |
+| Finger held on an opened number longer than the long-press time | Nothing happens while holding; lifting the finger still taps it (opens its neighbours if the flags match). Long press only acts on hidden cells |
+| A second finger taps Flag / Reveal while the first holds a cell | The held cell acts in the mode it was pressed in |
+| Enter, Space, arrow keys or WASD on a computer | Do nothing (no button stays selected after a click); Esc works as Back |
 | Exit (pause menu, or Back on the level screen) at any time | Always asks "Are you sure you want to exit?" first |
 | Android Back while "Are you sure?" is shown | Same as **Keep playing** |
 | Very narrow phone (320 px wide) | The top bar's digits get slightly smaller so all five items (menu, counter, face, timer, ?) fit |

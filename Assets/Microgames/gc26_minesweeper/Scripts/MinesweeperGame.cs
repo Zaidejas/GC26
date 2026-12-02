@@ -164,6 +164,7 @@ namespace GC26.Minesweeper
         {
             if (canvas == null) return;
 
+            ClearButtonSelection();
             if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) OnBack();
             UpdateDebug();                        // F1, and the live info line (debug builds only)
 
@@ -171,9 +172,27 @@ namespace GC26.Minesweeper
             if (hintRect.gameObject.activeSelf && OverlayOpen) HideHint();
             if (!OverlayOpen) UpdateZoomInput();
             if (pressing) UpdatePress();
-            if (state == MinesweeperState.Playing && !appPaused && !OverlayOpen)
-                elapsed = Mathf.Min(999f, elapsed + Time.unscaledDeltaTime);
+            // The clock stops while a pop-up or a tutorial explanation is shown (reading isn't playing).
+            // A frame longer than a quarter second is the game coming back from the background or an
+            // unfocused window: that time isn't counted either.
+            if (state == MinesweeperState.Playing && !appPaused && !OverlayOpen && !TutorialExplaining)
+                elapsed = Mathf.Min(999f, elapsed + Mathf.Min(Time.unscaledDeltaTime, MaxCountedFrame));
             UpdateHud();
+        }
+
+        const float MaxCountedFrame = 0.25f;
+
+        // Tutorial steps 2–4 (the bubble with a button): the player is reading.
+        bool TutorialExplaining => tutorialStep >= 2 && tutorialBox != null && tutorialBox.activeSelf;
+
+        // Keyboard keys (Enter, Space, arrows, WASD) must not press the button the mouse clicked last:
+        // nothing stays selected after a click, except a text field being typed in (debug only).
+        void ClearButtonSelection()
+        {
+            EventSystem es = EventSystem.current;
+            if (es == null || es.currentSelectedGameObject == null) return;
+            if (es.currentSelectedGameObject.GetComponent<InputField>() != null) return;
+            es.SetSelectedGameObject(null);
         }
 
         // =====================================================================
@@ -188,6 +207,7 @@ namespace GC26.Minesweeper
         const float LoupeOffset = 300f;         // how far above the finger it floats
 
         bool pressing, pressLongDone, pressIsTouch;
+        bool pressFlagMode;                     // the mode when the press began (a second finger may switch it meanwhile)
         float pressStart, pressBegan;
         MinesweeperCellView pressTarget;
 
@@ -200,6 +220,7 @@ namespace GC26.Minesweeper
             if (IsOver || OverlayOpen || pinching) return;
             pressing = true;
             pressIsTouch = Pointer.current is Touchscreen;
+            pressFlagMode = flagMode;
             pressLongDone = false;
             pressTarget = cell;
             pressStart = pressBegan = Time.unscaledTime;
@@ -225,7 +246,9 @@ namespace GC26.Minesweeper
             }
             if (pressLongDone) return;
 
-            if (cell != null && Time.unscaledTime - pressStart >= longPressSeconds)
+            // A long press only means something on a hidden cell (yellow flag). On an opened number the
+            // hold keeps waiting, so lifting the finger still taps it (opens its neighbours), however slowly.
+            if (cell != null && !board.GetCell(cell.X, cell.Y).IsRevealed && Time.unscaledTime - pressStart >= longPressSeconds)
             {
                 pressLongDone = true;                 // held still long enough: yellow flag
                 SetPressedCell(null);
@@ -373,7 +396,7 @@ namespace GC26.Minesweeper
             MinesweeperCellView target = pressTarget;
             pressTarget = null;
             SetPressedCell(null);
-            if (tap && target != null) OnTap(target.X, target.Y);
+            if (tap && target != null) TapCell(target.X, target.Y, pressFlagMode);
         }
 
         // The cell under a screen position, or null when it's off the board.
@@ -548,8 +571,9 @@ namespace GC26.Minesweeper
         // "Are you sure?" (GDD 6.7): before anything that throws away a game in progress
         // =====================================================================
 
-        // A game is in progress once the first cell is opened and until it is won or lost.
-        // Without one (no tap yet, or the round is over) there is nothing to lose, so the action runs at once.
+        // A game is in progress once the first cell is opened (or a yellow flag placed) and until it is won
+        // or lost. Without one (nothing done yet, or the round is over) there is nothing to lose, so the
+        // action runs at once.
         void ConfirmIfGameInProgress(string question, string yesLabel, Action onYes)
         {
             pauseOverlay.SetActive(false);
@@ -557,7 +581,9 @@ namespace GC26.Minesweeper
             Confirm(question, yesLabel, onYes);
         }
 
-        bool GameInProgress => InGame && state == MinesweeperState.Playing;
+        // Also before the first opened cell once the player has placed a yellow flag: that's work to lose too.
+        bool GameInProgress => InGame && board != null &&
+                               (state == MinesweeperState.Playing || (state == MinesweeperState.Ready && board.FlagCount > 0));
 
         // Always asks (leaving Red Flags). The safe button says "Keep playing" in a game, "Stay" on the level screen.
         void Confirm(string question, string yesLabel, Action onYes)
@@ -666,7 +692,10 @@ namespace GC26.Minesweeper
         // Player actions (called by MinesweeperCellView)
         // =====================================================================
 
-        public void OnTap(int x, int y)
+        public void OnTap(int x, int y) => TapCell(x, y, flagMode);
+
+        // asFlag: Flag mode as it was when the finger went down (a press passes that, not the mode now).
+        void TapCell(int x, int y, bool asFlag)
         {
             if (IsOver || OverlayOpen) return;
 
@@ -677,7 +706,7 @@ namespace GC26.Minesweeper
                 if (opened.Count > 0) PlaySound(Sfx.Flood);
                 AfterOpen(opened);
             }
-            else if (flagMode) ToggleFlag(x, y);
+            else if (asFlag) ToggleFlag(x, y);
             else if (!c.IsFlagged)
             {
                 bool firstReveal = !board.MinesPlaced;
@@ -1389,6 +1418,7 @@ namespace GC26.Minesweeper
             label.raycastTarget = true;
             var b = v.gameObject.AddComponent<Button>();
             b.transition = Selectable.Transition.None;
+            b.navigation = new Navigation { mode = Navigation.Mode.None };
             b.targetGraphic = label;
             b.onClick.AddListener(OnVersionTapped);
         }
@@ -1483,6 +1513,7 @@ namespace GC26.Minesweeper
             {
                 var close = o.gameObject.AddComponent<Button>();
                 close.transition = Selectable.Transition.None;
+                close.navigation = new Navigation { mode = Navigation.Mode.None };
                 close.targetGraphic = dim;
                 close.onClick.AddListener(HelpNext);
             }
@@ -1528,6 +1559,7 @@ namespace GC26.Minesweeper
             colors.pressedColor = new Color(0.75f, 0.75f, 0.75f, 1f);
             colors.highlightedColor = Color.white;
             b.colors = colors;
+            b.navigation = new Navigation { mode = Navigation.Mode.None };
             b.onClick.AddListener(onClick);
             Layout(rt, fw: 1);
             RectTransform t = NewRect("Text", rt);
@@ -1546,6 +1578,7 @@ namespace GC26.Minesweeper
             colors.pressedColor = new Color(0.8f, 0.8f, 0.8f, 1f);
             colors.highlightedColor = new Color(0.95f, 0.95f, 0.95f, 1f);
             b.colors = colors;
+            b.navigation = new Navigation { mode = Navigation.Mode.None };   // no moving between buttons with keys
             b.onClick.AddListener(onClick);
 
             RectTransform t = NewRect("Label", rt);
@@ -1662,6 +1695,9 @@ namespace GC26.Minesweeper
             OnTap(4, 4);
             yield return null; yield return null; yield return null;
             log.Add($"tutorial step 2 shown: {tutorialBox.activeSelf && tutorialStep == 2} ({tutorialText.text})");
+            float clockBefore = elapsed;
+            yield return new WaitForSecondsRealtime(0.6f);
+            log.Add($"timer stands still while the tutorial explains: {Mathf.Approximately(elapsed, clockBefore)} ({clockBefore:F2} -> {elapsed:F2})");
             log.Add($"tutorial bubble covers the highlighted cell: {TutorialBubbleCoversTarget()} (expected False), bubble y {tutorialRect.anchoredPosition.y:F0}");
             yield return Screenshot(folder, "3_tutorial_step2");
 
@@ -1689,6 +1725,13 @@ namespace GC26.Minesweeper
             yield return Screenshot(folder, "3d_tutorial_good_luck");
             OnTutorialButton();                                  // "Let's go!"
             log.Add($"tutorial closed after 'Let's go!': {!tutorialBox.activeSelf && tutorialStep == 0}");
+            float clockAfter = elapsed;
+            yield return new WaitForSecondsRealtime(0.4f);
+            log.Add($"timer runs again after the tutorial: {elapsed > clockAfter}");
+            bool keysOff = true;
+            foreach (var sel in canvas.GetComponentsInChildren<Selectable>(true))
+                if (!(sel is InputField) && sel.navigation.mode != Navigation.Mode.None) keysOff = false;
+            log.Add($"no button can be reached with arrow keys: {keysOff}");
 
             // How to play: one page per tap; a screenshot of each page mid-animation.
             ShowHelp();
@@ -1820,6 +1863,16 @@ namespace GC26.Minesweeper
             yield return Screenshot(folder, "1b_exit_question");
             ConfirmNo();
             log.Add($"'Stay' keeps Red Flags open on the level screen: {menuScreen.activeSelf && !confirmOverlay.activeSelf}");
+
+            // A yellow flag before the first tap is progress too: a restart asks first.
+            StartGame(MinesweeperDifficulty.Beginner);
+            yield return null;
+            OnLongPress(0, 0);
+            RequestNewRound();
+            log.Add($"flag before the first tap, then restart: asks first {confirmOverlay.activeSelf} (state {state}, {board.FlagCount} flag)");
+            ConfirmNo();
+            log.Add($"'Keep playing' keeps that flag: {board.GetCell(0, 0).IsFlagged}");
+            ShowMenu();
             StartGame(MinesweeperDifficulty.Beginner);
             yield return null;
 
