@@ -53,6 +53,9 @@ namespace GC26.Towerdefence
         PoolManager _pool;
         TextMeshPro _label;
         float _cooldown;
+        float _popAge = 1f; // 0..1 while the build/upgrade "pop" plays
+        const float BodySize = 0.8f;
+        const float PopSeconds = 0.3f;
 
         public static TowerUnit Build(TowerData data, int slot, Vector3 position, Transform parent,
             WaveSpawner enemies, PlaceholderArt art, Transform effects, PoolManager pool)
@@ -80,6 +83,8 @@ namespace GC26.Towerdefence
             label.GetComponent<MeshRenderer>().sortingOrder = 6;
             tower._label = label;
             tower.RefreshLabel();
+            tower._popAge = 0f;
+            body.transform.localScale = Vector3.one * BodySize * 0.6f;
             return tower;
         }
 
@@ -90,6 +95,7 @@ namespace GC26.Towerdefence
             Level++;
             Spent += pricePaid;
             RefreshLabel();
+            _popAge = 0f;
         }
 
         public void CycleMode()
@@ -98,6 +104,15 @@ namespace GC26.Towerdefence
         }
 
         void RefreshLabel() => _label.text = Data.letter + new string('+', Level);
+
+        void LateUpdate()
+        {
+            if (_popAge >= 1f) return;
+            // Grows from 60% with a little bounce over the top.
+            _popAge = Mathf.Min(1f, _popAge + Time.deltaTime / PopSeconds);
+            float s = Mathf.Lerp(0.6f, 1f, _popAge) + 0.18f * Mathf.Sin(Mathf.PI * _popAge);
+            transform.localScale = Vector3.one * BodySize * s;
+        }
 
         void Update()
         {
@@ -156,7 +171,7 @@ namespace GC26.Towerdefence
                     var from = transform.position;
                     foreach (var e in hit)
                     {
-                        _art.FlashLine(from, e.transform.position, new Color(1f, 0.95f, 0.46f), 0.07f, 0.12f, _effects);
+                        _art.FlashLightning(from, e.transform.position, new Color(1f, 0.95f, 0.46f), 0.06f, 0.14f, _effects);
                         from = e.transform.position;
                     }
                     foreach (var e in hit)

@@ -498,6 +498,7 @@ GameObject:
   - component: {fileID: 100000054}
   - component: {fileID: 100000055}
   - component: {fileID: 100000056}
+  - component: {fileID: 100000057}
   m_Layer: 0
   m_Name: BuildManager
   m_TagString: Untagged
@@ -578,6 +579,26 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: db369d0edff64b26a86b5747fd7df56a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+--- !u!114 &100000057
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 100000051}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe591572e33845168a13912da33ad98c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  level: {fileID: 100000044}
+  path: {fileID: 100000023}
+  cameraFit: {fileID: 100000006}
+  art: {fileID: 100000053}
+  pool: {fileID: 100000056}
+  textSeconds: 0.9
+  shakeStrength: 0.12
+  shakeSeconds: 0.25
 --- !u!1 &100000061
 GameObject:
   m_ObjectHideFlags: 0

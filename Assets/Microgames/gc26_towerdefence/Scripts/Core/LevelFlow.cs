@@ -53,6 +53,10 @@ namespace GC26.Towerdefence
         /// <summary>Raised when the player leaves the level for the main menu: clear the field.</summary>
         public event Action LevelClosed;
         public event Action<LevelState> StateChanged;
+        /// <summary>An enemy was killed by towers (its gold is already paid). For effects.</summary>
+        public event Action<EnemyUnit> EnemyKilled;
+        /// <summary>An enemy reached the castle (lives are already taken). For effects.</summary>
+        public event Action<EnemyUnit> EnemyLeaked;
         public event Action<int> LivesChanged;
         /// <summary>Raised with the 1-based wave number. The spawner starts sending enemies on it.</summary>
         public event Action<int> WaveStarted;
@@ -195,6 +199,7 @@ namespace GC26.Towerdefence
             Unsubscribe(enemy);
             if (IsOver) return;
             if (economy != null) economy.Add(enemy.Data.gold);
+            EnemyKilled?.Invoke(enemy);
             _aliveEnemies--;
             CheckWaveCleared();
         }
@@ -205,6 +210,7 @@ namespace GC26.Towerdefence
             if (IsOver) return;
             Lives = Mathf.Max(0, Lives - enemy.Data.livesLost);
             LivesChanged?.Invoke(Lives);
+            EnemyLeaked?.Invoke(enemy);
             _aliveEnemies--;
 
             if (Lives <= 0)

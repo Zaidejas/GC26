@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Level02
   m_EditorClassIdentifier: 
   displayName: Level 2
-  startGold: 160
+  startGold: 250
   startLives: 20
   path:
   - {x: -0.5, y: 1.5}
@@ -26,16 +26,16 @@ MonoBehaviour:
   - {x: 15, y: 6.5}
   - {x: 11.5, y: 6.5}
   slots:
-  - {x: 1.5, y: 3}
+  - {x: 7.5, y: 2.5}
   - {x: 2, y: 5.5}
-  - {x: 5.5, y: 5}
+  - {x: 5.5, y: 4.5}
   - {x: 5.5, y: 8}
   - {x: 9.5, y: 1}
   - {x: 10.5, y: 4.5}
-  - {x: 9.5, y: 7.8}
+  - {x: 8.5, y: 6.5}
   - {x: 13.5, y: 1.5}
   - {x: 13.5, y: 4.5}
-  - {x: 13.5, y: 8}
+  - {x: 16.5, y: 4.5}
   towers:
   - {fileID: 11400000, guid: 10ef69c984d44d00b1394acc26ee07d5, type: 2}
   - {fileID: 11400000, guid: d75e0669ca90470a81b777f582f789b0, type: 2}

@@ -86,7 +86,7 @@ Enemy HP is multiplied by **1 + 0.08 × (wave number − 1)** to scale difficult
 ### 6.1 Driller and tunnels (planned)
 | Enemy | HP | Speed | Special | Gold | Lives lost | First appears |
 |---|---|---|---|---|---|---|
-| **Driller** | ~60 | ~0.5 | Digs tunnels that shorten the road | tbd | tbd | Level 2 (introduction) |
+| **Driller** | ~60 | ~0.5 | Digs tunnels that shorten the road | tbd | tbd | Level 3 (introduction) |
 
 - **Tunnel spots** are set per level (LevelData): pairs of road points, "entry" and "exit", where two parts of the road come close. They can be marked on the map (cracks) so the player sees the danger.
 - **Digging:** the Driller stops at a free entry and digs for a few seconds (a progress bar is shown). **Killing it while it digs stops the tunnel.**
@@ -212,7 +212,7 @@ Endless mode, hero units, global upgrade tree, multiplayer, in-app purchases, le
 ### 6.1 Бурильщик и туннели (запланировано)
 | Враг | Здоровье | Скорость | Особенность | Золото | Отнимает жизней | Появляется |
 |---|---|---|---|---|---|---|
-| **Бурильщик** | ~60 | ~0,5 | Роет туннели, которые сокращают дорогу | уточнить | уточнить | Уровень 2 (знакомство) |
+| **Бурильщик** | ~60 | ~0,5 | Роет туннели, которые сокращают дорогу | уточнить | уточнить | Уровень 3 (знакомство) |
 
 - **Места для туннелей** задаются в каждом уровне (LevelData): пары точек дороги «вход» и «выход» там, где две части дороги близко. На карте их можно пометить трещинами, чтобы игрок видел опасность.
 - **Рытьё:** бурильщик останавливается у свободного входа и роет несколько секунд (видна полоска прогресса). **Если убить его во время рытья, туннеля не будет.**

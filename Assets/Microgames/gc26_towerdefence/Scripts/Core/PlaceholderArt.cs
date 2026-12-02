@@ -121,6 +121,18 @@ namespace GC26.Towerdefence
         }
 
         /// <summary>A short-lived ring (splash).</summary>
+        /// <summary>A short-lived zigzag line (Tesla): three pieces bent left and right.</summary>
+        public void FlashLightning(Vector3 from, Vector3 to, Color color, float width, float seconds, Transform parent)
+        {
+            Vector3 d = to - from;
+            Vector3 side = new Vector3(-d.y, d.x, 0f).normalized * Mathf.Min(0.25f, d.magnitude * 0.15f);
+            Vector3 a = from + d * 0.33f + side * Random.Range(0.5f, 1f);
+            Vector3 b = from + d * 0.66f - side * Random.Range(0.5f, 1f);
+            FlashLine(from, a, color, width, seconds, parent);
+            FlashLine(a, b, color, width, seconds, parent);
+            FlashLine(b, to, color, width, seconds, parent);
+        }
+
         public void FlashRing(Vector3 center, float radius, Color color, float seconds, Transform parent)
         {
             var sr = Flash("flash:ring", Ring, parent, center, color, seconds);

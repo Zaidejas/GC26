@@ -40,6 +40,18 @@ namespace GC26.Towerdefence
         const float RoadWidth = 0.72f; // as in the prototype
 
         int _layoutHash;
+        SpriteRenderer _castle;
+        float _castleFlash;
+
+        /// <summary>Flashes the castle red for a moment (an enemy got in).</summary>
+        public void FlashCastle() => _castleFlash = 1f;
+
+        void LateUpdate()
+        {
+            if (_castle == null || _castleFlash <= 0f) return;
+            _castleFlash = Mathf.Max(0f, _castleFlash - Time.deltaTime * 3f);
+            _castle.color = Color.Lerp(CastleColor, new Color(1f, 0.3f, 0.3f), _castleFlash);
+        }
         readonly List<GameObject> _roadView = new();
 
         PathLine _ground;
@@ -105,6 +117,7 @@ namespace GC26.Towerdefence
                 _roadView.Add(band.gameObject);
             }
             var castle = art.NewShape("Castle", art.Square, transform, MapToWorld(mapPoints[^1]), 1.1f, CastleColor, 3);
+            _castle = castle;
             _roadView.Add(castle.gameObject);
         }
 

@@ -55,7 +55,7 @@ namespace GC26.Towerdefence
         {
             if (go == null) return;
             go.SetActive(false);
-            go.transform.SetParent(transform, false);
+            go.transform.SetParent(transform, true);
             if (!_free.TryGetValue(key, out var stack)) _free[key] = stack = new Stack<GameObject>();
             stack.Push(go);
             waiting++;

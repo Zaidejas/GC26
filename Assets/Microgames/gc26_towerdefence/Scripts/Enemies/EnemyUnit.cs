@@ -43,6 +43,7 @@ namespace GC26.Towerdefence
         Action<EnemyUnit> _release;
         float _slowUntil;
         float _healGlowUntil;
+        float _hitFlashUntil;
         SpriteRenderer _body;
         static readonly Color HealGlow = new(0.65f, 1f, 0.7f);
 
@@ -122,6 +123,7 @@ namespace GC26.Towerdefence
             SpeedMultiplier = 1f;
             _slowUntil = 0f;
             _healGlowUntil = 0f;
+            _hitFlashUntil = 0f;
             if (_path != null) _path.LayoutChanged -= OnLayoutChanged;
             _path = path;
             _path.LayoutChanged += OnLayoutChanged;
@@ -165,6 +167,7 @@ namespace GC26.Towerdefence
             }
 
             if (!ignoreArmor) amount *= 1f - Data.armor;
+            _hitFlashUntil = Time.time + 0.08f;
 
             Hp -= amount;
             if (Hp <= 0f)
@@ -191,7 +194,10 @@ namespace GC26.Towerdefence
             if (_body == null) return;
             // Pulse towards light green while healed, back to the normal color otherwise.
             float pulse = IsBeingHealed ? 0.55f + 0.25f * Mathf.Sin(Time.time * 18f) : 0f;
-            _body.color = Color.Lerp(Data.color, HealGlow, pulse);
+            var color = Color.Lerp(Data.color, HealGlow, pulse);
+            // A hit shows as a short white flash, over the heal glow.
+            if (Time.time < _hitFlashUntil) color = Color.Lerp(color, Color.white, 0.75f);
+            _body.color = color;
         }
 
         /// <summary>The screen turned: same distance walked, on the turned line.</summary>

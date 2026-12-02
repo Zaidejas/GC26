@@ -22,6 +22,17 @@ namespace GC26.Towerdefence
         [SerializeField, Min(0f)] float verticalHudRoom = 2.5f;
 
         Camera _camera;
+        float _shakeStrength;
+        float _shakeLeft;
+        float _shakeTotal;
+
+        /// <summary>Shakes the view for a moment (castle hit). Stronger calls replace weaker ones.</summary>
+        public void Shake(float strength, float seconds)
+        {
+            if (_shakeLeft > 0f && _shakeStrength * (_shakeLeft / _shakeTotal) > strength) return;
+            _shakeStrength = strength;
+            _shakeLeft = _shakeTotal = Mathf.Max(0.01f, seconds);
+        }
 
         void OnEnable() => _camera = GetComponent<Camera>();
 
@@ -41,7 +52,16 @@ namespace GC26.Towerdefence
             _camera.orthographicSize = Mathf.Max(halfHeight, halfWidth / aspect);
 
             Vector3 origin = path != null ? path.transform.position : Vector3.zero;
-            transform.position = new Vector3(origin.x + width / 2f, origin.y + height / 2f, origin.z - 10f);
+            Vector3 center = new Vector3(origin.x + width / 2f, origin.y + height / 2f, origin.z - 10f);
+
+            // Shake fades out over its time; only while playing.
+            if (Application.isPlaying && _shakeLeft > 0f)
+            {
+                _shakeLeft -= Time.deltaTime;
+                float k = Mathf.Clamp01(_shakeLeft / _shakeTotal);
+                center += (Vector3)(Random.insideUnitCircle * _shakeStrength * k);
+            }
+            transform.position = center;
         }
     }
 }

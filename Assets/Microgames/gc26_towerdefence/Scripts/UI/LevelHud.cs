@@ -49,6 +49,10 @@ namespace GC26.Towerdefence
         TMP_Text _startTimer;
         GameObject _pauseMenu;
         TMP_Text _bonus;
+        float _goldPunch;
+        float _livesPunch;
+        int _lastGold = -1;
+        int _lastLives = -1;
         float _bonusUntil;
 
         readonly System.Collections.Generic.List<Object> _owned = new();
@@ -118,6 +122,16 @@ namespace GC26.Towerdefence
 
             _gold.text = $"Gold  <b>{economy.Gold}</b>";
             _lives.text = $"Lives  <b>{level.Lives}</b>";
+
+            // A short "jump" of the number when it changes.
+            if (_lastGold >= 0 && economy.Gold != _lastGold) _goldPunch = 1f;
+            if (_lastLives >= 0 && level.Lives != _lastLives) _livesPunch = 1f;
+            _lastGold = economy.Gold;
+            _lastLives = level.Lives;
+            _goldPunch = Mathf.Max(0f, _goldPunch - Time.unscaledDeltaTime * 4f);
+            _livesPunch = Mathf.Max(0f, _livesPunch - Time.unscaledDeltaTime * 3f);
+            _gold.rectTransform.localScale = Vector3.one * (1f + 0.18f * _goldPunch);
+            _lives.rectTransform.localScale = Vector3.one * (1f + 0.3f * _livesPunch);
             _wave.text = $"Wave  <b>{level.CurrentWave}/{level.TotalWaves}</b>";
 
             bool build = level.State == LevelState.Build;
