@@ -21,6 +21,20 @@ namespace GC26.Towerdefence
         [SerializeField] PlaceholderArt art;
         [SerializeField] PoolManager pool;
         [SerializeField] BuildMenuView menu;
+        [Tooltip("Optional drawn foundations, one tile each. Every slot gets one of them at random " +
+                 "(fixed per level); Weight = how often. Empty = the plain stone squares.")]
+        [SerializeField] SlotLook[] slotLooks;
+
+        [System.Serializable]
+        public class SlotLook
+        {
+            public Sprite normal;
+            [Tooltip("Shown while this slot's build menu is open. Empty = Normal tinted yellow.")]
+            public Sprite selected;
+            [Min(0f)] public float weight = 1f;
+        }
+
+        SlotLook[] _slotLookOf; // the look each slot got
         /// <summary>Towers offered in the build menu, in this order (LevelData.towers).</summary>
         TowerData[] towers => level.Data != null && level.Data.towers != null ? level.Data.towers : System.Array.Empty<TowerData>();
 
@@ -148,7 +162,7 @@ namespace GC26.Towerdefence
             CloseMenu();
             _selected = slot;
             var tower = _built[slot];
-            if (tower == null) _slotViews[slot].color = SlotSelectedColor;
+            if (tower == null) ShowSlotSelected(slot, true);
 
             var items = tower == null ? BuildItems(slot) : TowerItems(tower);
             menu.Open(worldCamera.WorldToScreenPoint(SlotPosition(slot)), items, PreviewRange);
@@ -208,7 +222,7 @@ namespace GC26.Towerdefence
 
         void CloseMenu()
         {
-            if (_selected >= 0 && _slotViews[_selected] != null) _slotViews[_selected].color = SlotColor;
+            if (_selected >= 0 && _slotViews[_selected] != null) ShowSlotSelected(_selected, false);
             _selected = -1;
             PreviewRange(0f);
             menu.Close();
@@ -239,6 +253,46 @@ namespace GC26.Towerdefence
         }
 
         /// <summary>Creates one grey square per slot of the current level (levels differ in count and place).</summary>
+        /// <summary>Selected look: the slot's drawn selected foundation, or a yellow tint.</summary>
+        void ShowSlotSelected(int slot, bool selected)
+        {
+            var view = _slotViews[slot];
+            var look = _slotLookOf != null ? _slotLookOf[slot] : null;
+            if (look != null)
+            {
+                view.sprite = selected && look.selected != null ? look.selected : look.normal;
+                view.color = selected && look.selected == null ? SlotSelectedColor : Color.white;
+            }
+            else view.color = selected ? SlotSelectedColor : SlotColor;
+        }
+
+        /// <summary>A look per slot, picked at random with the weights but the same every time for a level.</summary>
+        SlotLook[] PickSlotLooks(int count)
+        {
+            var usable = new List<SlotLook>();
+            float total = 0f;
+            if (slotLooks != null)
+                foreach (var l in slotLooks)
+                    if (l != null && l.normal != null && l.weight > 0f) { usable.Add(l); total += l.weight; }
+            if (usable.Count == 0) return null;
+
+            int seed = 23;
+            if (level.Data != null) foreach (char c in level.Data.name) seed = seed * 31 + c;
+            var random = new System.Random(seed);
+            var result = new SlotLook[count];
+            for (int i = 0; i < count; i++)
+            {
+                double pick = random.NextDouble() * total;
+                foreach (var l in usable)
+                {
+                    result[i] = l;
+                    pick -= l.weight;
+                    if (pick <= 0) break;
+                }
+            }
+            return result;
+        }
+
         void RebuildSlots()
         {
             if (_slotViews != null)
@@ -246,9 +300,16 @@ namespace GC26.Towerdefence
                     if (view != null) Destroy(view.gameObject);
 
             _built = new TowerUnit[slotMapPoints.Length];
+            _slotLookOf = PickSlotLooks(slotMapPoints.Length);
             _slotViews = new SpriteRenderer[slotMapPoints.Length];
             for (int i = 0; i < slotMapPoints.Length; i++)
             {
+                if (_slotLookOf != null)
+                {
+                    // Drawn foundation: exactly one tile, like the grass under it.
+                    _slotViews[i] = art.NewShape($"Slot {i + 1}", _slotLookOf[i].normal, transform, SlotPosition(i), 1f, Color.white, 1);
+                    continue;
+                }
                 _slotViews[i] = art.NewShape($"Slot {i + 1}", art.Square, transform, SlotPosition(i), 0.78f, SlotColor, 1);
                 var inside = art.NewShape("Inside", art.Square, _slotViews[i].transform, SlotPosition(i), 1f, SlotInside, 2);
                 inside.transform.localScale = Vector3.one * 0.8f;

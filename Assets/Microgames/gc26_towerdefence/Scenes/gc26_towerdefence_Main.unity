@@ -357,11 +357,17 @@ MonoBehaviour:
   grassTile: {fileID: 21300000, guid: e9636158e0cf442a91cfdc93455112d1, type: 3}
   roadTile: {fileID: 21300000, guid: 6f44646281d446c2bc7f9cde142ba19f, type: 3}
   grassVariants:
+  - sheet: {fileID: 2800000, guid: bf5839d1add14f63adf0e3e2f4a53779, type: 3}
+    weight: 3
+  - sheet: {fileID: 2800000, guid: d7afdf2de86e4bd7b4070e1680c241ae, type: 3}
+    weight: 3
+  - sheet: {fileID: 2800000, guid: 9b9aeb98d5a54ac98092de3947140f7d, type: 3}
+    weight: 3
   - sheet: {fileID: 2800000, guid: 2b686a428d954aa1a5c2217c39924e98, type: 3}
-    weight: 1
+    weight: 0.6
   - sheet: {fileID: 2800000, guid: 4e98004de34f440ab1abcf26d6770a44, type: 3}
-    weight: 1
-  plainGrass: {fileID: 0}
+    weight: 0.4
+  plainGrass: {fileID: 2800000, guid: bf5839d1add14f63adf0e3e2f4a53779, type: 3}
   grassFrameSize: 32
   grassPixelsPerTile: 32
   grassFps: 1
@@ -566,6 +572,16 @@ MonoBehaviour:
   art: {fileID: 100000053}
   pool: {fileID: 100000056}
   menu: {fileID: 100000055}
+  slotLooks:
+  - normal: {fileID: 21300000, guid: d872ad19d7320064e8fdf519f2ef8533, type: 3}
+    selected: {fileID: 21300000, guid: b6bb2ead0ccd2564eadf5c3906950243, type: 3}
+    weight: 3
+  - normal: {fileID: 21300000, guid: 6d296f0ab8234e328be4bb5840a1740b, type: 3}
+    selected: {fileID: 21300000, guid: 994a4a316f444946b0f8a6fbfa4adb0a, type: 3}
+    weight: 1
+  - normal: {fileID: 21300000, guid: 7929544ef3094c56aeff9107611564eb, type: 3}
+    selected: {fileID: 21300000, guid: 5121d1955d804753a7d456efaa01dd29, type: 3}
+    weight: 1
 --- !u!114 &100000055
 MonoBehaviour:
   m_ObjectHideFlags: 0

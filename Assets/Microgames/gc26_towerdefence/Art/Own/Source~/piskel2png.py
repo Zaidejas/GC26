@@ -1,13 +1,15 @@
 """Convert a Piskel project (.piskel) into a PNG sprite sheet for the game.
 
 Usage:
-    python piskel2png.py <file.piskel> <out.png> [--fps N]
+    python piskel2png.py <file.piskel> <out.png> [--fps N] [--split]
 
 - All visible layers are merged (bottom to top, with layer opacity), hidden frames are skipped.
 - Frames are placed left to right; a new row starts when the next frame would go past 1024 px
   (exam limit: textures at most 1024x1024).
 - Prints frame size, frame count, columns and fps, which go into the game data.
 - --fps N also writes N into the .piskel file, so the source keeps the chosen speed.
+- --split writes every frame to its own PNG (out_01.png, out_02.png, ...): for frames that are
+  separate variants (e.g. several grass tiles drawn on one canvas), not an animation.
 
 Only the Python standard library is used (no Pillow needed).
 """
@@ -112,6 +114,13 @@ def main():
                 for x in range(fw):
                     img[y][x] = over(img[y][x], frames[f][y][x], opacity)
         merged.append(img)
+
+    if "--split" in sys.argv:
+        base = out[:-4] if out.lower().endswith(".png") else out
+        for i, img in enumerate(merged):
+            write_png(f"{base}_{i + 1:02d}.png", fw, fh, img)
+        print(f"{base}_01..{len(merged):02d}.png: {len(merged)} separate frames of {fw}x{fh}")
+        return
 
     cols = max(1, min(len(merged), 1024 // fw))
     rows = (len(merged) + cols - 1) // cols
