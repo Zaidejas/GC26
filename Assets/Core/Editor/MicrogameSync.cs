@@ -28,7 +28,8 @@ namespace GC26.Core.Editor
                     .OrderBy(p => p)
                     .Select(p => new EditorBuildSettingsScene(p.Replace('\\', '/'), true)));
 
-            foreach (var dir in Directory.GetDirectories(GamesDir).OrderBy(d => d))
+            var gameDirs = Directory.Exists(GamesDir) ? Directory.GetDirectories(GamesDir) : new string[0];
+            foreach (var dir in gameDirs.OrderBy(d => d))
             {
                 var json = Path.Combine(dir, "microgame.json");
                 if (!File.Exists(json)) { Debug.LogWarning($"[GC26] skip {dir}: no microgame.json"); continue; }
