@@ -48,6 +48,7 @@ namespace GC26.Towerdefence
         Button _startButton;
         TMP_Text _startTimer;
         GameObject _pauseMenu;
+        GameObject _confirmExit;
         TMP_Text _bonus;
         float _goldPunch;
         float _livesPunch;
@@ -165,7 +166,11 @@ namespace GC26.Towerdefence
         {
             var keyboard = Keyboard.current;
             if (keyboard == null) return;
-            if (keyboard.escapeKey.wasPressedThisFrame && !level.IsOver) SetPaused(!_paused);
+            if (keyboard.escapeKey.wasPressedThisFrame && !level.IsOver)
+            {
+                if (_confirmExit.activeSelf) _confirmExit.SetActive(false); // Esc = No
+                else SetPaused(!_paused);
+            }
             if (keyboard.spaceKey.wasPressedThisFrame && !_paused) level.StartNextWave();
         }
 
@@ -207,6 +212,7 @@ namespace GC26.Towerdefence
             _paused = paused;
             Time.timeScale = paused ? 0f : _speed;
             _pauseMenu.SetActive(paused);
+            if (!paused) _confirmExit.SetActive(false);
         }
 
         void Restart()
@@ -330,7 +336,8 @@ namespace GC26.Towerdefence
 
             MenuButton(box, "Resume", -150f, Green, () => SetPaused(false));
             MenuButton(box, "Restart level", -280f, Grey, Restart);
-            MenuButton(box, "Main menu", -410f, Grey, ExitToMainMenu);
+            // Exit asks first: the level's progress is lost.
+            MenuButton(box, "Exit", -410f, Grey, () => _confirmExit.SetActive(true));
 
             // Bottom row: screen orientation, shown as an upright and a sideways phone.
             var label = Label("ScreenLabel", box, 40f, TextAlignmentOptions.Center, new Color(1f, 1f, 1f, 0.8f));
@@ -339,6 +346,11 @@ namespace GC26.Towerdefence
             _portraitButton = PhoneButton(box, new Vector2(-90f, -600f), portrait: true);
             _landscapeButton = PhoneButton(box, new Vector2(90f, -600f), portrait: false);
 
+            var version = Label("Version", box, 30f, TextAlignmentOptions.BottomRight, new Color(1f, 1f, 1f, 0.45f));
+            version.text = "v" + TowerdefenceGame.Version;
+            Place(version.rectTransform, Vector2.zero, new Vector2(1f, 0f), new Vector2(0f, 10f), new Vector2(-16f, 50f));
+
+            BuildConfirmExit(dim);
             _pauseMenu.SetActive(false);
         }
 
@@ -434,6 +446,44 @@ namespace GC26.Towerdefence
             dotImage.color = new Color(0.15f, 0.2f, 0.28f);
             dotImage.raycastTarget = false;
             return button;
+        }
+
+        /// <summary>"Are you sure?" over the pause menu: Yes leaves the level for the main menu, No goes back.</summary>
+        void BuildConfirmExit(Transform pauseLayer)
+        {
+            var dim = NewRect("ConfirmExit", pauseLayer);
+            Stretch(dim);
+            dim.gameObject.AddComponent<Image>().color = new Color(0f, 0f, 0f, 0.55f);
+            _confirmExit = dim.gameObject;
+
+            var box = NewRect("Box", dim);
+            box.anchorMin = box.anchorMax = box.pivot = new Vector2(0.5f, 0.5f);
+            box.sizeDelta = new Vector2(680f, 440f);
+            box.gameObject.AddComponent<Image>().color = new Color(0.16f, 0.12f, 0.12f, 0.98f);
+
+            var title = Label("Title", box, 64f, TextAlignmentOptions.Center, Color.white);
+            title.text = "Are you sure?";
+            title.fontStyle = FontStyles.Bold;
+            Place(title.rectTransform, new Vector2(0f, 1f), Vector2.one, new Vector2(0f, -110f), new Vector2(0f, -20f));
+
+            var warning = Label("Warning", box, 40f, TextAlignmentOptions.Center, new Color(1f, 0.75f, 0.45f));
+            warning.text = "Your progress on this level will be lost.";
+            warning.textWrappingMode = TextWrappingModes.Normal;
+            Place(warning.rectTransform, new Vector2(0f, 1f), Vector2.one, new Vector2(40f, -230f), new Vector2(-40f, -110f));
+
+            var yes = NewButton("Yes", box, new Vector2(0.5f, 0f), new Vector2(-150f, 40f), new Vector2(260f, 110f), new Color(0.7f, 0.22f, 0.2f));
+            yes.onClick.AddListener(ExitToMainMenu);
+            var yesLabel = Label("Label", yes.transform, 52f, TextAlignmentOptions.Center, Color.white);
+            yesLabel.text = "Yes";
+            Stretch(yesLabel.rectTransform);
+
+            var no = NewButton("No", box, new Vector2(0.5f, 0f), new Vector2(150f, 40f), new Vector2(260f, 110f), Grey);
+            no.onClick.AddListener(() => _confirmExit.SetActive(false));
+            var noLabel = Label("Label", no.transform, 52f, TextAlignmentOptions.Center, Color.white);
+            noLabel.text = "No";
+            Stretch(noLabel.rectTransform);
+
+            _confirmExit.SetActive(false);
         }
 
         void MenuButton(Transform parent, string text, float top, Color color, UnityEngine.Events.UnityAction onClick)

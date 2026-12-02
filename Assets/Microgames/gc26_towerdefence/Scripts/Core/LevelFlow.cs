@@ -80,6 +80,36 @@ namespace GC26.Towerdefence
         /// Stars for a win (GDD section 3): 3 with 18+ lives left, 2 with 10+, 1 for any win; 0 if not won.
         /// </summary>
         public int Stars => State != LevelState.Won ? 0 : Lives >= threeStarLives ? 3 : Lives >= twoStarLives ? 2 : 1;
+        /// <summary>Debug: enemies at the castle take no lives.</summary>
+        public bool GodMode { get; set; }
+
+        /// <summary>Debug: ends the running level right away as a win (lives kept) or a loss.</summary>
+        public void DebugFinish(bool won)
+        {
+            if (State != LevelState.Build && State != LevelState.Wave) return;
+            if (won)
+            {
+                CurrentWave = TotalWaves;
+                SetState(LevelState.Won);
+                SaveBestStars();
+            }
+            else
+            {
+                Lives = 0;
+                LivesChanged?.Invoke(Lives);
+                SetState(LevelState.Lost);
+            }
+            Debug.Log($"[{TowerdefenceGame.Id}] debug: level {(won ? "won" : "lost")}");
+        }
+
+        /// <summary>Debug: forgets the saved best stars of these levels.</summary>
+        public static void ResetBestStars(System.Collections.Generic.IEnumerable<LevelData> levels)
+        {
+            foreach (var level in levels)
+                if (level != null) PlayerPrefs.DeleteKey(StarsKey(level));
+            PlayerPrefs.Save();
+        }
+
         public bool CanStartWave => State == LevelState.Build && CurrentWave < TotalWaves;
 
         int _aliveEnemies;
@@ -208,7 +238,7 @@ namespace GC26.Towerdefence
         {
             Unsubscribe(enemy);
             if (IsOver) return;
-            Lives = Mathf.Max(0, Lives - enemy.Data.livesLost);
+            if (!GodMode) Lives = Mathf.Max(0, Lives - enemy.Data.livesLost);
             LivesChanged?.Invoke(Lives);
             EnemyLeaked?.Invoke(enemy);
             _aliveEnemies--;

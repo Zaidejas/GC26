@@ -82,6 +82,13 @@ namespace GC26.Towerdefence
             _running = true;
         }
 
+        /// <summary>Debug: kills every enemy on the field (gold is paid as for a normal kill).</summary>
+        public void KillAll()
+        {
+            foreach (var unit in _alive.ToArray())
+                if (unit != null && unit.IsAlive) unit.TakeDamage(float.MaxValue / 4f, ignoreArmor: true);
+        }
+
         /// <summary>Restart or back to the menu: stop sending and remove every enemy on the field.</summary>
         void ClearEnemies()
         {

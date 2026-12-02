@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using TMPro;
+using GC26.Core;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.UI;
@@ -9,7 +10,8 @@ namespace GC26.Towerdefence
 {
     /// <summary>
     /// The game's own main menu, shown whenever no level is being played (LevelState.Waiting):
-    /// title with Play, How to play and Exit (back to the GC26 menu); Play opens the level select,
+    /// title with Play and How to play (plus "Back to GC26" only inside the GC26 shell; leaving a level
+    /// is done from the pause menu); Play opens the level select,
     /// one button per level with its best stars, and Back.
     /// How to play explains the rules, towers, monsters and buttons (text from the prototype).
     /// Built from code with plain uGUI like the HUD; final look comes with the art (W5-W6).
@@ -21,6 +23,12 @@ namespace GC26.Towerdefence
         [SerializeField] PlaceholderArt art;
         [Tooltip("Levels offered in the menu, in this order.")]
         [SerializeField] LevelData[] levels;
+
+        /// <summary>Levels offered in the menu (the debug menu resets their stars).</summary>
+        public System.Collections.Generic.IReadOnlyList<LevelData> Levels => levels;
+
+        /// <summary>True while the menu is shown (no level running).</summary>
+        public bool IsShown => _root != null && _root.activeSelf;
 
         static readonly Color Gold = new(1f, 0.84f, 0.31f);
         static readonly Color Green = new(0.22f, 0.55f, 0.24f);
@@ -162,6 +170,11 @@ namespace GC26.Towerdefence
             BuildMainPage(dim);
             BuildLevelsPage(dim);
             BuildHowToPage(dim);
+
+            var version = Label("Version", dim, 32f, new Color(1f, 1f, 1f, 0.45f));
+            version.text = "v" + TowerdefenceGame.Version;
+            version.alignment = TextAlignmentOptions.BottomRight;
+            Place(version.rectTransform, Vector2.zero, Vector2.one, new Vector2(24f, 24f), new Vector2(-32f, -24f));
         }
 
         void BuildMainPage(Transform parent)
@@ -187,10 +200,15 @@ namespace GC26.Towerdefence
             var howTo = NewButton("HowTo", page, Grey, ShowHowTo);
             Row((RectTransform)howTo.transform, ref y, 110f);
             CenterLabel(howTo.transform, "How to play");
-            y += 24f;
-            var exit = NewButton("Exit", page, Grey, Exit);
-            Row((RectTransform)exit.transform, ref y, 110f);
-            CenterLabel(exit.transform, "Exit");
+
+            // Inside the GC26 menu the game must offer a way back to it; a standalone build does not need one.
+            if (MicrogameRunner.IsRunning)
+            {
+                y += 24f;
+                var exit = NewButton("BackToGC26", page, Grey, Exit);
+                Row((RectTransform)exit.transform, ref y, 110f);
+                CenterLabel(exit.transform, "Back to GC26");
+            }
 
             page.sizeDelta = new Vector2(page.sizeDelta.x, y);
         }

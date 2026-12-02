@@ -13,6 +13,9 @@ namespace GC26.Towerdefence
     {
         public const string Id = "gc26_towerdefence";
 
+        /// <summary>Game version shown in the main menu and the pause menu. Raise it with every delivered build.</summary>
+        public const string Version = "0.5.0";
+
         /// <summary>Raised once, when the game begins (from the shell or the standalone test start).</summary>
         public event Action Started;
 
