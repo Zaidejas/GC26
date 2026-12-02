@@ -4,12 +4,12 @@ namespace GC26.Tetris.Logic
 {
     /// <summary>
     /// The well. Row 0 is the bottom; rows at or above VisibleHeight are hidden.
-    /// 10 columns by default; the phone build uses 12 (SetWidth), chosen once before the first game.
+    /// 10 columns by default; the phone build uses 11 (SetWidth), chosen once before the first game.
     /// </summary>
     public sealed class Board
     {
         public const int DefaultWidth = 10;
-        public const int PhoneWidth = 12;
+        public const int PhoneWidth = 11;
 
         public static int Width { get; private set; } = DefaultWidth;
 

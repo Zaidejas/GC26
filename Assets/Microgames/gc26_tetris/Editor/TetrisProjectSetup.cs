@@ -1300,26 +1300,27 @@ namespace GC26.Tetris.EditorTools
         {
             try
             {
-                Board.SetWidth(Board.PhoneWidth);
-                Check(Board.Width == 12, "columns " + Board.Width);
+                int width = Board.PhoneWidth;
+                Board.SetWidth(width);
+                Check(Board.Width == width && width > Board.DefaultWidth, "columns " + Board.Width);
                 var game = new TetrisMatch(7, false);
                 int box = PieceShapes.BoxSize(game.CurrentType);
-                Check(game.CurrentX == (12 - box) / 2, "the piece starts in the middle: " + game.CurrentX);
-                for (int i = 0; i < 12; i++)
+                Check(game.CurrentX == (width - box) / 2, "the piece starts in the middle: " + game.CurrentX);
+                for (int i = 0; i < width; i++)
                     game.Move(1);
                 game.HardDrop();
                 bool atRightWall = false;
                 for (int y = 0; y < Board.VisibleHeight; y++)
-                    atRightWall |= game.Board.Get(11, y) != Board.Empty;
-                Check(atRightWall, "a piece can reach the twelfth column");
+                    atRightWall |= game.Board.Get(width - 1, y) != Board.Empty;
+                Check(atRightWall, "a piece can reach the last column");
 
-                // A full twelve-cell row clears; eleven cells do not.
+                // A row clears only with every cell filled, the extra columns included.
                 var board = new Board();
-                for (int x = 0; x < 11; x++)
+                for (int x = 0; x < width - 1; x++)
                     board.Set(x, 0, 1);
-                Check(board.ClearFullRows().Count == 0, "eleven of twelve is not full");
-                board.Set(11, 0, 1);
-                Check(board.ClearFullRows().Count == 1, "twelve of twelve clears");
+                Check(board.ClearFullRows().Count == 0, "one cell short is not full");
+                board.Set(width - 1, 0, 1);
+                Check(board.ClearFullRows().Count == 1, "a full row clears");
                 Board.SetWidth(99);
                 Check(Board.Width == 14, "capped");
             }
