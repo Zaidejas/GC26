@@ -66,6 +66,61 @@ namespace GC26.Findepair.Tests
         }
 
         [UnityTest]
+        public IEnumerator Version_IsVisible_OnMenuAndSettings()
+        {
+            foreach (var screen in new[] { FindepairScreen.Menu, FindepairScreen.Settings })
+            {
+                _game.UI.Show(screen);
+                yield return null;
+                var label = _game.GetComponentsInChildren<TMPro.TextMeshProUGUI>() // active ones only
+                    .SingleOrDefault(t => t.name == "Version");
+                Assert.IsNotNull(label, "version label on " + screen);
+                Assert.AreEqual("v" + FindepairGame.Version, label.text);
+            }
+        }
+
+        void Press(string name) => _game.GetComponentsInChildren<Button>().Single(b => b.name == name).onClick.Invoke();
+
+        [UnityTest]
+        public IEnumerator Exit_AsksToConfirm_NoStays()
+        {
+            _game.UI.Show(FindepairScreen.Menu);
+            yield return null;
+            Assert.IsFalse(_game.GetComponentsInChildren<Button>().Any(b => b.name == "Exit"), "no Exit button when run on its own");
+            _game.UI.AskExit(); // what the Back key does
+            yield return null;
+            Assert.IsTrue(_game.UI.ExitConfirmVisible, "\"Exit the game?\" shown");
+            yield return Shot("menu_exit_confirm");
+            Press("No");
+            yield return null;
+            Assert.IsFalse(_game.UI.ExitConfirmVisible);
+            Assert.AreEqual(FindepairScreen.Menu, _game.UI.Current);
+        }
+
+        [UnityTest]
+        public IEnumerator DebugMenu_AutoPlay_ReachesWin()
+        {
+            _game.UI.Show(FindepairScreen.Settings);
+            yield return null;
+            Press("Debug menu");
+            yield return null;
+            Assert.IsTrue(_game.UI.DebugVisible, "debug menu open");
+            yield return Shot("debug_menu");
+            Press("Fps");
+            yield return null;
+            Assert.IsTrue(_game.UI.FpsVisible, "FPS counter on");
+            Press("Close");
+            yield return null;
+            yield return Shot("settings_debug_row");
+            Press("Debug menu");
+            yield return null;
+            Press("AutoWin");
+            Assert.AreEqual(FindepairScreen.Game, _game.UI.Current);
+            for (float t = 0; t < 20f && !_game.UI.WinVisible; t += Time.unscaledDeltaTime) yield return null;
+            Assert.IsTrue(_game.UI.WinVisible, "auto-play finished the round");
+        }
+
+        [UnityTest]
         public IEnumerator Match_VanishesAfterOneSecond_WithSparkles()
         {
             _game.StartGame();

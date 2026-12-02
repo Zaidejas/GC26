@@ -26,7 +26,10 @@ namespace GC26.Findepair
         public FindepairScreen Current { get; private set; }
 
         TextMeshProUGUI _splashLogo, _menuBest, _moves, _time, _result, _bestLine;
-        GameObject _pause, _win, _rules, _confirm, _badge, _leave;
+        GameObject _pause, _win, _rules, _confirm, _badge, _leave, _exitAsk, _debug;
+        TextMeshProUGUI _fps, _fpsButton;
+        float _fpsTimer;
+        int _fpsFrames;
         TextMeshProUGUI _leaveQuestion;
         System.Action _leaveYes;
         Image[] _stars;
@@ -40,6 +43,9 @@ namespace GC26.Findepair
         public bool PauseVisible => _pause != null && _pause.activeSelf;
         public bool WinVisible => _win != null && _win.activeSelf;
         public bool LeaveConfirmVisible => _leave != null && _leave.activeSelf;
+        public bool ExitConfirmVisible => _exitAsk != null && _exitAsk.activeSelf;
+        public bool DebugVisible => _debug != null && _debug.activeSelf;
+        public bool FpsVisible => _fps != null && _fps.gameObject.activeSelf;
 
         public void Build(FindepairGame game, FindepairArt art, FindepairBoard board, FindepairSave save, FindepairAudio audio)
         {
@@ -59,6 +65,7 @@ namespace GC26.Findepair
             BuildMenu();
             BuildGame();
             BuildSettings();
+            BuildFps();
 
             _board.PausedChanged += p => { _pause.SetActive(p); if (!p) _leave.SetActive(false); };
         }
@@ -69,8 +76,8 @@ namespace GC26.Findepair
         {
             Current = screen;
             foreach (var kv in _screens) kv.Value.SetActive(kv.Key == screen);
-            if (screen == FindepairScreen.Menu) _menuBest.text = _save.BestText;
-            if (screen == FindepairScreen.Settings) { RefreshToggles(); _rules.SetActive(false); _confirm.SetActive(false); }
+            if (screen == FindepairScreen.Menu) { _menuBest.text = _save.BestText; _exitAsk.SetActive(false); }
+            if (screen == FindepairScreen.Settings) { RefreshToggles(); _rules.SetActive(false); _confirm.SetActive(false); _debug.SetActive(false); }
             if (screen == FindepairScreen.Game) { _pause.SetActive(false); _win.SetActive(false); _leave.SetActive(false); ClearConfetti(); }
             if (screen == FindepairScreen.Splash)
             {
@@ -92,6 +99,11 @@ namespace GC26.Findepair
 
         void Update()
         {
+            UpdateFps();
+            // Android "Back" arrives as Escape: on the menu it asks to exit the game.
+            var kb = UnityEngine.InputSystem.Keyboard.current;
+            if (kb != null && kb.escapeKey.wasPressedThisFrame && Current == FindepairScreen.Menu)
+                _exitAsk.SetActive(!_exitAsk.activeSelf);
             if (Current != FindepairScreen.Game || _moves == null) return;
             _moves.text = _board.Moves.ToString();
             _time.text = TimerText(FindepairRules.FormatTime(_board.Elapsed));
@@ -184,12 +196,28 @@ namespace GC26.Findepair
 
             Button("Play", col, "Play", Pink, _art, () => _game.StartGame());
             Button("Settings", col, "Settings", Cyan, _art, () => Show(FindepairScreen.Settings));
-            // Exit exists only inside the GC26 shell (RULES.md: the game must be able to hand control back).
-            // On its own (scene Play, standalone .exe) there is nothing to exit to, so there is no button.
+            // No Exit button on the menu when the game runs on its own: the Back key (Escape) asks "Exit the game?".
+            // Inside the GC26 shell the button stays, since the game must be able to hand control back (RULES.md).
             if (GC26.Core.MicrogameRunner.IsRunning)
-                Button("Exit", col, "Exit", Cyan, _art, () => _game.ExitToShell());
+                Button("Exit", col, "Exit", Cyan, _art, AskExit);
             _menuBest = Text("Record", col, "", 36, Muted);
             _menuBest.Size(900, 60);
+            VersionLabel(content);
+            BuildExitConfirm(s);
+        }
+
+        /// <summary>Shows "Exit the game?" (Back key on the menu, or the shell's Exit button).</summary>
+        public void AskExit() => _exitAsk.SetActive(true);
+
+        /// <summary>"Are you sure?" before leaving the game from the menu.</summary>
+        void BuildExitConfirm(RectTransform screen)
+        {
+            var o = Overlay(screen, "ConfirmExit");
+            _exitAsk = o.overlay;
+            Text("Question", o.column, "Exit the game?", 72, Color.white, FontStyles.Bold | FontStyles.Italic).Neon(Pink).Size(1000, 120);
+            Text("Note", o.column, "Your record is saved.", 44, Muted).Size(900, 90);
+            Button("Yes", o.column, "Yes, exit", Pink, _art, () => { _exitAsk.SetActive(false); _game.QuitGame(); });
+            Button("No", o.column, "No", Cyan, _art, () => _exitAsk.SetActive(false));
         }
 
         void BuildGame()
@@ -330,7 +358,7 @@ namespace GC26.Findepair
             var list = Rect("List", content);
             list.anchorMin = new Vector2(0, 1); list.anchorMax = new Vector2(1, 1);
             list.pivot = new Vector2(0.5f, 1);
-            list.sizeDelta = new Vector2(0, 800);
+            list.sizeDelta = new Vector2(0, 950);
             list.anchoredPosition = new Vector2(0, -250);
             var col = Column(list, 34, TextAnchor.UpperCenter);
             col.childForceExpandWidth = true;
@@ -339,13 +367,55 @@ namespace GC26.Findepair
             Toggle(list, "Music", () => _save.Music, v => { _save.Music = v; _audio.SetMusic(v); });
             Toggle(list, "Vibration", () => _save.Vibro, v => _save.Vibro = v);
             Row(list, "How to play", () => _rules.SetActive(true));
+            Row(list, "Debug menu", () => _debug.SetActive(true));
 
             var reset = Button("ResetRecord", content, "Reset record", Cyan, _art, () => _confirm.SetActive(true));
             ((RectTransform)reset.transform).Place(0.5f, 0, 560, 140);
-            ((RectTransform)reset.transform).anchoredPosition = new Vector2(0, 140);
+            ((RectTransform)reset.transform).anchoredPosition = new Vector2(0, 160);
+            VersionLabel(content);
 
             BuildRules(s);
             BuildConfirm(s);
+            BuildDebug(s);
+        }
+
+        /// <summary>Debug menu: tools for testing and for showing the game quickly.</summary>
+        void BuildDebug(RectTransform screen)
+        {
+            var o = Overlay(screen, "Debug");
+            _debug = o.overlay;
+            Text("Title", o.column, "Debug menu", 80, Color.white, FontStyles.Bold | FontStyles.Italic).Neon(Pink).Size(1000, 120);
+            Button("AutoWin", o.column, "Auto-play a round", Pink, _art, () => { _debug.SetActive(false); _game.DebugAutoWin(); }, 760);
+            var fps = Button("Fps", o.column, "", Cyan, _art, () => { _fps.gameObject.SetActive(!_fps.gameObject.activeSelf); RefreshFpsButton(); }, 760);
+            _fpsButton = fps.GetComponentInChildren<TextMeshProUGUI>();
+            Button("FakeRecord", o.column, "Set record: 5 moves", Cyan, _art, () => _game.DebugFakeRecord(), 760);
+            Button("ResetSave", o.column, "Clear record", Cyan, _art, () => _save.ResetBest(), 760);
+            Button("Close", o.column, "Close", Pink2, _art, () => _debug.SetActive(false), 760);
+            RefreshFpsButton();
+        }
+
+        void RefreshFpsButton() => _fpsButton.text = FpsVisible ? "FPS counter: on" : "FPS counter: off";
+
+        /// <summary>FPS counter (debug), top-left, above every screen.</summary>
+        void BuildFps()
+        {
+            _fps = Text("Fps", _canvas, "", 36, Acid, FontStyles.Bold, TextAlignmentOptions.TopLeft);
+            _fps.rectTransform.Place(0, 1, 300, 60);
+            _fps.rectTransform.pivot = new Vector2(0, 1);
+            _fps.rectTransform.anchoredPosition = new Vector2(24, -24);
+            _fps.raycastTarget = false;
+            _fps.gameObject.SetActive(false);
+        }
+
+        void UpdateFps()
+        {
+            if (!FpsVisible) return;
+            _fpsFrames++;
+            _fpsTimer += Time.unscaledDeltaTime;
+            if (_fpsTimer < 0.5f) return;
+            _fps.text = $"FPS {Mathf.RoundToInt(_fpsFrames / _fpsTimer)}";
+            _fpsFrames = 0;
+            _fpsTimer = 0;
         }
 
         void BuildRules(RectTransform screen)
@@ -406,6 +476,14 @@ namespace GC26.Findepair
             Column(col, 36);
             rt.gameObject.SetActive(false);
             return (rt.gameObject, col);
+        }
+
+        /// <summary>Game version, bottom center of the screen.</summary>
+        static void VersionLabel(RectTransform content)
+        {
+            var t = Text("Version", content, "v" + FindepairGame.Version, 34, Ink);
+            t.rectTransform.Place(0.5f, 0, 400, 50);
+            t.rectTransform.anchoredPosition = new Vector2(0, 45);
         }
 
         TextMeshProUGUI Stat(RectTransform parent, string label)

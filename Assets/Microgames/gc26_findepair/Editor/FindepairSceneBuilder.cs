@@ -66,7 +66,7 @@ namespace GC26.Findepair.Editor
 
                 string folder = Path.GetFileName(Path.GetDirectoryName(p));
                 string file = Path.GetFileNameWithoutExtension(p);
-                int max = folder == "Backgrounds" ? 2048 : folder == "Cards" ? 1024 : 256;
+                int max = folder == "Backgrounds" || folder == "Cards" ? 1024 : 256; // exam limit: textures up to 1024 px
                 ti.maxTextureSize = max;
                 ti.textureCompression = folder == "UI" ? TextureImporterCompression.Uncompressed : TextureImporterCompression.CompressedHQ;
                 ti.spriteBorder = file switch

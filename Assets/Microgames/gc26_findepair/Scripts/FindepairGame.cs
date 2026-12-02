@@ -16,6 +16,9 @@ namespace GC26.Findepair
     {
         public const string Id = "gc26_findepair";
 
+        /// <summary>The game's own version. Not Application.version: that one belongs to the whole GC26 project.</summary>
+        public const string Version = "1.0.0";
+
         [SerializeField] FindepairArt art = new FindepairArt();
 
         Action<int> _exit;
@@ -87,6 +90,32 @@ namespace GC26.Findepair
             exit?.Invoke(_sessionScore);
             // On its own there is no shell to return to: stay on the menu.
             if (!MicrogameRunner.IsRunning) UI.Show(FindepairScreen.Menu);
+        }
+
+        /// <summary>Menu "Exit" after the player confirmed: back to the GC26 shell, or close the app when run on its own.</summary>
+        public void QuitGame()
+        {
+            if (MicrogameRunner.IsRunning) { ExitToShell(); return; }
+            Board.Stop();
+            Save.Save();
+            Debug.Log($"[{Id}] quit");
+            Application.Quit(); // ignored in the Editor
+        }
+
+        // ---------- Debug menu (Settings → Debug menu) ----------
+
+        /// <summary>Starts a round and lets the board solve it, to reach the win screen fast.</summary>
+        public void DebugAutoWin()
+        {
+            StartGame();
+            Board.DebugSolve();
+        }
+
+        /// <summary>Puts a sample record into the save (5 moves, 0:20 → 3 stars).</summary>
+        public void DebugFakeRecord()
+        {
+            Save.ResetBest();
+            Save.TrySetBest(new FindepairResult(5, 20000));
         }
 
         void OnWon(FindepairResult result)

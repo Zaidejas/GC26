@@ -171,6 +171,29 @@ namespace GC26.Findepair
             Won?.Invoke(new FindepairResult(Moves, Mathf.RoundToInt(Elapsed * 1000f)));
         }
 
+        /// <summary>Debug: plays the round by itself, pair by pair, through the normal tap path.</summary>
+        public void DebugSolve() => StartCoroutine(Solve());
+
+        IEnumerator Solve()
+        {
+            while (Running)
+            {
+                if (Locked || Paused) { yield return null; continue; }
+                Card a = null, b = null;
+                foreach (var c in _cards)
+                {
+                    if (c == null || c.IsUp || c.IsMatched || c.IsGone) continue;
+                    if (a == null) { a = c; continue; }
+                    if (c.Data.id == a.Data.id) { b = c; break; }
+                }
+                if (a == null || b == null) yield break;
+                OnCardClicked(a);
+                yield return Wait(0.15f);
+                OnCardClicked(b);
+                yield return Wait(0.15f);
+            }
+        }
+
         /// <summary>A glint ripples across the face-down cards, top-left to bottom-right.</summary>
         void Shimmer()
         {
