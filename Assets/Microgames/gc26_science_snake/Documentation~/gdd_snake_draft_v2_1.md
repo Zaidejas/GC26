@@ -1,6 +1,6 @@
 # 🐍 Science Snake — Game Design Document
 
-> **GDD** · рабочее название · **версия документа 2.1 (18.11.2026)** · версия игры **2.1** — Unity (Android, Windows) и браузерный прототип; номер показан в меню и в «Об игре» · [история версий](#история-версий) · [оригинал в Google Docs](https://docs.google.com/document/d/1ias3MrEGeJViLIlTGnDJIdscI9s4r638mBwv-0fzWWo/edit?usp=drivesdk) · [▶ играть в прототип](https://raw.githack.com/Zaidejas/GC26/gc26_science_snake/docs/prototype_snake_2.html)
+> **GDD** · рабочее название · **версия документа 2.1 (18.11.2026)** · версия игры **2.1** — Unity (Android, Windows) и браузерный прототип; номер показан в меню и в «Об игре» · [история версий](#история-версий) · [оригинал в Google Docs](https://docs.google.com/document/d/1ias3MrEGeJViLIlTGnDJIdscI9s4r638mBwv-0fzWWo/edit?usp=drivesdk) · [▶ играть в прототип](https://raw.githack.com/Zaidejas/GC26/gc26_science_snake/Assets/Microgames/gc26_science_snake/Documentation~/prototype_snake_2.html)
 
 
 |                       |                                                                   |
@@ -38,7 +38,7 @@
 
 **Управление.** Свайпы и экранные стрелки на телефоне; стрелки/WASD и клик мышью на ПК.
 
-**Где посмотреть.** [▶ Играть в прототип](https://raw.githack.com/Zaidejas/GC26/gc26_science_snake/docs/prototype_snake_2.html) — всё, что описано ниже, уже работает в нём.
+**Где посмотреть.** [▶ Играть в прототип](https://raw.githack.com/Zaidejas/GC26/gc26_science_snake/Assets/Microgames/gc26_science_snake/Documentation~/prototype_snake_2.html) — всё, что описано ниже, уже работает в нём.
 
 ---
 

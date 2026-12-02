@@ -78,13 +78,16 @@ Assets/Microgames/gc26_science_snake/
 ├── Editor/
 │   ├── GC26.ScienceSnake.Editor.asmdef
 │   └── ScienceSnakeSetup.cs          создание сцены, меню «Science Snake», сборки
-└── Tools~/
-    └── gen_texts.py                  генератор Texts.cs из HTML-прототипа (папка с «~» Unity игнорирует)
-
-docs/
-├── prototype_snake_2.html            HTML-прототип — эталон поведения и источник текстов
-├── gdd_snake_draft_v2_1.md           дизайн-документ (GDD)
-└── TDD_science_snake_1.md            этот документ
+├── Tools~/
+│   └── gen_texts.py                  генератор Texts.cs из HTML-прототипа (папки с «~» Unity игнорирует)
+├── Documentation~/
+│   ├── prototype_snake_2.html        HTML-прототип — эталон поведения и источник текстов
+│   ├── gdd_snake_draft_v2_1.md       дизайн-документ (GDD)
+│   ├── concept_science_snake_1.md    концепт (1 страница)
+│   ├── TDD_science_snake_1.md        этот документ
+│   └── draft_gdd_snake.docx          первый черновик GDD
+├── microgame.json                    паспорт игры для общего меню GC26
+└── README.md                         об игре, команда, как играть
 
 Builds/ScienceSnake/                  результаты сборок (в git не попадают)
 ```
@@ -272,11 +275,11 @@ stateDiagram-v2
 
 ## 11. Тексты и языки
 
-- **Единственный источник текстов** — объект `L` в HTML-прототипе (`docs/prototype_snake_2.html`), русский и английский.
+- **Единственный источник текстов** — объект `L` в HTML-прототипе (`Documentation~/prototype_snake_2.html`), русский и английский.
 - `Texts.cs` **генерируется** скриптом `Tools~/gen_texts.py`. После правки текстов в HTML выполнить из корня репозитория:
 
   ```bash
-  python Assets/Microgames/gc26_science_snake/Tools~/gen_texts.py docs/prototype_snake_2.html Assets/Microgames/gc26_science_snake/Scripts/Texts.cs
+  python Assets/Microgames/gc26_science_snake/Tools~/gen_texts.py Assets/Microgames/gc26_science_snake/Documentation~/prototype_snake_2.html Assets/Microgames/gc26_science_snake/Scripts/Texts.cs
   ```
 
 - Функция `T(key, ...)` возвращает строку на текущем языке и подставляет значения (`{0}`, `{1}`).

@@ -13,11 +13,11 @@ using Random = UnityEngine.Random;
 namespace GC26.ScienceSnake
 {
     /// <summary>
-    /// Science Snake — Unity port of docs/prototype_snake_2.html (version 2.1).
+    /// Science Snake — Unity port of Documentation~/prototype_snake_2.html (version 2.1).
     /// One component builds everything at runtime: 2D board (sprites, orthographic camera), uGUI interface, sounds.
     /// Put it on an empty GameObject in an empty scene and press Play.
     /// </summary>
-    public class ScienceSnakeGame : MonoBehaviour
+    public class ScienceSnakeGame : MonoBehaviour, GC26.Core.IMicrogame
     {
         public const string Id = "gc26_science_snake";
         public const string Version = "2.1";
@@ -84,6 +84,7 @@ namespace GC26.ScienceSnake
             ["hudGreedSub"] = "котёнок +5 · фермер +10",
             ["aboutBody"] = "Знакомая змейка с короткой историей-аллегорией: еда всегда под рукой, а решение «есть или не есть» становится выбором. Игра для Android и ПК по GDD «Science Snake».",
             ["exit"] = "Выйти из игры", ["exitQ"] = "Вы уверены?", ["exitText"] = "Игра закроется. Прогресс истории и рекорд сохранятся.", ["exitYes"] = "Выйти",
+            ["exitShell"] = "Выйти в общее меню", ["exitShellText"] = "Вы вернётесь в общее меню GC26. Прогресс истории и рекорд сохранятся.",
             ["debug"] = "Режим отладки", ["dbgTest"] = "Тестовые пороги", ["dbgTestSub"] = "меньше яблок и времени до концовок", ["dbgFps"] = "Показывать FPS",
             ["dbgWalk"] = "Начать: прогулка", ["dbgGreed"] = "Начать: жадность", ["dbgEvil"] = "Концовка 3 (злая змея)", ["dbgShot"] = "Скриншот",
             ["dbgShotDone"] = "Скриншот сохранён: {0}", ["dbgOpen"] = "Режим отладки: ещё {0}",
@@ -93,6 +94,7 @@ namespace GC26.ScienceSnake
             ["hudGreedSub"] = "kitten +5 · farmer +10",
             ["aboutBody"] = "The familiar snake with a short allegorical story: food is always within reach, and \"eat or don't eat\" becomes a choice. A game for Android and PC based on the \"Science Snake\" GDD.",
             ["exit"] = "Quit game", ["exitQ"] = "Are you sure?", ["exitText"] = "The game will close. Story progress and your best score are saved.", ["exitYes"] = "Quit",
+            ["exitShell"] = "Back to the GC26 menu", ["exitShellText"] = "You will return to the GC26 menu. Story progress and your best score are saved.",
             ["debug"] = "Debug mode", ["dbgTest"] = "Test thresholds", ["dbgTestSub"] = "fewer apples and less time to the endings", ["dbgFps"] = "Show FPS",
             ["dbgWalk"] = "Start: walk", ["dbgGreed"] = "Start: greed", ["dbgEvil"] = "Ending 3 (evil snake)", ["dbgShot"] = "Screenshot",
             ["dbgShotDone"] = "Screenshot saved: {0}", ["dbgOpen"] = "Debug mode: {0} more",
@@ -162,18 +164,45 @@ namespace GC26.ScienceSnake
             Debug.Log($"[ScienceSnake] {msg}  ({where})");
         }
 
+        // ================= GC26 SHARED MENU =================
+        // The shared menu (GC26.Core) loads this scene, finds this component and calls Begin.
+        // "Quit game" then returns to the shared menu with the record as the score. Started on its own,
+        // the game works as a standalone app and Begin is never called.
+        Action<int> shellExit;
+        bool InShell => shellExit != null || GC26.Core.MicrogameRunner.IsRunning;
+        int oldFrameRate; UniversalRenderPipelineAsset urpAsset; float oldRenderScale = 1f;
+
+        public void Begin(Action<int> exit)
+        {
+            shellExit = exit;
+            Log("started from the GC26 menu");
+            ApplyLang();
+        }
+
+        void OnDestroy()
+        {
+            // put global settings back and free what the game generated (rule 6: no global state left behind)
+            Application.targetFrameRate = oldFrameRate;
+            if (urpAsset != null) urpAsset.renderScale = oldRenderScale;
+            foreach (var m in texMats.Values) if (m != null) Destroy(m);
+            texMats.Clear();
+            if (fieldTex != null) Destroy(fieldTex);
+            Procedural.ReleaseAll();
+        }
+
         void Awake()
         {
             var args = Environment.GetCommandLineArgs();
             test = testMode || Array.IndexOf(args, "-test") >= 0;
             logOn = Array.IndexOf(args, "-nolog") < 0;
+            oldFrameRate = Application.targetFrameRate;
             Application.targetFrameRate = 60;            // Android defaults to 30 fps; the snake must move smoothly
             int q = Array.IndexOf(args, "-quality");      // developer switch: -quality Mobile = the phone's graphics settings on PC
             if (q >= 0 && q + 1 < args.Length) { int lvl = Array.IndexOf(QualitySettings.names, args[q + 1]); if (lvl >= 0) QualitySettings.SetQualityLevel(lvl, true); }
 #if !UNITY_EDITOR
             // The project's mobile settings render at 80 % resolution, which blurs the board; this game uses full resolution.
             // Only in the built game: in the editor this would change the shared settings file.
-            if (GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset urp) urp.renderScale = 1f;
+            if (GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset urp) { urpAsset = urp; oldRenderScale = urp.renderScale; urp.renderScale = 1f; }
 #endif
             LoadAll();
             BuildAudio();
@@ -961,7 +990,7 @@ namespace GC26.ScienceSnake
             mStory.title.text = T("story"); mStory.sub.text = T("storySub");
             mCont.title.text = T("cont");
             mSimple.title.text = T("simple"); mSimple.sub.text = T("simpleSub");
-            UiKit.SetLabel(bTut, T("tutorial")); UiKit.SetLabel(bSet, T("settings")); UiKit.SetLabel(bAbout, T("about")); UiKit.SetLabel(bExit, T("exit"));
+            UiKit.SetLabel(bTut, T("tutorial")); UiKit.SetLabel(bSet, T("settings")); UiKit.SetLabel(bAbout, T("about")); UiKit.SetLabel(bExit, T(InShell ? "exitShell" : "exit"));
             RefreshMenu();
         }
         void RefreshMenu()
@@ -1188,12 +1217,18 @@ namespace GC26.ScienceSnake
         // ---------- exit with confirmation (menu button and Android Back / Esc on the menu) ----------
         void ConfirmExit()
         {
-            Modal(title: T("exitQ"), text: T("exitText"), buttons: new[] { B(T("exitYes"), QuitGame, 2), B(T("cancel"), null, 1) });
+            Modal(title: T("exitQ"), text: T(InShell ? "exitShellText" : "exitText"), buttons: new[] { B(T("exitYes"), QuitGame, 2), B(T("cancel"), null, 1) });
         }
         void QuitGame()
         {
             Log("quit");
             SaveProgress();
+            if (shellExit != null)                       // inside the GC26 menu: hand back the record as the score, once
+            {
+                var exit = shellExit; shellExit = null; CloseModal();
+                exit(best);
+                return;
+            }
 #if UNITY_EDITOR
             UnityEditor.EditorApplication.isPlaying = false;
 #else
@@ -1239,7 +1274,7 @@ namespace GC26.ScienceSnake
         IEnumerator DebugShot()
         {
             yield return null; yield return new WaitForEndOfFrame();
-            string file = System.IO.Path.Combine(Application.persistentDataPath, "science_snake_" + DateTime.Now.ToString("yyyyMMdd_HHmmss") + ".png");
+            string file = System.IO.Path.Combine(GC26.Core.MicrogameSave.Folder(Id), "screenshot_" + DateTime.Now.ToString("yyyyMMdd_HHmmss") + ".png");
             ScreenCapture.CaptureScreenshot(file);
             Log("screenshot: " + file);
             yield return new WaitForSecondsRealtime(.5f);

@@ -191,6 +191,18 @@ namespace GC26.ScienceSnake
         static Color Hex(string h) { ColorUtility.TryParseHtmlString(h, out var c); return c; }
 
         static readonly Dictionary<string, Sprite> cache = new Dictionary<string, Sprite>();
+        /// <summary>Destroys every generated sprite and texture (called when the game's scene is closed).</summary>
+        public static void ReleaseAll()
+        {
+            foreach (var s in cache.Values)
+            {
+                if (s == null) continue;
+                var t = s.texture;
+                Object.Destroy(s);
+                if (t != null) Object.Destroy(t);
+            }
+            cache.Clear();
+        }
         static Sprite Cached(string key, System.Func<Sprite> make)
         {
             if (!cache.TryGetValue(key, out var s) || s == null) cache[key] = s = make();

@@ -1,0 +1,7 @@
+{
+  "id": "gc26_science_snake",
+  "title": "Science Snake",
+  "description": "Змейка о голоде: змея сама говорит, когда ей хватит",
+  "entry_scene": "gc26_science_snake_Main",
+  "authors": []
+}
