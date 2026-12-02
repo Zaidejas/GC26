@@ -1,4 +1,4 @@
-# Red Flags: Technical Design Document
+# Manosweeper: Technical Design Document
 
 **Target:** Android phones, portrait orientation. Unity 6000.5.6f1, URP, Input System package. The code also runs in the editor with a mouse, so you can test quickly without a phone.
 
@@ -56,7 +56,7 @@ The main idea is to **separate the logic from the visuals**. The rules live in p
 
 ## 2. Scenes
 
-- `MainMenu`: title, three difficulty buttons with best times, settings button (sound, vibration), and an **Exit** button that leaves Red Flags (`ExitToMenu`: closes the app, or returns to the GC26 menu). Android Back does the same. **It is scene 0 in the Build Profiles scene list**, so the app always opens on the difficulty choice.
+- `MainMenu`: title, three difficulty buttons with best times, settings button (sound, vibration), and an **Exit** button that leaves Manosweeper (`ExitToMenu`: closes the app, or returns to the GC26 menu). Android Back does the same. **It is scene 0 in the Build Profiles scene list**, so the app always opens on the difficulty choice.
 - `Game`: Main Camera (+ `CameraController`), `GameManager`, `BoardView`, `InputHandler`, `AudioManager`, and a Canvas with a `SafeArea` panel holding the top bar (menu, counter, face, timer, **?** help button), the bottom bar (flag-mode toggle), and the hidden "How to play" pop-up.
 
 ## 3. Project settings for mobile
@@ -1130,7 +1130,7 @@ Device Simulator profiles to check: a 16:9 phone, a tall 20:9 phone with a notch
 - [ ] Yellow flags before the first tap: Restart / Menu / Back ask first
 - [ ] Holding a cell and tapping Flag with another finger: the held cell acts in its original mode
 - [ ] PC: Enter, Space, arrows and WASD never press a button
-- [ ] Leaving Red Flags always asks first: pause → Exit (with or without a game in progress) and Back / Esc on the level screen; "Stay" / "Keep playing" keeps it open
+- [ ] Leaving Manosweeper always asks first: pause → Exit (with or without a game in progress) and Back / Esc on the level screen; "Stay" / "Keep playing" keeps it open
 - [ ] Settings opens from the level screen and from pause; Sound and Vibration switch on/off and are remembered; with Sound on, opening, flood fill, flags, win and loss play their sounds; closing from pause returns to pause
 - [ ] The Windows build folder (without the DoNotShip folder) is under 100 MB
 - [ ] Debug (Editor / development build only): F1 or 5 taps on the version opens it; Show red flags, Win now, Lose now, Next safe cell, Play board (same number + shape + first tap = same board) and Reset saved data work; a normal build has no debug pop-up
@@ -1156,7 +1156,7 @@ Device Simulator profiles to check: a 16:9 phone, a tall 20:9 phone with a notch
 - [ ] The **×** in the top-right corner closes How to play on any page
 - [ ] The timer doesn't count while "How to play" is open
 - [ ] All five top-bar items fit on the narrowest test phone
-- [ ] Button words match what they do: **Menu** always opens Red Flags' level screen, **Exit** always leaves Red Flags
+- [ ] Button words match what they do: **Menu** always opens Manosweeper' level screen, **Exit** always leaves Manosweeper
 - [ ] During a game: face button, Pause → Menu, Pause → Exit and Back each ask "Are you sure you want to … and lose your progress?"; **Keep playing** returns to the same game with flags and timer intact
 - [ ] Before the first tap and after a win or loss, the same actions happen at once without asking
 
@@ -1385,7 +1385,7 @@ Use the same rhythm every week so no time is lost:
 
 **Goal:** replayability and normal Android navigation.
 - Create a `DifficultySettings` ScriptableObject (name, width, height, mines) and three assets: Beginner 9×9/10, Intermediate 16×16/40, Expert **16×30**/99
-- Add a `MainMenu` scene with three big difficulty buttons and make it **scene 0** in Build Profiles, so the game always starts from the difficulty choice. Add an **Exit** button that leaves Red Flags (`ExitToMenu`); Android Back on this screen does the same
+- Add a `MainMenu` scene with three big difficulty buttons and make it **scene 0** in Build Profiles, so the game always starts from the difficulty choice. Add an **Exit** button that leaves Manosweeper (`ExitToMenu`); Android Back on this screen does the same
 - Pass the chosen difficulty to the game scene with a static `GameSession` class, then load it with `SceneManager.LoadScene`
 - **Android Back button:** in the game it returns to the menu; in the menu it closes the app. In the Input System the Back button arrives as the **Escape** key
 - Test the layout in the Device Simulator on several shapes: a 16:9 phone, a tall 20:9 phone with a notch, and a 4:3 tablet

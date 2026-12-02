@@ -1,10 +1,10 @@
-# Red Flags: Game Concept
+# Manosweeper: Game Concept
 
 **One line:** classic Minesweeper logic, made for one hand on a phone. Avoid the red flags!
 
 | | |
 |---|---|
-| **Title** | Red Flags |
+| **Title** | Manosweeper |
 | **Genre** | Single-player logic puzzle (Minesweeper-style) |
 | **Platform** | Android phones and tablets (main); Windows PC; browser prototype |
 | **Orientation** | Portrait |

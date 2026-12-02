@@ -34,7 +34,7 @@ namespace GC26.Minesweeper.EditorTools
         [MenuItem("GC26/Minesweeper/Version/Bump Version...", priority = 100)]
         public static void Open()
         {
-            var window = GetWindow<MinesweeperVersionWindow>(true, "Red Flags – Bump Version");
+            var window = GetWindow<MinesweeperVersionWindow>(true, "Manosweeper – Bump Version");
             window.minSize = new Vector2(480, 460);
         }
 
@@ -42,7 +42,7 @@ namespace GC26.Minesweeper.EditorTools
         public static void ShowCurrent()
         {
             string current = TryRead(out int major, out int minor, out int patch) ? $"{major}.{minor}.{patch}" : "(not found)";
-            EditorUtility.DisplayDialog("Red Flags version", $"Current version: {current}\n\n{Explanation}", "OK");
+            EditorUtility.DisplayDialog("Manosweeper version", $"Current version: {current}\n\n{Explanation}", "OK");
         }
 
         void OnGUI()

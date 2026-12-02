@@ -1,6 +1,6 @@
 {
   "id": "gc26_minesweeper",
-  "title": "Red Flags",
+  "title": "Manosweeper",
   "description": "Minesweeper with red flags: open safe cells, flag the rest.",
   "entry_scene": "gc26_minesweeper_Main",
   "authors": ["Tvareena"]

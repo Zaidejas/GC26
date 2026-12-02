@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace GC26.Minesweeper
 {
-    // Full HD portrait screenshots: RedFlags.exe -minesweeperShots <folder>
+    // Full HD portrait screenshots: Manosweeper.exe -minesweeperShots <folder>
     // Renders the UI into a 1080×1920 image (whatever the window size), plays a short scripted game,
     // saves 1_menu.png, 2_game_beginner.png, 3_game_expert.png, then quits. Saved data is left as it was.
     public partial class MinesweeperGame
@@ -72,7 +72,7 @@ namespace GC26.Minesweeper
             Application.Quit();
         }
 
-        // ---- Demo for the gameplay video: RedFlags.exe -minesweeperDemo
+        // ---- Demo for the gameplay video: Manosweeper.exe -minesweeperDemo
         // The game plays itself in a tall window (756×1344 = 0.7 × Full HD) so OBS can record it:
         // about 1.5 s of the level screen, then a Beginner round played with a visible "finger"
         // (taps, yellow flags) until it's won, then the end panel. Quits a few seconds later.
@@ -174,7 +174,7 @@ namespace GC26.Minesweeper
             yield return new WaitForSecondsRealtime(0.18f / demoSpeed);
         }
 
-        // ---- GIF clips: RedFlags.exe -minesweeperGifs <folder>
+        // ---- GIF clips: Manosweeper.exe -minesweeperGifs <folder>
         // Four short looping clips (540×960, 10 frames a second), each played by itself with a visible finger:
         //   tutorial.gif, gameplay_yellow_flag.gif, lose.gif, win.gif
         // Frames come straight from the game (the canvas draws into a texture), MinesweeperGifEncoder writes them.

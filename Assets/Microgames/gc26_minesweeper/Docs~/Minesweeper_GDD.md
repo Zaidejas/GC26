@@ -1,8 +1,8 @@
-# Red Flags: Game Design Document (GDD)
+# Manosweeper: Game Design Document (GDD)
 
 | | |
 |---|---|
-| **Title** | Red Flags (a Minesweeper-style game) |
+| **Title** | Manosweeper (a Minesweeper-style game) |
 | **Genre** | Single-player logic / puzzle game |
 | **Engine** | Unity 6000.5.6f1 (URP), C#; project GC26, branch `game/gc26_minesweeper` |
 | **Platform** | Android phones (main); Android tablets supported; iOS optional later |
@@ -116,7 +116,7 @@ Boards are arranged for a **tall, portrait** screen.
 Expert is the classic 30×16 board turned upright, so it has the same difficulty as the original. (A custom board size is a future idea, section 11; it is not in the game.)
 
 ### 2.4 Characters
-Red Flags has no characters or story: it's a pure logic puzzle. The only "face" is the smiley button in the top bar, which reacts to the game: 🙂 normal, 😮 while a finger is on a cell, 😵 after a loss, 😎 after a win. Tapping it starts a new board.
+Manosweeper has no characters or story: it's a pure logic puzzle. The only "face" is the smiley button in the top bar, which reacts to the game: 🙂 normal, 😮 while a finger is on a cell, 😵 after a loss, 😎 after a win. Tapping it starts a new board.
 
 ## 3. Rules
 
@@ -132,7 +132,7 @@ Red Flags has no characters or story: it's a pure logic puzzle. The only "face" 
 - **Mine:** the round is lost immediately.
 - **Number 1–8:** only that cell opens.
 - **0 (empty):** the cell opens, and all its neighbours open automatically. Any neighbour that is also a 0 opens its neighbours too, and so on. This chain stops at numbered cells, so an empty region opens along with its numbered border ("flood fill").
-- Tapping a flagged cell does nothing (in normal mode). The first time this happens (each time Red Flags is opened) a short hint below the top bar says: "A cell with a yellow flag doesn't open. Long press (computers: Right-click) it to remove the flag."
+- Tapping a flagged cell does nothing (in normal mode). The first time this happens (each time Manosweeper is opened) a short hint below the top bar says: "A cell with a yellow flag doesn't open. Long press (computers: Right-click) it to remove the flag."
 - A cell opens when the finger is **lifted**, not when it touches. While the finger is down it can **slide to aim**: the cell under the finger is the one that opens on release (see 3.5). Lifting the finger outside the board opens nothing.
 
 ### 3.3 Flagging (long press, or tap in flag mode)
@@ -278,7 +278,8 @@ All layouts are **portrait** and stay inside the phone's **safe area** (clear of
 │       (notch / status)    │
 │                       ⚙   │
 │                           │
-│      M I N E S W E E P E R│
+│    Avoid the red flags    │
+│       MANOSWEEPER         │
 │                           │
 │  ┌─────────────────────┐  │
 │  │ Beginner            │  │
@@ -299,10 +300,11 @@ All layouts are **portrait** and stay inside the phone's **safe area** (clear of
 └───────────────────────────┘
 ```
 - This is the first screen after launch; a game is only started by tapping one of the cards.
+- At the top: the game's name, **Manosweeper**, in red, with the motto "Avoid the red flags" above it. The same name is the tile title in the GC26 main menu, the window title and the file name (`Manosweeper.exe`).
 - The menu has **no instructions text**; new players learn the controls from the first-game tutorial (6.5) and the **?** button in the game (6.6).
 - Large difficulty cards, each showing the board size, the number of red flags and the best time ("—" if there is none yet).
 - ⚙ opens the settings panel: **Sound** on/off and **Vibration** on/off.
-- No Exit button on this screen: **Exit** is in the pause menu (the class rules' way out), and Android Back / Esc on this screen leaves Red Flags.
+- No Exit button on this screen: **Exit** is in the pause menu (the class rules' way out), and Android Back / Esc on this screen leaves Manosweeper.
 - A level shows **Best: N s** only once it has been won; before that its line shows just the size and red flags.
 - Every pop-up (How to play, pause, "Are you sure?", zoom hint, settings, tutorial bubble) has a **× close button in its top-right corner**. It does the safe thing: pause × = Resume, "Are you sure?" × = Keep playing, tutorial × ends the tutorial. The end-of-round panel ("You won!" / "You hit a red flag!") has no ×: its only choices are **New game** and **Menu**, and while it shows the Reveal / Flag buttons are hidden. The loss panel is dark red with a red edge, so it doesn't look like the other windows; the win panel keeps the normal colour.
 - The tutorial bubble is compact (760 units wide, centred), not the full width of the screen.
@@ -359,7 +361,7 @@ A panel that slides up from the bottom, so the board stays visible above it and 
 - If the list is empty, only the "lost" message is shown.
 
 ### 6.5 First-game tutorial
-A short tutorial runs in the **first game each time Red Flags is opened** (from the GC26 menu, or as its own app), whatever difficulty the player chooses. Later games before leaving Red Flags don't show it. It is a message bubble **in the middle of the screen, on top of the board**; the rest of the board stays playable the whole time.
+A short tutorial runs in the **first game each time Manosweeper is opened** (from the GC26 menu, or as its own app), whatever difficulty the player chooses. Later games before leaving Manosweeper don't show it. It is a message bubble **in the middle of the screen, on top of the board**; the rest of the board stays playable the whole time.
 
 1. **Before the first tap:** "Tap any cell to start. Your first tap is always safe." The bubble has no button; it waits for the tap.
 2. **After the first tap:** the opened cell with the **biggest number** gets a pulsing yellow outline (if several share the biggest number, the first one found is used; on a big board the view scrolls to it). The bubble says: **"This cell has *N* red flags around it — be careful!"** ("1 red flag" when N is 1). It has a **Got it** button. **Got it** or any next move goes to step 3.
@@ -424,8 +426,8 @@ Anything that would throw away a **game in progress** asks first. A game is in p
 | Android Back / Escape in the game | Are you sure you want to go to the menu and lose your progress? | Menu |
 
 **Button words mean the same everywhere:**
-- **Menu** = Red Flags' own main menu, the level screen (pause menu, end-of-round panel, Back in the game).
-- **Exit** = leave Red Flags: close the app, or go back to the GC26 menu when started from there (level screen, pause menu).
+- **Menu** = Manosweeper' own main menu, the level screen (pause menu, end-of-round panel, Back in the game).
+- **Exit** = leave Manosweeper: close the app, or go back to the GC26 menu when started from there (level screen, pause menu).
 
 The pause menu (☰ in the top bar) has **Resume**, **Menu** and **Exit**.
 

@@ -1,4 +1,4 @@
-# gc26_minesweeper — Red Flags
+# gc26_minesweeper — Manosweeper
 
 - Ветка: `game/gc26_minesweeper`
 - Неймспейс: `GC26.Minesweeper`
@@ -16,7 +16,7 @@
 - Open every cell without a red flag to win. Your first tap is always safe.
 - Top bar: ☰ pause (Resume / Menu / Exit), red flag counter, face = restart, timer, ? = How to play. Tap the counter or timer to see what it counts.
 - Every pop-up closes with × in its top-right corner.
-- **Menu** always means Red Flags' own main menu (the level screen); **Exit** always means leaving Red Flags (closes the app, or back to the GC26 menu).
+- **Menu** always means Manosweeper' own main menu (the level screen); **Exit** always means leaving Manosweeper (closes the app, or back to the GC26 menu).
 
 ## Structure
 | Folder | What's inside |
@@ -35,10 +35,11 @@ In Unity: **GC26 → Minesweeper → Version → Bump Version...** — describe 
 
 | Version | Changes |
 |---|---|
+| 0.14.0 | The game is called **Manosweeper**: level-screen title (motto "Avoid the red flags" above it), GC26 menu tile, window title, `Manosweeper.exe` in `Builds/Manosweeper_Windows/`. The hidden hazards are still red flags |
 | 0.13.4 | GC26 main menu: menu icon `Resources/gc26_minesweeper/gc26_minesweeper_icon.png` (PNG 256×256), one-line description in `microgame.json`; Exit pressed twice inside the GC26 menu no longer quits the whole app |
 | 0.13.3 | Loss window dark red with a red edge; Reveal / Flag hidden while the end panel shows; background colour (not black) outside the safe area; compact tutorial bubble; bigger version number with a clear gap above it; Exit works in the Editor (stops Play mode) and never goes dead |
 | 0.13.2 | The end-of-round panel ("You hit a red flag!" / "You won!") has no × any more: only New game and Menu |
-| 0.13.1 | Input fixes: the timer stands still while the tutorial explains and doesn't count time in the background; a slow tap on a number still opens its neighbours; yellow flags before the first tap count as progress (Restart / Menu ask); a held cell keeps the mode it was pressed in; Enter / Space / arrow keys no longer press buttons. Build Windows Player stops with a message, instead of half deleting the old build, while Red Flags is still running |
+| 0.13.1 | Input fixes: the timer stands still while the tutorial explains and doesn't count time in the background; a slow tap on a number still opens its neighbours; yellow flags before the first tap count as progress (Restart / Menu ask); a held cell keeps the mode it was pressed in; Enter / Space / arrow keys no longer press buttons. Build Windows Player stops with a message, instead of half deleting the old build, while Manosweeper is still running |
 | 0.13.0 | GIF clips made by the game itself (`-minesweeperGifs <folder>`): tutorial, gameplay with yellow flags, losing, winning; 540×960, 10 frames a second, played with a visible finger. Own GIF writer (`MinesweeperGifEncoder`) with unit tests. The screenshot mode also saves three loss screens with different loss lines |
 | 0.12.2 | Unity's Device Simulator counts as a touch device: the tutorial, How to play and hints say "Long press" there (right-click doesn't exist in the Simulator); the tutorial's yellow-flag step also mentions the Flag button |
 | 0.12.1 | Exit always asks "Are you sure you want to exit?" (pause → Exit, and Back / Esc on the level screen), not only during a game; the safe button says "Stay" on the level screen |
@@ -53,7 +54,7 @@ In Unity: **GC26 → Minesweeper → Version → Bump Version...** — describe 
 | 0.6.0 | How to play: 4 pages, one per tap (open a cell, what a number means, red flag = lose, yellow flag), each a short animation with one line of text |
 | 0.5.0 | Tutorial: new step that highlights a cell that must hide a red flag and asks to mark it (long press on phones, right-click on computers), then "Avoid the red flags! Good luck!" |
 | 0.4.0 | Tutorial bubble in the middle of the screen (may cover the board, never the highlighted cell); How to play has a looping animation and much shorter text |
-| 0.3.1 | Button words match their action: pause is now Resume / Menu (level screen) / Exit (leave Red Flags); questions and Back say "go to the menu" or "exit" |
+| 0.3.1 | Button words match their action: pause is now Resume / Menu (level screen) / Exit (leave Manosweeper); questions and Back say "go to the menu" or "exit" |
 | 0.3.0 | "Are you sure you want to leave and lose your progress?" before restart, Change level, Exit to menu or Back during a game in progress |
 | 0.2.2 | Class rules (tools/): tutorial state is no longer static (rule 6), docs moved into the game folder as `Docs~/` (rule 1), branch `game/gc26_minesweeper` |
 | 0.2.1 | About 4% of boards need a guess again, on every level (MinesweeperBoard.GuessChance); measured 3.9% |
@@ -63,4 +64,4 @@ In Unity: **GC26 → Minesweeper → Version → Bump Version...** — describe 
 | 0.1.0 | First playable version: levels, tutorial, How to play, pause, loss lines, Windows build |
 
 ## Windows build for other PCs
-`GC26 → Minesweeper → Build Windows Player` makes `Builds/RedFlags_Windows/` (not committed). Copy the whole folder (or its zip) to any Windows PC and run `RedFlags.exe` — nothing to install.
+`GC26 → Minesweeper → Build Windows Player` makes `Builds/Manosweeper_Windows/` (not committed). Copy the whole folder (or its zip) to any Windows PC and run `Manosweeper.exe` — nothing to install.

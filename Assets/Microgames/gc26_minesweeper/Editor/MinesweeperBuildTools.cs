@@ -10,13 +10,13 @@ namespace GC26.Minesweeper.EditorTools
 {
     // GC26 → Minesweeper menu:
     //   Create Main Scene     – makes Scenes/gc26_minesweeper_Main.unity (camera + MinesweeperGame)
-    //   Build Windows Player  – a standalone Red Flags build in Builds/RedFlags_Windows/ (not committed)
+    //   Build Windows Player  – a standalone Manosweeper build in Builds/Manosweeper_Windows/ (not committed)
     // Neither changes Build Settings or ProjectSettings (class rules): the build lists its scene itself,
     // and the player settings it needs are put back afterwards.
     public static class MinesweeperBuildTools
     {
         const string ScenePath = "Assets/Microgames/" + MinesweeperGame.Id + "/Scenes/" + MinesweeperGame.Id + "_Main.unity";
-        const string BuildPath = "Builds/RedFlags_Windows/RedFlags.exe";
+        const string BuildPath = "Builds/Manosweeper_Windows/Manosweeper.exe";
 
         [MenuItem("GC26/Minesweeper/Create Main Scene")]
         public static void CreateMainScene()
@@ -45,7 +45,7 @@ namespace GC26.Minesweeper.EditorTools
             if (!File.Exists(ScenePath)) CreateMainScene();
 
             // A clean folder, so files from an older build (e.g. the DirectX 12 ones) don't stay and count.
-            // If Red Flags is still running from that folder its files are locked: stop BEFORE deleting
+            // If Manosweeper is still running from that folder its files are locked: stop BEFORE deleting
             // anything, or the folder ends up half deleted and the old game no longer starts.
             string folder = Path.GetDirectoryName(BuildPath);
             if (File.Exists(BuildPath))
@@ -53,7 +53,7 @@ namespace GC26.Minesweeper.EditorTools
                 try { using (File.Open(BuildPath, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) { } }
                 catch (IOException)
                 {
-                    Debug.LogError($"[{MinesweeperGame.Id}] build stopped: Red Flags is still running from {folder}. Close it and build again.");
+                    Debug.LogError($"[{MinesweeperGame.Id}] build stopped: Manosweeper is still running from {folder}. Close it and build again.");
                     if (Application.isBatchMode) EditorApplication.Exit(1);
                     return;
                 }
@@ -74,7 +74,7 @@ namespace GC26.Minesweeper.EditorTools
             BuildReport report;
             try
             {
-                PlayerSettings.productName = "Red Flags";
+                PlayerSettings.productName = "Manosweeper";
                 PlayerSettings.bundleVersion = MinesweeperVersion.Number;   // Application.version in the build
                 PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
                 PlayerSettings.defaultScreenWidth = 540;

@@ -13,7 +13,7 @@ using UnityEngine.UI;
 namespace GC26.Minesweeper
 {
     /// <summary>
-    /// Red Flags (Minesweeper): the only IMicrogame in gc26_minesweeper_Main.
+    /// Manosweeper (Minesweeper): the only IMicrogame in gc26_minesweeper_Main.
     /// Builds its whole UI from code when it begins, so the scene needs only this component
     /// (plus a camera for running the scene on its own). Rules: see Docs~/Minesweeper_GDD.md.
     /// </summary>
@@ -38,7 +38,7 @@ namespace GC26.Minesweeper
         const float TutorialWidth = 760f;
         const float VersionHeight = 48f;           // the version line; the bottom bar keeps 72 units clear for it
 
-        // The tutorial runs in the first game each time Red Flags is opened (GDD 6.5). A normal field,
+        // The tutorial runs in the first game each time Manosweeper is opened (GDD 6.5). A normal field,
         // not static and not saved: class rule 6 forbids state that outlives the game's scene.
         bool tutorialSeen;
 
@@ -110,7 +110,7 @@ namespace GC26.Minesweeper
         RectTransform hintRect;
         Text hintText;
         string hintClosedByPress;               // the hint the current press just closed (so tapping a counter again toggles it off)
-        bool flagTapHintShown;                  // once each time Red Flags is opened, like the tutorial (not static: rule 6)
+        bool flagTapHintShown;                  // once each time Manosweeper is opened, like the tutorial (not static: rule 6)
         string ZoomHintKey => MicrogameSave.Key(Id, "zoom_hint_seen");
 
         // =====================================================================
@@ -604,7 +604,7 @@ namespace GC26.Minesweeper
         bool GameInProgress => InGame && board != null &&
                                (state == MinesweeperState.Playing || (state == MinesweeperState.Ready && board.FlagCount > 0));
 
-        // Always asks (leaving Red Flags). The safe button says "Keep playing" in a game, "Stay" on the level screen.
+        // Always asks (leaving Manosweeper). The safe button says "Keep playing" in a game, "Stay" on the level screen.
         void Confirm(string question, string yesLabel, Action onYes)
         {
             pauseOverlay.SetActive(false);
@@ -631,15 +631,15 @@ namespace GC26.Minesweeper
         }
 
         // Button words mean the same everywhere:
-        //   Menu = Red Flags' own main menu (the level screen)
-        //   Exit = leave Red Flags (closes the app, or returns to the GC26 menu when started from there)
+        //   Menu = Manosweeper' own main menu (the level screen)
+        //   Exit = leave Manosweeper (closes the app, or returns to the GC26 menu when started from there)
         void RequestNewRound() =>
             ConfirmIfGameInProgress("Are you sure you want to start a new game and lose your progress?", "New game", NewRound);
 
         void RequestMenu() =>
             ConfirmIfGameInProgress("Are you sure you want to go to the menu and lose your progress?", "Menu", ShowMenu);
 
-        // Leaving Red Flags always asks first; during a game the question mentions the lost progress.
+        // Leaving Manosweeper always asks first; during a game the question mentions the lost progress.
         void RequestExit() =>
             Confirm(GameInProgress ? "Are you sure you want to exit and lose your progress?" : "Are you sure you want to exit?",
                     "Exit", () => ExitToMenu(0));
@@ -886,7 +886,7 @@ namespace GC26.Minesweeper
         }
 
         // =====================================================================
-        // First-game tutorial (GDD 6.5), in the first game each time Red Flags is opened:
+        // First-game tutorial (GDD 6.5), in the first game each time Manosweeper is opened:
         //   1. "Tap any cell to start"                (waits for the first tap)
         //   2. the biggest opened number is explained (Got it, or any move)
         //   3. a cell that must hide a red flag is highlighted: mark it with a yellow flag (or Skip)
@@ -923,7 +923,7 @@ namespace GC26.Minesweeper
             else FinishTutorial();
         }
 
-        // × on the tutorial bubble: stop the tutorial now (it won't come back this time Red Flags is open).
+        // × on the tutorial bubble: stop the tutorial now (it won't come back this time Manosweeper is open).
         void CloseTutorial()
         {
             tutorialSeen = true;
@@ -1207,7 +1207,8 @@ namespace GC26.Minesweeper
             col.childForceExpandHeight = false;
 
             RectTransform title = NewRect("Title", menu);
-            AddText(title, $"Avoid the\n<color=#{ColorUtility.ToHtmlStringRGB(RedColor)}>Red Flags</color>", 120, TextColor, FontStyle.Bold);
+            // The game's name, with its motto above it.
+            AddText(title, $"<size=60>Avoid the red flags</size>\n<color=#{ColorUtility.ToHtmlStringRGB(RedColor)}>Manosweeper</color>", 120, TextColor, FontStyle.Bold);
             Layout(title, h: 340);
 
             levelLabels.Clear();
@@ -1224,7 +1225,7 @@ namespace GC26.Minesweeper
                 Layout(b, h: 230);
             }
 
-            // No Exit button here: Exit is in the pause menu, and Back on the level screen leaves Red Flags.
+            // No Exit button here: Exit is in the pause menu, and Back on the level screen leaves Manosweeper.
             RectTransform spacer = NewRect("Spacer", menu);
             Layout(spacer, h: 20, fh: 1);
 
@@ -1523,7 +1524,7 @@ namespace GC26.Minesweeper
             Layout(MakeButton(dialog, "Resume", "Resume", 50, YellowColor, DarkText, () => pauseOverlay.SetActive(false), out _), h: 130);
             Layout(MakeButton(dialog, "Settings", "Settings", 50, ButtonColor, TextColor, ShowSettings, out _), h: 130);
             Layout(MakeButton(dialog, "Menu", "Menu", 50, ButtonColor, TextColor, RequestMenu, out _), h: 130);   // level screen
-            Layout(MakeButton(dialog, "Exit", "Exit", 50, ButtonColor, TextColor, RequestExit, out _), h: 130);   // leave Red Flags
+            Layout(MakeButton(dialog, "Exit", "Exit", 50, ButtonColor, TextColor, RequestExit, out _), h: 130);   // leave Manosweeper
             AddCloseButton(dialog, () => pauseOverlay.SetActive(false));                                         // × = Resume
             pauseOverlay.SetActive(false);
         }
@@ -1698,7 +1699,7 @@ namespace GC26.Minesweeper
             new Color32((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, 255);
 
         // =====================================================================
-        // Self-test for the standalone build: RedFlags.exe -minesweeperSelfTest <folder>
+        // Self-test for the standalone build: Manosweeper.exe -minesweeperSelfTest <folder>
         // Plays a short scripted round, saves screenshots and results, then quits.
         // =====================================================================
 
@@ -1901,7 +1902,7 @@ namespace GC26.Minesweeper
             log.Add($"Back on the level screen asks before exiting: {confirmOverlay.activeSelf} ('{confirmTitle.text}', '{confirmNoLabel.text}' / '{confirmYesLabel.text}')");
             yield return Screenshot(folder, "1b_exit_question");
             ConfirmNo();
-            log.Add($"'Stay' keeps Red Flags open on the level screen: {menuScreen.activeSelf && !confirmOverlay.activeSelf}");
+            log.Add($"'Stay' keeps Manosweeper open on the level screen: {menuScreen.activeSelf && !confirmOverlay.activeSelf}");
 
             // A yellow flag before the first tap is progress too: a restart asks first.
             StartGame(MinesweeperDifficulty.Beginner);
