@@ -4,6 +4,7 @@ Usage: python tools/check_names.py [<id> ...]   (no ids = all games)
 """
 import json
 import re
+import struct
 import sys
 
 from gc26 import GAMES_DIR, ID_RE, ROOT, Report, known_ids, namespace
@@ -13,6 +14,7 @@ GENERIC = {
     "level", "level1", "menu", "mainmenu", "audiomanager", "soundmanager",
     "inputmanager", "gamecontroller", "controller", "settings", "constants",
 }
+ICON_SIZE = 256
 FIELDS = {"id": str, "title": str, "description": str, "entry_scene": str, "authors": list}
 NS_RE = re.compile(r"^\s*namespace\s+([\w.]+)", re.M)
 PREFS_RE = re.compile(r"PlayerPrefs\.\w+\(\s*\"([^\"]*)\"")
@@ -75,6 +77,20 @@ for folder in folders:
     for extra in folder.rglob("*.asmdef"):
         if extra != asmdef and "Editor" not in extra.parts and "Tests" not in extra.parts:
             r.warn(f"{extra.relative_to(ROOT).as_posix()}: extra asmdef, name it {ns}.<Something>")
+
+    # menu icon: Resources/<id>/<id>_icon.png, PNG 256x256
+    icon_rel = f"Resources/{gid}/{gid}_icon.png"
+    icon = folder / icon_rel
+    if not icon.is_file():
+        r.warn(f"{where}: no menu icon {icon_rel} (PNG {ICON_SIZE}x{ICON_SIZE}), the menu shows initials")
+    else:
+        head = icon.read_bytes()[:24]
+        if head[:8] != b"\x89PNG\r\n\x1a\n":
+            r.error(f"{where}/{icon_rel}: not a PNG file")
+        else:
+            w, h = struct.unpack(">II", head[16:24])
+            if (w, h) != (ICON_SIZE, ICON_SIZE):
+                r.error(f"{where}/{icon_rel}: {w}x{h}, must be {ICON_SIZE}x{ICON_SIZE}")
 
     for f in folder.rglob("*"):
         rel = f.relative_to(ROOT).as_posix()
