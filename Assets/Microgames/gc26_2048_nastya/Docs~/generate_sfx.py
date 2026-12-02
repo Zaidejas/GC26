@@ -2,8 +2,8 @@
 
 Pure synthesis (sine waves, noise, envelopes); no samples or third-party audio, so the sounds are ours.
 Run from the game folder:  python Docs~/generate_sfx.py
-Writes Audio/gc26_2048_nastya_*.wav (mono, 44.1 kHz, 16-bit): six sounds per theme. Basic Theme (the original
-theme) has no prefix; the others are gc26_2048_nastya_<Theme>_<Sound>.wav.
+Writes Audio/gc26_2048_nastya_*.wav (mono, 44.1 kHz, 16-bit): the six sounds of the Basic Theme, soft rustles of
+paper and light knocks of wood. The other themes have no sounds for now.
 """
 import math
 import os
@@ -55,12 +55,6 @@ def mix(*tracks):
     return [sum(t[i] for t in tracks if i < len(t)) for i in range(n)]
 
 
-def concat(*parts):
-    out = []
-    for p in parts:
-        out += p
-    return out
-
 
 def offset(track, seconds):
     return silence(seconds) + track
@@ -70,17 +64,6 @@ def gain(track, k):
     return [s * k for s in track]
 
 
-def drive(track, amount):
-    """Soft clipping (tanh): the darker, dirtier sound of darksynth."""
-    return [math.tanh(s * amount) for s in track]
-
-
-def echo(track, delay, feedback=0.45, repeats=3):
-    """Delay repeats, the classic synthwave space."""
-    out = list(track)
-    for r in range(1, repeats + 1):
-        out = mix(out, offset(gain(track, feedback ** r), delay * r))
-    return out
 
 
 def lowpass(track, smooth):
@@ -91,10 +74,6 @@ def lowpass(track, smooth):
         out.append(prev)
     return out
 
-
-def chord(freqs, seconds, spread, **kw):
-    """Notes started one after another, <spread> seconds apart (an arpeggio, or a strum when small)."""
-    return mix(*[offset(tone(f, seconds - i * spread, **kw), i * spread) for i, f in enumerate(freqs)])
 
 
 def finish(samples, peak=0.8, fade=0.006):
@@ -118,115 +97,74 @@ def write(name, samples, peak):
     print(f'{path}  {len(data) / RATE:.2f} s')
 
 
-BELL = ((1, 1.0), (2, 0.35), (3, 0.12), (4.2, 0.05))
-SAW = tuple((k, 1.0 / k) for k in range(1, 9))              # bright and buzzy: synth leads
-SQUARE = tuple((k, 1.0 / k) for k in range(1, 12, 2))       # hollow: synth bass, clavinet
-DETUNED = ((1, 1.0), (1.006, 0.8), (2, 0.4), (2.012, 0.3), (3, 0.2), (4, 0.1))  # two slightly detuned oscillators
-SOFT = ((1, 1.0), (2, 0.2))
-C5, E5, G5, C6 = 523.25, 659.25, 783.99, 1046.5
-G4, E4, C4, A3 = 392.0, 329.63, 261.63, 220.0
+WOOD = ((1, 1.0), (2.76, 0.35), (5.4, 0.12))   # a small wooden bar: inharmonic modes, they die fast
 
 
-def note(n):
-    """MIDI note number to Hz (69 = A4)."""
-    return 440.0 * 2 ** ((n - 69) / 12)
+def coef(fc):
+    """One-pole smoothing for a cut-off frequency in Hz."""
+    return math.exp(-2 * math.pi * fc / RATE)
 
 
-def coast():
-
-    # Slide: a short soft swish, quiet (it plays on every move).
-    write('Slide', noise_burst(0.09, decay=45, smooth=0.92, seed=3), peak=0.35)
-
-    # Merge: a round pluck. The game raises its pitch for bigger tiles (TDD 10).
-    write('Merge', mix(tone(C5, 0.22, decay=16, harmonics=BELL),
-                       noise_burst(0.02, decay=200, smooth=0.5, seed=5)), peak=0.7)
-
-    # Invalid move: a dull low bump that falls in pitch.
-    write('Invalid', tone(150, 0.14, decay=22, harmonics=SOFT, glide=-0.35), peak=0.6)
-
-    # Win: a bright rising arpeggio with a held top note.
-    write('Win', mix(tone(C5, 0.5, decay=7, harmonics=BELL),
-                     offset(tone(E5, 0.45, decay=7, harmonics=BELL), 0.09),
-                     offset(tone(G5, 0.4, decay=7, harmonics=BELL), 0.18),
-                     offset(tone(C6, 0.7, decay=4, harmonics=BELL), 0.27)), peak=0.75)
-
-    # Game over: a soft falling line.
-    write('Lose', mix(tone(G4, 0.45, decay=6, harmonics=SOFT),
-                      offset(tone(E4, 0.45, decay=6, harmonics=SOFT), 0.16),
-                      offset(tone(C4, 0.45, decay=6, harmonics=SOFT), 0.32),
-                      offset(tone(A3, 0.8, decay=4, harmonics=SOFT, glide=-0.04), 0.48)), peak=0.7)
-
-    # Button: a tiny click.
-    write('Click', mix(tone(1800, 0.035, decay=120, harmonics=SOFT),
-                       noise_burst(0.015, decay=300, smooth=0.3, seed=7)), peak=0.4)
+def band(track, low, high):
+    """Keeps roughly low..high Hz: high-pass (track minus its low-pass), then low-pass."""
+    hp = [s - l for s, l in zip(track, lowpass(track, coef(low)))]
+    return lowpass(hp, coef(high))
 
 
-def synthwave():
-    """Synthwave: detuned saw synths with echo, A minor; an 80s night drive."""
-    p = 'Synthwave_'
-    # Slide: a short filtered noise sweep with a tail.
-    write(p + 'Slide', echo(noise_burst(0.07, decay=50, smooth=0.8, seed=11), 0.06, 0.3, 2), peak=0.35)
-    # Merge: a detuned saw pluck (A4), the game raises its pitch for bigger tiles.
-    write(p + 'Merge', echo(lowpass(tone(note(69), 0.2, decay=14, harmonics=DETUNED), 0.3), 0.09, 0.35, 2), peak=0.7)
-    # Invalid: a low square bump that falls.
-    write(p + 'Invalid', lowpass(tone(110, 0.15, decay=20, harmonics=SQUARE, glide=-0.3), 0.6), peak=0.55)
-    # Win: A minor add9 arpeggio rising to the high A, with echo.
-    win = chord([note(57), note(60), note(64), note(71), note(69 + 12)], 0.9, 0.09, decay=4, harmonics=DETUNED)
-    write(p + 'Win', echo(lowpass(win, 0.35), 0.18, 0.4, 3), peak=0.75)
-    # Lose: a falling saw line, slow and dark.
-    lose = chord([note(64), note(62), note(60), note(57)], 1.1, 0.18, decay=4, harmonics=SAW, glide=-0.02)
-    write(p + 'Lose', echo(lowpass(lose, 0.55), 0.2, 0.35, 2), peak=0.7)
-    # Click: a tiny bright blip.
-    write(p + 'Click', tone(note(93), 0.04, decay=100, harmonics=DETUNED), peak=0.35)
+def rustle(seconds, grains, low=1500, high=7000, swell=0.35, seed=1):
+    """Paper: band-passed noise heard only in many tiny random crackles, under a soft swell (rise, then fade).
+    grains: crackles per second; swell: where the loudest point is, as a part of the length."""
+    rng = random.Random(seed)
+    n = int(RATE * seconds)
+    env = [0.0] * n
+    for _ in range(max(1, int(grains * seconds))):
+        at = int(rng.uniform(0, 0.95) * n)
+        amp = rng.uniform(0.2, 1.0) ** 2
+        tau = rng.uniform(0.002, 0.008) * RATE
+        for i in range(at, min(n, at + int(tau * 5))):
+            env[i] += amp * math.exp(-(i - at) / tau)
+    peak_at = max(1, int(swell * n))
+    shape = [(i / peak_at) if i < peak_at else ((n - i) / (n - peak_at)) ** 1.5 for i in range(n)]
+    noise = band([rng.uniform(-1, 1) for _ in range(n)], low, high)
+    return [noise[i] * (0.25 + env[i]) * shape[i] for i in range(n)]
 
 
-def darksynth():
-    """Darksynth: distorted low saws, minor and heavy; a midnight chase."""
-    p = 'Darksynth_'
-    # Slide: a low dark whoosh.
-    write(p + 'Slide', lowpass(noise_burst(0.1, decay=35, smooth=0.95, seed=21), 0.5), peak=0.4)
-    # Merge: a driven saw stab (D4) with a sub octave.
-    stab = mix(tone(note(62), 0.2, decay=15, harmonics=SAW), gain(tone(note(50), 0.2, decay=12), 0.7))
-    write(p + 'Merge', drive(lowpass(stab, 0.4), 3.0), peak=0.7)
-    # Invalid: a heavy distorted thud.
-    write(p + 'Invalid', drive(tone(70, 0.18, decay=18, harmonics=SQUARE, glide=-0.4), 4.0), peak=0.6)
-    # Win: rising D minor power chords, distorted.
-    hits = [offset(drive(mix(tone(note(n), 0.35, decay=6, harmonics=SAW), tone(note(n + 7), 0.35, decay=6, harmonics=SAW)), 2.5), i * 0.14)
-            for i, n in enumerate((50, 53, 57, 62))]
-    write(p + 'Win', lowpass(mix(*hits), 0.3), peak=0.75)
-    # Lose: a long falling drone into the low D.
-    drone = mix(tone(note(50), 1.4, decay=2.2, harmonics=SAW, glide=-0.12), gain(tone(note(38), 1.4, decay=2, glide=-0.12), 0.8))
-    write(p + 'Lose', drive(lowpass(drone, 0.6), 2.0), peak=0.7)
-    # Click: a short hard tick.
-    write(p + 'Click', drive(noise_burst(0.012, decay=400, smooth=0.2, seed=23), 3.0), peak=0.35)
+def knock(freq, seconds=0.12, decay=45.0, seed=1):
+    """Wood: a short modal tone with a muffled tap of noise on top."""
+    tap = band(noise_burst(0.01, decay=500, smooth=0.0, seed=seed), 300, 3000)
+    return mix(tone(freq, seconds, decay=decay, harmonics=WOOD, attack=0.001), gain(tap, 0.5))
 
 
-def nu_disco():
-    """Nu Disco: funky clav plucks, hi-hats, a cowbell and a major-7th sparkle; a mirror ball."""
-    p = 'NuDisco_'
-    # Slide: a crisp open hi-hat.
-    write(p + 'Slide', noise_burst(0.08, decay=40, smooth=0.05, seed=31), peak=0.3)
-    # Merge: a clavinet-like square pluck (G4), short and funky.
-    write(p + 'Merge', mix(tone(note(67), 0.16, decay=22, harmonics=SQUARE), gain(tone(note(55), 0.16, decay=18), 0.5)), peak=0.7)
-    # Invalid: a muted bass thump.
-    write(p + 'Invalid', lowpass(tone(98, 0.12, decay=28, harmonics=SQUARE, glide=-0.2), 0.7), peak=0.6)
-    # Win: a C major 7 strum up to the high E, with bell sparkle.
-    strum = chord([note(60), note(64), note(67), note(71), note(76)], 0.8, 0.06, decay=5, harmonics=SQUARE)
-    sparkle = offset(chord([note(84), note(88), note(91)], 0.5, 0.05, decay=8, harmonics=BELL), 0.3)
-    write(p + 'Win', mix(lowpass(strum, 0.25), gain(sparkle, 0.6)), peak=0.75)
-    # Lose: a walking bass line down to the low A, groovy rather than sad.
-    walk = [offset(tone(note(n), 0.3, decay=9, harmonics=SQUARE), i * 0.15) for i, n in enumerate((52, 50, 48, 45))]
-    write(p + 'Lose', lowpass(mix(*walk), 0.5), peak=0.7)
-    # Click: a cowbell (two inharmonic squares).
-    write(p + 'Click', mix(tone(540, 0.05, decay=60, harmonics=SQUARE), tone(800, 0.05, decay=60, harmonics=SQUARE)), peak=0.35)
+def basic():
+    # Slide: a quick brush of paper over paper; quiet, it plays on every move.
+    write('Slide', rustle(0.16, grains=140, low=1800, high=8000, swell=0.3, seed=3), peak=0.35)
+
+    # Merge: a soft wooden tok with a crinkle. The game raises its pitch for bigger tiles (TDD 10).
+    write('Merge', mix(knock(620, 0.14, decay=40, seed=5),
+                       gain(rustle(0.1, grains=200, low=2000, high=7000, swell=0.1, seed=6), 0.35)), peak=0.65)
+
+    # Invalid move: a dull knock on thick wood, muffled.
+    write('Invalid', lowpass(knock(180, 0.14, decay=38, seed=9), coef(1200)), peak=0.55)
+
+    # Win: a page turned with a flourish, and three light wooden knocks going up.
+    page = rustle(0.55, grains=90, low=1200, high=7000, swell=0.45, seed=13)
+    knocks = mix(*[offset(knock(f, 0.25, decay=22, seed=14 + i), 0.12 + i * 0.11)
+                   for i, f in enumerate((523.25, 659.25, 783.99))])
+    write('Win', mix(gain(page, 0.6), knocks), peak=0.7)
+
+    # Game over: a slow sheet of paper sliding away, and two low knocks going down.
+    sheet = rustle(0.8, grains=60, low=900, high=5000, swell=0.25, seed=17)
+    down = mix(offset(knock(330, 0.3, decay=16, seed=18), 0.1), offset(knock(247, 0.45, decay=12, seed=19), 0.32))
+    write('Lose', mix(gain(sheet, 0.7), lowpass(down, coef(2500))), peak=0.6)
+
+    # Button: the tiny tick of a fingertip on card.
+    write('Click', mix(band(noise_burst(0.02, decay=350, smooth=0.0, seed=7), 1500, 6000),
+                       gain(tone(1400, 0.025, decay=160, harmonics=WOOD), 0.4)), peak=0.35)
 
 
 def main():
     os.makedirs(OUT, exist_ok=True)
-    coast()
-    synthwave()
-    darksynth()
-    nu_disco()
+    basic()
 
 
 if __name__ == '__main__':

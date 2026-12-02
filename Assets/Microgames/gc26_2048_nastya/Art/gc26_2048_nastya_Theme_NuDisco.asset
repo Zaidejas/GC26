@@ -81,12 +81,12 @@ MonoBehaviour:
   fontSize3: 92
   fontSize4: 72
   fontSize5Plus: 56
-  slideSound: {fileID: 8300000, guid: 3309df75910e4914cbecc2efbeaac552, type: 3}
-  mergeSound: {fileID: 8300000, guid: f38ea1d29dd93ea4891a07a1a95650d7, type: 3}
-  invalidSound: {fileID: 8300000, guid: dcf336e21d9f74c439855dbb8a50c725, type: 3}
-  winSound: {fileID: 8300000, guid: b5544e5e71fe4f944a0d29126cd183c4, type: 3}
-  loseSound: {fileID: 8300000, guid: 2bb79ca92d1647c4bae982a4ba7e61b0, type: 3}
-  clickSound: {fileID: 8300000, guid: 666ab6baeda08f2448f637a81232a165, type: 3}
+  slideSound: {fileID: 0}
+  mergeSound: {fileID: 0}
+  invalidSound: {fileID: 0}
+  winSound: {fileID: 0}
+  loseSound: {fileID: 0}
+  clickSound: {fileID: 0}
   slide: 0.1
   pop: 0.12
   spawn: 0.12

@@ -53,16 +53,16 @@ namespace GC26._2048Nastya
                     button.onClick.AddListener(Click);
         }
 
-        /// <summary>Switches to the sounds of a theme; a sound the theme lacks stays as it was.</summary>
+        /// <summary>Switches to the sounds of a theme; a sound the theme lacks is silent.</summary>
         public void Use(Theme2048 theme)
         {
             if (theme == null) return;
-            if (theme.slideSound != null) slide = theme.slideSound;
-            if (theme.mergeSound != null) merge = theme.mergeSound;
-            if (theme.invalidSound != null) invalid = theme.invalidSound;
-            if (theme.winSound != null) win = theme.winSound;
-            if (theme.loseSound != null) lose = theme.loseSound;
-            if (theme.clickSound != null) click = theme.clickSound;
+            slide = theme.slideSound;
+            merge = theme.mergeSound;
+            invalid = theme.invalidSound;
+            win = theme.winSound;
+            lose = theme.loseSound;
+            click = theme.clickSound;
         }
 
         public AudioClip MergeClip => merge;

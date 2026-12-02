@@ -9,7 +9,7 @@ namespace GC26._2048Nastya.EditorTools
     /// <summary>
     /// The four themes of the Themes screen (GDD 5.4): Basic Theme (the original palette) and three music styles.
     /// A theme asset is created from its preset only when it is missing, so tweaks made in the Inspector stay;
-    /// delete an asset to get its preset back. Sounds are always (re)linked from Audio/.
+    /// delete an asset to get its preset back. Sounds are always (re)linked from Audio/; only Basic Theme has any for now.
     /// </summary>
     static class ColoursThemes2048
     {
@@ -19,9 +19,9 @@ namespace GC26._2048Nastya.EditorTools
         public static Theme2048[] EnsureAll(Theme2048 coast) => new[]
         {
             Link(coast, ""),
-            Link(Ensure("Synthwave", Synthwave), "Synthwave_"),
-            Link(Ensure("Darksynth", Darksynth), "Darksynth_"),
-            Link(Ensure("NuDisco", NuDisco), "NuDisco_"),
+            Link(Ensure("Synthwave", Synthwave), null),
+            Link(Ensure("Darksynth", Darksynth), null),
+            Link(Ensure("NuDisco", NuDisco), null),
         };
 
         static Theme2048 Ensure(string file, System.Action<Theme2048> preset)
@@ -36,15 +36,16 @@ namespace GC26._2048Nastya.EditorTools
             return theme;
         }
 
-        /// <summary>The theme's six sounds: gc26_2048_nastya_[prefix]Slide.wav and so on.</summary>
+        /// <summary>The theme's six sounds: gc26_2048_nastya_[prefix]Slide.wav and so on; a null prefix means no sounds.</summary>
         static Theme2048 Link(Theme2048 theme, string prefix)
         {
-            theme.slideSound = ColoursBuilder2048.Clip(prefix + "Slide");
-            theme.mergeSound = ColoursBuilder2048.Clip(prefix + "Merge");
-            theme.invalidSound = ColoursBuilder2048.Clip(prefix + "Invalid");
-            theme.winSound = ColoursBuilder2048.Clip(prefix + "Win");
-            theme.loseSound = ColoursBuilder2048.Clip(prefix + "Lose");
-            theme.clickSound = ColoursBuilder2048.Clip(prefix + "Click");
+            AudioClip Clip(string name) => prefix == null ? null : ColoursBuilder2048.Clip(prefix + name);
+            theme.slideSound = Clip("Slide");
+            theme.mergeSound = Clip("Merge");
+            theme.invalidSound = Clip("Invalid");
+            theme.winSound = Clip("Win");
+            theme.loseSound = Clip("Lose");
+            theme.clickSound = Clip("Click");
             EditorUtility.SetDirty(theme);
             return theme;
         }
