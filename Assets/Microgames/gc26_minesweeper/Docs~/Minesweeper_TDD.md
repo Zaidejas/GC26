@@ -1130,6 +1130,7 @@ Device Simulator profiles to check: a 16:9 phone, a tall 20:9 phone with a notch
 - [ ] Yellow flags before the first tap: Restart / Menu / Back ask first
 - [ ] Holding a cell and tapping Flag with another finger: the held cell acts in its original mode
 - [ ] PC: Enter, Space, arrows and WASD never press a button
+- [ ] From the GC26 main menu: the level screen shows **Main menu**, which returns to the GC26 menu with the game icons; the Windows build alone doesn't show it
 - [ ] Leaving Manosweeper always asks first: pause → Exit (with or without a game in progress) and Back / Esc on the level screen; "Stay" / "Keep playing" keeps it open
 - [ ] Settings opens from the level screen and from pause; Sound and Vibration switch on/off and are remembered; with Sound on, opening, flood fill, flags, win and loss play their sounds; closing from pause returns to pause
 - [ ] The Windows build folder (without the DoNotShip folder) is under 100 MB
@@ -1156,7 +1157,7 @@ Device Simulator profiles to check: a 16:9 phone, a tall 20:9 phone with a notch
 - [ ] The **×** in the top-right corner closes How to play on any page
 - [ ] The timer doesn't count while "How to play" is open
 - [ ] All five top-bar items fit on the narrowest test phone
-- [ ] Button words match what they do: **Menu** always opens Manosweeper' level screen, **Exit** always leaves Manosweeper
+- [ ] Button words match what they do: **Menu** always opens Manosweeper's level screen, **Exit** always leaves Manosweeper
 - [ ] During a game: face button, Pause → Menu, Pause → Exit and Back each ask "Are you sure you want to … and lose your progress?"; **Keep playing** returns to the same game with flags and timer intact
 - [ ] Before the first tap and after a win or loss, the same actions happen at once without asking
 

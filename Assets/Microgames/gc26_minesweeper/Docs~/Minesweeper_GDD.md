@@ -305,6 +305,7 @@ All layouts are **portrait** and stay inside the phone's **safe area** (clear of
 - Large difficulty cards, each showing the board size, the number of red flags and the best time ("—" if there is none yet).
 - ⚙ opens the settings panel: **Sound** on/off and **Vibration** on/off.
 - No Exit button on this screen: **Exit** is in the pause menu (the class rules' way out), and Android Back / Esc on this screen leaves Manosweeper.
+- At the bottom: **Main menu** and **Settings** side by side. **Main menu** goes back to the GC26 main menu, with all the games' icons, at once (nothing is lost on this screen and the app stays open, so there's no question). It shows only when there is a GC26 menu to go back to: when Manosweeper was started from it, or, playing the scene on its own in the Editor, when the GC26 menu scene is in Build Settings. The Windows build of Manosweeper alone has no GC26 menu, so the button is hidden there.
 - A level shows **Best: N s** only once it has been won; before that its line shows just the size and red flags.
 - Every pop-up (How to play, pause, "Are you sure?", zoom hint, settings, tutorial bubble) has a **× close button in its top-right corner**. It does the safe thing: pause × = Resume, "Are you sure?" × = Keep playing, tutorial × ends the tutorial. The end-of-round panel ("You won!" / "You hit a red flag!") has no ×: its only choices are **New game** and **Menu**, and while it shows the Reveal / Flag buttons are hidden. The loss panel is dark red with a red edge, so it doesn't look like the other windows; the win panel keeps the normal colour.
 - The tutorial bubble is compact (760 units wide, centred), not the full width of the screen.
@@ -426,7 +427,7 @@ Anything that would throw away a **game in progress** asks first. A game is in p
 | Android Back / Escape in the game | Are you sure you want to go to the menu and lose your progress? | Menu |
 
 **Button words mean the same everywhere:**
-- **Menu** = Manosweeper' own main menu, the level screen (pause menu, end-of-round panel, Back in the game).
+- **Menu** = Manosweeper's own main menu, the level screen (pause menu, end-of-round panel, Back in the game).
 - **Exit** = leave Manosweeper: close the app, or go back to the GC26 menu when started from there (level screen, pause menu).
 
 The pause menu (☰ in the top bar) has **Resume**, **Menu** and **Exit**.

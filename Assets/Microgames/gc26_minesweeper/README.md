@@ -16,7 +16,7 @@
 - Open every cell without a red flag to win. Your first tap is always safe.
 - Top bar: ☰ pause (Resume / Menu / Exit), red flag counter, face = restart, timer, ? = How to play. Tap the counter or timer to see what it counts.
 - Every pop-up closes with × in its top-right corner.
-- **Menu** always means Manosweeper' own main menu (the level screen); **Exit** always means leaving Manosweeper (closes the app, or back to the GC26 menu).
+- **Menu** always means Manosweeper's own main menu (the level screen); **Main menu** (on the level screen) means the GC26 menu with all the games; **Exit** always means leaving Manosweeper (closes the app, or back to the GC26 menu).
 
 ## Structure
 | Folder | What's inside |
@@ -35,6 +35,7 @@ In Unity: **GC26 → Minesweeper → Version → Bump Version...** — describe 
 
 | Version | Changes |
 |---|---|
+| 0.15.0 | Level screen: **Main menu** button (next to Settings) back to the GC26 main menu with the game icons; shown only when there is a GC26 menu (started from it, or its scene in Build Settings) |
 | 0.14.1 | Self-test: a real right-click through the Input System (mouse on a hidden cell, right button down/up) must place a yellow flag and a second one must remove it |
 | 0.14.0 | The game is called **Manosweeper**: level-screen title (motto "Avoid the red flags" above it), GC26 menu tile, window title, `Manosweeper.exe` in `Builds/Manosweeper_Windows/`. The hidden hazards are still red flags |
 | 0.13.4 | GC26 main menu: menu icon `Resources/gc26_minesweeper/gc26_minesweeper_icon.png` (PNG 256×256), one-line description in `microgame.json`; Exit pressed twice inside the GC26 menu no longer quits the whole app |

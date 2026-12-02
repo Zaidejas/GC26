@@ -631,7 +631,7 @@ namespace GC26.Minesweeper
         }
 
         // Button words mean the same everywhere:
-        //   Menu = Manosweeper' own main menu (the level screen)
+        //   Menu = Manosweeper's own main menu (the level screen)
         //   Exit = leave Manosweeper (closes the app, or returns to the GC26 menu when started from there)
         void RequestNewRound() =>
             ConfirmIfGameInProgress("Are you sure you want to start a new game and lose your progress?", "New game", NewRound);
@@ -662,6 +662,7 @@ namespace GC26.Minesweeper
             ClearBoard();
             board = null;
             RefreshLevelLabels();
+            mainMenuButton.SetActive(CanGoToMainMenu);
             menuScreen.SetActive(true);
         }
 
@@ -1229,8 +1230,32 @@ namespace GC26.Minesweeper
             RectTransform spacer = NewRect("Spacer", menu);
             Layout(spacer, h: 20, fh: 1);
 
-            Button settings = MakeButton(menu, "Settings", "Settings", 50, ButtonColor, TextColor, ShowSettings, out _);
-            Layout(settings, h: 140);
+            // Bottom row: Main menu (the GC26 menu with all the games' icons) and Settings.
+            RectTransform bottomRow = NewRect("BottomButtons", menu);
+            Layout(bottomRow, h: 140);
+            var br = bottomRow.gameObject.AddComponent<HorizontalLayoutGroup>();
+            br.spacing = 24;
+            br.childControlWidth = br.childControlHeight = true;
+            br.childForceExpandWidth = br.childForceExpandHeight = true;
+            mainMenuButton = MakeButton(bottomRow, "MainMenu", "Main menu", 50, ButtonColor, TextColor, GoToMainMenu, out _).gameObject;
+            MakeButton(bottomRow, "Settings", "Settings", 50, ButtonColor, TextColor, ShowSettings, out _);
+        }
+
+        // ---- "Main menu": back to the GC26 menu with all the games' icons
+        const string Gc26MenuScene = "GC26_Menu";
+        GameObject mainMenuButton;
+
+        // Started from the GC26 menu: always. On our own (Play on our scene in the Editor): only when the
+        // GC26 menu scene is in Build Settings (after GC26 → Sync Microgames). The Windows build of
+        // Manosweeper alone has no GC26 menu, so the button is hidden there.
+        bool CanGoToMainMenu => !runningAlone || Application.CanStreamedLevelBeLoaded(Gc26MenuScene);
+
+        // Nothing is lost on the level screen and the app stays open, so it goes at once (no question).
+        void GoToMainMenu()
+        {
+            if (!runningAlone) { ExitToMenu(0); return; }                     // the GC26 shell shows its menu again
+            if (Application.CanStreamedLevelBeLoaded(Gc26MenuScene))
+                UnityEngine.SceneManagement.SceneManager.LoadScene(Gc26MenuScene);   // testing on our own: open it
         }
 
         // Game screen: top bar, tutorial, board, bottom bar, end-of-round panel.
@@ -1720,6 +1745,7 @@ namespace GC26.Minesweeper
             yield return new WaitForSecondsRealtime(1.5f);
             yield return Screenshot(folder, "1_levels");
             log.Add($"level screen has no Exit button: {menuScreen.transform.Find("Exit") == null}");
+            log.Add($"Main menu button shown {mainMenuButton.activeSelf} (expected False: this Windows build has no GC26 menu; it shows when started from the GC26 menu)");
             for (int i = 0; i < MinesweeperDifficulty.All.Length; i++)
             {
                 bool hasBest = PlayerPrefs.GetInt(BestKey(MinesweeperDifficulty.All[i]), -1) >= 0;
