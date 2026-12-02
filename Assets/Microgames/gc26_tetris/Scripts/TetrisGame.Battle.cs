@@ -30,8 +30,12 @@ namespace GC26.Tetris
         void ResetBattle()
         {
             bool fighting = mode == GameMode.Battle;
-            // Bought boosters are spent only on a battle the player really starts, not on the menu's background game.
-            BattleBoosts boosts = fighting && !inMenu ? TakeBattleBoosts() : default(BattleBoosts);
+            // Bought boosters are spent only on a battle or hardcore game the player really starts,
+            // not on the menu's background game.
+            bool boosted = (fighting || mode == GameMode.Hardcore) && !inMenu;
+            BattleBoosts boosts = boosted ? TakeBattleBoosts() : default(BattleBoosts);
+            hardcoreBoosts = mode == GameMode.Hardcore ? boosts : default(BattleBoosts);
+            game.SlowStart = mode == GameMode.Hardcore && boosts.HeavyHit;
             battle = fighting ? new Battle(boosts.DamageBonus, boosts.CoinFactor, System.Environment.TickCount) : null;
             view.ShowIncoming(0, 0f);
             if (boosts.StartBomb)

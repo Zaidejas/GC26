@@ -6,7 +6,7 @@ using UnityEngine.InputSystem;
 namespace GC26.Tetris
 {
     /// <summary>
-    /// The coin shop, opened from the main menu: boosters for the next battle and block skins.
+    /// The coin shop, opened from the main menu: boosters for the next hardcore game and block skins.
     /// The rules live in TetrisShop; this part draws the list, takes keys and clicks, and saves.
     /// </summary>
     public sealed partial class TetrisGame
@@ -92,7 +92,7 @@ namespace GC26.Tetris
                 case BuyResult.Bought:
                     gameAudio.Play("coin");
                     ShopSay(item.Kind == ShopItemKind.Booster
-                        ? T("Куплено! Сработает в следующем бою", "Bought! It works in your next battle")
+                        ? T("Куплено! Сработает в следующем хардкоре", "Bought! It works in your next hardcore game")
                         : T("Куплено и надето!", "Bought and put on!"), good);
                     break;
                 case BuyResult.Equipped:
@@ -104,7 +104,7 @@ namespace GC26.Tetris
                     break;
                 case BuyResult.NotEnoughCoins:
                     gameAudio.Play("move", 0.7f, 0.6f);
-                    ShopSay(T("Не хватает монет — заработай их в бою", "Not enough coins — earn some in a battle"), bad);
+                    ShopSay(T("Не хватает монет — заработай их в хардкоре", "Not enough coins — earn some in hardcore"), bad);
                     break;
                 case BuyResult.Full:
                     gameAudio.Play("move", 0.7f, 0.6f);
@@ -139,7 +139,7 @@ namespace GC26.Tetris
             if (boosts.StartBomb)
                 text += T("бомба", "bomb");
             if (boosts.HeavyHit)
-                text += (text.Length > 0 ? " · " : "") + T("урон ×1.5", "damage ×1.5");
+                text += (text.Length > 0 ? " · " : "") + (mode == GameMode.Hardcore ? T("замедление", "slow start") : T("урон ×1.5", "damage ×1.5"));
             if (boosts.CoinMagnet)
                 text += (text.Length > 0 ? " · " : "") + T("монеты ×2", "coins ×2");
             AddPopup(PopupSlot.Level, T("БУСТЫ: ", "BOOSTS: ") + text, 6.6f, 0.8f, BannerLife + 1f, 0.4f, new Color(1f, 0.8f, 0.25f));
@@ -155,7 +155,7 @@ namespace GC26.Tetris
             switch (item.Booster)
             {
                 case BoosterKind.StartBomb: return T("Стартовая бомба", "Starting bomb");
-                case BoosterKind.HeavyHit: return T("Тяжёлый удар", "Heavy hit");
+                case BoosterKind.HeavyHit: return T("Замедление", "Slow start");
                 default: return T("Магнит для монет", "Coin magnet");
             }
         }
@@ -166,9 +166,9 @@ namespace GC26.Tetris
                 return T("цвета всех блоков", "the colours of every block");
             switch (item.Booster)
             {
-                case BoosterKind.StartBomb: return T("первая фигура следующего боя — бомба", "your next battle starts with a bomb");
-                case BoosterKind.HeavyHit: return T("+50% урона по боту в следующем бою", "+50% damage to the bot in your next battle");
-                default: return T("×2 монеты в следующем бою", "×2 coins in your next battle");
+                case BoosterKind.StartBomb: return T("первая фигура следующего хардкора — бомба", "your next hardcore game starts with a bomb");
+                case BoosterKind.HeavyHit: return T("1-й уровень хардкора падает медленнее", "hardcore's first level falls slower");
+                default: return T("×2 монеты в следующем хардкоре", "×2 coins in your next hardcore game");
             }
         }
 

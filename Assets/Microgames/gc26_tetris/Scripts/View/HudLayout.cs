@@ -213,7 +213,7 @@ namespace GC26.Tetris.View
         public static float MenuTopY { get { return Portrait ? 7.6f : 5.2f; } }
         public static Vector2 MenuTable(int index)
         {
-            return Portrait ? new Vector2(0f, -4.8f - index * 5.1f) : new Vector2(index == 0 ? -4.65f : 4.65f, -7.1f);
+            return Portrait ? new Vector2(0f, -5.05f - index * 5.1f) : new Vector2(index == 0 ? -4.65f : 4.65f, -7.3f);
         }
         public static float MenuHintY { get { return Portrait ? -13.3f : -9.95f; } }
         // --- shop -----------------------------------------------------------------------------
@@ -249,6 +249,9 @@ namespace GC26.Tetris.View
         /// <summary>The RU | EN switch in the main menu's top right corner.</summary>
         public static Vector2 LanguageButtonCenter { get { return Portrait ? new Vector2(4.9f, 13.6f) : new Vector2(10.2f, 10.1f); } }
         public static Vector2 LanguageButtonSize { get { return new Vector2(3f, 1.05f); } }
+
+        /// <summary>The version number, bottom left in the wide layout, under the coins in the tall one.</summary>
+        public static Vector2 VersionLabel { get { return Portrait ? new Vector2(0f, -14.75f) : new Vector2(-9.6f, -9.95f); } }
 
         public static Vector2 MenuCoins { get { return Portrait ? new Vector2(0f, -14.2f) : new Vector2(9.6f, -9.95f); } }
     }

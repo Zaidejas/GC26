@@ -40,6 +40,8 @@ namespace GC26.Tetris.Logic
         const int BombRadius = 2;
         /// <summary>Hardcore's level 1 falls like marathon's level 1 + this.</summary>
         public const int HardcoreHeadStart = 9;
+        /// <summary>With the slow-start booster, hardcore's level 1 falls this many levels slower.</summary>
+        public const int SlowStartRelief = 5;
         const int FourLineCoinBonus = 4;
 
 
@@ -81,6 +83,9 @@ namespace GC26.Tetris.Logic
         public int Score { get; private set; }
         public int Lines { get; private set; }
         public int Level { get { return 1 + Lines / LinesPerLevel; } }
+
+        /// <summary>The shop's slow-start booster: hardcore's first level falls slower.</summary>
+        public bool SlowStart { get; set; }
 
         /// <summary>Pieces in a row that cleared at least one line; any other lock resets it.</summary>
         public int Combo { get; private set; }
@@ -124,6 +129,16 @@ namespace GC26.Tetris.Logic
             return upcomingSpecials[index];
         }
 
+        /// <summary>Debug menu: jumps to the start of a later level, as if those lines were cleared.</summary>
+        public void SkipLevels(int count)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                Lines += LinesPerLevel - Lines % LinesPerLevel;
+                LevelChanged?.Invoke(Level);
+            }
+        }
+
         /// <summary>Makes the falling piece special. For tests and the -specialCycle test aid.</summary>
         public void ForceCurrentSpecial(SpecialKind kind)
         {
@@ -139,7 +154,13 @@ namespace GC26.Tetris.Logic
         /// <summary>Seconds per row at the current level (hardcore counts its head start too).</summary>
         public float GravityInterval
         {
-            get { return GravityAt(Level + (Mode == GameMode.Hardcore ? HardcoreHeadStart : 0)); }
+            get
+            {
+                if (Mode != GameMode.Hardcore)
+                    return GravityAt(Level);
+                int relief = SlowStart && Level == 1 ? SlowStartRelief : 0;
+                return GravityAt(Level + HardcoreHeadStart - relief);
+            }
         }
 
         /// <summary>Seconds per row at a speed level: 0.85 s at level 1, 18% faster each level, never under 0.05 s.</summary>

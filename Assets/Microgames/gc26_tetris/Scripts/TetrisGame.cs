@@ -66,11 +66,12 @@ namespace GC26.Tetris
         readonly List<Popup> popups = new List<Popup>();
 
         // Main menu. Items are laid out in world units so they scale with the window, like the rest of the HUD.
-        enum MenuItem { Marathon, Battle, Hardcore, Shop, Achievements, Stats, Sound, Exit }
+        enum MenuItem { Marathon, Battle, Hardcore, Shop, Achievements, Stats, Sound, Settings, Help, Exit }
 
         // The bot battle is set aside while hardcore is tried out in its place; its code stays for now.
-        static readonly MenuItem[] AllMenuItems = { MenuItem.Marathon, MenuItem.Hardcore, MenuItem.Shop, MenuItem.Achievements, MenuItem.Stats, MenuItem.Sound, MenuItem.Exit };
-        static readonly MenuItem[] PhoneMenuItems = { MenuItem.Marathon, MenuItem.Hardcore, MenuItem.Shop, MenuItem.Achievements, MenuItem.Stats, MenuItem.Sound };
+        static readonly MenuItem[] AllMenuItems = { MenuItem.Marathon, MenuItem.Hardcore, MenuItem.Shop, MenuItem.Achievements, MenuItem.Stats, MenuItem.Settings, MenuItem.Help, MenuItem.Exit };
+        // The exam asks for a confirmed Exit on every platform, so the phone keeps it too now.
+        static readonly MenuItem[] PhoneMenuItems = AllMenuItems;
 
         /// <summary>
         /// A phone app is closed by the system, so the phone menu has no Exit. Inside the GC26 shell the last item
@@ -82,9 +83,9 @@ namespace GC26.Tetris
         }
 
         static float MenuTopY { get { return HudLayout.MenuTopY; } }
-        const float MenuStepY = 1.5f;
+        const float MenuStepY = 1.35f;
         const float MenuItemWidth = 12f;
-        const float MenuItemHeight = 1.3f;
+        const float MenuItemHeight = 1.18f;
 
         GameMode mode = GameMode.Marathon;
         bool inMenu = true;
@@ -127,6 +128,7 @@ namespace GC26.Tetris
             SetUpPhone();
             LegacyRecords.Move();
             LoadLanguage();
+            LoadDebugSetting();
             LoadRecords();
             gameAudio = new GameAudio(gameObject, autoplay);
             CreateBattleView();
@@ -266,6 +268,12 @@ namespace GC26.Tetris
             if (Pressed(Key.M))
                 gameAudio.ToggleMute();
             HandleLanguageButton();
+            // Escape, or the phone's back key, asks before leaving.
+            if (Pressed(Key.Escape))
+            {
+                AskToExit();
+                return;
+            }
 
             if (HandleButtons(ref menuIndex, MenuItems.Length, MenuTopY, MenuStepY, MenuItemWidth, MenuItemHeight))
                 ActivateMenuItem();
@@ -305,12 +313,14 @@ namespace GC26.Tetris
                     Debug.Log("[BlockDrop] Menu: sound muted=" + gameAudio.Muted);
                     gameAudio.Play("hold");
                     break;
+                case MenuItem.Settings:
+                    OpenSettings();
+                    break;
+                case MenuItem.Help:
+                    OpenHelp();
+                    break;
                 case MenuItem.Exit:
-                    Debug.Log("[BlockDrop] Menu: exit");
-                    if (exitToShell != null)
-                        ExitToMenu(sessionBest);
-                    else
-                        Application.Quit();
+                    AskToExit();
                     break;
             }
         }
@@ -336,6 +346,8 @@ namespace GC26.Tetris
                 case MenuItem.Shop: return T("Магазин", "Shop");
                 case MenuItem.Achievements: return T("Достижения", "Achievements") + "  " + achievements.UnlockedCount + "/" + TetrisAchievements.All.Length;
                 case MenuItem.Stats: return T("Статистика", "Statistics");
+                case MenuItem.Settings: return T("Настройки", "Settings");
+                case MenuItem.Help: return T("Как играть", "How to play");
                 case MenuItem.Sound: return T("Звук: ", "Sound: ") + OnOff(!gameAudio.Muted);
                 default: return exitToShell != null ? T("В меню GC26", "Back to GC26") : T("Выход", "Exit");
             }
@@ -374,6 +386,7 @@ namespace GC26.Tetris
             hardcoreCoins = 0;
             view.ResetForNewGame();
             ResetBattle();
+            ApplyDebugStart();
             assistPending = assist;
             specialCyclePending = specialCycle;
             // The menu's background game is not one the player started.
@@ -562,12 +575,20 @@ namespace GC26.Tetris
                 Debug.Log("[BlockDrop] Slow frame " + Mathf.RoundToInt(Time.unscaledDeltaTime * 1000f) + " ms at " + Time.realtimeSinceStartup.ToString("F2") + " menu=" + inMenu);
             if (inMenu)
             {
-                if (inShop)
+                if (confirmingExit)
+                    UpdateExitQuestion();
+                else if (inShop)
                     UpdateShop();
                 else if (inAchievements)
                     UpdateAchievementsScreen();
                 else if (inStats)
                     UpdateStatsScreen();
+                else if (inDebugMenu)
+                    UpdateDebugMenu();
+                else if (inSettings)
+                    UpdateSettings();
+                else if (inHelp)
+                    UpdateHelp();
                 else
                     UpdateMenu();
                 UpdateAchievementToasts();
@@ -586,6 +607,7 @@ namespace GC26.Tetris
                 return;
             ApplyAssist();
             ApplySpecialCycle();
+            HandleDebugKeys();
             // A key that pressed a pause button must not also act on the piece.
             if (!pauseInputUsed)
             {
@@ -780,8 +802,16 @@ namespace GC26.Tetris
                     DrawAchievementsScreen(unit);
                 else if (inStats)
                     DrawStatsScreen(unit);
+                else if (inDebugMenu)
+                    DrawDebugMenu(unit);
+                else if (inSettings)
+                    DrawSettings(unit);
+                else if (inHelp)
+                    DrawHelp(unit);
                 else
                     DrawMenu(unit);
+                if (confirmingExit)
+                    DrawExitQuestion(unit);
                 DrawAchievementToast(unit);
                 return;
             }
@@ -819,7 +849,9 @@ namespace GC26.Tetris
             if (!portrait)
             {
                 Label("BlockDrop", BoardView.LeftPanelX, 10.2f, unit, 0.8f, TextAnchor.MiddleCenter, view.AccentColor);
-                Label(ControlsHint(), 0f, -10.55f, unit, 0.42f, TextAnchor.MiddleCenter, Muted);
+                // The debug line takes the bottom edge while it is on.
+                if (!debugOverlay)
+                    Label(ControlsHint(), 0f, -10.55f, unit, 0.42f, TextAnchor.MiddleCenter, Muted);
             }
             if (game.Mode == GameMode.Battle)
             {
@@ -860,6 +892,7 @@ namespace GC26.Tetris
             DrawPopups(unit);
             DrawAchievementToast(unit);
 
+            DrawDebugOverlay(unit);
             DrawPauseButton(unit);
             if (game.State == GameState.Paused)
                 DrawPauseMenu(unit);

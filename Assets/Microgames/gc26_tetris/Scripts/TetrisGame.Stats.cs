@@ -119,9 +119,6 @@ namespace GC26.Tetris
                 new StatsRow(T("Рекорд хардкора", "Hardcore best"), Best(hardcoreTable).ToString("N0"), 3),
                 new StatsRow(T("Бомб взорвано", "Bombs set off"), Number(PlayStat.Bombs), 0),
                 new StatsRow(T("Ударов молнии", "Lightning strikes"), Number(PlayStat.Lightnings), 0),
-                new StatsRow(T("Ботов повержено", "Bots beaten"), Number(PlayStat.Bots), 1),
-                new StatsRow(T("Атак отбито", "Attacks blocked"), Number(PlayStat.AttacksBlocked), 1),
-                new StatsRow(T("Рядов мусора получено", "Garbage rows taken"), Number(PlayStat.GarbageRows), 1),
                 new StatsRow(T("Монет заработано", "Coins earned"), Number(PlayStat.Coins), 4),
             };
         }

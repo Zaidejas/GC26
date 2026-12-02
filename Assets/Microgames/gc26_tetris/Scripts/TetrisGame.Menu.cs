@@ -99,6 +99,7 @@ namespace GC26.Tetris
             Label(menuHint, 0f, HudLayout.MenuHintY, unit, IsPhone ? 0.36f : 0.42f, TextAnchor.MiddleCenter, Muted);
             Vector2 coins = HudLayout.MenuCoins;
             DrawLanguageButton(unit);
+            DrawVersion(unit);
             Label(T("Монеты: ", "Coins: ") + coinsTotal.ToString("N0"), coins.x, coins.y, unit, 0.42f, TextAnchor.MiddleCenter, new Color(1f, 0.8f, 0.25f));
         }
 
@@ -336,9 +337,11 @@ namespace GC26.Tetris
                 case MenuItem.Marathon: return T("играй, пока хватит места", "play for as long as there is room");
                 case MenuItem.Battle: return T("линии бьют бота, комбо сильнее, падают монетки", "lines hit the bot, combos hit harder, coins drop");
                 case MenuItem.Hardcore: return T("быстро с первого уровня, линии дают монеты", "fast from level one, lines pay coins");
-                case MenuItem.Shop: return T("бусты для боя и скины блоков за монеты", "battle boosters and block skins for coins");
+                case MenuItem.Settings: return T("звук, язык, отладка", "sound, language, debug");
+                case MenuItem.Help: return T("управление, режимы и бонусы", "controls, modes and specials");
+                case MenuItem.Shop: return T("бусты для хардкора и скины блоков за монеты", "hardcore boosters and block skins for coins");
                 case MenuItem.Achievements: return T("цели с наградой в монетах", "goals that pay coins");
-                case MenuItem.Stats: return T("сколько сыграно, линий, ботов и времени", "games, lines, bots and time, all counted");
+                case MenuItem.Stats: return T("сколько сыграно, линий, монет и времени", "games, lines, coins and time, all counted");
                 default: return null;
             }
         }

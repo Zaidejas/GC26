@@ -61,8 +61,17 @@ namespace GC26.Tetris.EditorTools
             int height = PlayerSettings.defaultScreenHeight;
             bool resizable = PlayerSettings.resizableWindow;
             bool background = PlayerSettings.runInBackground;
+            var standalone = NamedBuildTarget.Standalone;
+            ManagedStrippingLevel stripping = PlayerSettings.GetManagedStrippingLevel(standalone);
+            bool defaultApis = PlayerSettings.GetUseDefaultGraphicsAPIs(BuildTarget.StandaloneWindows64);
+            UnityEngine.Rendering.GraphicsDeviceType[] apis = PlayerSettings.GetGraphicsAPIs(BuildTarget.StandaloneWindows64);
             try
             {
+                // The exam caps the game at 100 MB: strip unused .NET code and ship DirectX 11 only
+                // (a 2D game gains nothing from DirectX 12, whose runtime adds about 6 MB).
+                PlayerSettings.SetManagedStrippingLevel(standalone, ManagedStrippingLevel.Medium);
+                PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.StandaloneWindows64, false);
+                PlayerSettings.SetGraphicsAPIs(BuildTarget.StandaloneWindows64, new[] { UnityEngine.Rendering.GraphicsDeviceType.Direct3D11 });
                 PlayerSettings.companyName = "BlockDrop";
                 PlayerSettings.productName = "BlockDrop";
                 PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
@@ -92,6 +101,9 @@ namespace GC26.Tetris.EditorTools
                 PlayerSettings.defaultScreenHeight = height;
                 PlayerSettings.resizableWindow = resizable;
                 PlayerSettings.runInBackground = background;
+                PlayerSettings.SetManagedStrippingLevel(standalone, stripping);
+                PlayerSettings.SetGraphicsAPIs(BuildTarget.StandaloneWindows64, apis);
+                PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.StandaloneWindows64, defaultApis);
             }
         }
 
@@ -252,6 +264,8 @@ namespace GC26.Tetris.EditorTools
                 { "Garbage lifts the falling piece, or ends the game", MatchTakesGarbage },
                 { "Hardcore starts as fast as level 10", HardcoreSpeed },
                 { "Hardcore pays lines times combo", HardcorePay },
+                { "Slow start slows only hardcore's first level", SlowStartBoost },
+                { "The debug level skip moves to the next level", DebugSkipLevels },
                 { "A wider well works the same", WiderWell },
                 { "Achievement keys are unique and targets make sense", AchievementsWellFormed },
                 { "Totals add up and unlock once", AchievementTotals },
@@ -1323,6 +1337,25 @@ namespace GC26.Tetris.EditorTools
             Check(Mathf.Abs(hardcore.GravityInterval - TetrisMatch.GravityAt(10)) < 0.0001f, "level 1 falls like level 10: " + hardcore.GravityInterval);
             Check(hardcore.GravityInterval < marathon.GravityInterval / 4f, "much faster than marathon: " + hardcore.GravityInterval + " vs " + marathon.GravityInterval);
             Check(TetrisMatch.GravityAt(1) > TetrisMatch.GravityAt(2) && TetrisMatch.GravityAt(99) == 0.05f, "speeds up, then caps");
+        }
+
+        static void SlowStartBoost()
+        {
+            var slow = new TetrisMatch(3, false, GameMode.Hardcore) { SlowStart = true };
+            Check(Mathf.Abs(slow.GravityInterval - TetrisMatch.GravityAt(1 + TetrisMatch.HardcoreHeadStart - TetrisMatch.SlowStartRelief)) < 0.0001f, "slower first level");
+            slow.SkipLevels(1);
+            Check(Mathf.Abs(slow.GravityInterval - TetrisMatch.GravityAt(2 + TetrisMatch.HardcoreHeadStart)) < 0.0001f, "full speed from level 2");
+            var marathon = new TetrisMatch(3, false) { SlowStart = true };
+            Check(Mathf.Abs(marathon.GravityInterval - TetrisMatch.GravityAt(1)) < 0.0001f, "marathon ignores it");
+        }
+
+        static void DebugSkipLevels()
+        {
+            var game = new TetrisMatch(4, false);
+            int raised = 0;
+            game.LevelChanged += level => raised = level;
+            game.SkipLevels(4);
+            Check(game.Level == 5 && game.Lines == 40 && raised == 5, "level " + game.Level + " lines " + game.Lines);
         }
 
         static void HardcorePay()

@@ -10,9 +10,12 @@ namespace GC26.Tetris
     /// </summary>
     public sealed partial class TetrisGame
     {
+        // Boosters taken at the start of this hardcore game (the coin magnet doubles the pay).
+        BattleBoosts hardcoreBoosts;
+
         void PayHardcoreCoins(LineClear clear, float worldY)
         {
-            int coins = TetrisMatch.HardcoreCoins(clear.Rows.Count, clear.Combo);
+            int coins = TetrisMatch.HardcoreCoins(clear.Rows.Count, clear.Combo) * hardcoreBoosts.CoinFactor;
             if (coins <= 0)
                 return;
             hardcoreCoins += coins;
