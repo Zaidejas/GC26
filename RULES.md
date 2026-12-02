@@ -37,6 +37,7 @@ Assets/
             microgame.json     паспорт игры (обязательно)
             GC26.Tetris.asmdef своя сборка (обязательно)
             README.md
+            Resources/gc26_tetris/gc26_tetris_icon.png   иконка в меню, PNG 256×256
             Scenes/gc26_tetris_Main.unity
             Scripts/  Prefabs/  Art/  Audio/
 ProjectSettings/  Packages/    только через main
@@ -87,6 +88,25 @@ tools/                         скрипты проверки
 | `entry_scene` | Имя стартовой сцены в `Scenes/`, начинается с ID |
 | `authors` | Имена для титров |
 
+## Иконка игры в меню
+
+Главное меню (`Assets/Core/Scenes/GC26_Menu.unity`) — заголовок **GAMES** и плитки игр: иконка и `title`
+из паспорта. Нажатие на плитку запускает игру, после `exit` меню возвращается.
+
+- **Куда:** папка `Assets/Microgames/<id>/Resources/<id>/` (создайте её, если нет).
+- **Имя файла:** `<id>_icon.png` — ID игры + `_icon`. Строчными буквами, ровно так.
+- **Формат:** PNG, ровно **256×256 px**, квадрат. Прозрачный фон можно.
+- Тип импорта в Unity — любой (`Default` или `Sprite`), меню загружает её как `Resources.Load("<id>/<id>_icon")`.
+
+| Игра | Путь к иконке |
+| --- | --- |
+| `gc26_tetris` | `Assets/Microgames/gc26_tetris/Resources/gc26_tetris/gc26_tetris_icon.png` |
+| `gc26_2048` | `Assets/Microgames/gc26_2048/Resources/gc26_2048/gc26_2048_icon.png` |
+| `gc26_science_snake` | `Assets/Microgames/gc26_science_snake/Resources/gc26_science_snake/gc26_science_snake_icon.png` |
+
+- Нет иконки — в меню цветная плитка с инициалами названия (`check_names.py` выдаёт WARN).
+  Неверный размер или не PNG — ошибка `check_names.py`.
+
 ## Общие скрипты (`Assets/Core`)
 
 Лежат в `main`, все игры используют их через ссылку на сборку `GC26.Core`. Команды их **не меняют** —
@@ -99,6 +119,8 @@ tools/                         скрипты проверки
 | `MicrogameSave` | Где хранить сохранения: `Folder(Id)` и `Key(Id, "...")`. Формат и логика — свои у каждой игры |
 | `MicrogameManifest` | Чтение `microgame.json` и реестра игр |
 | `Editor/MicrogameSync` | Меню **GC26 → Sync Microgames**: Build Settings + реестр |
+| `Menu/MicrogameMenu` | Главное меню: заголовок и плитки игр, строится из реестра при запуске |
+| `Editor/MicrogameMenuSetup` | Меню **GC26 → Create Menu Scene**: пересоздаёт сцену меню и запускает Sync |
 
 ## Контракт с оболочкой
 
@@ -126,7 +148,7 @@ public interface IMicrogame
 | --- | --- |
 | `python tools/new_microgame.py gc26_tetris` | Создаёт папку игры: паспорт, asmdef, README, стартовый скрипт |
 | `python tools/check_scope.py` | Ветка `game/<id>` меняет только свою папку |
-| `python tools/check_names.py` | ID, паспорта, asmdef, неймспейсы, имена сцен, Resources, ключи PlayerPrefs, общие имена |
+| `python tools/check_names.py` | ID, паспорта, asmdef, неймспейсы, имена сцен, Resources, ключи PlayerPrefs, общие имена, иконка 256×256 |
 | `git config core.hooksPath tools/hooks` | Включает проверку перед каждым `git push` (один раз на клон) |
 
 На GitHub то же запускает `.github/workflows/microgames.yml` на каждый PR в `main`.
@@ -146,6 +168,34 @@ git push -u origin game/gc26_tetris
 Сцену создайте в Unity: `Scenes/gc26_tetris_Main.unity`, повесьте на объект компонент из `Scripts/`.
 Нужно что-то в `Core`, `Shared` или настройках — ветка `core/<что>` от `main`, маленький PR организатору.
 
+## Как проверить свою игру в главном меню
+
+Перед пушем убедитесь, что игра запускается из меню и возвращается в него.
+
+1. Подтяните свежий `main` в свою ветку: `git fetch && git merge origin/main`.
+   Так у вас появится сцена меню `Assets/Core/Scenes/GC26_Menu.unity`.
+2. В Unity: **GC26 → Sync Microgames**. Ваша стартовая сцена попадёт в Build Settings, игра — в реестр меню.
+3. Откройте `Assets/Core/Scenes/GC26_Menu.unity` и нажмите **Play**.
+4. Проверьте:
+   - плитка вашей игры есть, на ней ваша иконка `<id>_icon.png` и `title` из `microgame.json`
+     (вместо иконки цветной квадрат с буквами — значит, иконка не на месте или имя файла неверное);
+   - нажатие на плитку запускает игру;
+   - кнопка **«В меню»** в вашей игре возвращает в меню, без ошибок в Console;
+   - после возврата в Hierarchy не осталось объектов вашей игры, игра запускается повторно.
+5. **Не коммитьте то, что изменил Sync**, — эти файлы вне вашей папки, `check_scope.py` и CI их не пропустят.
+   Верните их перед коммитом:
+
+   ```bash
+   git checkout -- ProjectSettings/EditorBuildSettings.asset Assets/Core/Resources/gc26_registry.json
+   ```
+
+   Если Unity изменил и другие файлы вне вашей папки (`ProjectSettings/*`, `Assets/Settings/*`, `*.slnx`),
+   верните их так же.
+6. `python tools/check_names.py <id>` — проверит паспорт, имена и иконку (PNG 256×256).
+
+Для быстрой отладки без меню можно открыть свою сцену `Scenes/<id>_Main.unity` и нажать **Play** —
+игра стартует сама, если оболочки нет.
+
 ## Настройка репозитория (один раз, организатор)
 
 1. Unity: Project Settings → Editor → Asset Serialization **Force Text**, Version Control **Visible Meta Files**.
@@ -164,5 +214,6 @@ git push -u origin game/gc26_tetris
 
 1. Все ветки подтягивают свежий `main` и проходят обе проверки.
 2. Организатор мержит по одной ветке в `main`.
-3. В Unity: **GC26 → Sync Microgames** — добавляет все стартовые сцены в Build Settings и пишет реестр игр.
+3. В Unity: **GC26 → Sync Microgames** — добавляет меню и все стартовые сцены в Build Settings и пишет реестр игр.
+   Эти изменения организатор коммитит в `main`.
 4. Запуск из меню, проверка игры и выхода в меню, следующая ветка.
