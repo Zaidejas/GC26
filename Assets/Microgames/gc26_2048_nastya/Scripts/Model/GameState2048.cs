@@ -30,6 +30,12 @@ namespace GC26._2048Nastya
         /// <summary>The win overlay was already shown in this game; never show it again.</summary>
         public bool WonShown;
 
+        /// <summary>Undos used in this game: the first one is free, every later one costs a gem.</summary>
+        public int Undos;
+
+        /// <summary>This game beat the best score it started with (a loss then still earns a gem).</summary>
+        public bool NewBest;
+
         /// <summary>No move is possible: game over.</summary>
         public bool IsOver;
 
@@ -76,7 +82,7 @@ namespace GC26._2048Nastya
 
             Undo = new UndoSnapshot2048(before, Score, Moves);
             Score += result.ScoreGained;
-            if (Score > Best) Best = Score;
+            if (Score > Best) { Best = Score; NewBest = true; }
             Moves++;
             spawned = spawner.Spawn(Board);
             IsOver = !Board.HasMoves();

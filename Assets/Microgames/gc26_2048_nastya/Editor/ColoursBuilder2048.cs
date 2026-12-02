@@ -601,6 +601,7 @@ namespace GC26._2048Nastya.EditorTools
             var menuSafe = PanelSafeArea(menu.transform);
             Wire(overlays, "settingsButton", CornerIconButton(menuSafe, "SettingsButton", SettingsIconPath, Vector2.one));
             Wire(overlays, "quitButton", CornerIconButton(menuSafe, "QuitButton", ExitIconPath, Vector2.zero));
+            Wire(overlays, "gemsText", BuildGemCounter(menuSafe));
             var version = Text(Node("Version", menu.transform), "v" + Game2048Nastya.Version, 32f, ThemeColor2048.MutedText,
                 TextAlignmentOptions.Bottom, false);
             Stretch(version.gameObject, new Vector2(0f, 0.02f), new Vector2(1f, 0.08f));
@@ -734,7 +735,46 @@ namespace GC26._2048Nastya.EditorTools
             Wire(overlays, "pauseNewGameButton", DialogButton(pauseDialog, 1, 3, "NewGameButton", "New Game"));
             Wire(overlays, "pauseMenuButton", DialogButton(pauseDialog, 2, 3, "MenuButton", "To Menu"));
 
+            // "+N gems": the last child, so it floats over the win and game over windows.
+            var toast = Node("GemToast", root.transform);
+            var toastRect = (RectTransform)toast.transform;
+            toastRect.anchorMin = toastRect.anchorMax = new Vector2(0.5f, 0.72f);
+            toastRect.sizeDelta = new Vector2(600f, 120f);
+            var toastGroup = toast.AddComponent<CanvasGroup>();
+            toastGroup.blocksRaycasts = false;
+            toastGroup.interactable = false;
+            var toastText = Text(Node("Text", toast.transform), "+0 gems", 80f, GemColor, TextAlignmentOptions.Center, true);
+            Stretch(toastText.gameObject, Vector2.zero, Vector2.one);
+            Wire(overlays, "gemToast", toastGroup);
+            Wire(overlays, "gemToastText", toastText);
+            toast.SetActive(false);
+
             return overlays;
+        }
+
+        static readonly Color GemColor = new Color(0.35f, 0.9f, 1f);
+
+        /// <summary>Start menu, top-left corner: a gem (a turned square) and the number of gems.</summary>
+        static TMP_Text BuildGemCounter(Transform parent)
+        {
+            var go = Node("Gems", parent);
+            var rect = (RectTransform)go.transform;
+            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0f, 1f);
+            rect.sizeDelta = new Vector2(360f, CornerButtonSize);
+            rect.anchoredPosition = new Vector2(CornerMargin, -CornerMargin * 0.5f);
+
+            var gem = Node("Icon", go.transform);
+            var gemRect = (RectTransform)gem.transform;
+            gemRect.anchorMin = gemRect.anchorMax = new Vector2(0f, 0.5f);
+            gemRect.sizeDelta = new Vector2(52f, 52f);
+            gemRect.anchoredPosition = new Vector2(CornerButtonSize * 0.5f, 0f);
+            gemRect.localRotation = Quaternion.Euler(0f, 0f, 45f);
+            Img(gem, GemColor).raycastTarget = false;
+
+            var count = Text(Node("Count", go.transform), "0", 64f, ThemeColor2048.Text, TextAlignmentOptions.Left, true);
+            var countRect = Stretch(count.gameObject, Vector2.zero, Vector2.one);
+            countRect.offsetMin = new Vector2(CornerButtonSize, 0f);
+            return count;
         }
 
         static float ButtonsHeight(int count) => count * DialogButtonHeight + (count - 1) * DialogButtonGap;

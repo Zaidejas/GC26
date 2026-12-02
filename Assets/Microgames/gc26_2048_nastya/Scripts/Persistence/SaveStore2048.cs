@@ -17,6 +17,8 @@ namespace GC26._2048Nastya
         public int score;
         public int moves;
         public bool wonShown;
+        public bool newBest;
+        public int undos;     // undos used in this game: the first is free, later ones cost a gem
     }
 
     /// <summary>
@@ -29,7 +31,7 @@ namespace GC26._2048Nastya
         public const string FileName = "game.json";
 
         readonly string _folder;
-        readonly string _bestKey, _tutorialKey, _soundKey, _themeKey, _levelKey;
+        readonly string _bestKey, _tutorialKey, _soundKey, _themeKey, _levelKey, _gemsKey, _ownedKey;
 
         /// <param name="folder">Where game.json lives.</param>
         /// <param name="keyPrefix">PlayerPrefs prefix, for example "gc26_2048_nastya_" (tests use their own).</param>
@@ -41,6 +43,8 @@ namespace GC26._2048Nastya
             _soundKey = keyPrefix + "sound";
             _themeKey = keyPrefix + "theme";
             _levelKey = keyPrefix + "level";
+            _gemsKey = keyPrefix + "gems";
+            _ownedKey = keyPrefix + "owned_";
         }
 
         /// <summary>The real save location of this game.</summary>
@@ -70,6 +74,8 @@ namespace GC26._2048Nastya
                 score = state.Score,
                 moves = state.Moves,
                 wonShown = state.WonShown,
+                undos = state.Undos,
+                newBest = state.NewBest,
             };
             try
             {
@@ -110,7 +116,7 @@ namespace GC26._2048Nastya
             }
 
             var state = new GameState2048(Board2048.FromValues(data.size, data.cells),
-                data.score, Math.Max(best, LoadBest(data.size)), data.moves, data.wonShown);
+                data.score, Math.Max(best, LoadBest(data.size)), data.moves, data.wonShown) { Undos = data.undos, NewBest = data.newBest };
             return state.IsOver ? null : state; // a finished game is never resumed
         }
 
@@ -209,6 +215,22 @@ namespace GC26._2048Nastya
             set { PlayerPrefs.SetString(_themeKey, value ?? ""); PlayerPrefs.Save(); }
         }
 
+        /// <summary>Gems: earned by winning and by a new best score, spent on themes and undos.</summary>
+        public int Gems
+        {
+            get => Math.Max(0, PlayerPrefs.GetInt(_gemsKey, 0));
+            set { PlayerPrefs.SetInt(_gemsKey, Math.Max(0, value)); PlayerPrefs.Save(); }
+        }
+
+        /// <summary>A paid theme was bought (by its name).</summary>
+        public bool OwnsTheme(string name) => PlayerPrefs.GetInt(_ownedKey + name, 0) != 0;
+
+        public void SetOwnsTheme(string name)
+        {
+            PlayerPrefs.SetInt(_ownedKey + name, 1);
+            PlayerPrefs.Save();
+        }
+
         /// <summary>Writes PlayerPrefs to disk now (on exit and when the app goes to the background).</summary>
         public void Flush() => PlayerPrefs.Save();
 
@@ -221,6 +243,8 @@ namespace GC26._2048Nastya
             PlayerPrefs.DeleteKey(_tutorialKey);
             PlayerPrefs.DeleteKey(_soundKey);
             PlayerPrefs.DeleteKey(_themeKey);
+            PlayerPrefs.DeleteKey(_gemsKey);
+            foreach (string name in Gems2048.PaidThemes) PlayerPrefs.DeleteKey(_ownedKey + name);
         }
     }
 }

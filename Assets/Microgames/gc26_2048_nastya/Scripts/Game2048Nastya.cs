@@ -17,7 +17,7 @@ namespace GC26._2048Nastya
         /// Layout version of the entry scene. ColoursBuilder2048 stamps it into the scene; bump it whenever the
         /// builder adds or rewires objects, and the editor rebuilds an older scene by itself.
         /// </summary>
-        public const int SceneVersion = 18;
+        public const int SceneVersion = 19;
 
         /// <summary>Shown in the start menu: major.minor.build, the build being <see cref="SceneVersion"/>.</summary>
         public static readonly string Version = "1.0." + SceneVersion;
@@ -198,6 +198,7 @@ namespace GC26._2048Nastya
             _buffered = null;
 
             ApplyTheme(SavedTheme());
+            RefreshGems();
             var saved = _save.LoadGame(0); // with the best score of its own level
             _canContinue = saved != null;
             if (saved != null) Show(saved);
@@ -375,6 +376,7 @@ namespace GC26._2048Nastya
                 _save.SaveGame(_state);
                 if (sfx != null) sfx.Win();
                 overlays.ShowWin(_state.Goal);
+                AddGems(Gems2048.WinReward(_state.Board.Size));
                 UpdateInput();
                 return;
             }
@@ -396,20 +398,70 @@ namespace GC26._2048Nastya
             _save.Flush();
             if (sfx != null) sfx.Lose();
             overlays.ShowGameOver(_state.Score, _state.Best);
+            AddGems(_state.NewBest ? Gems2048.NewBestReward : 0);
             UpdateInput();
         }
 
-        /// <summary>T54: U or the Undo button. One step only; a new game or a resumed game has nothing to undo.</summary>
+        /// <summary>
+        /// T54: U or the Undo button. One step only; a new game or a resumed game has nothing to undo.
+        /// The first undo of a game is free; later ones cost <see cref="Gems2048.UndoPrice"/> and ask first.
+        /// </summary>
         public void Undo()
         {
-            if (!CanPlay) return;
+            if (!CanPlay || !_state.CanUndo) return;
+            if (_state.Undos == 0) { DoUndo(); return; }
+            int gems = _save.Gems;
+            if (gems < Gems2048.UndoPrice)
+                hud.ShowConfirm("Not enough gems", $"An undo costs {Gems2048.UndoPrice} gem. You have {gems}.", "OK", null);
+            else
+                hud.ShowConfirm("Undo for 1 gem?", $"You have {gems} gems.", "Undo", PaidUndo);
+        }
+
+        void PaidUndo()
+        {
+            if (_save.Gems < Gems2048.UndoPrice) return;
+            if (DoUndo()) _save.Gems -= Gems2048.UndoPrice;
+        }
+
+        bool DoUndo()
+        {
+            if (!CanPlay) return false;
             FinishAnimation();
-            if (!CanPlay || !_state.TryUndo()) return;
+            if (!CanPlay || !_state.TryUndo()) return false;
+            _state.Undos++;
             boardView.Render(_state.Board);
             hud.SetScore(_state.Score, _state.Best);
             hud.SetUndoAvailable(false);
             _save.SaveGame(_state);
+            return true;
         }
+
+        // ---------- gems ----------
+
+        /// <summary>Adds the reward of a finished game and shows "+N" over the win / game over window.</summary>
+        void AddGems(int amount)
+        {
+            if (amount <= 0) return;
+            _save.Gems += amount;
+            overlays.ShowGemsGained(amount);
+            RefreshGems();
+        }
+
+        /// <summary>The counter in the start menu and the prices on the Themes screen.</summary>
+        void RefreshGems()
+        {
+            overlays.SetGems(_save.Gems);
+            if (themes == null) return;
+            for (int i = 0; i < themes.Length; i++)
+            {
+                if (themes[i] == null) continue;
+                string name = themes[i].displayName;
+                int price = Gems2048.ThemePrice(name);
+                overlays.SetThemePrice(i, name, IsOwned(name) ? 0 : price);
+            }
+        }
+
+        bool IsOwned(string themeName) => Gems2048.ThemePrice(themeName) == 0 || _save.OwnsTheme(themeName);
 
         // ---------- overlays and dialogs ----------
 
@@ -558,9 +610,30 @@ namespace GC26._2048Nastya
         public void ChooseTheme(int index)
         {
             if (themes == null || index < 0 || index >= themes.Length || themes[index] == null) return;
-            _save.ThemeName = themes[index].displayName;
+            string name = themes[index].displayName;
+            if (!IsOwned(name))
+            {
+                int price = Gems2048.ThemePrice(name), gems = _save.Gems;
+                if (gems < price)
+                    hud.ShowConfirm("Not enough gems", $"{name} costs {price} gems. You have {gems}.", "OK", null);
+                else
+                    hud.ShowConfirm($"Buy {name}?", $"It costs {price} gems. You have {gems}.", "Buy", () => BuyTheme(index));
+                return;
+            }
+            _save.ThemeName = name;
             ApplyTheme(themes[index]);
             overlays.BackToMenu();
+        }
+
+        void BuyTheme(int index)
+        {
+            string name = themes[index].displayName;
+            int price = Gems2048.ThemePrice(name);
+            if (_save.Gems < price) return;
+            _save.Gems -= price;
+            _save.SetOwnsTheme(name);
+            RefreshGems();
+            ChooseTheme(index);
         }
 
         Theme2048 SavedTheme()
@@ -568,7 +641,7 @@ namespace GC26._2048Nastya
             if (themes == null || themes.Length == 0) return theme;
             string name = _save.ThemeName;
             foreach (var t in themes)
-                if (t != null && t.displayName == name) return t;
+                if (t != null && t.displayName == name && IsOwned(name)) return t;
             return themes[0];
         }
 

@@ -27,6 +27,13 @@ namespace GC26._2048Nastya
         [Tooltip("The door icon in the bottom-left corner")]
         [SerializeField] Button quitButton;
         [SerializeField] TMP_Text versionText;
+        [Tooltip("The gem counter in the top-left corner")]
+        [SerializeField] TMP_Text gemsText;
+
+        [Header("\"+N gems\" that floats up over the win / game over window")]
+        [SerializeField] CanvasGroup gemToast;
+        [SerializeField] TMP_Text gemToastText;
+        [SerializeField] float gemToastTime = 2f;
 
         [Header("Settings")]
         [SerializeField] CanvasGroup settingsPanel;
@@ -113,6 +120,8 @@ namespace GC26._2048Nastya
         public string VersionLabel => versionText != null ? versionText.text : null;
 
         Coroutine _fade;
+        Coroutine _toast;
+        Vector2 _toastHome;
 
         void Awake()
         {
@@ -151,6 +160,11 @@ namespace GC26._2048Nastya
             debugResetButton.onClick.AddListener(() => DebugResetClicked?.Invoke());
             debugBackButton.onClick.AddListener(ShowSettings);
             goalButton.onClick.AddListener(() => GoalClosed?.Invoke());
+            if (gemToast != null)
+            {
+                _toastHome = ((RectTransform)gemToast.transform).anchoredPosition;
+                gemToast.gameObject.SetActive(false);
+            }
             HideAll();
         }
 
@@ -184,6 +198,47 @@ namespace GC26._2048Nastya
 
         /// <summary>The pause menu opens at once: it answers a button press, so it must not lag.</summary>
         public void ShowPause() => Show(Kind.Pause, pausePanel, 0f);
+
+        public void SetGems(int gems)
+        {
+            if (gemsText != null) gemsText.SetText("{0}", gems);
+        }
+
+        public string GemsLabel => gemsText != null ? gemsText.text : null;
+
+        /// <summary>A paid theme shows its price until it is bought.</summary>
+        public void SetThemePrice(int index, string name, int price)
+        {
+            if (index < 0 || index >= themeButtons.Length) return;
+            var label = themeButtons[index].GetComponentInChildren<TMP_Text>();
+            if (label != null) label.SetText(price > 0 ? $"{name}  ·  {price} gems" : name);
+        }
+
+        /// <summary>"+N gems" floats up and fades out (the end of a game).</summary>
+        public void ShowGemsGained(int amount)
+        {
+            if (gemToast == null || !isActiveAndEnabled) return;
+            gemToastText.SetText("+{0} gems", amount);
+            if (_toast != null) StopCoroutine(_toast);
+            _toast = StartCoroutine(FloatToast());
+        }
+
+        IEnumerator FloatToast()
+        {
+            var rect = (RectTransform)gemToast.transform;
+            var start = _toastHome;
+            gemToast.gameObject.SetActive(true);
+            for (float t = 0f; t < gemToastTime; t += Time.unscaledDeltaTime)
+            {
+                float p = t / gemToastTime;
+                rect.anchoredPosition = start + new Vector2(0f, 120f * Tween2048.EaseOut(p));
+                gemToast.alpha = p < 0.7f ? 1f : 1f - (p - 0.7f) / 0.3f;
+                yield return null;
+            }
+            rect.anchoredPosition = start;
+            gemToast.gameObject.SetActive(false);
+            _toast = null;
+        }
 
         public void SetSound(bool on)
         {
@@ -266,6 +321,8 @@ namespace GC26._2048Nastya
         void OnDisable()
         {
             StopFade();
+            if (_toast != null && gemToast != null) gemToast.gameObject.SetActive(false);
+            _toast = null;
             foreach (var panel in Panels())
                 if (panel != null) panel.alpha = 1f;
         }
