@@ -9,6 +9,7 @@ namespace GC26._2048Nastya.Tests
     {
         [TestCase(4, 2048)]
         [TestCase(6, 4096)]
+        [TestCase(5, 4096)] // Zodiac: Pisces
         [TestCase(8, 8192)]
         public void Goal_GrowsWithTheBoard(int size, int goal)
         {
@@ -46,6 +47,8 @@ namespace GC26._2048Nastya.Tests
         [TestCase(6, 2048, true)]
         [TestCase(8, 2048, false)]
         [TestCase(8, 4096, true)]
+        [TestCase(5, 1024, false)]
+        [TestCase(5, 2048, true)] // Aquarius + Aquarius = Pisces
         public void Win_OnlyAtTheLevelGoal(int size, int half, bool wins)
         {
             var values = new int[size * size];
@@ -111,7 +114,7 @@ namespace GC26._2048Nastya.Tests
 
                 store.Level = 6;
                 Assert.AreEqual(6, store.Level);
-                store.Level = 5; // not a level
+                store.Level = 7; // not a level
                 Assert.AreEqual(4, store.Level);
             }
             finally
@@ -119,6 +122,31 @@ namespace GC26._2048Nastya.Tests
                 store.DeleteAll();
                 if (Directory.Exists(folder)) Directory.Delete(folder, true);
             }
+        }
+
+        [TestCase(2, "ARI")]
+        [TestCase(4, "TAU")]
+        [TestCase(64, "LEO")]
+        [TestCase(2048, "AQU")]
+        [TestCase(4096, "PIS")]
+        [TestCase(8192, "2ARI")] // after Pisces a new year begins
+        [TestCase(16384, "2TAU")]
+        public void Zodiac_TileShowsItsSign(int value, string caption)
+        {
+            Assert.AreEqual(caption, Levels2048.SignCaption(value));
+        }
+
+        [Test]
+        public void Zodiac_IsAnAlternativeLevel_WithPiscesAsTheGoal()
+        {
+            Assert.AreEqual(Levels2048.ZodiacSize, Levels2048.Sizes[Levels2048.Sizes.Length - 1], "after the classic levels");
+            Assert.IsTrue(Levels2048.IsZodiac(5));
+            Assert.IsFalse(Levels2048.IsZodiac(4));
+            Assert.AreEqual(12, Levels2048.Signs.Length);
+            Assert.AreEqual("Pisces", Levels2048.GoalName(5));
+            Assert.AreEqual("2048", Levels2048.GoalName(4));
+            Assert.AreEqual("Zodiac 5 x 5  (Pisces)", Levels2048.Caption(5));
+            Assert.AreEqual("6 x 6  (4096)", Levels2048.Caption(6));
         }
     }
 }

@@ -182,10 +182,10 @@ namespace GC26._2048Nastya
         public void ShowThemes() => Show(Kind.Themes, themesPanel, 0f);
         public void ShowLevels() => Show(Kind.Levels, levelsPanel, 0f);
 
-        /// <summary>"You made 2048!" (or 4096, 8192 on the bigger levels).</summary>
-        public void ShowWin(int goal)
+        /// <summary>"You made 2048!" (or 4096, 8192 on the bigger levels, "Pisces" on Zodiac).</summary>
+        public void ShowWin(string goal)
         {
-            if (winTitleText != null) winTitleText.SetText("You made {0}!", goal);
+            if (winTitleText != null) winTitleText.SetText($"You made {goal}!");
             Show(Kind.Win, winPanel, fadeIn);
         }
         public void ShowGoal() => Show(Kind.Goal, goalPanel, fadeIn);

@@ -157,7 +157,7 @@ final class GameView extends View {
     }
 
     /** Reaching the goal tile: smaller boards are harder, so they pay more. */
-    private static int winReward(int size) { return size == 4 ? 15 : size == 6 ? 10 : size == 8 ? 5 : 0; }
+    private static int winReward(int size) { return size == 4 || Model.isZodiac(size) ? 15 : size == 6 ? 10 : size == 8 ? 5 : 0; }
 
     private boolean owns(String themeName) { return themePrice(themeName) == 0 || save.ownsTheme(themeName); }
 
@@ -858,8 +858,10 @@ final class GameView extends View {
             stroke.setStrokeWidth(Math.max(1f, 5f * glow * cs / 220f * scale));
             c.drawRoundRect(tmp, cs * 0.1f * scale, cs * 0.1f * scale, stroke);
         }
-        float size = (value < 100 ? 110f : value < 1000 ? 92f : value < 10000 ? 72f : 56f) * cs / 220f * scale;
-        drawFit(c, String.valueOf(value), cx, cy, size, theme.tileText[i], cs * 0.9f * scale);
+        boolean zodiac = state != null && Model.isZodiac(state.board.size);
+        int digits = zodiac ? (value > 4096 ? 1000 : 100) : value; // a sign is 3 letters, 4 after Pisces
+        float size = (digits < 100 ? 110f : digits < 1000 ? 92f : digits < 10000 ? 72f : 56f) * cs / 220f * scale;
+        drawFit(c, zodiac ? Model.signCaption(value) : String.valueOf(value), cx, cy, size, theme.tileText[i], cs * 0.9f * scale);
     }
 
     private void startAnimation(Model.Board before, Model.Spawn spawn) {
@@ -930,7 +932,7 @@ final class GameView extends View {
                         new String[]{"Let's Go"}, new Runnable[]{this::finishTutorial});
                 break;
             case WIN:
-                drawDialog(c, "You made " + state.goal() + "!", "Keep going for a bigger tile?", new String[]{"Keep Going", "New Game"},
+                drawDialog(c, "You made " + Model.goalName(state.board.size) + "!", "Keep going for a bigger tile?", new String[]{"Keep Going", "New Game"},
                         new Runnable[]{this::keepGoing, this::onOverlayNewGame});
                 break;
             case GAME_OVER:

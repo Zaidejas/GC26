@@ -943,6 +943,12 @@ namespace GC26._2048Nastya.Tests
                 Assert.AreEqual(size * size, View().GetComponentsInChildren<Image>(true)
                     .Count(img => img.name.StartsWith("Cell")), $"{size}x{size} cells on screen");
                 AssertViewMatchesModel(game, $"{size}x{size} new game");
+                foreach (var tile in View().GetComponentsInChildren<TileView2048>())
+                {
+                    string caption = tile.GetComponentInChildren<TMPro.TMP_Text>().text;
+                    Assert.AreEqual(Levels2048.IsZodiac(size) ? Levels2048.SignCaption(tile.Value) : tile.Value.ToString(),
+                        caption, $"{size}x{size}: tile caption");
+                }
 
                 for (int m = 0; m < 20 && !game.State.IsOver; m++)
                     game.Move((Direction2048)(m % 4));

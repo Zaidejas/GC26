@@ -31,17 +31,22 @@ namespace GC26._2048Nastya
         public bool IsPulsing => enabled && Glow > 0f && Value >= GameState2048.WinValue;
 
         Color _glowColor;
+        bool _zodiac;
 
         void Awake() => enabled = false; // Update runs only for pulsing tiles
 
-        public void Set(int value, Theme2048 theme, float tileSize)
+        /// <param name="zodiac">The Zodiac level: the tile shows its sign ("ARI") instead of the number.</param>
+        public void Set(int value, Theme2048 theme, float tileSize, bool zodiac = false)
         {
             var style = theme.StyleFor(value);
             background.color = style.tile;
             label.color = style.text;
-            label.fontSize = theme.FontSizeFor(value, tileSize);
-            if (Value != value) label.SetText(theme.TextFor(value));
+            if (Value != value || _zodiac != zodiac)
+                label.SetText(zodiac ? Levels2048.SignCaption(value) : theme.TextFor(value));
+            // A sign is 3 letters ("ARI"), 4 after Pisces ("2ARI"): sized like a 3- or 4-digit number.
+            label.fontSize = theme.FontSizeFor(zodiac ? (value > 4096 ? 1000 : 100) : value, tileSize);
             Value = value;
+            _zodiac = zodiac;
 
             Glow = style.glow;
             if (glow != null)

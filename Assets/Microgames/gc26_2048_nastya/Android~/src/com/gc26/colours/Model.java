@@ -49,12 +49,30 @@ final class Model {
         void clear() { moved = false; scoreGained = 0; maxValue = 0; moves.clear(); merges.clear(); }
     }
 
-    /** The Levels screen (Levels2048): board sizes; a bigger board asks for a bigger tile. */
-    static final int[] LEVELS = {4, 6, 8};
+    /** The Levels screen (Levels2048): board sizes; a bigger board asks for a bigger tile. 5 = Zodiac. */
+    static final int ZODIAC_SIZE = 5;
+    static final int[] LEVELS = {4, 6, 8, ZODIAC_SIZE};
 
-    static int goalFor(int size) { return size >= 8 ? 8192 : size >= 6 ? 4096 : 2048; }
+    /** The Zodiac level: a tile shows its sign, 2 = Aries ... 4096 = Pisces (the goal). */
+    static final String[] SIGN_CAPTIONS = {"ARI", "TAU", "GEM", "CAN", "LEO", "VIR", "LIB", "SCO", "SAG", "CAP", "AQU", "PIS"};
 
-    static String levelCaption(int size) { return size + " x " + size + "  (" + goalFor(size) + ")"; }
+    static boolean isZodiac(int size) { return size == ZODIAC_SIZE; }
+
+    static int goalFor(int size) { return size >= 8 ? 8192 : size >= 6 || isZodiac(size) ? 4096 : 2048; }
+
+    static String goalName(int size) { return isZodiac(size) ? "Pisces" : String.valueOf(goalFor(size)); }
+
+    static String levelCaption(int size) {
+        return (isZodiac(size) ? "Zodiac " : "") + size + " x " + size + "  (" + goalName(size) + ")";
+    }
+
+    /** 2 -> "ARI" ... 4096 -> "PIS"; after Pisces a new year begins: 8192 -> "2ARI". */
+    static String signCaption(int value) {
+        int k = 0;
+        while ((2 << k) < value) k++;
+        int year = k / 12;
+        return year == 0 ? SIGN_CAPTIONS[k] : (year + 1) + SIGN_CAPTIONS[k % 12];
+    }
 
     static boolean isPowerOfTwo(int v) { return v >= 2 && (v & (v - 1)) == 0; }
 
