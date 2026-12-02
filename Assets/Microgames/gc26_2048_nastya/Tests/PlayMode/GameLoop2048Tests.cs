@@ -958,7 +958,8 @@ namespace GC26._2048Nastya.Tests
             }
 
             yield return RelaunchWithMenu(game);
-            Assert.AreEqual(8, game.State.Board.Size, "Continue brings back the 8x8 game");
+            Assert.AreEqual(Levels2048.Sizes[Levels2048.Sizes.Length - 1], game.State.Board.Size,
+                "Continue brings back the game of the last level played (Zodiac)");
         }
     }
 }

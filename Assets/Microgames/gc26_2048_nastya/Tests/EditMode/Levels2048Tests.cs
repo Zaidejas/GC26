@@ -126,7 +126,8 @@ namespace GC26._2048Nastya.Tests
 
         [TestCase(2, "ARI")]
         [TestCase(4, "TAU")]
-        [TestCase(64, "LEO")]
+        [TestCase(32, "LEO")]
+        [TestCase(64, "VIR")]
         [TestCase(2048, "AQU")]
         [TestCase(4096, "PIS")]
         [TestCase(8192, "2ARI")] // after Pisces a new year begins
