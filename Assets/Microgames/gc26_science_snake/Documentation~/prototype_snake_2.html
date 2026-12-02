@@ -1301,7 +1301,7 @@ function updateHud(){
     case "evil": a=t("hudEvil"); b="…"; break;
   }
   const ph = T().ph[G.phase] || "";
-  const hearts = G.phase==="evil" ? "" : "♥".repeat(G.lives) + "♡".repeat(Math.max(0, LIVES-G.lives));
+  const hearts = G.phase==="evil" ? "" : "♥".repeat(Math.max(0, G.lives));   // only the lives that are left: 3 → 2 → 1
   const key = a+"|"+b+"|"+ph+"|"+hearts;
   if (key!==hudCache){ hudCache=key; $("hud1").textContent=a; $("hud2").textContent=b; $("phaseTag").textContent=ph; $("lives").textContent=hearts; }
   $("lives").classList.toggle("hurt", G.hurt>0);

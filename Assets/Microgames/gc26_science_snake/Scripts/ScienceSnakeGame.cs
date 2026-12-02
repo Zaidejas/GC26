@@ -1964,7 +1964,7 @@ namespace GC26.ScienceSnake
             }
             hud1.text = a; hud2.text = b;
             phaseT.text = L.Phase.TryGetValue(G.phase, out var ph) ? ph : "";
-            livesT.text = G.evil ? "" : new string('♥', G.lives) + new string('♡', Mathf.Max(0, MaxLives - G.lives));
+            livesT.text = G.evil ? "" : new string('♥', Mathf.Max(0, G.lives));   // only the lives that are left: 3 → 2 → 1
             livesT.rectTransform.localScale = Vector3.one * (G.hurt > 0 ? 1 + .15f * Mathf.Sin(G.hurt * 30) : 1);
         }
     }
