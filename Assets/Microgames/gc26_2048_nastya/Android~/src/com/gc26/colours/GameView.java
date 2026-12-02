@@ -36,7 +36,7 @@ import java.util.Random;
  * Layout is in reference units of a 1080×1920 portrait screen, like the Unity canvas.
  */
 final class GameView extends View {
-    static final String VERSION = "1.0.19";
+    static final String VERSION = "1.0.22";
 
     enum Kind { NONE, WIN, GAME_OVER, PAUSE, MENU, SETTINGS, THEMES, DEBUG, GOAL, LEVELS }
 
@@ -274,6 +274,7 @@ final class GameView extends View {
         if (!canPlay()) return false;
         finishNow();
         if (!canPlay()) return false;
+        boolean hadNewBest = state.newBest;
         if (!state.tryMove(dir, spawner, result, spawned)) {
             if (!state.isOver) {
                 bumpDir = dir;
@@ -283,6 +284,7 @@ final class GameView extends View {
             }
             return false;
         }
+        if (!hadNewBest && state.newBest) addGems(1); // once per game, play goes on
         save.saveGame(state); // a finished game removes the save instead
         playMoveSound();
         startAnimation(state.undo.board, spawned[0]);
@@ -325,7 +327,6 @@ final class GameView extends View {
         buffered = null;
         sfx.lose();
         showOverlay(Kind.GAME_OVER, true);
-        addGems(state.newBest ? 1 : 0);
     }
 
     /** One step back; a new game or a resumed game has nothing to undo. */
@@ -683,7 +684,7 @@ final class GameView extends View {
         }
         if (toast != null && toastStart >= 0) {
             float p = (t - toastStart) / TOAST_TIME;
-            if (p >= 1f || (open != Kind.WIN && open != Kind.GAME_OVER)) toastStart = -1f;
+            if (p >= 1f) toastStart = -1f;
             else {
                 int alpha = Math.round(255 * (p < 0.7f ? 1f : 1f - (p - 0.7f) / 0.3f));
                 text.setFakeBoldText(true);

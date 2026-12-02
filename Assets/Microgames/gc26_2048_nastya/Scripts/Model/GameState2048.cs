@@ -33,7 +33,7 @@ namespace GC26._2048Nastya
         /// <summary>Undos used in this game: the first one is free, every later one costs a gem.</summary>
         public int Undos;
 
-        /// <summary>This game beat the best score it started with (a loss then still earns a gem).</summary>
+        /// <summary>This game beat the best score it started with (earns a gem once, at that move).</summary>
         public bool NewBest;
 
         /// <summary>No move is possible: game over.</summary>

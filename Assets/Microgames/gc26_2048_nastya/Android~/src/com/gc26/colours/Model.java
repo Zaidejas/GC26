@@ -259,7 +259,7 @@ final class Model {
         boolean wonShown, isOver;
         /** Undos used in this game: the first is free, later ones cost a gem. */
         int undos;
-        /** This game beat the best score it started with (a loss then still earns a gem). */
+        /** This game beat the best score it started with (earns a gem once, at that move). */
         boolean newBest;
         Undo undo;
 

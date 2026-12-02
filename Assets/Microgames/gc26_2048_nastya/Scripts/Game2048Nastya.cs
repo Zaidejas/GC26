@@ -338,6 +338,7 @@ namespace GC26._2048Nastya
             if (!CanPlay) return false;
             boardView.FinishNow();
             if (!CanPlay) return false;
+            bool hadNewBest = _state.NewBest;
             if (!_state.TryMove(dir, _spawner, _result, out var spawned))
             {
                 if (!_state.IsOver)
@@ -350,6 +351,7 @@ namespace GC26._2048Nastya
 
             hud.SetScore(_state.Score, _state.Best);
             hud.SetUndoAvailable(_state.CanUndo && !_state.IsOver);
+            if (!hadNewBest && _state.NewBest) AddGems(Gems2048.NewBestReward); // once per game, play goes on
             _save.SaveGame(_state); // a finished game removes the save instead
             PlayMoveSound();
             boardView.Play(_result, spawned, _state.Board, _onMoveShown);
@@ -398,7 +400,6 @@ namespace GC26._2048Nastya
             _save.Flush();
             if (sfx != null) sfx.Lose();
             overlays.ShowGameOver(_state.Score, _state.Best);
-            AddGems(_state.NewBest ? Gems2048.NewBestReward : 0);
             UpdateInput();
         }
 
@@ -438,7 +439,7 @@ namespace GC26._2048Nastya
 
         // ---------- gems ----------
 
-        /// <summary>Adds the reward of a finished game and shows "+N" over the win / game over window.</summary>
+        /// <summary>Adds gems and floats "+N gems" up the screen (win, or the moment the best score is beaten).</summary>
         void AddGems(int amount)
         {
             if (amount <= 0) return;
