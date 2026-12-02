@@ -17,9 +17,7 @@ namespace GC26.Core.Menu
     public class MicrogameMenu : MonoBehaviour
     {
         [SerializeField] string header = "GAMES";
-        [SerializeField, Min(1)] int minColumns = 2;
-        [Tooltip("Widest tile in canvas units; on wide screens more columns are added.")]
-        [SerializeField] float maxTileWidth = 420f;
+        [SerializeField, Min(1)] int columns = 3;
         [SerializeField] Color background = new Color32(0x12, 0x14, 0x1A, 0xFF);
         [SerializeField] Color headerColor = new Color32(0x1F, 0x23, 0x2D, 0xFF);
         [SerializeField] Color tileColor = new Color32(0x2A, 0x2F, 0x3B, 0xFF);
@@ -28,14 +26,17 @@ namespace GC26.Core.Menu
         const float HeaderHeight = 200f;
         const float Pad = 40f;
         const float Gap = 32f;
-        const float LabelHeight = 96f;
+        const float LabelHeight = 80f;
+        const float FooterHeight = 64f;
 
         MicrogameRunner runner;
         GameObject view;
-        RectTransform content;
+        RectTransform safe, headerBleed, content;
         GridLayoutGroup grid;
         Font font;
         float lastWidth = -1f;
+        Rect lastSafeArea;
+        Vector2Int lastScreen;
         bool playing;
 
         void Start()
@@ -47,15 +48,35 @@ namespace GC26.Core.Menu
 
         void Update()
         {
-            // Keep tiles square-ish and the column count right when the window is resized.
+            ApplySafeArea();
+
+            // Keep tiles square when the window is resized: `columns` tiles per row.
             var width = content ? content.rect.width : 0f;
             if (Mathf.Approximately(width, lastWidth) || width <= 0f) return;
             lastWidth = width;
-            var inner = width - 2 * Pad;
-            var cols = Mathf.Max(minColumns, Mathf.FloorToInt((inner + Gap) / (maxTileWidth + Gap)));
-            var cell = (inner - Gap * (cols - 1)) / cols;
-            grid.constraintCount = cols;
+            var cell = (width - 2 * Pad - Gap * (columns - 1)) / columns;
+            grid.constraintCount = columns;
             grid.cellSize = new Vector2(cell, cell + LabelHeight);
+        }
+
+        /// <summary>
+        /// Header, tiles and version stay inside Screen.safeArea (notch, rounded corners, home bar).
+        /// The header colour still runs up under the notch, so the top of the screen is not a black strip.
+        /// </summary>
+        void ApplySafeArea()
+        {
+            var area = Screen.safeArea;
+            var screen = new Vector2Int(Screen.width, Screen.height);
+            if (!safe || (area == lastSafeArea && screen == lastScreen) || screen.x <= 0 || screen.y <= 0) return;
+            lastSafeArea = area;
+            lastScreen = screen;
+
+            safe.anchorMin = new Vector2(area.xMin / screen.x, area.yMin / screen.y);
+            safe.anchorMax = new Vector2(area.xMax / screen.x, area.yMax / screen.y);
+            safe.offsetMin = safe.offsetMax = Vector2.zero;
+            headerBleed.anchorMin = new Vector2(0, area.yMax / screen.y);
+            headerBleed.anchorMax = Vector2.one;
+            headerBleed.offsetMin = headerBleed.offsetMax = Vector2.zero;
         }
 
         void Build()
@@ -84,9 +105,13 @@ namespace GC26.Core.Menu
             var root = (RectTransform)canvasGo.transform;
 
             Stretch(NewImage("Background", root, background).rectTransform);
+            headerBleed = NewImage("HeaderBleed", root, headerColor).rectTransform;
+            safe = (RectTransform)new GameObject("SafeArea", typeof(RectTransform)).transform;
+            safe.SetParent(root, false);
+            Stretch(safe);
 
             // Header
-            var head = NewImage("Header", root, headerColor).rectTransform;
+            var head = NewImage("Header", safe, headerColor).rectTransform;
             head.anchorMin = new Vector2(0, 1);
             head.anchorMax = new Vector2(1, 1);
             head.pivot = new Vector2(0.5f, 1);
@@ -98,9 +123,19 @@ namespace GC26.Core.Menu
             // Scrollable grid of tiles
             var scrollGo = new GameObject("Scroll", typeof(RectTransform), typeof(ScrollRect));
             var scrollRt = (RectTransform)scrollGo.transform;
-            scrollRt.SetParent(root, false);
+            scrollRt.SetParent(safe, false);
             Stretch(scrollRt);
+            scrollRt.offsetMin = new Vector2(0, FooterHeight);
             scrollRt.offsetMax = new Vector2(0, -HeaderHeight);
+
+            // Footer: build version (Player Settings → Version)
+            var version = NewText("Version", safe, "v" + Application.version, 32, TextAnchor.MiddleCenter);
+            version.color = new Color(textColor.r, textColor.g, textColor.b, 0.5f);
+            var vrt = version.rectTransform;
+            vrt.anchorMin = Vector2.zero;
+            vrt.anchorMax = new Vector2(1, 0);
+            vrt.pivot = new Vector2(0.5f, 0);
+            vrt.sizeDelta = new Vector2(0, FooterHeight);
 
             var viewport = new GameObject("Viewport", typeof(RectTransform), typeof(RectMask2D));
             var viewportRt = (RectTransform)viewport.transform;
@@ -117,7 +152,7 @@ namespace GC26.Core.Menu
             grid.padding = new RectOffset((int)Pad, (int)Pad, (int)Pad, (int)Pad);
             grid.spacing = new Vector2(Gap, Gap);
             grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
-            grid.constraintCount = minColumns;
+            grid.constraintCount = columns;
             grid.childAlignment = TextAnchor.UpperLeft;
             content.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
@@ -137,6 +172,7 @@ namespace GC26.Core.Menu
             }
             foreach (var game in games)
                 NewTile(game);
+            ApplySafeArea();
         }
 
         void NewTile(MicrogameManifest game)
@@ -172,7 +208,7 @@ namespace GC26.Core.Menu
                 var plate = NewImage("IconPlaceholder", iconArea, Color.HSVToRGB(hue, 0.45f, 0.75f));
                 plate.raycastTarget = false;
                 Stretch(plate.rectTransform);
-                var initials = NewText("Initials", plate.rectTransform, Initials(game), 120, TextAnchor.MiddleCenter);
+                var initials = NewText("Initials", plate.rectTransform, Initials(game), 96, TextAnchor.MiddleCenter);
                 initials.fontStyle = FontStyle.Bold;
                 Stretch(initials.rectTransform);
             }
