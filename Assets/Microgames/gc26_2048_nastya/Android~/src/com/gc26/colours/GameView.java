@@ -95,10 +95,6 @@ final class GameView extends View {
     private final TextPaint text = new TextPaint(Paint.ANTI_ALIAS_FLAG);
     private final Paint iconPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private final Map<String, Bitmap> icons = new HashMap<>();
-    /** The Zodiac level: the sign icons, Aries first (Docs~/generate_icons.py). */
-    private final Bitmap[] signIcons = new Bitmap[12];
-    private final Paint signPaint = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG);
-    private int signColor;
     private final RectF tmp = new RectF();
 
     static final class Btn {
@@ -118,8 +114,7 @@ final class GameView extends View {
         text.setTypeface(Typeface.create(Typeface.createFromAsset(activity.getAssets(), "fonts/LiberationSans.ttf"),
                 Typeface.BOLD));
         stroke.setStyle(Paint.Style.STROKE);
-        for (String n : new String[]{"Undo", "NewGame", "Pause", "Exit", "Settings", "SoundOn", "SoundOff"}) icons.put(n, loadIcon(activity, n + "Icon"));
-        for (int i = 0; i < Model.SIGNS.length; i++) signIcons[i] = loadIcon(activity, "Sign" + Model.SIGNS[i]);
+        for (String n : new String[]{"Undo", "NewGame", "Pause", "Exit", "Settings", "SoundOn", "SoundOff"}) icons.put(n, loadIcon(activity, n));
         applySound();
         loadOrStartGame(true);
     }
@@ -162,7 +157,7 @@ final class GameView extends View {
     }
 
     /** Reaching the goal tile: smaller boards are harder, so they pay more. */
-    private static int winReward(int size) { return size == 4 || Model.isZodiac(size) ? 15 : size == 6 ? 10 : size == 8 ? 5 : 0; }
+    private static int winReward(int size) { return size == 4 ? 15 : size == 6 ? 10 : size == 8 ? 5 : 0; }
 
     private boolean owns(String themeName) { return themePrice(themeName) == 0 || save.ownsTheme(themeName); }
 
@@ -863,20 +858,6 @@ final class GameView extends View {
             stroke.setStrokeWidth(Math.max(1f, 5f * glow * cs / 220f * scale));
             c.drawRoundRect(tmp, cs * 0.1f * scale, cs * 0.1f * scale, stroke);
         }
-        Bitmap sign = state != null && Model.isZodiac(state.board.size) ? signIcons[Model.signIndex(value)] : null;
-        if (sign != null) { // the Zodiac level: the sign icon in the text colour, and the year after Pisces
-            if (signColor != theme.tileText[i] || signPaint.getColorFilter() == null) {
-                signColor = theme.tileText[i];
-                signPaint.setColorFilter(new PorterDuffColorFilter(signColor, PorterDuff.Mode.SRC_IN));
-            }
-            float side = cs * 0.64f * scale;
-            tmp.set(cx - side / 2, cy - side / 2, cx + side / 2, cy + side / 2);
-            c.drawBitmap(sign, null, tmp, signPaint);
-            int year = Model.signYear(value);
-            if (year > 1) drawFit(c, String.valueOf(year), cx + half * 0.68f, cy - half * 0.62f, 44f * cs / 220f * scale,
-                    theme.tileText[i], half * 0.5f);
-            return;
-        }
         float size = (value < 100 ? 110f : value < 1000 ? 92f : value < 10000 ? 72f : 56f) * cs / 220f * scale;
         drawFit(c, String.valueOf(value), cx, cy, size, theme.tileText[i], cs * 0.9f * scale);
     }
@@ -949,7 +930,7 @@ final class GameView extends View {
                         new String[]{"Let's Go"}, new Runnable[]{this::finishTutorial});
                 break;
             case WIN:
-                drawDialog(c, "You made " + Model.goalName(state.board.size) + "!", "Keep going for a bigger tile?", new String[]{"Keep Going", "New Game"},
+                drawDialog(c, "You made " + state.goal() + "!", "Keep going for a bigger tile?", new String[]{"Keep Going", "New Game"},
                         new Runnable[]{this::keepGoing, this::onOverlayNewGame});
                 break;
             case GAME_OVER:

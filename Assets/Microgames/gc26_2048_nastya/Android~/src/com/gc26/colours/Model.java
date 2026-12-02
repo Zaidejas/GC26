@@ -49,38 +49,15 @@ final class Model {
         void clear() { moved = false; scoreGained = 0; maxValue = 0; moves.clear(); merges.clear(); }
     }
 
-    /** The Levels screen (Levels2048): board sizes; a bigger board asks for a bigger tile. 5 = Zodiac. */
-    static final int ZODIAC_SIZE = 5;
-    static final int[] LEVELS = {4, 6, 8, ZODIAC_SIZE};
+    /** The Levels screen (Levels2048): board sizes; a bigger board asks for a bigger tile. */
+    static final int[] LEVELS = {4, 6, 8};
 
-    /** The Zodiac level: a tile shows its sign icon, 2 = Aries ... 4096 = Pisces (the goal). */
-    static final String[] SIGNS = {"Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo",
-            "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces"};
+    static int goalFor(int size) { return size >= 8 ? 8192 : size >= 6 ? 4096 : 2048; }
 
-    static boolean isZodiac(int size) { return size == ZODIAC_SIZE; }
+    static String levelCaption(int size) { return size + " x " + size + "  (" + goalFor(size) + ")"; }
 
-    /** The hard levels (4x4 and Zodiac) get help from the spawner; the goal stays the same. */
-    static boolean getsHelp(int size) { return size == 4 || isZodiac(size); }
-
-    static int goalFor(int size) { return size >= 8 ? 8192 : size >= 6 || isZodiac(size) ? 4096 : 2048; }
-
-    static String goalName(int size) { return isZodiac(size) ? "Pisces" : String.valueOf(goalFor(size)); }
-
-    static String levelCaption(int size) {
-        return (isZodiac(size) ? "Zodiac " : "") + size + " x " + size + "  (" + goalName(size) + ")";
-    }
-
-    /** 2 -> 0 (Aries) ... 4096 -> 11 (Pisces); after Pisces a new year begins: 8192 -> 0 again. */
-    static int signIndex(int value) { return step(value) % 12; }
-
-    /** 1 for 2 ... 4096, 2 for the next twelve tiles, and so on. */
-    static int signYear(int value) { return step(value) / 12 + 1; }
-
-    private static int step(int value) { // value = 2^(step+1)
-        int k = 0;
-        while ((2 << k) < value) k++;
-        return k;
-    }
+    /** The hard level (the classic 4x4) gets help from the spawner; the goal stays the same. */
+    static boolean getsHelp(int size) { return size == 4; }
 
     static boolean isPowerOfTwo(int v) { return v >= 2 && (v & (v - 1)) == 0; }
 
@@ -222,7 +199,7 @@ final class Model {
     }
 
     /**
-     * A uniformly random empty cell; 4 with a 10% chance, otherwise 2. On the hard levels (4x4 and Zodiac,
+     * A uniformly random empty cell; 4 with a 10% chance, otherwise 2. On the hard level (the classic 4x4,
      * TileSpawner2048.Helpful) it helps without lowering the goal: the new tile lands next to an equal tile
      * when it can, and after a move that merged, no tile comes with a 25% chance.
      */

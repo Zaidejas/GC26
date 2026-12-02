@@ -9,7 +9,6 @@ namespace GC26._2048Nastya.Tests
     {
         [TestCase(4, 2048)]
         [TestCase(6, 4096)]
-        [TestCase(5, 4096)] // Zodiac: Pisces
         [TestCase(8, 8192)]
         public void Goal_GrowsWithTheBoard(int size, int goal)
         {
@@ -47,8 +46,6 @@ namespace GC26._2048Nastya.Tests
         [TestCase(6, 2048, true)]
         [TestCase(8, 2048, false)]
         [TestCase(8, 4096, true)]
-        [TestCase(5, 1024, false)]
-        [TestCase(5, 2048, true)] // Aquarius + Aquarius = Pisces
         public void Win_OnlyAtTheLevelGoal(int size, int half, bool wins)
         {
             var values = new int[size * size];
@@ -114,7 +111,7 @@ namespace GC26._2048Nastya.Tests
 
                 store.Level = 6;
                 Assert.AreEqual(6, store.Level);
-                store.Level = 7; // not a level
+                store.Level = 5; // not a level
                 Assert.AreEqual(4, store.Level);
             }
             finally
@@ -124,62 +121,24 @@ namespace GC26._2048Nastya.Tests
             }
         }
 
-        [TestCase(2, "ARI")]
-        [TestCase(4, "TAU")]
-        [TestCase(32, "LEO")]
-        [TestCase(64, "VIR")]
-        [TestCase(2048, "AQU")]
-        [TestCase(4096, "PIS")]
-        [TestCase(8192, "2ARI")] // after Pisces a new year begins
-        [TestCase(16384, "2TAU")]
-        public void Zodiac_TileShowsItsSign(int value, string caption)
-        {
-            Assert.AreEqual(caption, Levels2048.SignCaption(value));
-        }
-
-        [TestCase(2, 0, 1)]       // Aries
-        [TestCase(4096, 11, 1)]   // Pisces
-        [TestCase(8192, 0, 2)]    // Aries of the second year
-        [TestCase(16384, 1, 2)]   // Taurus of the second year
-        public void Zodiac_SignIconAndYear(int value, int index, int year)
-        {
-            Assert.AreEqual(index, Levels2048.SignIndex(value));
-            Assert.AreEqual(year, Levels2048.SignYear(value));
-        }
-
-        [Test]
-        public void Zodiac_IsAnAlternativeLevel_WithPiscesAsTheGoal()
-        {
-            Assert.AreEqual(Levels2048.ZodiacSize, Levels2048.Sizes[Levels2048.Sizes.Length - 1], "after the classic levels");
-            Assert.IsTrue(Levels2048.IsZodiac(5));
-            Assert.IsFalse(Levels2048.IsZodiac(4));
-            Assert.AreEqual(12, Levels2048.Signs.Length);
-            Assert.AreEqual("Pisces", Levels2048.GoalName(5));
-            Assert.AreEqual("2048", Levels2048.GoalName(4));
-            Assert.AreEqual("Zodiac 5 x 5  (Pisces)", Levels2048.Caption(5));
-            Assert.AreEqual("6 x 6  (4096)", Levels2048.Caption(6));
-        }
-
-        // ---------- help on the hard levels: same goal, kinder spawns ----------
+        // ---------- help on the hard level (4x4): same goal, kinder spawns ----------
 
         [TestCase(4, true)]
-        [TestCase(5, true)]
         [TestCase(6, false)]
         [TestCase(8, false)]
-        public void Help_OnlyOnTheHardLevels(int size, bool help)
+        public void Help_OnlyOnTheHardLevel(int size, bool help)
         {
             Assert.AreEqual(help, Levels2048.GetsHelp(size));
         }
 
-        [TestCase(4)]
-        [TestCase(5)]
-        public void Help_NewTileLandsNextToAnEqualTile(int size)
+        [Test]
+        public void Help_NewTileLandsNextToAnEqualTile()
         {
             for (int seed = 0; seed < 50; seed++)
             {
-                var values = new int[size * size];
+                var values = new int[16];
                 values[0] = 2; // the only tile, top-left
-                var board = Board2048.FromValues(size, values);
+                var board = Board2048.FromValues(4, values);
                 var spawner = new TileSpawner2048(new Random(seed), fourChance: 0f) { Helpful = true };
 
                 var s = spawner.Spawn(board).Value;
@@ -217,7 +176,6 @@ namespace GC26._2048Nastya.Tests
         public void Help_KeepsTheGoal()
         {
             Assert.AreEqual(2048, Levels2048.GoalFor(4));
-            Assert.AreEqual(4096, Levels2048.GoalFor(Levels2048.ZodiacSize));
         }
     }
 }

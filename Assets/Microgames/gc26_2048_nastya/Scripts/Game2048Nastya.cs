@@ -17,7 +17,7 @@ namespace GC26._2048Nastya
         /// Layout version of the entry scene. ColoursBuilder2048 stamps it into the scene; bump it whenever the
         /// builder adds or rewires objects, and the editor rebuilds an older scene by itself.
         /// </summary>
-        public const int SceneVersion = 21;
+        public const int SceneVersion = 22;
 
         /// <summary>Shown in the start menu: major.minor.build, the build being <see cref="SceneVersion"/>.</summary>
         public static readonly string Version = "1.0." + SceneVersion;
@@ -90,7 +90,7 @@ namespace GC26._2048Nastya
             UseShellCamera();
             SetFrameRate();
 
-            _spawner = new TileSpawner2048(new System.Random()) { Helpful = true }; // 4x4 and Zodiac get help
+            _spawner = new TileSpawner2048(new System.Random()) { Helpful = true }; // the classic 4x4 gets help
             _save = TestSaveStore ?? SaveStore2048.ForGame();
             boardView.Build(_save.Level, theme);
             ApplySound();
@@ -375,7 +375,7 @@ namespace GC26._2048Nastya
                 _buffered = null;
                 _save.SaveGame(_state);
                 if (sfx != null) sfx.Win();
-                overlays.ShowWin(Levels2048.GoalName(_state.Board.Size));
+                overlays.ShowWin(_state.Goal);
                 AddGems(Gems2048.WinReward(_state.Board.Size));
                 UpdateInput();
                 return;

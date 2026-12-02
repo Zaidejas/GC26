@@ -10,8 +10,6 @@ Writes 128x128 PNGs to Art/:
   gc26_2048_nastya_SettingsIcon.png a classic gear
   gc26_2048_nastya_SoundOnIcon.png  headphones (sound on)
   gc26_2048_nastya_SoundOffIcon.png the same headphones crossed out (sound off)
-  gc26_2048_nastya_Sign<Name>.png   the 12 zodiac signs for the Zodiac level (Aries ... Pisces)
-Only the signs:  python Docs~/generate_icons.py signs
 """
 import math
 import os
@@ -70,90 +68,6 @@ def arc(r, a_from, a_to):
 
 def union(*shapes):
     return lambda x, y: any(s(x, y) for s in shapes)
-
-
-# ---------- strokes for the zodiac signs: points in 0..1, y up ----------
-
-def path(*points):
-    """A stroke through the points (0..1 coordinates), round joints and ends."""
-    pts = [(px * SIZE, py * SIZE) for px, py in points]
-    segs = list(zip(pts, pts[1:]))
-    boxes = [(min(a[0], b[0]) - W, max(a[0], b[0]) + W, min(a[1], b[1]) - W, max(a[1], b[1]) + W) for a, b in segs]
-
-    def inside(x, y):
-        for (a, b), (x0, x1, y0, y1) in zip(segs, boxes):
-            if x0 <= x <= x1 and y0 <= y <= y1 and segment(a[0], a[1], b[0], b[1])(x, y):
-                return True
-        return False
-    return inside
-
-
-def curve(p0, p1, p2, p3, n=24):
-    """A cubic Bezier curve as a list of points, for path()."""
-    out = []
-    for i in range(n + 1):
-        t = i / n
-        u = 1 - t
-        out.append((u ** 3 * p0[0] + 3 * u * u * t * p1[0] + 3 * u * t * t * p2[0] + t ** 3 * p3[0],
-                    u ** 3 * p0[1] + 3 * u * u * t * p1[1] + 3 * u * t * t * p2[1] + t ** 3 * p3[1]))
-    return out
-
-
-def ring(cx, cy, r, a_from=0.0, a_to=360.0, n=36):
-    """Points along a circle (0..1 coordinates), counter-clockwise from a_from to a_to degrees."""
-    return [(cx + r * math.cos(math.radians(a_from + (a_to - a_from) * i / n)),
-             cy + r * math.sin(math.radians(a_from + (a_to - a_from) * i / n))) for i in range(n + 1)]
-
-
-def strokes(*point_lists):
-    return union(*(path(*p) for p in point_lists))
-
-
-def hump_legs(last_leg_bottom):
-    """The 'm' shared by Virgo and Scorpio: three legs joined by two arches."""
-    return [[(0.16, 0.22), (0.16, 0.70)],
-            ring(0.28, 0.62, 0.12, 180.0, 0.0),
-            [(0.40, 0.62), (0.40, 0.22)],
-            ring(0.52, 0.62, 0.12, 180.0, 0.0),
-            [(0.64, 0.62), (0.64, last_leg_bottom)]]
-
-
-SIGNS = {
-    # 2 = Aries ... 4096 = Pisces (Levels2048.Signs)
-    'Aries': lambda: strokes([(0.50, 0.16), (0.50, 0.58)],
-                             ring(0.33, 0.62, 0.17, 0.0, 215.0), ring(0.67, 0.62, 0.17, -35.0, 180.0)),
-    'Taurus': lambda: strokes(ring(0.50, 0.36, 0.20), ring(0.50, 0.86, 0.30, 200.0, 340.0)),
-    'Gemini': lambda: strokes(curve((0.18, 0.84), (0.40, 0.72), (0.60, 0.72), (0.82, 0.84)),
-                              curve((0.18, 0.16), (0.40, 0.28), (0.60, 0.28), (0.82, 0.16)),
-                              [(0.37, 0.76), (0.37, 0.24)], [(0.63, 0.76), (0.63, 0.24)]),
-    'Cancer': lambda: strokes(ring(0.30, 0.62, 0.11), ring(0.70, 0.38, 0.11),
-                              curve((0.30, 0.73), (0.50, 0.86), (0.76, 0.84), (0.87, 0.66)),
-                              curve((0.70, 0.27), (0.50, 0.14), (0.24, 0.16), (0.13, 0.34))),
-    'Leo': lambda: strokes(ring(0.30, 0.32, 0.12),
-                           [(0.40, 0.39)] + curve((0.40, 0.39), (0.24, 0.66), (0.38, 0.88), (0.58, 0.86))[1:]
-                           + curve((0.58, 0.86), (0.80, 0.84), (0.80, 0.56), (0.66, 0.38))[1:]
-                           + curve((0.66, 0.38), (0.55, 0.22), (0.70, 0.12), (0.86, 0.20))[1:]),
-    'Virgo': lambda: strokes(*hump_legs(0.36),
-                             curve((0.64, 0.36), (0.64, 0.62), (0.92, 0.50), (0.80, 0.30))
-                             + curve((0.80, 0.30), (0.74, 0.20), (0.64, 0.14), (0.54, 0.10))[1:]),
-    'Libra': lambda: strokes([(0.14, 0.24), (0.86, 0.24)],
-                             [(0.14, 0.44), (0.37, 0.44)] + ring(0.50, 0.54, 0.165, 218.0, -38.0)
-                             + [(0.86, 0.44)]),
-    'Scorpio': lambda: strokes(*hump_legs(0.30),
-                               [(0.64, 0.30), (0.70, 0.22), (0.88, 0.22)],
-                               [(0.79, 0.31), (0.88, 0.22), (0.79, 0.13)]),
-    'Sagittarius': lambda: strokes([(0.18, 0.18), (0.82, 0.82)],
-                                   [(0.52, 0.82), (0.82, 0.82), (0.82, 0.52)],
-                                   [(0.30, 0.52), (0.50, 0.32)]),
-    'Capricorn': lambda: strokes([(0.12, 0.74), (0.28, 0.26), (0.42, 0.70)]
-                                 + curve((0.42, 0.70), (0.52, 0.92), (0.64, 0.66), (0.60, 0.40))[1:],
-                                 ring(0.71, 0.32, 0.12),
-                                 curve((0.62, 0.24), (0.56, 0.10), (0.44, 0.08), (0.36, 0.14))),
-    'Aquarius': lambda: strokes([(0.12, 0.56), (0.27, 0.68), (0.42, 0.56), (0.57, 0.68), (0.72, 0.56), (0.88, 0.68)],
-                                [(0.12, 0.32), (0.27, 0.44), (0.42, 0.32), (0.57, 0.44), (0.72, 0.32), (0.88, 0.44)]),
-    'Pisces': lambda: strokes(ring(-0.02, 0.50, 0.36, -52.0, 52.0), ring(1.02, 0.50, 0.36, 128.0, 232.0),
-                              [(0.26, 0.50), (0.74, 0.50)]),
-}
 
 
 # ---------- icons ----------
@@ -265,13 +179,6 @@ def write(name, shape):
 
 
 def main():
-    import sys
-    if sys.argv[1:] == ['signs']:  # only the zodiac signs
-        for name, shape in SIGNS.items():
-            write('Sign' + name, shape())
-        return
-    for name, shape in SIGNS.items():
-        write('Sign' + name, shape())
     write('UndoIcon', undo_icon())
     write('NewGameIcon', new_game_icon())
     write('PauseIcon', pause_icon())

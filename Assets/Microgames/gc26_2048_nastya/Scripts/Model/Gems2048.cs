@@ -22,7 +22,6 @@ namespace GC26._2048Nastya
             4 => 15,
             6 => 10,
             8 => 5,
-            Levels2048.ZodiacSize => 15, // Pisces on 5x5 is about as hard as 2048 on 4x4
             _ => 0,
         };
     }

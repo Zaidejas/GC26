@@ -19,7 +19,7 @@ namespace GC26._2048Nastya
     /// <summary>
     /// Places new tiles (GDD 2.2): a uniformly random empty cell, value 4 with <see cref="FourChance"/>, otherwise 2.
     /// Uses System.Random, so it shares no global random state and can be seeded in tests.
-    /// With <see cref="Helpful"/> on the hard levels (<see cref="Levels2048.GetsHelp"/>) it helps the player,
+    /// With <see cref="Helpful"/> on the hard level, 4×4 (<see cref="Levels2048.GetsHelp"/>), it helps the player,
     /// without lowering the goal: the new tile lands next to an equal tile when it can, and after a move
     /// that merged, no tile comes with <see cref="SkipAfterMergeChance"/>.
     /// </summary>

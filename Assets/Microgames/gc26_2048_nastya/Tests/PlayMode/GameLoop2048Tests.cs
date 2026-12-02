@@ -950,22 +950,6 @@ namespace GC26._2048Nastya.Tests
                 Assert.AreEqual(size * size, View().GetComponentsInChildren<Image>(true)
                     .Count(img => img.name.StartsWith("Cell")), $"{size}x{size} cells on screen");
                 AssertViewMatchesModel(game, $"{size}x{size} new game");
-                foreach (var tile in View().GetComponentsInChildren<TileView2048>())
-                {
-                    string caption = tile.GetComponentInChildren<TMPro.TMP_Text>().text;
-                    var sign = tile.transform.Find("Sign").GetComponent<Image>();
-                    if (Levels2048.IsZodiac(size))
-                    {
-                        Assert.IsTrue(sign.enabled, $"{size}x{size}: a sign icon");
-                        StringAssert.EndsWith(Levels2048.Signs[Levels2048.SignIndex(tile.Value)], sign.sprite.name);
-                        Assert.AreEqual("", caption, "no number on a zodiac tile");
-                    }
-                    else
-                    {
-                        Assert.IsFalse(sign.enabled, $"{size}x{size}: no sign icon");
-                        Assert.AreEqual(tile.Value.ToString(), caption, $"{size}x{size}: tile caption");
-                    }
-                }
 
                 for (int m = 0; m < 20 && !game.State.IsOver; m++)
                     game.Move((Direction2048)(m % 4));
@@ -975,8 +959,7 @@ namespace GC26._2048Nastya.Tests
             }
 
             yield return RelaunchWithMenu(game);
-            Assert.AreEqual(Levels2048.Sizes[Levels2048.Sizes.Length - 1], game.State.Board.Size,
-                "Continue brings back the game of the last level played (Zodiac)");
+            Assert.AreEqual(8, game.State.Board.Size, "Continue brings back the 8x8 game");
         }
     }
 }
