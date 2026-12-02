@@ -129,7 +129,8 @@ namespace GC26.Towerdefence
             canvasGo.AddComponent<GraphicRaycaster>();
 
             // Small DEBUG button on the left edge, middle height.
-            var toggle = NewButton("DebugToggle", canvasGo.transform, new Color(0.55f, 0.2f, 0.55f), () => _panel.SetActive(!_panel.activeSelf));
+            var safe = SafeAreaFitter.Create(canvasGo.transform);
+            var toggle = NewButton("DebugToggle", safe, new Color(0.55f, 0.2f, 0.55f), () => _panel.SetActive(!_panel.activeSelf));
             var t = (RectTransform)toggle.transform;
             t.anchorMin = t.anchorMax = t.pivot = new Vector2(0f, 0.5f);
             t.anchoredPosition = new Vector2(24f, 0f);
@@ -139,7 +140,7 @@ namespace GC26.Towerdefence
 
             // Panel next to it.
             var panel = new GameObject("DebugPanel", typeof(RectTransform)).GetComponent<RectTransform>();
-            panel.SetParent(canvasGo.transform, false);
+            panel.SetParent(safe, false);
             panel.anchorMin = panel.anchorMax = panel.pivot = new Vector2(0f, 0.5f);
             panel.anchoredPosition = new Vector2(210f, 0f);
             panel.sizeDelta = new Vector2(560f, 780f);

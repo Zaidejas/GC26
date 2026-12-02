@@ -84,12 +84,14 @@ namespace GC26.Towerdefence
 
             RebuildButtons(items);
 
-            // Keep the whole ring on screen.
+            // Keep the whole ring inside the safe area (no notch or rounded corners).
             RectTransformUtility.ScreenPointToLocalPointInRectangle(_canvasRect, screenPoint, null, out var local);
-            Vector2 half = _canvasRect.rect.size / 2f;
+            Rect safe = Screen.safeArea;
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(_canvasRect, safe.min, null, out var lo);
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(_canvasRect, safe.max, null, out var hi);
             float edge = Radius + ButtonSize / 2f + 12f;
-            local.x = Mathf.Clamp(local.x, -half.x + edge, half.x - edge);
-            local.y = Mathf.Clamp(local.y, -half.y + edge, half.y - edge);
+            local.x = lo.x + edge <= hi.x - edge ? Mathf.Clamp(local.x, lo.x + edge, hi.x - edge) : (lo.x + hi.x) / 2f;
+            local.y = lo.y + edge <= hi.y - edge ? Mathf.Clamp(local.y, lo.y + edge, hi.y - edge) : (lo.y + hi.y) / 2f;
             _ring.anchoredPosition = local;
             _ring.gameObject.SetActive(true);
             Update();

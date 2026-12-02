@@ -7,6 +7,7 @@ namespace GC26.Towerdefence
     /// fits both in height and in width, and centers the camera on it.
     /// Horizontal screens show the 16x9 field; upright screens show the turned 9x16 field (see EnemyPath),
     /// with extra room above and below for the HUD (gold, lives, wave on top; the play button at the bottom).
+    /// The field is fitted into the screen's safe area, so no part of it hides under a notch or a rounded corner.
     /// </summary>
     [ExecuteAlways]
     [RequireComponent(typeof(Camera))]
@@ -48,11 +49,19 @@ namespace GC26.Towerdefence
             float halfHeight = height / 2f + margin + (vertical ? verticalHudRoom : 0f);
             float aspect = _camera.aspect > 0f ? _camera.aspect : 16f / 9f;
 
+            // Only the safe part of the screen counts (0..1 of the width and height).
+            Rect safe = Application.isPlaying ? SafeAreaFitter.Normalized : new Rect(0f, 0f, 1f, 1f);
+            float safeW = Mathf.Max(0.1f, safe.width), safeH = Mathf.Max(0.1f, safe.height);
+
             _camera.orthographic = true;
-            _camera.orthographicSize = Mathf.Max(halfHeight, halfWidth / aspect);
+            _camera.orthographicSize = Mathf.Max(halfHeight / safeH, halfWidth / (aspect * safeW));
+
+            // Shift the camera so the field sits in the middle of the safe area, not of the whole screen.
+            float viewH = _camera.orthographicSize * 2f, viewW = viewH * aspect;
+            Vector3 offset = new Vector3((0.5f - safe.center.x) * viewW, (0.5f - safe.center.y) * viewH, 0f);
 
             Vector3 origin = path != null ? path.transform.position : Vector3.zero;
-            Vector3 center = new Vector3(origin.x + width / 2f, origin.y + height / 2f, origin.z - 10f);
+            Vector3 center = new Vector3(origin.x + width / 2f, origin.y + height / 2f, origin.z - 10f) + offset;
 
             // Shake fades out over its time; only while playing.
             if (Application.isPlaying && _shakeLeft > 0f)

@@ -143,7 +143,7 @@ namespace GC26.Towerdefence
             _root = dim.gameObject;
             ApplyScaling();
 
-            var box = Rect("Box", dim);
+            var box = Rect("Box", SafeAreaFitter.Create(dim));
             box.anchorMin = box.anchorMax = box.pivot = new Vector2(0.5f, 0.5f);
             box.sizeDelta = new Vector2(720f, 900f);
             box.gameObject.AddComponent<Image>().color = new Color(0.12f, 0.14f, 0.12f, 0.97f);

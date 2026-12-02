@@ -296,7 +296,7 @@ namespace GC26.Towerdefence
             dim.gameObject.AddComponent<Image>().color = new Color(0f, 0f, 0f, 0.6f);
             _pauseMenu = dim.gameObject;
 
-            var box = NewRect("Box", dim);
+            var box = NewRect("Box", SafeAreaFitter.Create(dim));
             box.anchorMin = box.anchorMax = box.pivot = new Vector2(0.5f, 0.5f);
             box.sizeDelta = new Vector2(620f, 700f);
             box.gameObject.AddComponent<Image>().color = new Color(0.12f, 0.14f, 0.12f, 0.95f);
@@ -327,7 +327,7 @@ namespace GC26.Towerdefence
             dim.gameObject.AddComponent<Image>().color = new Color(0f, 0f, 0f, 0.6f);
             _resultScreen = dim.gameObject;
 
-            var box = NewRect("Box", dim);
+            var box = NewRect("Box", SafeAreaFitter.Create(dim));
             box.anchorMin = box.anchorMax = box.pivot = new Vector2(0.5f, 0.5f);
             box.sizeDelta = new Vector2(760f, 760f);
             box.gameObject.AddComponent<Image>().color = new Color(0.12f, 0.14f, 0.12f, 0.95f);
@@ -388,7 +388,7 @@ namespace GC26.Towerdefence
             dim.gameObject.AddComponent<Image>().color = new Color(0f, 0f, 0f, 0.55f);
             _confirmExit = dim.gameObject;
 
-            var box = NewRect("Box", dim);
+            var box = NewRect("Box", SafeAreaFitter.Create(dim));
             box.anchorMin = box.anchorMax = box.pivot = new Vector2(0.5f, 0.5f);
             box.sizeDelta = new Vector2(680f, 440f);
             box.gameObject.AddComponent<Image>().color = new Color(0.16f, 0.12f, 0.12f, 0.98f);

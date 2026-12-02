@@ -170,11 +170,13 @@ namespace GC26.Towerdefence
             dim.gameObject.AddComponent<Image>().color = new Color(0.06f, 0.1f, 0.06f, 0.88f);
             _root = dim.gameObject;
 
-            BuildMainPage(dim);
-            BuildLevelsPage(dim);
-            BuildHowToPage(dim);
+            // Buttons and text stay inside the safe area; the dark background covers the whole screen.
+            var safe = SafeAreaFitter.Create(dim);
+            BuildMainPage(safe);
+            BuildLevelsPage(safe);
+            BuildHowToPage(safe);
 
-            var version = Label("Version", dim, 32f, new Color(1f, 1f, 1f, 0.45f));
+            var version = Label("Version", safe, 32f, new Color(1f, 1f, 1f, 0.45f));
             version.text = "v" + TowerdefenceGame.Version;
             version.alignment = TextAlignmentOptions.BottomRight;
             Place(version.rectTransform, Vector2.zero, Vector2.one, new Vector2(24f, 24f), new Vector2(-32f, -24f));
