@@ -179,6 +179,34 @@ namespace GC26.ScienceSnake
             ApplyLang();
         }
 
+        // ---------- rule 9: the Lobby button (start menu, pause, game over and endings) ----------
+        const string Lobby = "Lobby";                // the same word in every language, as the GC26 rules ask
+
+        /// <summary>Adds the Lobby button to a window's buttons when the GC26 menu runs the game.</summary>
+        Btn[] WithLobby(params Btn[] buttons)
+        {
+            if (!InShell) return buttons;
+            var list = new List<Btn>(buttons) { B(Lobby, ToLobby) };
+            return list.ToArray();
+        }
+
+        /// <summary>Saves progress and the record, then returns to the GC26 menu (once) with the score.</summary>
+        void ToLobby()
+        {
+            int score = best;
+            if (G != null)
+            {
+                if (G.mode == "simple") { score = G.score; if (G.score > best) best = G.score; }
+                else { SaveCheckpoint(); score = G.c.total; }
+            }
+            SaveProgress();
+            Log($"lobby, score {score}");
+            CloseModal();
+            var exit = shellExit; shellExit = null;
+            if (exit != null) exit(score);
+            else Log($"exit, score = {score} (no GC26 menu running)");
+        }
+
         void OnDestroy()
         {
             // put global settings back and free what the game generated (rule 6: no global state left behind)
@@ -559,7 +587,7 @@ namespace GC26.ScienceSnake
             bAbout = SmallButton(row, AboutModal);
             foreach (var b in new[] { bTut, bSet, bAbout }) UiKit.Size(b, flex: 1);
             UiKit.Size(UiKit.Rect(box, "Gap"), h: 4);
-            bExit = UiKit.Button(box, "", new Color(1, 1, 1, .55f), UiKit.Hex("#8a2b2b"), ConfirmExit, 14, 40, 14, UiKit.Hex("#d9c4c4"));
+            bExit = UiKit.Button(box, "", new Color(1, 1, 1, .55f), UiKit.Hex("#8a2b2b"), ConfirmExit, 15, 54, 14, UiKit.Hex("#d9c4c4"));
             UiKit.Size(UiKit.Rect(box, "Gap"), h: 2);
             menuStats = UiKit.Text(box, "Stats", 14, Muted);
             menuVer = UiKit.Text(box, "Version", 11, Muted);
@@ -724,7 +752,7 @@ namespace GC26.ScienceSnake
                 Color fg = b.style == 1 ? Color.white : b.style == 2 ? UiKit.Hex("#a12626") : ink;
                 Color? drop = b.style == 1 ? (dark ? UiKit.Hex("#4e1124") : UiKit.G2) : (Color?)null;
                 var bb = b;
-                UiKit.Button(cardRT, b.label, bg, fg, () => { if (!bb.keep) CloseModal(); bb.on?.Invoke(); }, 16, 50, 14, drop);
+                UiKit.Button(cardRT, b.label, bg, fg, () => { if (!bb.keep) CloseModal(); bb.on?.Invoke(); }, 16, 54, 14, drop);
             }
             overlayGO.SetActive(true);
             overlayGO.transform.SetAsLastSibling();
@@ -1000,7 +1028,7 @@ namespace GC26.ScienceSnake
             mStory.title.text = T("story"); mStory.sub.text = T("storySub");
             mCont.title.text = T("cont");
             mSimple.title.text = T("simple"); mSimple.sub.text = T("simpleSub");
-            UiKit.SetLabel(bTut, T("tutorial")); UiKit.SetLabel(bSet, T("settings")); UiKit.SetLabel(bAbout, T("about")); UiKit.SetLabel(bExit, T(InShell ? "exitShell" : "exit"));
+            UiKit.SetLabel(bTut, T("tutorial")); UiKit.SetLabel(bSet, T("settings")); UiKit.SetLabel(bAbout, T("about")); UiKit.SetLabel(bExit, InShell ? Lobby : T("exit"));
             RefreshMenu();
         }
         void RefreshMenu()
@@ -1180,11 +1208,11 @@ namespace GC26.ScienceSnake
             if (G == null || G.over) return;
             SaveCheckpoint();
             bool story = G.mode == "story";
-            Modal(title: T("pause"), buttons: new[] {
+            Modal(title: T("pause"), buttons: WithLobby(
                 B(T("resume"), Resume, 1),
                 B(story ? T("restartCp") : T("restart"), () => { if (story) RestartPhase(); else ConfirmSimpleRestart(); }),
                 B(T("settings"), () => SettingsModal(PauseMenu)),
-                B(T("toMenu"), ToMenu) });
+                B(T("toMenu"), ToMenu)));
         }
         // the record is saved only at game over, so restarting throws the run away: warn first
         void ConfirmSimpleRestart()
@@ -1227,22 +1255,17 @@ namespace GC26.ScienceSnake
         // ---------- exit with confirmation (menu button and Android Back / Esc on the menu) ----------
         void ConfirmExit()
         {
-            Modal(title: T("exitQ"), text: T(InShell ? "exitShellText" : "exitText"), buttons: new[] { B(T("exitYes"), QuitGame, 2), B(T("cancel"), null, 1) });
+            Modal(title: T("exitQ"), text: T(InShell ? "exitShellText" : "exitText"), buttons: new[] { B(InShell ? Lobby : T("exitYes"), QuitGame, 2), B(T("cancel"), null, 1) });
         }
         void QuitGame()
         {
             Log("quit");
             SaveProgress();
-            if (shellExit != null)                       // inside the GC26 menu: hand back the record as the score, once
-            {
-                var exit = shellExit; shellExit = null; CloseModal();
-                exit(best);
-                return;
-            }
+            if (InShell) { ToLobby(); return; }          // inside the GC26 menu the game never closes the app
 #if UNITY_EDITOR
             UnityEditor.EditorApplication.isPlaying = false;
 #else
-            Application.Quit();
+            if (!GC26.Core.MicrogameRunner.IsRunning) Application.Quit();
 #endif
         }
         void MenuKeys()
@@ -1472,12 +1495,12 @@ namespace GC26.ScienceSnake
                 {
                     bool rec = G.score > best; if (rec) { best = G.score; SaveProgress(); }
                     Modal(title: T("over"), text: T("score", G.score) + "\n" + (rec ? T("newBest") : T("best", best)),
-                          buttons: new[] { B(T("again"), StartSimple, 1), B(T("toMenu"), ToMenu) });
+                          buttons: WithLobby(B(T("again"), StartSimple, 1), B(T("toMenu"), ToMenu)));
                 }
                 else
                 {
                     SaveCheckpoint();
-                    Modal(title: T("over"), buttons: new[] { B(T("restartCp"), RestartPhase, 1), B(T("toMenu"), ToMenu) });
+                    Modal(title: T("over"), buttons: WithLobby(B(T("restartCp"), RestartPhase, 1), B(T("toMenu"), ToMenu)));
                 }
             }));
         }
@@ -1525,26 +1548,26 @@ namespace GC26.ScienceSnake
         {
             Log("ending 1: thanks");
             G.over = true; endings.Add("thanks"); ClearCheckpoint(); Sfx("warm"); G.items.Clear();
-            Modal(kick: T("e1Kick"), title: T("e1Title"), text: T("e1Text"), big: true, buttons: new[] { B(T("mainMenu"), ToMenu, 1), B(T("playAgain"), StartStory) });
+            Modal(kick: T("e1Kick"), title: T("e1Title"), text: T("e1Text"), big: true, buttons: WithLobby(B(T("mainMenu"), ToMenu, 1), B(T("playAgain"), StartStory)));
         }
         void EndingChairs()          // Ending 2: ate 6–14, then stopped
         {
             Log("ending 2: two chairs");
             G.over = true; endings.Add("chairs"); ClearCheckpoint(); Sfx("warm"); G.items.Clear();
-            Modal(kick: T("e2Kick"), title: T("e2Title"), text: T("e2Text"), big: true, buttons: new[] { B(T("mainMenu"), ToMenu, 1), B(T("playAgain"), StartStory) });
+            Modal(kick: T("e2Kick"), title: T("e2Title"), text: T("e2Text"), big: true, buttons: WithLobby(B(T("mainMenu"), ToMenu, 1), B(T("playAgain"), StartStory)));
         }
         void EndingCare()            // Ending 4: ate nothing at all
         {
             Log("ending 4: care");
             G.over = true; endings.Add("care"); ClearCheckpoint(); Sfx("miss");
-            Modal(kick: T("e4Kick"), title: T("e4Title"), text: T("e4Text"), big: true, buttons: new[] { B(T("playAgain"), StartStory, 1), B(T("mainMenu"), ToMenu) });
+            Modal(kick: T("e4Kick"), title: T("e4Title"), text: T("e4Text"), big: true, buttons: WithLobby(B(T("playAgain"), StartStory, 1), B(T("mainMenu"), ToMenu)));
         }
         void EndingGreed()           // Ending 3 (bad): 50 points
         {
             Log("ending 3: ignorance");
             Shake(.5f, 1f);
             G.over = true; endings.Add("greed"); ClearCheckpoint(); Sfx("boom");
-            Modal(kick: T("e3Kick"), title: T("e3Title"), text: T("e3Text"), dark: true, buttons: new[] { B(T("newRoute"), NewRoute, 1), B(T("mainMenu"), ToMenu) });
+            Modal(kick: T("e3Kick"), title: T("e3Title"), text: T("e3Text"), dark: true, buttons: WithLobby(B(T("newRoute"), NewRoute, 1), B(T("mainMenu"), ToMenu)));
         }
         void NewRoute()
         {
