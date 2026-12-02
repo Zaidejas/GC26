@@ -191,6 +191,22 @@ namespace GC26.ScienceSnake
         static Color Hex(string h) { ColorUtility.TryParseHtmlString(h, out var c); return c; }
 
         static readonly Dictionary<string, Sprite> cache = new Dictionary<string, Sprite>();
+        /// <summary>Life heart for the top bar: bright red with a white outline and a small shine, readable on the green bar.</summary>
+        public static Sprite Heart => Cached("heart", () =>
+        {
+            var p = new Pix(64, 64);
+            void Shape(float grow, Color c)
+            {
+                p.Circle(21, 42, 14 + grow, c); p.Circle(43, 42, 14 + grow, c);
+                p.Tri(new Vector2(8.5f - grow, 37), new Vector2(55.5f + grow, 37), new Vector2(32, 7 - grow * 1.4f), c);
+                p.Rect(14, 34, 50, 44, c);
+            }
+            Shape(3.5f, Color.white);                  // outline
+            Shape(0, Hex("#e53935"));                  // heart
+            p.Circle(19, 47, 4.5f, new Color(1, 1, 1, .55f));   // shine
+            return Make(p, 64);
+        });
+
         /// <summary>Destroys every generated sprite and texture (called when the game's scene is closed).</summary>
         public static void ReleaseAll()
         {

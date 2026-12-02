@@ -463,11 +463,12 @@ namespace GC26.ScienceSnake
 
         // ================= UI =================
         // Colours and sizes follow the web version; the small grey and the hearts are darker/lighter than there for readability.
-        static readonly Color Muted = UiKit.Hex("#4a6652"), Hearts = UiKit.Hex("#ffcdd2");
+        static readonly Color Muted = UiKit.Hex("#4a6652");
         Canvas canvas; RectTransform canvasRT, column, middle, padRT;
         GameObject menuGO, gameGO, overlayGO, padGO;
         RectTransform cardRT; Image cardBg, overlayImg;
-        Text hud1, hud2, livesT, phaseT, factKick, factText, toastText, cdWord, cdNum, hintText, menuTag, menuStats, menuVer;
+        RectTransform livesRow; readonly List<Image> hearts = new List<Image>();
+        Text hud1, hud2, phaseT, factKick, factText, toastText, cdWord, cdNum, hintText, menuTag, menuStats, menuVer;
         Image toastBg, hintBg; CanvasGroup toastCG, factCG;
         class MenuBtn { public Button button; public Text title, sub; }
         MenuBtn mStory, mCont, mSimple;
@@ -579,8 +580,17 @@ namespace GC26.ScienceSnake
             hud2 = UiKit.Text(top.transform, "Hud2", 13, new Color(1, 1, 1, .9f), TextAnchor.MiddleLeft);
             hud2.rectTransform.anchorMin = new Vector2(0, 0); hud2.rectTransform.anchorMax = new Vector2(.45f, 0); hud2.rectTransform.offsetMin = new Vector2(14, 5); hud2.rectTransform.offsetMax = new Vector2(0, 23);
             hud2.horizontalOverflow = HorizontalWrapMode.Overflow;
-            livesT = UiKit.Text(top.transform, "Lives", 17, Hearts);
-            livesT.rectTransform.anchorMin = new Vector2(.4f, .5f); livesT.rectTransform.anchorMax = new Vector2(.7f, 1); livesT.rectTransform.offsetMin = new Vector2(0, -2); livesT.rectTransform.offsetMax = new Vector2(0, -4);
+            // lives: a row of drawn hearts (only the lives that are left), above the phase pill
+            livesRow = UiKit.Rect(top.transform, "Lives");
+            livesRow.anchorMin = new Vector2(.4f, .5f); livesRow.anchorMax = new Vector2(.7f, 1); livesRow.offsetMin = new Vector2(0, -2); livesRow.offsetMax = new Vector2(0, -3);
+            UiKit.Row(livesRow.gameObject, 3, TextAnchor.MiddleCenter);
+            for (int i = 0; i < MaxLives; i++)
+            {
+                var h = UiKit.Image(livesRow, "Heart " + (i + 1), Color.white, 0, false);
+                h.sprite = Procedural.Heart; h.preserveAspect = true;
+                UiKit.Size(h, 22, 22);
+                hearts.Add(h);
+            }
             var pill = UiKit.Image(top.transform, "Phase pill", new Color(1, 1, 1, .16f), 12, false);
             var prt = pill.rectTransform; prt.anchorMin = prt.anchorMax = new Vector2(.55f, .28f);
             var pl = UiKit.Row(pill.gameObject, 0, TextAnchor.MiddleCenter); pl.padding = new RectOffset(11, 11, 3, 3);
@@ -1964,8 +1974,8 @@ namespace GC26.ScienceSnake
             }
             hud1.text = a; hud2.text = b;
             phaseT.text = L.Phase.TryGetValue(G.phase, out var ph) ? ph : "";
-            livesT.text = G.evil ? "" : new string('♥', Mathf.Max(0, G.lives));   // only the lives that are left: 3 → 2 → 1
-            livesT.rectTransform.localScale = Vector3.one * (G.hurt > 0 ? 1 + .15f * Mathf.Sin(G.hurt * 30) : 1);
+            for (int i = 0; i < hearts.Count; i++) hearts[i].gameObject.SetActive(!G.evil && i < G.lives);   // only the lives that are left: 3 → 2 → 1
+            livesRow.localScale = Vector3.one * (G.hurt > 0 ? 1 + .15f * Mathf.Sin(G.hurt * 30) : 1);
         }
     }
 }
