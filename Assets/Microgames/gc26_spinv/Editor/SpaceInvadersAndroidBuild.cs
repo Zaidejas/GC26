@@ -10,7 +10,7 @@ namespace GC26.Spinv
     // Настройки игрока ставятся только на время сборки в копии проекта (в репозиторий их не коммитим)
     public static class SpaceInvadersAndroidBuild
     {
-        const string OutputPath = "Builds/SpaceInvaders.apk";
+        const string OutputPath = "Builds/TinyUFO.apk";
         public const string ResultPath = "Builds/last_android_build.txt";
         const string IconPath = SpaceInvadersBuilder.RootDir + "/Sprites/app_icon.png";
 

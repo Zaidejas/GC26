@@ -129,7 +129,7 @@ namespace GC26.Spinv
         // Вызывается ракетой пришельца
         public void Hit()
         {
-            if (shielded || invulnerable || SpinvGameManager.Instance.IsGameOver) return;
+            if (shielded || invulnerable || SpinvDebug.God || SpinvGameManager.Instance.IsGameOver) return;
 
             SpinvSoundManager.Play(Sfx.PlayerHit);
             SpinvGameManager.Instance.LoseLife();

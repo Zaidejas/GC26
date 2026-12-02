@@ -154,55 +154,100 @@ namespace GC26.Spinv
         }
 
     #if UNITY_EDITOR
-        // Только в редакторе: F1/F2 - бой с новым боссом (Bomber / Phantom),
-        // F7 - сразу волна 4 (предпоследняя), F8 - сразу сценка «наступает ночь»
+        // В редакторе - горячие клавиши: F1/F2 - бой с новым боссом (Bomber / Phantom), F4 - Босс 1,
+        // F3 - смерть Босса 2, F7 - сразу волна 4 (предпоследняя), F8 - сразу сценка «наступает ночь».
+        // В билде то же самое делает дебаг-меню (SpinvDebugMenu)
         void Update()
         {
             var keyboard = UnityEngine.InputSystem.Keyboard.current;
             if (keyboard == null) return;
-            if (SpinvGameManager.Instance != null && SpinvGameManager.Instance.IsGameOver) return;
 
-            int test = keyboard.f1Key.wasPressedThisFrame ? 0 : keyboard.f2Key.wasPressedThisFrame ? 1 : -1;
-            if (test >= 0 && testBosses != null && test < testBosses.Length && testBosses[test] != null)
-            {
-                ClearForDebug();
-                Modifiers = WaveModifier.None;
-                Boss boss = SpawnBoss(testBosses[test]);
-                if (healPrefab != null) healRoutine = StartCoroutine(DropBossHeals(boss));
-            }
-            else if (keyboard.f4Key.wasPressedThisFrame && bossWaves.Count > 0 && !IsTutorial)
-            {
-                // F4 - сразу бой с Боссом 1 (первый босс классики)
-                ClearForDebug();
-                Modifiers = WaveModifier.None;
-                Boss boss = SpawnBoss(bossWaves[0].bossPrefab);
-                if (healPrefab != null) healRoutine = StartCoroutine(DropBossHeals(boss));
-            }
-            else if (keyboard.f3Key.wasPressedThisFrame && !IsArcade && !IsTutorial)
-            {
-                // ClearForDebug останавливает все корутины - поэтому до запуска нашей, а не внутри неё
-                Boss current = FindAnyObjectByType<Boss>();
-                bool fighting = CurrentWave >= TotalWaves && current != null;
-                if (!fighting) ClearForDebug();
-                StartCoroutine(DebugKillFinalBoss(!fighting));
-            }
-            else if (keyboard.f7Key.wasPressedThisFrame)
-            {
-                ClearForDebug();
-                StartCoroutine(RunWave(TotalWaves - 2));
-            }
-            else if (keyboard.f8Key.wasPressedThisFrame && nightCutscene != null && !IsArcade)
-            {
-                ClearForDebug();
-                CurrentWave = TotalWaves - 1;
-                WaveStarted?.Invoke(CurrentWave, TotalWaves);
-                StartCoroutine(CutsceneThenWave(CurrentWave));
-            }
+            if (keyboard.f1Key.wasPressedThisFrame) DebugTestBoss(0);
+            else if (keyboard.f2Key.wasPressedThisFrame) DebugTestBoss(1);
+            else if (keyboard.f4Key.wasPressedThisFrame) DebugFirstBoss();
+            else if (keyboard.f3Key.wasPressedThisFrame) DebugKillFinalBoss();
+            else if (keyboard.f7Key.wasPressedThisFrame) DebugPenultimateWave();
+            else if (keyboard.f8Key.wasPressedThisFrame) DebugNightCutscene();
+        }
+    #endif
+
+        bool CanDebug => SpinvGameManager.Instance == null || !SpinvGameManager.Instance.IsGameOver;
+
+        // Бой с тестовым боссом: 0 - Bomber, 1 - Phantom
+        public void DebugTestBoss(int index)
+        {
+            if (!CanDebug || testBosses == null || index < 0 || index >= testBosses.Length || testBosses[index] == null) return;
+            ClearForDebug();
+            Modifiers = WaveModifier.None;
+            Boss boss = SpawnBoss(testBosses[index]);
+            if (healPrefab != null) healRoutine = StartCoroutine(DropBossHeals(boss));
         }
 
-        // F3 (только редактор): смерть Босса 2 - анимация смерти, тишина вместо фона и окно победы с музыкой.
+        // Сразу бой с Боссом 1 (первый босс классики)
+        public void DebugFirstBoss()
+        {
+            if (!CanDebug || bossWaves.Count == 0 || IsTutorial) return;
+            ClearForDebug();
+            Modifiers = WaveModifier.None;
+            Boss boss = SpawnBoss(bossWaves[0].bossPrefab);
+            if (healPrefab != null) healRoutine = StartCoroutine(DropBossHeals(boss));
+        }
+
+        // Смерть Босса 2: анимация смерти, тишина вместо фона и окно победы с музыкой.
         // Если сейчас не бой с ним - сразу запускается последняя волна (без сценки ночи), и босс тут же умирает
-        IEnumerator DebugKillFinalBoss(bool startFinalWave)
+        public void DebugKillFinalBoss()
+        {
+            if (!CanDebug || IsArcade || IsTutorial) return;
+            // ClearForDebug останавливает все корутины - поэтому до запуска нашей, а не внутри неё
+            Boss current = FindAnyObjectByType<Boss>();
+            bool fighting = CurrentWave >= TotalWaves && current != null;
+            if (!fighting) ClearForDebug();
+            StartCoroutine(KillFinalBossRoutine(!fighting));
+        }
+
+        // Пропустить текущую волну как пройденную: дальше всё идёт обычным ходом (часы, сценка, победа).
+        // Босс при этом умирает со своей анимацией
+        public void DebugSkipWave()
+        {
+            if (!CanDebug || IsTutorial || CurrentWave == 0) return;
+            Boss boss = FindAnyObjectByType<Boss>();
+            if (boss != null)
+            {
+                boss.DebugKill();
+                return;
+            }
+            ClearForDebug();
+            OnWaveCleared();
+        }
+
+        // Сразу волна с номером number (с 1). В аркаде - первый цикл
+        public void DebugGoToWave(int number)
+        {
+            if (!CanDebug || IsTutorial) return;
+            if (!IsArcade) number = Mathf.Clamp(number, 1, TotalWaves);
+            ClearForDebug();
+            StartCoroutine(RunWave(number - 1));
+        }
+
+        // Сразу предпоследняя волна
+        public void DebugPenultimateWave()
+        {
+            if (!CanDebug || IsTutorial) return;
+            ClearForDebug();
+            StartCoroutine(RunWave(TotalWaves - 2));
+        }
+
+        // Сразу сценка «наступает ночь» перед последней волной
+        public void DebugNightCutscene()
+        {
+            if (!CanDebug || nightCutscene == null || IsArcade || IsTutorial) return;
+            ClearForDebug();
+            CurrentWave = TotalWaves - 1;
+            WaveStarted?.Invoke(CurrentWave, TotalWaves);
+            StartCoroutine(CutsceneThenWave(CurrentWave));
+        }
+
+        IEnumerator KillFinalBossRoutine(bool startFinalWave)
         {
             if (startFinalWave)
             {
@@ -228,7 +273,6 @@ namespace GC26.Spinv
             foreach (PhantomDecoy decoy in FindObjectsByType<PhantomDecoy>())
                 Destroy(decoy.gameObject);
         }
-    #endif
 
         void OnDestroy()
         {

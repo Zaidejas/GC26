@@ -952,6 +952,75 @@ namespace GC26.Spinv
             MakeVolumeSliders(pausePanel.transform, -440f);
             MakeVibrationButton(pausePanel.transform, mid, new Vector2(0f, -800f), 150f);
             pausePanel.SetActive(false);
+
+            BuildDebugMenu(canvas, safeArea, waveManager, abilities);
+        }
+
+        // Дебаг-меню: круглая DBG под часами (видна в режиме отладки), счётчик FPS под монетами
+        // и панель: сведения о сборке, ряд номеров волн и кнопки в два столбика по темам
+        static void BuildDebugMenu(Transform canvas, Transform safeArea, WaveManager waveManager, AbilityManager abilities)
+        {
+            var center = new Vector2(0.5f, 0.5f);
+            var yellow = new Color(1f, 0.85f, 0.2f);
+            var debug = canvas.gameObject.AddComponent<SpinvDebugMenu>();
+            debug.waves = waveManager;
+            debug.abilities = abilities;
+
+            debug.openButton = MakeRoundButton(safeArea, "DebugButton", new Vector2(1f, 1f), new Vector2(-95f, -395f), 110f, null, 0f, 0f, "DBG");
+            debug.openButton.label.fontSize = 34f;
+            debug.openButton.normalColor = debug.openButton.litColor = yellow;
+            debug.openButton.normalLabelColor = yellow;
+            debug.openButton.background.color = yellow;
+            debug.openButton.label.color = yellow;
+            if (debug.openButton.glow != null) debug.openButton.glow.color = yellow;
+
+            debug.fpsText = MakeText(safeArea, "DebugFps", "60 FPS", 36, TextAlignmentOptions.TopLeft, new Vector2(0f, 1f), new Vector2(34f, -140f), new Vector2(300f, 50f));
+            debug.fpsText.color = yellow;
+
+            var panel = MakePanel(canvas, "DebugPanel", new Color(ScreenDark.r, ScreenDark.g, ScreenDark.b, 0.95f));
+            debug.panel = panel;
+            panel.GetComponent<Image>().raycastTarget = true;
+            MakeText(panel.transform, "Title", "DEBUG", 100, TextAlignmentOptions.Center, center, new Vector2(0f, 950f), new Vector2(1000f, 140f)).color = yellow;
+            debug.infoText = MakeText(panel.transform, "Info", "", 34, TextAlignmentOptions.Center, center, new Vector2(0f, 820f), new Vector2(1240f, 110f));
+            debug.infoText.color = PhosphorMid;
+
+            // Ряд номеров волн: сразу эта волна
+            MakeText(panel.transform, "WavesLabel", "GO TO WAVE", 36, TextAlignmentOptions.Center, center, new Vector2(0f, 715f), new Vector2(800f, 50f)).color = PhosphorMid;
+            debug.waveButtons = new PressableButton[5];
+            for (int i = 0; i < debug.waveButtons.Length; i++)
+                debug.waveButtons[i] = MakeArcadeButton(panel.transform, $"Wave{i + 1}Button", (i + 1).ToString(), false, center,
+                    new Vector2((i - 2) * 230f, 610f), new Vector2(200f, 120f));
+
+            var size = new Vector2(540f, 120f);
+            PressableButton Cell(string name, string label, int row, int column)
+            {
+                var button = MakeArcadeButton(panel.transform, name, label, false, center,
+                    new Vector2(column == 0 ? -290f : 290f, 450f - row * 150f), size);
+                button.label.fontSize = 40f;
+                return button;
+            }
+
+            debug.skipWaveButton = Cell("SkipWaveButton", "SKIP WAVE", 0, 0);
+            debug.nightButton = Cell("NightButton", "NIGHT SCENE", 0, 1);
+            debug.firstBossButton = Cell("Boss1Button", "BOSS 1", 1, 0);
+            debug.killFinalBossButton = Cell("KillBoss2Button", "KILL BOSS 2", 1, 1);
+            debug.bomberButton = Cell("BomberButton", "BOMBER", 2, 0);
+            debug.phantomButton = Cell("PhantomButton", "PHANTOM", 2, 1);
+            debug.godButton = Cell("GodButton", "GOD MODE: OFF", 3, 0);
+            debug.livesButton = Cell("LivesButton", "FULL LIVES", 3, 1);
+            debug.coinsButton = Cell("CoinsButton", "+50 COINS", 4, 0);
+            debug.cooldownsButton = Cell("CooldownsButton", "RESET COOLDOWNS", 4, 1);
+            debug.speedButton = Cell("SpeedButton", "SPEED: x1", 5, 0);
+            debug.fpsButton = Cell("FpsButton", "FPS: OFF", 5, 1);
+            debug.winButton = Cell("WinButton", "WIN", 6, 0);
+            debug.loseButton = Cell("LoseButton", "LOSE", 6, 1);
+            debug.unlockArcadeButton = Cell("ArcadeButton", "UNLOCK ARCADE", 7, 0);
+            debug.achievementsButton = Cell("TrophiesButton", "TROPHIES 0/0", 7, 1);
+            debug.resetSavesButton = Cell("ResetButton", "RESET SAVES", 8, 0);
+            ((RectTransform)debug.resetSavesButton.transform).anchoredPosition = new Vector2(0f, 450f - 8 * 150f);
+
+            debug.closeButton = MakeArcadeButton(panel.transform, "CloseButton", "CLOSE", true, center, new Vector2(0f, -960f), new Vector2(640f, 150f));
+            panel.SetActive(false);
         }
 
         // Отдельный Canvas поверх экрана: рисуется после CRT-эффекта, поэтому веки «настоящие»
@@ -1178,9 +1247,16 @@ namespace GC26.Spinv
             menu.trophyButton = MakeRoundButton(canvas, "TrophyButton", bottomLeft, new Vector2(130f, 260f), 170f, "icon_trophy", 0.56f, 0.56f);
             menu.trophyCount = MakeText(canvas, "TrophyCount", "0 / 0", 46, TextAlignmentOptions.Center, bottomLeft, new Vector2(30f, 110f), new Vector2(200f, 70f));
             menu.trophyCount.color = TextColor;
+            // Номер версии в правом нижнем углу, тусклый. Пять быстрых нажатий по нему - режим отладки
+            menu.versionText = MakeText(canvas, "Version", SpinvVersion.Label, 38, TextAlignmentOptions.BottomRight,
+                new Vector2(1f, 0f), new Vector2(-40f, 40f), new Vector2(400f, 80f));
+            menu.versionText.color = PhosphorMid;
+            menu.versionText.raycastTarget = true;
+            menu.versionText.gameObject.AddComponent<SpinvDebugToggle>().label = menu.versionText;
             menu.starMap = BuildStarMap(canvas);
             // Шестерёнка в правом верхнем углу: окно настроек (громкость и вибрация)
             BuildSettingsScreen(canvas);
+            BuildQuitConfirm(canvas, menu);
 
             menu.quitEffect = BuildQuitOverlay();
             BuildAchievementToast(); // плашки, отложенные до меню (IMPOSTOR)
@@ -1911,6 +1987,27 @@ namespace GC26.Spinv
                 new Vector2(0.5f, 0.5f), Vector2.zero, size);
             button.label.color = button.normalLabelColor;
             return button;
+        }
+
+        // Подтверждение выхода по QUIT: затемнение поверх меню и окно ARE YOU SURE? с YES / NO.
+        // NO - залитая (главная), чтобы случайное нажатие не выключало игру
+        static void BuildQuitConfirm(Transform canvas, SpinvMainMenu menu)
+        {
+            var center = new Vector2(0.5f, 0.5f);
+            var dim = MakeChildImage(canvas, "QuitConfirm", null, new Color(ScreenDark.r, ScreenDark.g, ScreenDark.b, 0.85f));
+            dim.raycastTarget = true; // перекрывает кнопки меню
+            Stretch(dim.rectTransform);
+
+            var window = MakeChildImage(dim.transform, "Window", windowSprite, Color.white);
+            window.type = Image.Type.Sliced;
+            window.rectTransform.anchoredPosition = Vector2.zero;
+            window.rectTransform.sizeDelta = new Vector2(1100f, 620f);
+
+            MakeText(window.transform, "Title", "QUIT GAME?", 80, TextAlignmentOptions.Center, center, new Vector2(0f, 170f), new Vector2(1000f, 110f)).color = TextColor;
+            MakeText(window.transform, "Question", "ARE YOU SURE?", 50, TextAlignmentOptions.Center, center, new Vector2(0f, 60f), new Vector2(1000f, 80f)).color = PhosphorMid;
+            menu.quitYesButton = MakeArcadeButton(window.transform, "YesButton", "YES", false, center, new Vector2(-235f, -150f), new Vector2(420f, 140f));
+            menu.quitNoButton = MakeArcadeButton(window.transform, "NoButton", "NO", true, center, new Vector2(235f, -150f), new Vector2(420f, 140f));
+            menu.quitConfirm = dim.gameObject;
         }
 
         // Окно настроек из меню: шестерёнка открывает, BACK закрывает

@@ -38,6 +38,14 @@ namespace GC26.Spinv
         public TMP_Text trophyCount;
         public StarMapScreen starMap;
 
+        [Tooltip("Номер версии в правом нижнем углу. Пять нажатий - режим отладки (SpinvDebugToggle)")]
+        public TMP_Text versionText;
+
+        [Header("Подтверждение выхода")]
+        public GameObject quitConfirm;
+        public PressableButton quitYesButton;
+        public PressableButton quitNoButton;
+
         float quitYAlone, tutorialYAlone;
 
         void Awake()
@@ -49,7 +57,17 @@ namespace GC26.Spinv
             playButton.onPress.AddListener(() => Play(false));
             arcadeButton.onPress.AddListener(() => Play(true));
             arcadeHelpButton.onPress.AddListener(() => flow.StartGame(false, true));
-            quitButton.onPress.AddListener(Quit);
+            quitButton.onPress.AddListener(AskQuit);
+            if (quitYesButton != null) quitYesButton.onPress.AddListener(Quit);
+            if (quitNoButton != null) quitNoButton.onPress.AddListener(() => quitConfirm.SetActive(false));
+            if (quitConfirm != null) quitConfirm.SetActive(false);
+        }
+
+        // QUIT сначала спрашивает ARE YOU SURE?, выключение - только по YES
+        void AskQuit()
+        {
+            if (quitConfirm != null) quitConfirm.SetActive(true);
+            else Quit();
         }
 
         void OnEnable()
@@ -129,6 +147,7 @@ namespace GC26.Spinv
 
         void Quit()
         {
+            if (quitConfirm != null) quitConfirm.SetActive(false);
             if (quitEffect != null)
                 quitEffect.Play(QuitNow);
             else

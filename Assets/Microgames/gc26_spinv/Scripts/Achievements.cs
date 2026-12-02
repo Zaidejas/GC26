@@ -100,6 +100,14 @@ namespace GC26.Spinv
             if (view != null) view.Show(def.title);
         }
 
+        // Дебаг-меню: открыть все достижения без плашек. Секретное IMPOSTOR (наказание) не трогаем
+        public static void DebugUnlockAll()
+        {
+            foreach (AchievementDef def in All)
+                if (!def.secret) PlayerPrefs.SetInt(Key(def.id), 1);
+            PlayerPrefs.Save();
+        }
+
         // Полный сброс: забыть все достижения и отложенные плашки
     public static void DeleteKeys()
     {
