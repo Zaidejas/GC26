@@ -1898,7 +1898,7 @@ namespace GC26.ScienceSnake
         }
 
         // snake head seen from above: viper shape, amber eyes with slit pupils on the sides, nostrils, forked tongue;
-        // the eyes show the mood (fed: happy closed eyes, hungry: pale, evil: red eyes and angry brows)
+        // the eyes show the mood (fed: same eyes, new colour; hungry: pale, thinner pupils; evil: red eyes and angry brows)
         void DrawHead(Vector2 p, Pal look, bool white)
         {
             var spots = new List<Vector2>(Ghosts(p));
@@ -1925,7 +1925,7 @@ namespace GC26.ScienceSnake
                     Vector2 a = new Vector2(.62f, 0), e = new Vector2(.92f, 0);
                     Line(v.tongue, a, e, .055f); Line(v.forkA, e, e + new Vector2(.1f, .08f), .05f); Line(v.forkB, e, e + new Vector2(.1f, -.08f), .05f);
                 }
-                bool happy = mood == "fed";
+                bool happy = false;                          // the fed snake keeps its normal snake eyes; only its colour changes
                 for (int s = 0; s < 2; s++)
                 {
                     float side = s == 0 ? -1 : 1;
