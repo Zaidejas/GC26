@@ -277,15 +277,14 @@ namespace GC26.Tetris
                     game.TogglePause();
                     break;
                 case PauseItem.Restart:
-                    StartNewGame();
-                    gameAudio.Play("hold");
+                    AskInGame(GameQuestion.Restart);
                     break;
                 case PauseItem.Sound:
                     gameAudio.ToggleMute();
                     gameAudio.Play("hold");
                     break;
                 case PauseItem.Menu:
-                    BackToMenu();
+                    AskInGame(GameQuestion.Menu);
                     break;
             }
         }

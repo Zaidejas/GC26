@@ -384,6 +384,7 @@ namespace GC26.Tetris
             comboKick = 0f;
             popups.Clear();
             hardcoreCoins = 0;
+            gameQuestion = GameQuestion.None;
             view.ResetForNewGame();
             ResetBattle();
             ApplyDebugStart();
@@ -602,7 +603,15 @@ namespace GC26.Tetris
             }
 
             pauseInputUsed = false;
-            HandleSystemKeys();
+            if (gameQuestion != GameQuestion.None)
+            {
+                UpdateGameQuestion();
+                pauseInputUsed = true;
+            }
+            else
+            {
+                HandleSystemKeys();
+            }
             if (inMenu)
                 return;
             ApplyAssist();
@@ -726,11 +735,12 @@ namespace GC26.Tetris
             if (Pressed(Key.L))
                 SetLanguage(!english);
             // Enter after a game is the game-over screen's "new game" button.
+            // Both ask first while the game is still going (see TetrisGame.Confirm).
             if (Pressed(Key.R))
-                StartNewGame();
+                AskInGame(GameQuestion.Restart);
             // Not while playing, so a stray key can't throw a game away.
-            if (Pressed(Key.Backspace) && game.State != GameState.Playing)
-                BackToMenu();
+            else if (Pressed(Key.Backspace) && game.State != GameState.Playing)
+                AskInGame(GameQuestion.Menu);
             // Not on the frame the pause opened: that key press was for opening it.
             if (wasPaused && !inMenu && game.State == GameState.Paused)
                 UpdatePauseMenu();
@@ -904,6 +914,7 @@ namespace GC26.Tetris
                     T("Монет: +", "Coins: +") + hardcoreCoins, unit);
             else if (game.State == GameState.GameOver)
                 Overlay(T("ИГРА ОКОНЧЕНА", "GAME OVER"), T("Счёт: ", "Score: ") + game.Score.ToString("N0") + "\n" + PlaceText().TrimEnd('\n'), unit);
+            DrawGameQuestion(unit);
         }
 
         static readonly Color Muted = new Color(0.68f, 0.65f, 0.76f);
