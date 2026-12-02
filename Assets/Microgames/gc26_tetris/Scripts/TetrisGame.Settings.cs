@@ -213,7 +213,7 @@ namespace GC26.Tetris
             var style = new GUIStyle(GUI.skin.label) { fontSize = Mathf.Max(10, Screen.height / 70), fontStyle = FontStyle.Bold };
             style.normal.textColor = new Color(0.55f, 1f, 0.55f);
             GUI.color = new Color(0f, 0f, 0f, 0.6f);
-            Rect box = new Rect(4f, Screen.height - style.fontSize * 2.2f, Screen.width - 8f, style.fontSize * 1.8f);
+            Rect box = new Rect(ViewLeft + 4f, Screen.height - style.fontSize * 2.2f, ViewWidth - 8f, style.fontSize * 1.8f);
             GUI.DrawTexture(box, Texture2D.whiteTexture);
             GUI.color = Color.white;
             GUI.Label(new Rect(box.x + 6f, box.y, box.width - 12f, box.height), text, style);

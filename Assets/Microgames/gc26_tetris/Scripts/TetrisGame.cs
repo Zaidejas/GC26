@@ -120,7 +120,8 @@ namespace GC26.Tetris
             // Everything made in code from here on belongs to this copy and is freed with it.
             RuntimeAssets.Owner = this;
             // Layout is static, so read the window afresh rather than trust a previous visit.
-            HudLayout.Refresh(Screen.width, Screen.height);
+            UpdatePhoneFrame();
+            HudLayout.Refresh(ViewWidth, Screen.height);
             ChooseBoardWidth();
             mainCamera = gameCamera != null ? gameCamera : Camera.main;
             view = new BoardView(transform, spriteMaterial);
@@ -155,13 +156,13 @@ namespace GC26.Tetris
         }
 
         /// <summary>
-        /// A phone held upright has room beside the 10-column well, so the phone build plays on 12 columns.
-        /// Chosen once, before the board is built; the phone build stays upright. -phoneWidth tries it on a PC.
+        /// The game is laid out for a phone held upright, which has room beside a 10-column well, so it plays on
+        /// the phone width everywhere (a PC shows the same phone-shaped screen). Only the old wide layout
+        /// (-wideLayout) keeps 10. Chosen once, before the board is built.
         /// </summary>
         void ChooseBoardWidth()
         {
-            bool tryOnPc = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-phoneWidth") >= 0;
-            Board.SetWidth(IsPhone || tryOnPc ? Board.PhoneWidth : Board.DefaultWidth);
+            Board.SetWidth(WideLayoutWanted ? Board.DefaultWidth : Board.PhoneWidth);
             Debug.Log("[BlockDrop] Well columns " + Board.Width);
         }
 
@@ -705,8 +706,9 @@ namespace GC26.Tetris
 
         void FitCameraToWindow()
         {
-            bool switched = HudLayout.Refresh(Screen.width, Screen.height);
-            float aspect = (float)Screen.width / Mathf.Max(1, Screen.height);
+            UpdatePhoneFrame();
+            bool switched = HudLayout.Refresh(ViewWidth, Screen.height);
+            float aspect = (float)ViewWidth / Mathf.Max(1, Screen.height);
             // The zoom decides how far the tall layout's band stretches, so it comes before placing the panels.
             mainCamera.orthographicSize = HudLayout.OrthoSize(aspect);
             if (HudLayout.TakeStretchChange() || switched || !layoutApplied)
@@ -800,7 +802,7 @@ namespace GC26.Tetris
             }
         }
 
-        void OnGUI()
+        void DrawGui()
         {
             float unit = Screen.height / (mainCamera.orthographicSize * 2f);
 

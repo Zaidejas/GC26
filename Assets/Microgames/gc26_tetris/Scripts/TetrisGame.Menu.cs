@@ -68,7 +68,7 @@ namespace GC26.Tetris
         {
             piece.Type = (PieceType)menuRandom.Next(PieceShapes.PieceCount);
             piece.Rotation = menuRandom.Next(PieceShapes.RotationCount);
-            float halfWidth = mainCamera.orthographicSize * Screen.width / Mathf.Max(1, Screen.height) + 1f;
+            float halfWidth = mainCamera.orthographicSize * ViewWidth / Mathf.Max(1, Screen.height) + 1f;
             piece.X = MenuRange(-halfWidth, halfWidth);
             piece.Y = MenuRange(mainCamera.orthographicSize + 2f, mainCamera.orthographicSize + 7f);
             // Nearer pieces are larger, brighter and faster, which gives the background some depth.
@@ -116,7 +116,7 @@ namespace GC26.Tetris
 
         void DrawMenuTitle(float unit)
         {
-            float visibleWidth = 2f * mainCamera.orthographicSize * Screen.width / Mathf.Max(1, Screen.height);
+            float visibleWidth = 2f * mainCamera.orthographicSize * ViewWidth / Mathf.Max(1, Screen.height);
             float cell = Mathf.Min(0.5f, visibleWidth * 0.92f / TitleColumns);
             float left = -TitleColumns * cell / 2f + cell / 2f;
             float CenterY = HudLayout.MenuTitleY;

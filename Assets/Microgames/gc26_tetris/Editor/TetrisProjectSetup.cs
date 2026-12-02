@@ -75,8 +75,9 @@ namespace GC26.Tetris.EditorTools
                 PlayerSettings.companyName = "BlockDrop";
                 PlayerSettings.productName = "BlockDrop";
                 PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
-                PlayerSettings.defaultScreenWidth = 1000;
-                PlayerSettings.defaultScreenHeight = 900;
+                // A phone-shaped window: the game is made for phones held upright.
+                PlayerSettings.defaultScreenWidth = 540;
+                PlayerSettings.defaultScreenHeight = 960;
                 PlayerSettings.resizableWindow = true;
                 PlayerSettings.runInBackground = true;
 

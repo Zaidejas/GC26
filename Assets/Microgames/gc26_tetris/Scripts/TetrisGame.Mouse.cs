@@ -48,7 +48,8 @@ namespace GC26.Tetris
             Vector2 screen = mouse.position.ReadValue();
             bool moved = (screen - lastPlayMouse).sqrMagnitude > 1f;
             lastPlayMouse = screen;
-            if (screen.x < 0f || screen.y < 0f || screen.x >= Screen.width || screen.y >= Screen.height)
+            // Only inside the phone-shaped strip the game is drawn in.
+            if (screen.x < ViewLeft || screen.y < 0f || screen.x >= ViewLeft + ViewWidth || screen.y >= Screen.height)
                 return;
             Vector2 world = PointerWorld(screen);
 
