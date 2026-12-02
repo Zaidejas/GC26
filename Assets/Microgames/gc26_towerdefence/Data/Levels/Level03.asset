@@ -10,9 +10,9 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f46bc57db7574e19b7a20db49b98b525, type: 3}
-  m_Name: Level02
+  m_Name: Level03
   m_EditorClassIdentifier: 
-  displayName: Level 2
+  displayName: Level 3
   startGold: 250
   startLives: 20
   path:

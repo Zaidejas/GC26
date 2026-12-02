@@ -1,0 +1,7 @@
+{
+  "name": "GC26.Towerdefence.Editor",
+  "rootNamespace": "GC26.Towerdefence.Editor",
+  "references": ["GC26.Towerdefence"],
+  "includePlatforms": ["Editor"],
+  "autoReferenced": false
+}
