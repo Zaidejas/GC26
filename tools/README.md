@@ -73,6 +73,7 @@ python tools/check_names.py gc26_tetris     # только одна
 | Каждый `.cs` в `namespace GC26.<Name>` | `no namespace, wrap code in 'namespace GC26.Tetris'` |
 | Ключи `PlayerPrefs.X("...")` начинаются с ID | `PlayerPrefs key 'best' must start with 'gc26_tetris_'` |
 | `Application.persistentDataPath` напрямую — только WARN | `use MicrogameSave.Folder(Id) instead of ...` |
+| Иконка меню `Resources/<id>/<id>_icon.png` — PNG 256×256 (нет иконки — только WARN) | `gc26_tetris_icon.png: 512x512, must be 256x256` |
 
 Запрещённые имена: `GameManager`, `Manager`, `Game`, `Player`, `Enemy`, `Main`, `UI`, `HUD`, `Level`, `Level1`,
 `Menu`, `MainMenu`, `AudioManager`, `SoundManager`, `InputManager`, `GameController`, `Controller`, `Settings`,
