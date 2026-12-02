@@ -28,7 +28,9 @@ namespace GC26.Spinv
         public static void Vibrate(long milliseconds, int amplitude)
         {
             if (!Enabled) return;
-            if (requestPermission) Handheld.Vibrate();
+    #if UNITY_ANDROID || UNITY_IOS
+            if (requestPermission) Handheld.Vibrate(); // на Windows Handheld нет
+    #endif
     #if UNITY_ANDROID && !UNITY_EDITOR
             try
             {

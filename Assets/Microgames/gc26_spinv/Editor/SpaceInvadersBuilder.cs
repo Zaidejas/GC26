@@ -980,22 +980,22 @@ namespace GC26.Spinv
             var panel = MakePanel(canvas, "DebugPanel", new Color(ScreenDark.r, ScreenDark.g, ScreenDark.b, 0.95f));
             debug.panel = panel;
             panel.GetComponent<Image>().raycastTarget = true;
-            MakeText(panel.transform, "Title", "DEBUG", 100, TextAlignmentOptions.Center, center, new Vector2(0f, 950f), new Vector2(1000f, 140f)).color = yellow;
-            debug.infoText = MakeText(panel.transform, "Info", "", 34, TextAlignmentOptions.Center, center, new Vector2(0f, 820f), new Vector2(1240f, 110f));
+            MakeText(panel.transform, "Title", "DEBUG", 100, TextAlignmentOptions.Center, center, new Vector2(0f, 920f), new Vector2(1000f, 130f)).color = yellow;
+            debug.infoText = MakeText(panel.transform, "Info", "", 34, TextAlignmentOptions.Center, center, new Vector2(0f, 800f), new Vector2(1240f, 100f));
             debug.infoText.color = PhosphorMid;
 
             // Ряд номеров волн: сразу эта волна
-            MakeText(panel.transform, "WavesLabel", "GO TO WAVE", 36, TextAlignmentOptions.Center, center, new Vector2(0f, 715f), new Vector2(800f, 50f)).color = PhosphorMid;
+            MakeText(panel.transform, "WavesLabel", "GO TO WAVE", 36, TextAlignmentOptions.Center, center, new Vector2(0f, 705f), new Vector2(800f, 50f)).color = PhosphorMid;
             debug.waveButtons = new PressableButton[5];
             for (int i = 0; i < debug.waveButtons.Length; i++)
                 debug.waveButtons[i] = MakeArcadeButton(panel.transform, $"Wave{i + 1}Button", (i + 1).ToString(), false, center,
-                    new Vector2((i - 2) * 230f, 610f), new Vector2(200f, 120f));
+                    new Vector2((i - 2) * 230f, 615f), new Vector2(200f, 110f));
 
-            var size = new Vector2(540f, 120f);
+            var size = new Vector2(540f, 110f);
             PressableButton Cell(string name, string label, int row, int column)
             {
                 var button = MakeArcadeButton(panel.transform, name, label, false, center,
-                    new Vector2(column == 0 ? -290f : 290f, 450f - row * 150f), size);
+                    new Vector2(column == 0 ? -290f : 290f, 480f - row * 135f), size);
                 button.label.fontSize = 40f;
                 return button;
             }
@@ -1017,9 +1017,9 @@ namespace GC26.Spinv
             debug.unlockArcadeButton = Cell("ArcadeButton", "UNLOCK ARCADE", 7, 0);
             debug.achievementsButton = Cell("TrophiesButton", "TROPHIES 0/0", 7, 1);
             debug.resetSavesButton = Cell("ResetButton", "RESET SAVES", 8, 0);
-            ((RectTransform)debug.resetSavesButton.transform).anchoredPosition = new Vector2(0f, 450f - 8 * 150f);
+            ((RectTransform)debug.resetSavesButton.transform).anchoredPosition = new Vector2(0f, 480f - 8 * 135f);
 
-            debug.closeButton = MakeArcadeButton(panel.transform, "CloseButton", "CLOSE", true, center, new Vector2(0f, -960f), new Vector2(640f, 150f));
+            debug.closeButton = MakeArcadeButton(panel.transform, "CloseButton", "CLOSE", true, center, new Vector2(0f, -800f), new Vector2(640f, 130f));
             panel.SetActive(false);
         }
 

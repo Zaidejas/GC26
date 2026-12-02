@@ -7,7 +7,7 @@ using UnityEngine;
 namespace GC26.Spinv
 {
     // Сборка EXE для Windows: Tools → Space Invaders → Build Windows EXE. Папка Builds/Windows, файл TinyUFO.exe.
-    // Игра вертикальная, поэтому окно, а не полный экран: вертикальное 9:16, его можно растягивать.
+    // Игра вертикальная, поэтому окно 9:16, а не полный экран; размер окна не меняется.
     // Настройки игрока ставятся только на время сборки в копии проекта (в репозиторий их не коммитим)
     public static class SpaceInvadersWindowsBuild
     {
@@ -22,12 +22,15 @@ namespace GC26.Spinv
             File.Delete(ResultPath);
 
             PlayerSettings.productName = "Tiny UFO";
-            PlayerSettings.companyName = "Gekata";
+            // Своя «компания»: сохранения и размер окна в реестре не смешиваются с отдельной ПК-версией Tiny UFO
+            PlayerSettings.companyName = "Gekata Mobile";
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Standalone, ScriptingImplementation.Mono2x);
+            // Размер сборки не больше 100 МБ: выкидываем неиспользуемый код, данные сжимаем без потерь (LZ4HC)
+            PlayerSettings.SetManagedStrippingLevel(NamedBuildTarget.Standalone, ManagedStrippingLevel.High);
             PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
             PlayerSettings.defaultScreenWidth = 540;
             PlayerSettings.defaultScreenHeight = 960;
-            PlayerSettings.resizableWindow = true;
+            PlayerSettings.resizableWindow = false; // широкое окно ломает вертикальную раскладку
             PlayerSettings.runInBackground = false;
             var icon = AssetDatabase.LoadAssetAtPath<Texture2D>(IconPath);
             if (icon != null)
@@ -39,7 +42,7 @@ namespace GC26.Spinv
                 scenes = new[] { SpaceInvadersBuilder.MainScenePath },
                 locationPathName = OutputPath,
                 target = BuildTarget.StandaloneWindows64,
-                options = BuildOptions.None,
+                options = BuildOptions.CompressWithLz4HC,
             });
 
             string result = $"{report.summary.result} errors={report.summary.totalErrors} size={report.summary.totalSize} time={report.summary.totalTime}";

@@ -127,7 +127,9 @@ namespace GC26.Spinv
         void Close()
         {
             panel.SetActive(false);
-            Time.timeScale = SpinvDebug.Speed;
+            // Пока меню было открыто, игра могла встать на паузу (окно потеряло фокус) - тогда время стоит дальше
+            var pause = GetComponent<PauseMenu>();
+            Time.timeScale = pause != null && pause.IsPaused ? 0f : SpinvDebug.Speed;
         }
 
         void Run(System.Action action)
