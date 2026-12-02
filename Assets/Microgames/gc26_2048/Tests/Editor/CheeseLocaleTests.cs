@@ -33,6 +33,13 @@ namespace GC26._2048.Tests
         }
 
         [Test]
+        public void LobbyButtonSaysLobbyInEveryLanguage()
+        {
+            Assert.AreEqual("Lobby", CheeseLocale.Get("lobby", CheeseLanguage.English));
+            Assert.AreEqual("Lobby", CheeseLocale.Get("lobby", CheeseLanguage.Russian));
+        }
+
+        [Test]
         public void EveryItemHasANameInBothLanguages()
         {
             for (int level = 1; level <= CheeseRules.CheeseLevel; level++)

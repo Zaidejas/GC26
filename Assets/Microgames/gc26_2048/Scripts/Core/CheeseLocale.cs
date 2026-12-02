@@ -26,7 +26,8 @@ namespace GC26._2048
             ["new_game"] = new[] { "New game", "Новая игра" },
             ["rules"] = new[] { "Rules", "Правила" },
             ["settings"] = new[] { "Settings", "Настройки" },
-            ["exit"] = new[] { "Exit", "Выход" },
+            // RULES.md, rule 9: the button back to the GC26 menu says exactly "Lobby" in every language
+            ["lobby"] = new[] { "Lobby", "Lobby" },
             ["facts"] = new[] { "5 levels · 4×4 field · 200 moves", "5 уровней · поле 4×4 · 200 ходов" },
             ["menu"] = new[] { "Menu", "Меню" },
             ["score_caps"] = new[] { "SCORE", "ОЧКИ" },

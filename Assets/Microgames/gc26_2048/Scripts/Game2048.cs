@@ -48,7 +48,7 @@ namespace GC26._2048
         Image movesCard;
         RectTransform scoreCard, cheeseCard;
 
-        Button continueButton, playButton, exitButton, soundButton;
+        Button continueButton, playButton, soundButton;
         TextMeshProUGUI menuBestText, menuFindText;
         Image menuFindIcon;
 
@@ -88,7 +88,6 @@ namespace GC26._2048
         {
             _started = true;
             _exit = exit;
-            exitButton.gameObject.SetActive(MicrogameRunner.IsRunning);
         }
 
         void Start()
@@ -101,9 +100,13 @@ namespace GC26._2048
             }
         }
 
-        /// <summary>Saves and hands control back to the shell menu.</summary>
+        /// <summary>
+        /// The Lobby button (RULES.md, rule 9): saves and hands control back to the GC26 menu, once. Run on its own
+        /// (no shell) it only logs the score.
+        /// </summary>
         public void ExitToMenu(int score)
         {
+            CancelResults();
             if (playing) storage.SaveGame(session);
             var exit = _exit;
             _exit = null;
@@ -168,7 +171,7 @@ namespace GC26._2048
             ["restart"] = "restart", ["confirm_yes"] = "restart",
             ["rules"] = "rules",
             ["settings"] = "settings",
-            ["exit"] = "exit",
+            ["lobby"] = "exit",
             ["main_menu"] = "home",
             ["menu"] = "menu",
             ["close"] = "close", ["cancel"] = "close",
@@ -227,7 +230,7 @@ namespace GC26._2048
             }
             if (gameScreen.gameObject.activeSelf && playing) Show(Pause);
             else if (mapScreen.gameObject.activeSelf) ShowTitle();
-            else if (titleScreen.gameObject.activeSelf && MicrogameRunner.IsRunning) ExitToMenu(lastScore);
+            else if (titleScreen.gameObject.activeSelf) ExitToMenu(lastScore); // Esc / Back on the start screen = Lobby
         }
 
         void TryMove(Direction dir)
@@ -668,12 +671,12 @@ namespace GC26._2048
             playButton = CheeseUi.Button(s, loc["play"], true, art, () => { sound.Play(CheeseSound.Chime, 2); ShowMap(); }, 56f, IconFor("play"));
             ((RectTransform)playButton.transform).Place(0.06f, 0.737f, 0.94f, 0.802f);
 
-            var row = CheeseUi.Rect("Row", s).Place(0.06f, 0.82f, 0.94f, 0.872f);
+            // 124 units tall: the Lobby button is at least 120×120 at 1080×1920 (RULES.md, rule 9)
+            var row = CheeseUi.Rect("Row", s).Place(0.06f, 0.816f, 0.94f, 0.8806f);
             CheeseUi.RowGroup(row.gameObject, 24f);
             LocButton(row, "rules", false, () => OpenRules(null));
             LocButton(row, "settings", false, () => OpenSettings(null));
-            exitButton = LocButton(row, "exit", false, () => ExitToMenu(lastScore));
-            exitButton.gameObject.SetActive(false);
+            LocButton(row, "lobby", false, () => ExitToMenu(lastScore));
 
             Bind(CheeseUi.Label(s, "", 36f, CheeseArt.Light, TextAlignmentOptions.Center, true), "facts")
                 .rectTransform.Place(0.05f, 0.905f, 0.95f, 0.945f);
@@ -811,8 +814,11 @@ namespace GC26._2048
             mapMarker = marker.rectTransform;
             At(mapMarker, Vector2.zero, 190f);
 
-            var back = LocButton(s, "main_menu", false, ShowTitle);
-            ((RectTransform)back.transform).Place(0.2f, 0.9f, 0.8f, 0.958f);
+            // the map is also the end-of-level screen, so it has Lobby too (RULES.md, rule 9)
+            var row = CheeseUi.Rect("Row", s).Place(0.06f, 0.893f, 0.94f, 0.9576f);
+            CheeseUi.RowGroup(row.gameObject, 24f);
+            LocButton(row, "main_menu", false, ShowTitle);
+            LocButton(row, "lobby", false, () => ExitToMenu(lastScore));
             s.gameObject.SetActive(false);
             return s;
         }
@@ -927,6 +933,7 @@ namespace GC26._2048
             Btn(pause, "rules", false, () => OpenRules(Pause));
             Btn(pause, "settings", false, () => OpenSettings(Pause));
             Btn(pause, "main_menu", false, ShowTitle);
+            Btn(pause, "lobby", false, () => ExitToMenu(lastScore));
 
             var settings = Sheet(o, Settings, "settings");
             soundButton = SettingRow(settings, "sound", () => loc[sound.Enabled ? "on" : "off"], ToggleSound, SoundIcon());

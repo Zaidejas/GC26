@@ -14,6 +14,7 @@ namespace GC26._2048
 
         RectTransform safe;
         Rect lastSafe;
+        Vector2Int lastScreen;
         Vector2 lastSize;
 
         public void Init(RectTransform safeArea)
@@ -32,12 +33,19 @@ namespace GC26._2048
         void Refresh()
         {
             if (safe == null) return;
+            // Both can change on their own (Device Simulator, rotation, a resized window): the safe area is in screen
+            // pixels, so the anchors are stale when either one changed. Clamped, so a safe area that does not match
+            // the screen for a frame cannot push the game off the screen.
             var area = Screen.safeArea;
-            if (area != lastSafe && Screen.width > 0 && Screen.height > 0)
+            var screen = new Vector2Int(Screen.width, Screen.height);
+            if ((area != lastSafe || screen != lastScreen) && screen.x > 0 && screen.y > 0)
             {
                 lastSafe = area;
-                safe.anchorMin = new Vector2(area.xMin / Screen.width, area.yMin / Screen.height);
-                safe.anchorMax = new Vector2(area.xMax / Screen.width, area.yMax / Screen.height);
+                lastScreen = screen;
+                var min = new Vector2(area.xMin / screen.x, area.yMin / screen.y);
+                var max = new Vector2(area.xMax / screen.x, area.yMax / screen.y);
+                safe.anchorMin = new Vector2(Mathf.Clamp01(min.x), Mathf.Clamp01(min.y));
+                safe.anchorMax = new Vector2(Mathf.Clamp01(max.x), Mathf.Clamp01(max.y));
                 safe.offsetMin = safe.offsetMax = Vector2.zero;
             }
 
