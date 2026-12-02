@@ -27,7 +27,7 @@ namespace GC26._2048
             ["rules"] = new[] { "Rules", "Правила" },
             ["settings"] = new[] { "Settings", "Настройки" },
             ["exit"] = new[] { "Exit", "Выход" },
-            ["facts"] = new[] { "4×4 field · 8 items · 200 moves", "Поле 4×4 · 8 предметов · 200 ходов" },
+            ["facts"] = new[] { "5 levels · 4×4 field · 200 moves", "5 уровней · поле 4×4 · 200 ходов" },
             ["menu"] = new[] { "Menu", "Меню" },
             ["score_caps"] = new[] { "SCORE", "ОЧКИ" },
             ["moves_caps"] = new[] { "MOVES", "ХОДЫ" },
@@ -52,7 +52,8 @@ namespace GC26._2048
                 "4. Cheese is the last item: it stays on the field and does not merge any further.\n" +
                 "5. After every move, new grass or hay appears on the field.\n" +
                 "6. You have 200 moves. The game ends when you run out of moves or the field is full.\n" +
-                "7. Five moves after a cheese is made a mouse hole appears: a darker framed cell at the edge of the field. " +
+                "7. Levels: keep at least 1 cheese on the field until the moves run out, and the next level opens.\n" +
+                "8. Five moves after a cheese is made a mouse hole appears: a darker framed cell at the edge of the field. " +
                 "Every third move a mouse runs out of it across the row or column and eats every cheese on its way. " +
                 "If it got cheese, the hole is gone until the next cheese; if not, the hole moves to another cell.",
                 "1. Проведите пальцем вверх, вниз, влево или вправо — все предметы на поле сдвинутся.\n" +
@@ -61,7 +62,8 @@ namespace GC26._2048
                 "4. Сыр — последний предмет: он остаётся на поле и дальше не объединяется.\n" +
                 "5. После каждого хода на поле появляется новая трава или сено.\n" +
                 "6. У вас 200 ходов. Игра заканчивается, когда ходы кончатся или поле заполнится.\n" +
-                "7. Через 5 ходов после появления сыра возникает мышиная норка — тёмная клетка в рамке с краю поля. " +
+                "7. Уровни: сохраните хотя бы 1 сыр на поле до конца ходов — и откроется следующий уровень.\n" +
+                "8. Через 5 ходов после появления сыра возникает мышиная норка — тёмная клетка в рамке с краю поля. " +
                 "Каждый третий ход из неё выбегает мышь, перебегает ряд или столбец и съедает весь сыр на пути. " +
                 "Если мышь забрала сыр, норка исчезает до следующего сыра; если нет — переезжает в другую клетку."
             },
@@ -88,6 +90,18 @@ namespace GC26._2048
             ["debug"] = new[] { "Debug", "Отладка" },
             ["debug_title"] = new[] { "Cheats", "Читы" },
             ["cheat_cheese"] = new[] { "Add 1 cheese", "Добавить 1 сыр" },
+            ["levels"] = new[] { "Levels", "Уровни" },
+            ["level_n"] = new[] { "Level {0}", "Уровень {0}" },
+            ["goal"] = new[] { "Goal: keep 1 cheese on the field until the last move", "Цель: сохранить 1 сыр на поле до последнего хода" },
+            ["level_won"] = new[] { "Level {0} complete!", "Уровень {0} пройден!" },
+            ["level_lost"] = new[] { "Level {0} not complete", "Уровень {0} не пройден" },
+            ["won_reason"] = new[] { "You kept the cheese until the last move", "Вы сохранили сыр до последнего хода" },
+            ["lost_no_cheese"] = new[] { "Moves are over, but no cheese is left on the field", "Ходы закончились, а сыра на поле нет" },
+            ["lost_field_full"] = new[] { "The field filled up before the moves ran out", "Поле заполнилось раньше, чем закончились ходы" },
+            ["all_levels_done"] = new[] { "All levels complete!", "Все уровни пройдены!" },
+            ["next_level"] = new[] { "Next level", "Следующий уровень" },
+            ["level_locked"] = new[] { "Complete level {0} first", "Сначала пройдите уровень {0}" },
+            ["cheat_last_move"] = new[] { "Leave 1 move", "Оставить 1 ход" },
             ["cheat_no_room"] = new[] { "No free cell", "Нет свободной клетки" },
         };
 

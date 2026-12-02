@@ -56,6 +56,12 @@ namespace GC26._2048
         public Sprite Glow { get; }
         /// <summary>Rounded frame, outline only (transparent inside), 9-sliced; tint it with Image.color.</summary>
         public Sprite Ring { get; }
+        /// <summary>Circle with a dark outline (a level point on the map); tint it with Image.color.</summary>
+        public Sprite Circle { get; }
+        /// <summary>Plain circle without outline (the dots of the path between levels).</summary>
+        public Sprite Dot { get; }
+        /// <summary>Padlock in the ink colour of the button icons (a level that is not open yet).</summary>
+        public Sprite Lock { get; }
 
         public CheeseArt(string gameId)
         {
@@ -69,6 +75,9 @@ namespace GC26._2048
             Soft = MakeRounded(96, 30, 0, false);
             Glow = MakeGlow(128);
             Ring = MakeRing(96, 30, 10);
+            Circle = MakeRounded(128, 64, 8, true, false);
+            Dot = MakeRounded(32, 16, 0, false, false);
+            Lock = MakeLock(128);
         }
 
         public Sprite Item(int level) => level > 0 && level < items.Length ? items[level] : null;
@@ -166,7 +175,45 @@ namespace GC26._2048
             return sprite;
         }
 
-        Sprite MakeRounded(int size, int radius, int outline, bool withOutline)
+        Sprite MakeLock(int size)
+        {
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false)
+            {
+                wrapMode = TextureWrapMode.Clamp,
+                filterMode = FilterMode.Bilinear,
+                name = "gc26_2048_lock"
+            };
+            var px = new Color32[size * size];
+            Color32 ink = Ink;
+            float k = size / 128f;
+            for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+            {
+                float fx = (x + 0.5f) / k, fy = (y + 0.5f) / k; // in 128-unit space, y up
+                // body: rounded rectangle 28..100 × 14..72, radius 10
+                float bx = Mathf.Max(38f - fx, 0f, fx - 90f), by = Mathf.Max(24f - fy, 0f, fy - 62f);
+                float body = Mathf.Sqrt(bx * bx + by * by) - 10f;
+                // keyhole cut out of the body
+                float hole = Mathf.Min(Mathf.Sqrt((fx - 64f) * (fx - 64f) + (fy - 48f) * (fy - 48f)) - 8f,
+                    Mathf.Max(Mathf.Abs(fx - 64f) - 4f, Mathf.Max(30f - fy, fy - 48f)));
+                body = Mathf.Max(body, -hole);
+                // shackle: a 10-thick arc of radius 24 over the body, legs down into it
+                float sx = fx - 64f, sy = fy - 80f;
+                float arc = sy >= 0f ? Mathf.Abs(Mathf.Sqrt(sx * sx + sy * sy) - 24f) - 6f
+                    : Mathf.Max(Mathf.Abs(Mathf.Abs(sx) - 24f) - 6f, sy < -14f ? 1e3f : -1f);
+                float d = Mathf.Min(body, arc) * k;
+                byte a = (byte)Mathf.RoundToInt(255f * Mathf.Clamp01(0.5f - d));
+                px[y * size + x] = new Color32(ink.r, ink.g, ink.b, a);
+            }
+            tex.SetPixels32(px);
+            tex.Apply(false, true);
+            owned.Add(tex);
+            var sprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
+            owned.Add(sprite);
+            return sprite;
+        }
+
+        Sprite MakeRounded(int size, int radius, int outline, bool withOutline, bool sliced = true)
         {
             var tex = new Texture2D(size, size, TextureFormat.RGBA32, false)
             {
@@ -193,7 +240,7 @@ namespace GC26._2048
             tex.SetPixels32(px);
             tex.Apply(false, true);
             owned.Add(tex);
-            float b = radius + 2;
+            float b = sliced ? radius + 2 : 0;
             var sprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f, 0,
                 SpriteMeshType.FullRect, new Vector4(b, b, b, b));
             owned.Add(sprite);

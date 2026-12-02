@@ -9,7 +9,7 @@ namespace GC26._2048
         BoardFull
     }
 
-    /// <summary>One game: the board plus score, moves left, cheese on the field and the mouse. Plain C#.</summary>
+    /// <summary>One game of one level: the board plus score, moves left, cheese on the field and the mouse. Plain C#.</summary>
     public class CheeseSession
     {
         readonly Random rng;
@@ -24,6 +24,10 @@ namespace GC26._2048
         public int BestLevel { get; private set; }
         public EndReason Ended { get; private set; }
         public bool IsOver => Ended != EndReason.None;
+        /// <summary>Level on the map this game is played for (1 to <see cref="CheeseLevels.Count"/>).</summary>
+        public int Level { get; private set; } = 1;
+        /// <summary>The game is over and the level goal is met (see <see cref="CheeseLevels.IsWon"/>).</summary>
+        public bool Won => CheeseLevels.IsWon(Ended, Cheeses);
         /// <summary>Move limit this game started with (a game saved under an older limit keeps it).</summary>
         public int MoveLimit { get; private set; } = CheeseRules.MoveLimit;
         public int MovesMade => MoveLimit - MovesLeft;
@@ -35,11 +39,12 @@ namespace GC26._2048
             rng = new Random(seed);
         }
 
-        public void StartNew()
+        public void StartNew(int level = 1)
         {
             Board.Clear();
+            Level = CheeseLevels.Clamp(level);
             Score = 0;
-            MoveLimit = CheeseRules.MoveLimit;
+            MoveLimit = CheeseLevels.Moves(Level);
             MovesLeft = MoveLimit;
             CheeseShown = false;
             BestLevel = 0;
@@ -50,9 +55,10 @@ namespace GC26._2048
         }
 
         public void Restore(int[] cells, int score, int movesLeft, bool cheeseShown, int bestLevel,
-            int moveLimit = CheeseRules.MoveLimit)
+            int moveLimit = CheeseRules.MoveLimit, int level = 1)
         {
             Board.Load(cells);
+            Level = CheeseLevels.Clamp(level);
             MoveLimit = Math.Max(moveLimit, movesLeft);
             Score = score;
             MovesLeft = movesLeft;
@@ -98,6 +104,14 @@ namespace GC26._2048
             Mouse.CheeseAppeared();
             if (!Board.HasMoves()) Ended = EndReason.BoardFull;
             return e;
+        }
+
+        /// <summary>Debug cheat: only one move is left, so the end of the level can be checked quickly.</summary>
+        public bool CheatLastMove()
+        {
+            if (IsOver) return false;
+            MovesLeft = 1;
+            return true;
         }
 
         TileEvent? Spawn(int level)

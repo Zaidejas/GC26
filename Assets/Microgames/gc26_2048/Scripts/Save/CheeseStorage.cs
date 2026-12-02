@@ -22,15 +22,19 @@ namespace GC26._2048
         public int mouseCountdown;
         public int mouseRow;
         public int mouseCol;
+        /// <summary>Level on the map; 0 in saves made before there were levels (played as level 1).</summary>
+        public int level;
 
         /// <summary>The only limit there was before saves kept it.</summary>
         public const int LegacyMoveLimit = 150;
 
         public int MoveLimit => limit > 0 ? limit : LegacyMoveLimit;
+
+        public int Level => CheeseLevels.Clamp(level);
     }
 
     /// <summary>
-    /// Record, best item and sound in PlayerPrefs (keys gc26_2048_*), the current game as JSON
+    /// Record, best item, levels complete and sound in PlayerPrefs (keys gc26_2048_*), the current game as JSON
     /// in MicrogameSave.Folder(gc26_2048) — as RULES.md asks.
     /// </summary>
     public class CheeseStorage
@@ -54,6 +58,13 @@ namespace GC26._2048
         {
             get => PlayerPrefs.GetInt(MicrogameSave.Key(gameId, "best_level"), 0);
             set { PlayerPrefs.SetInt(MicrogameSave.Key(gameId, "best_level"), value); PlayerPrefs.Save(); }
+        }
+
+        /// <summary>Levels complete in a row from level 1; the next one is open on the map.</summary>
+        public int LevelsDone
+        {
+            get => CheeseLevels.ClampDone(PlayerPrefs.GetInt(MicrogameSave.Key(gameId, "levels_done"), 0));
+            set { PlayerPrefs.SetInt(MicrogameSave.Key(gameId, "levels_done"), CheeseLevels.ClampDone(value)); PlayerPrefs.Save(); }
         }
 
         public bool Sound
@@ -109,7 +120,8 @@ namespace GC26._2048
                 mouse = (int)s.Mouse.State,
                 mouseCountdown = s.Mouse.Countdown,
                 mouseRow = s.Mouse.Row,
-                mouseCol = s.Mouse.Col
+                mouseCol = s.Mouse.Col,
+                level = s.Level
             };
             try
             {
