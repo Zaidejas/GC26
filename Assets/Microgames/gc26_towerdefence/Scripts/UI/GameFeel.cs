@@ -44,16 +44,17 @@ namespace GC26.Towerdefence
             Vector3 at = enemy.transform.position;
             if (art != null)
                 art.FlashRing(at, Mathf.Max(0.3f, enemy.Data.size * 1.6f), enemy.Data.color, 0.25f, transform);
-            if (enemy.Data.gold > 0)
+            if (enemy.Data.gold > 0 && TowerdefenceSettings.FloatingNumbers)
                 Float($"+{enemy.Data.gold}", GoldColor, at + Vector3.up * 0.3f);
         }
 
         void OnEnemyLeaked(EnemyUnit enemy)
         {
             Vector3 castle = path != null ? path.CastlePosition : enemy.transform.position;
-            Float($"-{enemy.Data.livesLost}", LifeColor, castle + Vector3.up * 0.6f);
+            if (TowerdefenceSettings.FloatingNumbers)
+                Float($"-{enemy.Data.livesLost}", LifeColor, castle + Vector3.up * 0.6f);
             if (path != null) path.FlashCastle();
-            if (cameraFit != null) cameraFit.Shake(shakeStrength, shakeSeconds);
+            if (cameraFit != null && TowerdefenceSettings.CameraShake) cameraFit.Shake(shakeStrength, shakeSeconds);
         }
 
         void Float(string text, Color color, Vector3 position)

@@ -63,6 +63,7 @@ namespace GC26.Towerdefence
         GameObject _levelsPage;
         GameObject _howToPage;
         readonly List<(LevelData data, Image[] stars)> _levelStars = new();
+        SettingsView _settings;
         Vector2Int _appliedScreen;
 
         void Start()
@@ -74,6 +75,8 @@ namespace GC26.Towerdefence
                 return;
             }
             EnsureEventSystem();
+            // The settings screen is built from code here, so the scene needs no extra object.
+            _settings = gameObject.AddComponent<SettingsView>();
             Build();
             ShowMain();
         }
@@ -196,6 +199,10 @@ namespace GC26.Towerdefence
             var playLabel = CenterLabel(play.transform, "Play");
             playLabel.fontSize = 64f;
             playLabel.fontStyle = FontStyles.Bold;
+            y += 24f;
+            var settings = NewButton("Settings", page, Grey, () => _settings.Open());
+            Row((RectTransform)settings.transform, ref y, 110f);
+            CenterLabel(settings.transform, "Settings");
             y += 24f;
             var howTo = NewButton("HowTo", page, Grey, ShowHowTo);
             Row((RectTransform)howTo.transform, ref y, 110f);
