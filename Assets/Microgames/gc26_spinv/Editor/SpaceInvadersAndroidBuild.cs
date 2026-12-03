@@ -20,6 +20,7 @@ namespace GC26.Spinv
             Directory.CreateDirectory("Builds");
             File.Delete(ResultPath);
 
+            PlayerSettings.bundleVersion = SpinvVersion.Number; // в свойствах файла та же версия, что в меню
             PlayerSettings.productName = "Tiny UFO"; // так игра называется на телефоне
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, "com.gc26.spaceinvaders");
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.Portrait;

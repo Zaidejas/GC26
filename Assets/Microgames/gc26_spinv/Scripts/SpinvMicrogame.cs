@@ -18,7 +18,7 @@ namespace GC26.Spinv
         [Tooltip("Шаблон игры: всегда выключен, по PLAY с него делается копия")]
         public GameObject gameTemplate;
 
-        // Выход в общее меню. POWER OFF по решению автора закрывает приложение, поэтому сейчас не вызывается
+        // Выход в общее меню (оболочка GC26 / EhuOS): его вызывает POWER OFF, см. PowerOff
         Action<int> exit;
         GameObject currentGame;
 
@@ -31,6 +31,26 @@ namespace GC26.Spinv
         public void Begin(Action<int> exitCallback)
         {
             exit = exitCallback;
+        }
+
+        // POWER OFF (QUIT в меню и выключение после победы). Внутри оболочки закрывает только окно игры:
+        // глобальное возвращается и оболочка получает exit(score) ровно один раз.
+        // Сцена запущена отдельно (без оболочки) - останавливает Play / закрывает приложение, как раньше
+        public void PowerOff(int score = 0)
+        {
+            if (MicrogameRunner.IsRunning && exit != null)
+            {
+                var callback = exit;
+                exit = null;
+                RestoreGlobals();
+                callback(score);
+                return;
+            }
+    #if UNITY_EDITOR
+            UnityEditor.EditorApplication.isPlaying = false;
+    #else
+            Application.Quit();
+    #endif
         }
 
         void Awake()

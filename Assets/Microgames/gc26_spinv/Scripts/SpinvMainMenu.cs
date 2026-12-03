@@ -154,13 +154,7 @@ namespace GC26.Spinv
                 QuitNow();
         }
 
-        void QuitNow()
-        {
-    #if UNITY_EDITOR
-            UnityEditor.EditorApplication.isPlaying = false;
-    #else
-            Application.Quit();
-    #endif
-        }
+        // В оболочке GC26 закрывается только окно игры, отдельно - приложение (SpinvMicrogame.PowerOff)
+        void QuitNow() => flow.PowerOff(0);
     }
 }

@@ -21,6 +21,7 @@ namespace GC26.Spinv
             Directory.CreateDirectory("Builds/Windows");
             File.Delete(ResultPath);
 
+            PlayerSettings.bundleVersion = SpinvVersion.Number; // в свойствах файла та же версия, что в меню
             PlayerSettings.productName = "Tiny UFO";
             // Своя «компания»: сохранения и размер окна в реестре не смешиваются с отдельной ПК-версией Tiny UFO
             PlayerSettings.companyName = "Gekata Mobile";

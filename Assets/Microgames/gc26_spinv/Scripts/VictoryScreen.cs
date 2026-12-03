@@ -518,13 +518,11 @@ namespace GC26.Spinv
             else QuitGame();
         }
 
-        static void QuitGame()
+        // В оболочке GC26 закрывается только окно игры (с итоговым счётом), отдельно - приложение
+        void QuitGame()
         {
-    #if UNITY_EDITOR
-            UnityEditor.EditorApplication.isPlaying = false;
-    #else
-            Application.Quit();
-    #endif
+            // SpinvMicrogame всегда лежит в сцене игры: он и решает, окно закрыть или приложение
+            FindAnyObjectByType<SpinvMicrogame>().PowerOff(gm != null ? gm.Score : 0);
         }
 
         static void SetBlink(TMP_Text text, bool on)
