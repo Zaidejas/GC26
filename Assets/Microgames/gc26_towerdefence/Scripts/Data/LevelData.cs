@@ -33,6 +33,11 @@ namespace GC26.Towerdefence
             new(9.5f, 4.5f), new(9.5f, 7.8f), new(13.5f, 1.5f), new(13.5f, 4.5f), new(13.5f, 8f),
         };
 
+        [Header("Base")]
+        [Tooltip("Optional base art for this level (e.g. Art/Own/32px/Church_01): frames side by side, one tile each, " +
+                 "door at the bottom. Damage stages and the ruin frame are set on EnemyPath. Empty = the default base.")]
+        public Texture2D baseSheet;
+
         [Header("Content")]
         [Tooltip("Towers offered in the build menu, in this order.")]
         public TowerData[] towers;

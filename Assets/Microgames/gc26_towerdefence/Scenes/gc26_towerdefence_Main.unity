@@ -354,6 +354,9 @@ MonoBehaviour:
   level: {fileID: 100000044}
   allowVertical: 1
   art: {fileID: 100000053}
+  baseSheet: {fileID: 0}
+  baseFrameSize: 32
+  basePixelsPerTile: 32
   grassTile: {fileID: 21300000, guid: e9636158e0cf442a91cfdc93455112d1, type: 3}
   roadTile: {fileID: 21300000, guid: 6f44646281d446c2bc7f9cde142ba19f, type: 3}
   grassVariants:

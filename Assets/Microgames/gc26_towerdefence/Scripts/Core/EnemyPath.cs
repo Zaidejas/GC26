@@ -75,6 +75,37 @@ namespace GC26.Towerdefence
         SpriteRenderer _castle;
         float _castleFlash;
 
+        [Header("Base art (optional; replaces the grey castle square)")]
+        [Tooltip("Default base frames side by side, one tile each, drawn on the road's last tile (door at the bottom). " +
+                 "A level's own Base Sheet (LevelData) wins. Empty = the grey square.")]
+        [SerializeField] Texture2D baseSheet;
+        [SerializeField, Min(1)] int baseFrameSize = 32;
+        [SerializeField, Min(1)] int basePixelsPerTile = 32;
+        [Tooltip("Damage stages from whole to burning. A stage shows while lives left / start lives is at or below " +
+                 "its Lives Share; one frame = still, several = animation at Base Fps.")]
+        [SerializeField] BaseStage[] baseStages =
+        {
+            new() { livesShare = 1f, firstFrame = 0, frameCount = 1 },
+            new() { livesShare = 0.85f, firstFrame = 1, frameCount = 1 },
+            new() { livesShare = 0.65f, firstFrame = 2, frameCount = 1 },
+            new() { livesShare = 0.5f, firstFrame = 3, frameCount = 1 },
+            new() { livesShare = 0.35f, firstFrame = 4, frameCount = 2 },
+            new() { livesShare = 0.2f, firstFrame = 6, frameCount = 2 },
+        };
+        [Tooltip("Frame shown when the level is lost (0 lives). -1 = keep the last stage.")]
+        [SerializeField] int baseDefeatFrame = 8;
+        [SerializeField, Min(0.1f)] float baseFps = 4f;
+
+        [System.Serializable]
+        public class BaseStage
+        {
+            [Range(0f, 1f)] public float livesShare = 1f;
+            [Min(0)] public int firstFrame;
+            [Min(1)] public int frameCount = 1;
+        }
+
+        Sprite[] _baseFrames;
+
         /// <summary>Flashes the castle red for a moment (an enemy got in).</summary>
         public void FlashCastle() => _castleFlash = 1f;
 
@@ -86,9 +117,13 @@ namespace GC26.Towerdefence
                 if (renderer != null && frames.Length > 1)
                     renderer.sprite = frames[Mathf.FloorToInt(Time.time * grassFps + phase) % frames.Length];
 
-            if (_castle == null || _castleFlash <= 0f) return;
+            if (_castle == null) return;
+            if (_baseFrames != null) _castle.sprite = _baseFrames[BaseFrame()];
+            if (_castleFlash <= 0f) return;
             _castleFlash = Mathf.Max(0f, _castleFlash - Time.deltaTime * 3f);
-            _castle.color = Color.Lerp(CastleColor, new Color(1f, 0.3f, 0.3f), _castleFlash);
+            // Drawn base flashes towards red from white; the grey square from its grey.
+            Color normal = _baseFrames != null ? Color.white : CastleColor;
+            _castle.color = Color.Lerp(normal, new Color(1f, 0.3f, 0.3f), _castleFlash);
         }
         readonly List<GameObject> _roadView = new();
 
@@ -124,6 +159,23 @@ namespace GC26.Towerdefence
             _air = null;
             DrawRoad();
             LayoutChanged?.Invoke();
+        }
+
+        /// <summary>The base frame for the lives left: a damage stage (animated if it has several frames), or the ruin.</summary>
+        int BaseFrame()
+        {
+            int last = _baseFrames.Length - 1;
+            if (level == null || level.State == LevelState.Waiting) return 0; // whole behind the menu
+            if (level.State == LevelState.Lost && baseDefeatFrame >= 0) return Mathf.Min(baseDefeatFrame, last);
+            if (baseStages == null || baseStages.Length == 0 || level.StartLives <= 0) return 0;
+
+            float share = (float)level.Lives / level.StartLives;
+            BaseStage stage = baseStages[0];
+            foreach (var s in baseStages)
+                if (share <= s.livesShare + 0.0001f) stage = s;   // the most damaged stage that applies
+            int frame = stage.firstFrame;
+            if (stage.frameCount > 1) frame += Mathf.FloorToInt(Time.time * baseFps) % stage.frameCount;
+            return Mathf.Clamp(frame, 0, last);
         }
 
         /// <summary>Changes whenever a road or slot point of the current level changes.</summary>
@@ -231,7 +283,14 @@ namespace GC26.Towerdefence
                 }
                 _roadView.Add(band.gameObject);
             }
-            var castle = art.NewShape("Castle", art.Square, transform, MapToWorld(mapPoints[^1]), 1.1f, CastleColor, 3);
+            // The level's own base art first, then the default one set here.
+            Texture2D sheet = level != null && level.Data != null && level.Data.baseSheet != null ? level.Data.baseSheet : baseSheet;
+            _baseFrames = sheet != null
+                ? art.Frames(sheet, baseFrameSize, baseFrameSize, new Vector2(0.5f, 0.5f), basePixelsPerTile)
+                : null;
+            var castle = _baseFrames != null
+                ? art.NewShape("Base", _baseFrames[0], transform, MapToWorld(mapPoints[^1]), 1f, Color.white, 3)
+                : art.NewShape("Castle", art.Square, transform, MapToWorld(mapPoints[^1]), 1.1f, CastleColor, 3);
             _castle = castle;
             _roadView.Add(castle.gameObject);
         }

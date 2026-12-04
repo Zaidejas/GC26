@@ -1,13 +1,14 @@
 """Convert a Piskel project (.piskel) into a PNG sprite sheet for the game.
 
 Usage:
-    python piskel2png.py <file.piskel> <out.png> [--fps N] [--split]
+    python piskel2png.py <file.piskel> <out.png> [--fps N] [--split] [--include-hidden]
 
 - All visible layers are merged (bottom to top, with layer opacity), hidden frames are skipped.
 - Frames are placed left to right; a new row starts when the next frame would go past 1024 px
   (exam limit: textures at most 1024x1024).
 - Prints frame size, frame count, columns and fps, which go into the game data.
 - --fps N also writes N into the .piskel file, so the source keeps the chosen speed.
+- --include-hidden also takes frames hidden in Piskel (e.g. a frame kept aside on purpose).
 - --split writes every frame to its own PNG (out_01.png, out_02.png, ...): for frames that are
   separate variants (e.g. several grass tiles drawn on one canvas), not an animation.
 
@@ -106,7 +107,7 @@ def main():
     merged = []
     per_layer = [(layer_frames(l, fw, fh), float(l.get("opacity", 1))) for l in layers]
     for f in range(count):
-        if f in hidden: continue
+        if f in hidden and "--include-hidden" not in sys.argv: continue
         img = [[(0, 0, 0, 0)] * fw for _ in range(fh)]
         for frames, opacity in per_layer:     # first layer = bottom
             if f not in frames: continue
