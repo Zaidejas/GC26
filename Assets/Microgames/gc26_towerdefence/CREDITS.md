@@ -28,5 +28,5 @@ The sprite sheets were cut and repacked (only the frames the game uses, at most 
 ## Made by the team / Сделано нами
 
 Code, game design, levels, waves and all shapes drawn in code (circles, squares, stars, the play triangle).
-Pixel art in `Art/Own/` (sources in `Art/Own/Source~/*.piskel`): grass tiles `Grass_01`, `Grass_02`, `GrassPlain_01..03`; tower foundations `Foundation_01..06`; the base (church) `Church_01`; the lives icon `Icon_Lives`; the crystals icon `Icon_Crystals`; the HUD panel `Panel_Plain`; the hourglass `Icon_Hourglass`; the start wave button `Button_Go`; road tiles `Road_01`.
+Pixel art in `Art/Own/` (sources in `Art/Own/Source~/*.piskel`): grass tiles `Grass_01`, `Grass_02`, `GrassPlain_01..03`; tower foundations `Foundation_01..06`; the base (church) `Church_01`; the lives icon `Icon_Lives`; the crystals icon `Icon_Crystals`; the HUD panel `Panel_Plain`; the hourglass `Icon_Hourglass`; the start wave button `Button_Go`; road tiles `Road_01` and the brick road `Road_Brick` (straight, corner and 45 degree tiles; built by `Source~/build_road_brick.py`).
 Код, геймдизайн, уровни, волны и все фигуры, нарисованные кодом.

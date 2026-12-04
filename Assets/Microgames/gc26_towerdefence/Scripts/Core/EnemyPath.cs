@@ -250,76 +250,202 @@ namespace GC26.Towerdefence
         /// <summary>
         /// Own road tiles on every grid cell the road passes through, for runs of segments that go straight along
         /// the grid between tile centers. Straight tiles turn with the road, corners turn to join their two sides.
-        /// Returns the segments drawn this way; the others (diagonals, points off the grid) keep the old band.
+        /// With Match Joints (LevelData) the tiles also pick the turn or mirror that lines up the stone joints, and
+        /// 45 degree segments get the diagonal tiles (see DiagonalFits).
+        /// Returns the segments drawn this way; the others (other diagonals, points off the grid) keep the old band.
         /// </summary>
         HashSet<int> DrawOwnRoad()
         {
             var done = new HashSet<int>();
-            if (roadSheet == null || mapPoints == null) return done;
-            var frames = Sheet(roadSheet);
+            var data = level != null ? level.Data : null;
+            Texture2D sheet = data != null && data.roadSheet != null ? data.roadSheet : roadSheet;
+            if (sheet == null || mapPoints == null) return done;
+            var frames = Sheet(sheet);
             if (frames.Length == 0) return done;
+            bool joints = data != null && data.roadSheet != null && data.roadMatchJoints;
+            int diagonalFirst = roadCornerFrames.x + roadCornerFrames.y;
+            bool diagonals = joints && frames.Length >= diagonalFirst + DiagonalFrames;
 
             static bool OnGrid(float v) => Mathf.Abs(Mathf.Repeat(v, 1f) - 0.5f) < 0.01f;
             static Vector2Int CellOf(Vector2 p) => new(Mathf.FloorToInt(p.x), Mathf.FloorToInt(p.y));
-            var runs = new List<List<Vector2Int>>();
-            List<Vector2Int> run = null;
+            bool Straight(int i) => i >= 0 && i < mapPoints.Length - 1 && GridSegment(i) &&
+                (Mathf.Approximately(mapPoints[i].x, mapPoints[i + 1].x) || Mathf.Approximately(mapPoints[i].y, mapPoints[i + 1].y));
+            bool GridSegment(int i) => OnGrid(mapPoints[i].x) && OnGrid(mapPoints[i].y) && OnGrid(mapPoints[i + 1].x) && OnGrid(mapPoints[i + 1].y);
+            Vector2Int Step(int i) => new(System.Math.Sign(CellOf(mapPoints[i + 1]).x - CellOf(mapPoints[i]).x),
+                                          System.Math.Sign(CellOf(mapPoints[i + 1]).y - CellOf(mapPoints[i]).y));
+
+            // One chain of cells per run; diagonal cells carry their fixed frame, the others are picked below.
+            var runs = new List<List<RoadCell>>();
+            var pieces = new List<(Vector2Int cell, int frame)>();
+            List<RoadCell> run = null;
             for (int i = 0; i < mapPoints.Length - 1; i++)
             {
-                Vector2 a = mapPoints[i], b = mapPoints[i + 1];
-                bool fits = OnGrid(a.x) && OnGrid(a.y) && OnGrid(b.x) && OnGrid(b.y) && (Mathf.Approximately(a.x, b.x) || Mathf.Approximately(a.y, b.y));
-                if (!fits) { run = null; continue; }
+                Vector2Int from = CellOf(mapPoints[i]), to = CellOf(mapPoints[i + 1]);
+                bool diagonal = diagonals && DiagonalFits(i, Straight, Step);
+                if (!Straight(i) && !diagonal) { run = null; continue; }
                 done.Add(i);
-                Vector2Int from = CellOf(a), to = CellOf(b);
-                if (run == null) { run = new List<Vector2Int> { from }; runs.Add(run); }
-                var step = new Vector2Int(System.Math.Sign(to.x - from.x), System.Math.Sign(to.y - from.y));
-                for (var c = from; c != to;) { c += step; run.Add(c); }
+                if (run == null) { run = new List<RoadCell> { new RoadCell(from) }; runs.Add(run); }
+                var step = Step(i);
+                if (!diagonal)
+                {
+                    for (var c = from; c != to;) { c += step; run.Add(new RoadCell(c)); }
+                    continue;
+                }
+                // In, diagonal tiles, the joint change, out; corner pieces on both sides of every cell but the last.
+                int steps = to.x - from.x;
+                for (int k = 0; k <= steps; k++)
+                {
+                    int frame = k == 0 ? DiagonalIn : k == steps ? DiagonalOut : k == steps - 1 ? DiagonalChange : DiagonalTile;
+                    var c = from + step * k;
+                    if (k == 0) run[^1] = new RoadCell(c, diagonalFirst + frame);
+                    else run.Add(new RoadCell(c, diagonalFirst + frame));
+                    if (k == steps) break;
+                    bool late = k == steps - 1;
+                    // Upright screen: right of the cell = map y - 1, below the cell = map x + 1.
+                    pieces.Add((c + new Vector2Int(0, -1), diagonalFirst + (late ? DiagonalChangeRight : DiagonalRight)));
+                    pieces.Add((c + new Vector2Int(1, 0), diagonalFirst + (late ? DiagonalChangeBelow : DiagonalBelow)));
+                }
             }
 
             // Same seed idea as the grass, other start number, so the road looks the same every time.
             int seed = 29;
-            if (level != null && level.Data != null)
-                foreach (char ch in level.Data.name) seed = seed * 31 + ch;
+            if (data != null)
+                foreach (char ch in data.name) seed = seed * 31 + ch;
             var random = new System.Random(seed);
             Sprite Pick(Vector2Int range) =>
                 frames[Mathf.Clamp(range.x + random.Next(Mathf.Max(1, range.y)), 0, frames.Length - 1)];
+            // Tiles are chosen as seen on an upright screen (the art is drawn for it); a horizontal screen
+            // shows the same picture turned a quarter counter-clockwise, so every tile turns with it.
+            float screenTurn = IsVertical ? 0f : 90f;
+
+            static bool InField(Vector2Int cell) => cell.x >= 0 && cell.x < Columns && cell.y >= 0 && cell.y < Rows;
+            void Place(Sprite sprite, Vector2Int cell, float angle, bool flip)
+            {
+                if (!InField(cell)) return;
+                var tile = art.NewShape("Road", sprite, transform, CellCenter(cell), 1f, grassTint, 0);
+                tile.transform.rotation = Quaternion.Euler(0f, 0f, angle + screenTurn);
+                tile.flipX = flip;
+                _roadView.Add(tile.gameObject);
+            }
 
             foreach (var cells in runs)
             {
                 if (cells.Count < 2) continue;
+                var mortarIn = joints ? EntryJoints(cells) : null;
                 for (int k = 0; k < cells.Count; k++)
                 {
-                    var cell = cells[k];
-                    if (cell.x < 0 || cell.x >= Columns || cell.y < 0 || cell.y >= Rows) continue;
+                    var cell = cells[k].cell;
+                    if (!InField(cell)) continue;
+                    if (cells[k].frame >= 0) { Place(frames[cells[k].frame], cell, 0f, false); continue; }
                     // Neighbours along the road; the ends continue straight (into the edge, or under the castle).
-                    var prev = k > 0 ? cells[k - 1] : cell - (cells[1] - cells[0]);
-                    var next = k < cells.Count - 1 ? cells[k + 1] : cell + (cell - cells[k - 1]);
-                    Vector3 here = CellCenter(cell);
-                    Vector2Int a = WorldDir(CellCenter(prev) - here), b = WorldDir(CellCenter(next) - here);
-
-                    Sprite sprite;
-                    float angle;
-                    if (a == -b)
+                    var prev = k > 0 ? cells[k - 1].cell : cell - (cells[1].cell - cells[0].cell);
+                    var next = k < cells.Count - 1 ? cells[k + 1].cell : cell + (cell - cells[k - 1].cell);
+                    Vector2Int a = UprightDir(prev - cell), b = UprightDir(next - cell);
+                    bool straight = a == -b;
+                    var sprite = Pick(straight ? roadStraightFrames : roadCornerFrames);
+                    if (joints)
                     {
-                        sprite = Pick(roadStraightFrames);
-                        angle = (a.x != 0 ? 90f : 0f) + (random.Next(2) == 0 ? 0f : 180f); // drawn top to bottom
+                        var (quarters, flip) = FitJoints(straight ? StraightJoints : CornerJoints, a, b, mortarIn[k], random);
+                        Place(sprite, cell, quarters * 90f, flip);
                     }
+                    else if (straight)
+                        Place(sprite, cell, (a.x != 0 ? 90f : 0f) + (random.Next(2) == 0 ? 0f : 180f), false); // drawn top to bottom
                     else
-                    {
-                        sprite = Pick(roadCornerFrames);
-                        angle = CornerAngle(a, b);
-                    }
-                    var tile = art.NewShape("Road", sprite, transform, here, 1f, grassTint, 0);
-                    tile.transform.rotation = Quaternion.Euler(0f, 0f, angle);
-                    _roadView.Add(tile.gameObject);
+                        Place(sprite, cell, CornerAngle(a, b), false);
                 }
             }
+            foreach (var (cell, frame) in pieces) Place(frames[frame], cell, 0f, false);
             return done;
         }
 
-        Vector3 CellCenter(Vector2Int cell) => MapToWorld(new Vector2(cell.x + 0.5f, cell.y + 0.5f));
+        // Road_Brick: the 8 diagonal frames after the corners. Cut from two 64x64 drawings, see
+        // Art/Own/Source~/build_road_brick.py. Drawn for an upright screen: the road comes in from the left,
+        // runs down to the right at 45 degrees, and leaves at the bottom.
+        const int DiagonalFrames = 8;
+        const int DiagonalIn = 0, DiagonalRight = 1, DiagonalBelow = 2, DiagonalTile = 3;
+        const int DiagonalChange = 4, DiagonalChangeRight = 5, DiagonalChangeBelow = 6, DiagonalOut = 7;
 
-        static Vector2Int WorldDir(Vector3 d) =>
-            Mathf.Abs(d.x) > Mathf.Abs(d.y) ? new Vector2Int(d.x > 0 ? 1 : -1, 0) : new Vector2Int(0, d.y > 0 ? 1 : -1);
+        /// <summary>
+        /// A 45 degree segment can use the diagonal tiles when it runs as they are drawn (upright screen: down to the
+        /// right), is at least 2 tiles long, comes in from the left and goes on downwards along the grid.
+        /// </summary>
+        bool DiagonalFits(int i, Func<int, bool> straight, Func<int, Vector2Int> step)
+        {
+            Vector2 d = mapPoints[i + 1] - mapPoints[i];
+            if (!Mathf.Approximately(Mathf.Abs(d.x), Mathf.Abs(d.y)) || Mathf.Abs(d.x) < 1.99f) return false;
+            if (UprightDir(step(i)) != new Vector2Int(1, -1)) return false;
+            if (!straight(i - 1) || UprightDir(step(i - 1)) != new Vector2Int(1, 0)) return false;
+            return straight(i + 1) && UprightDir(step(i + 1)) == new Vector2Int(0, -1);
+        }
+
+        readonly struct RoadCell
+        {
+            public readonly Vector2Int cell;
+            public readonly int frame; // fixed frame (diagonal tiles), -1 = straight or corner, picked when drawn
+            public RoadCell(Vector2Int cell, int frame = -1) { this.cell = cell; this.frame = frame; }
+        }
+
+        // Stone joints, read off Road_Brick: for each road side of the tile as drawn (y up), true = the tile ends
+        // there in a mortar line, false = in stones. Neighbours must differ at a shared side, so there is always
+        // exactly one line of mortar. Straight: mortar at the top. Corner: mortar on the right, stones at the bottom.
+        static readonly (Vector2Int side, bool mortar)[] StraightJoints = { (new Vector2Int(0, 1), true), (new Vector2Int(0, -1), false) };
+        static readonly (Vector2Int side, bool mortar)[] CornerJoints = { (new Vector2Int(0, -1), false), (new Vector2Int(1, 0), true) };
+        const bool DiagonalInMortar = true;  // the "in" tile ends in mortar on its left
+        const bool DiagonalOutMortar = true; // the "out" tile ends in mortar at the bottom
+
+        /// <summary>
+        /// The joint each free tile needs on the side it comes in from. A straight or corner tile always ends in the
+        /// other joint than it starts, so along free tiles this is the same value; it is set by the diagonal tiles
+        /// next to them (the tile before "in", the one after "out"). Between two diagonals the "out" one wins.
+        /// </summary>
+        static bool[] EntryJoints(List<RoadCell> cells)
+        {
+            var need = new bool?[cells.Count];
+            bool? carry = null;
+            for (int k = 0; k < cells.Count; k++)
+            {
+                int f = cells[k].frame;
+                if (f < 0) need[k] = carry;
+                else if (k + 1 < cells.Count && cells[k + 1].frame < 0) carry = !DiagonalOutMortar; // tile after "out"
+            }
+            carry = null;
+            for (int k = cells.Count - 1; k >= 0; k--)
+            {
+                if (cells[k].frame < 0) need[k] ??= carry;
+                else carry = DiagonalInMortar; // tiles before "in"
+            }
+            var result = new bool[cells.Count];
+            for (int k = 0; k < cells.Count; k++) result[k] = need[k] ?? true;
+            return result;
+        }
+
+        /// <summary>A quarter-turn count and mirror that put the tile's road sides on a and b with the wanted joint at a.</summary>
+        static (int quarters, bool flip) FitJoints((Vector2Int side, bool mortar)[] sides, Vector2Int a, Vector2Int b,
+            bool mortarAtA, System.Random random)
+        {
+            var fits = new List<(int, bool)>();
+            for (int q = 0; q < 4; q++)
+            for (int m = 0; m < 2; m++)
+            {
+                Vector2Int s0 = Turn(sides[0].side, q, m == 1), s1 = Turn(sides[1].side, q, m == 1);
+                bool? atA = s0 == a && s1 == b ? sides[0].mortar : s1 == a && s0 == b ? sides[1].mortar : (bool?)null;
+                if (atA == mortarAtA) fits.Add((q, m == 1));
+            }
+            return fits.Count == 0 ? (0, false) : fits[random.Next(fits.Count)];
+        }
+
+        /// <summary>A side of the sprite after mirroring (flipX) and quarter turns counter-clockwise.</summary>
+        static Vector2Int Turn(Vector2Int v, int quarters, bool flip)
+        {
+            if (flip) v.x = -v.x;
+            for (int i = 0; i < quarters; i++) v = new Vector2Int(-v.y, v.x);
+            return v;
+        }
+
+        /// <summary>A map step (x right, y down) as seen on an upright screen, y up: map x runs down, map y runs left.</summary>
+        static Vector2Int UprightDir(Vector2Int map) => new(-map.y, -map.x);
+
+        Vector3 CellCenter(Vector2Int cell) => MapToWorld(new Vector2(cell.x + 0.5f, cell.y + 0.5f));
 
         /// <summary>The corner art joins down and right; each quarter turn (counter-clockwise) moves both sides on.</summary>
         static float CornerAngle(Vector2Int a, Vector2Int b)

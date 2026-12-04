@@ -38,6 +38,14 @@ namespace GC26.Towerdefence
                  "door at the bottom. Damage stages and the ruin frame are set on EnemyPath. Empty = the default base.")]
         public Texture2D baseSheet;
 
+        [Header("Road")]
+        [Tooltip("Optional road tiles for this level (e.g. Art/Own/32px/Road_Brick), laid out like the default road " +
+                 "sheet on EnemyPath. Empty = the default road.")]
+        public Texture2D roadSheet;
+        [Tooltip("Stones with joints (Road_Brick): tiles turn and mirror so the joints line up from tile to tile, " +
+                 "and 45 degree segments get the 8 diagonal tiles at the end of the sheet.")]
+        public bool roadMatchJoints;
+
         [Header("Content")]
         [Tooltip("Towers offered in the build menu, in this order.")]
         public TowerData[] towers;
