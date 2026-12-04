@@ -19,9 +19,11 @@ namespace GC26._2048Nastya
         public bool wonShown;
         public bool newBest;
         public int undos;     // undos used in this game: the first is free, later ones cost a gem
-        public int runeParts; // level 1 rune (Rune2048): parts that appeared, moves since part 2, assembled
+        public int runeParts; // runes (Rune2048): steps of the schedule done (on 4x4 one part each), moves since the last step
         public int runeTimer;
-        public bool runeDone;
+        public bool runeDone;    // the rune of victory is whole
+        public bool rune2Done;   // the second rune (6x6) is whole
+        public bool runeApplied; // the rune of victory plays the game
     }
 
     /// <summary>
@@ -74,15 +76,18 @@ namespace GC26._2048Nastya
             var data = new SaveData2048
             {
                 size = state.Board.Size,
-                cells = Array.ConvertAll(state.Board.ToValues(), v => v == Rune2048.Full ? 0 : v), // the used rune leaves anyway
+                // the whole runes leave the board anyway
+                cells = Array.ConvertAll(state.Board.ToValues(), v => v == Rune2048.Full || v == Rune2048.Rune2Full ? 0 : v),
                 score = state.Score,
                 moves = state.Moves,
                 wonShown = state.WonShown,
                 undos = state.Undos,
                 newBest = state.NewBest,
-                runeParts = state.RuneParts,
+                runeParts = state.RuneStep,
                 runeTimer = state.RuneTimer,
                 runeDone = state.RuneDone,
+                rune2Done = state.Rune2Done,
+                runeApplied = state.RuneApplied,
             };
             try
             {
@@ -126,7 +131,9 @@ namespace GC26._2048Nastya
                 data.score, Math.Max(best, LoadBest(data.size)), data.moves, data.wonShown)
             {
                 Undos = data.undos, NewBest = data.newBest,
-                RuneParts = data.runeParts, RuneTimer = data.runeTimer, RuneDone = data.runeDone,
+                RuneStep = data.runeParts, RuneTimer = data.runeTimer, RuneDone = data.runeDone, Rune2Done = data.rune2Done,
+                // saves from before runeApplied: on level 1 a whole rune always worked at once
+                RuneApplied = data.runeApplied || (data.runeDone && Rune2048.Count(data.size) == 1),
             };
             return state.IsOver ? null : state; // a finished game is never resumed
         }
@@ -168,7 +175,7 @@ namespace GC26._2048Nastya
             else if (data.cells == null || data.cells.Length != data.size * data.size)
                 problem = $"{data.cells?.Length ?? 0} cells for size {data.size}";
             else if (data.score < 0 || data.moves < 0) problem = "negative score or moves";
-            else if (data.runeParts < 0 || data.runeParts > 3 || data.runeTimer < 0) problem = "bad rune state";
+            else if (data.runeParts < 0 || data.runeParts > 4 || data.runeTimer < 0) problem = "bad rune state";
             else
             {
                 foreach (int v in data.cells)

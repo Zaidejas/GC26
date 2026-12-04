@@ -190,9 +190,11 @@ namespace GC26._2048Nastya
         }
         public void ShowGoal() => Show(Kind.Goal, goalPanel, fadeIn);
 
-        public void ShowGameOver(int score, int best)
+        /// <param name="runesClashed">Lost because parts of different runes joined: says so above the score.</param>
+        public void ShowGameOver(int score, int best, bool runesClashed = false)
         {
-            gameOverScoreText.SetText("Score  {0}\nBest  {1}", score, best);
+            if (runesClashed) gameOverScoreText.SetText("The runes clashed!\nScore  {0}\nBest  {1}", score, best);
+            else gameOverScoreText.SetText("Score  {0}\nBest  {1}", score, best);
             Show(Kind.GameOver, gameOverPanel, fadeIn);
         }
 

@@ -37,7 +37,7 @@ namespace GC26._2048Nastya.Tests
         {
             var s = State(0, 64, 64, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
             Assert.AreEqual(P1, Play(s, Direction2048.Left)?.Tile.Value);
-            Assert.AreEqual(1, s.RuneParts);
+            Assert.AreEqual(1, s.RuneStep);
         }
 
         [Test]
@@ -53,7 +53,7 @@ namespace GC26._2048Nastya.Tests
         public void Part2_ComesWithTile256()
         {
             var s = State(0, 128, 128, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, P1);
-            s.RuneParts = 1;
+            s.RuneStep = 1;
             Assert.AreEqual(P2, Play(s, Direction2048.Left)?.Tile.Value);
         }
 
@@ -61,7 +61,7 @@ namespace GC26._2048Nastya.Tests
         public void Part2_ComesWithScoreOver3000()
         {
             var s = State(2999, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, P1);
-            s.RuneParts = 1;
+            s.RuneStep = 1;
             Assert.AreEqual(P2, Play(s, Direction2048.Left)?.Tile.Value);
         }
 
@@ -69,7 +69,7 @@ namespace GC26._2048Nastya.Tests
         public void Part3_ComesAfter15MovesApart()
         {
             var s = State(0, P1, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, P2);
-            s.RuneParts = 2;
+            s.RuneStep = 2;
             Assert.AreNotEqual(P3, Play(s, Direction2048.Down)?.Tile.Value);
             Assert.AreEqual(1, s.RuneTimer);
             s.RuneTimer = Rune2048.Part3AfterMoves - 1;
@@ -80,7 +80,7 @@ namespace GC26._2048Nastya.Tests
         public void Part3_ComesAtOnceWhenTheFirstTwoJoin()
         {
             var s = State(0, P1, P2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
-            s.RuneParts = 2;
+            s.RuneStep = 2;
             Assert.AreEqual(P3, Play(s, Direction2048.Left)?.Tile.Value);
             Assert.IsTrue(s.Board.Contains(P12));
         }
@@ -89,15 +89,15 @@ namespace GC26._2048Nastya.Tests
         public void Level1_IsPassedWith2048AndTheRune()
         {
             var s = State(0, 1024, 1024, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
-            s.RuneParts = 3;
+            s.RuneStep = 3;
             var r = new MoveResult2048();
             Assert.IsTrue(s.TryMove(Direction2048.Left, new TileSpawner2048(new Random(1)), r, out _));
             Assert.IsFalse(s.ShouldShowWin(r), "2048 without the rune");
 
             s = State(0, 1024, 1024, 0, 0, P12, P3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
-            s.RuneParts = 3;
+            s.RuneStep = 3;
             Assert.IsTrue(s.TryMove(Direction2048.Left, new TileSpawner2048(new Random(1)), r, out _));
-            Assert.IsTrue(Rune2048.Assembled(r));
+            Assert.IsTrue(Rune2048.Made(r, Rune2048.Full));
             Assert.IsTrue(s.RuneDone);
             Assert.IsTrue(s.ShouldShowWin(r));
         }
@@ -106,8 +106,9 @@ namespace GC26._2048Nastya.Tests
         public void TheRune_PlaysToTheGoal_AndNeverLoses([Range(0, 19)] int seed)
         {
             var s = State(5000, 512, 256, 128, 64, 0, 0, 0, 0, 8, 4, 2, 0, 2, 0, 0, 0);
-            s.RuneParts = 3;
+            s.RuneStep = 3;
             s.RuneDone = true;
+            s.RuneApplied = true;
             var spawner = new TileSpawner2048(new Random(seed)) { Helpful = true };
             var r = new MoveResult2048();
             int moves = 0;
@@ -123,14 +124,110 @@ namespace GC26._2048Nastya.Tests
             Assert.IsTrue(s.ShouldShowWin(r));
         }
 
+        // ---------- level 2 (6x6): two runes ----------
+
+        const int Q1 = Rune2048.Rune2Part1, Q2 = Rune2048.Rune2Part2, Q12 = Rune2048.Rune2Part12, Q3 = Rune2048.Rune2Part3;
+
+        static GameState2048 State6(int score, params (int x, int y, int v)[] tiles)
+        {
+            var values = new int[36];
+            foreach (var t in tiles) values[t.y * 6 + t.x] = t.v;
+            return new GameState2048(Board2048.FromValues(6, values), score);
+        }
+
+        [Test]
+        public void SecondRune_JoinsInOrder_AndDifferentRunesClash()
+        {
+            Assert.AreEqual(Q12, Rune2048.Merge(Q1, Q2));
+            Assert.AreEqual(Rune2048.Rune2Full, Rune2048.Merge(Q12, Q3));
+            Assert.AreEqual(0, Rune2048.Merge(Q1, Q3));
+            Assert.AreEqual(Rune2048.Clash, Rune2048.Merge(P1, Q1));
+            Assert.AreEqual(Rune2048.Clash, Rune2048.Merge(Q12, P12));
+            Assert.AreEqual(0, Rune2048.Merge(Rune2048.Clash, P1));
+            foreach (int v in new[] { P1, P2, P12, P3, Rune2048.Full, Q1, Q2, Q12, Q3, Rune2048.Rune2Full, Rune2048.Clash })
+                Assert.IsTrue(Rune2048.IsRune(v), v.ToString());
+            Assert.IsFalse(Rune2048.IsRune(-5), "parts 1 and 3 never make one tile");
+            Assert.IsFalse(Rune2048.IsRune(-9), "pieces of both runes never make one tile");
+        }
+
+        [Test]
+        public void Clash_EndsTheGame()
+        {
+            var s = State6(0, (0, 0, P12), (1, 0, Q1), (0, 2, 2));
+            s.RuneStep = 4;
+            Play(s, Direction2048.Left);
+            Assert.IsTrue(s.Clashed);
+            Assert.IsTrue(s.IsOver);
+        }
+
+        [Test]
+        public void Level2_PartsComeOnItsOwnSchedule()
+        {
+            var s = State6(0, (0, 0, 16), (1, 0, 16));
+            Assert.AreEqual(P1, Play(s, Direction2048.Left)?.Tile.Value, "tile 32");
+
+            s = State6(0, (0, 0, 64), (1, 0, 64), (5, 5, P1));
+            s.RuneStep = 1;
+            Assert.AreEqual(P2, Play(s, Direction2048.Left)?.Tile.Value, "tile 128");
+            Assert.AreEqual(Q1, s.ExtraSpawn?.Tile.Value, "the second rune starts with it");
+
+            s = State6(0, (0, 0, P1), (1, 0, P2), (5, 5, Q1));
+            s.RuneStep = 2;
+            Assert.AreEqual(P3, Play(s, Direction2048.Left)?.Tile.Value, "1 and 2 joined");
+            Assert.AreEqual(Q2, s.ExtraSpawn?.Tile.Value);
+
+            s = State6(0, (0, 0, Q1), (0, 5, Q2), (3, 3, 2));
+            s.RuneStep = 3;
+            s.RuneTimer = Rune2048.Part3AfterMoves - 1;
+            Assert.AreEqual(Q3, Play(s, Direction2048.Right)?.Tile.Value, "15 moves apart");
+            Assert.AreEqual(4, s.RuneStep);
+            Assert.IsNull(s.ExtraSpawn);
+        }
+
+        [Test]
+        public void Level2_IsPassedWith4096AndBothRunes_TheRuneWaitsForYes()
+        {
+            var s = State6(0, (0, 0, 2048), (1, 0, 2048), (0, 1, P12), (1, 1, P3));
+            s.RuneStep = 4;
+            var r = new MoveResult2048();
+            Assert.IsTrue(s.TryMove(Direction2048.Left, new TileSpawner2048(new Random(1)), r, out _));
+            Assert.IsTrue(s.RuneDone);
+            Assert.IsFalse(s.RuneApplied, "level 2 asks first");
+            Assert.IsFalse(s.ShouldShowWin(r), "the second rune is missing");
+
+            s.Rune2Done = true;
+            Assert.IsTrue(s.ShouldShowWin(r));
+        }
+
+        [Test]
+        public void TheRune_PlaysTo4096On6x6([Range(0, 9)] int seed)
+        {
+            var s = State6(20000, (0, 0, 1024), (1, 0, 512), (2, 0, 256), (3, 0, 128), (0, 2, 8), (1, 2, 4));
+            s.RuneStep = 4;
+            s.RuneDone = s.Rune2Done = s.RuneApplied = true;
+            var spawner = new TileSpawner2048(new Random(seed));
+            var r = new MoveResult2048();
+            int moves = 0;
+            while (s.AutoplayDue)
+            {
+                var dir = Rune2048.AutoMove(s.Board);
+                Assert.IsTrue(dir.HasValue, "stuck after " + moves);
+                Assert.IsTrue(s.TryMove(dir.Value, spawner, r, out _));
+                Assert.IsFalse(s.IsOver);
+                Assert.Less(++moves, 400, "too long to watch");
+            }
+            Console.WriteLine($"6x6 autoplay seed {seed}: {moves} moves");
+            Assert.IsTrue(s.ShouldShowWin(r));
+        }
+
         [Test]
         public void Undo_BringsTheRuneBack()
         {
             var s = State(0, P1, P2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
-            s.RuneParts = 2;
+            s.RuneStep = 2;
             Play(s, Direction2048.Left);
             Assert.IsTrue(s.TryUndo());
-            Assert.AreEqual(2, s.RuneParts);
+            Assert.AreEqual(2, s.RuneStep);
             Assert.IsTrue(s.Board.Contains(P1) && s.Board.Contains(P2));
         }
 
@@ -150,11 +247,11 @@ namespace GC26._2048Nastya.Tests
                 Assert.IsFalse(store.UnlockAfter(4), "already open");
 
                 var s = State(10, P12, P3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2);
-                s.RuneParts = 3;
+                s.RuneStep = 3;
                 s.RuneTimer = 7;
                 store.SaveGame(s);
                 var loaded = store.LoadGame(0);
-                Assert.AreEqual(3, loaded.RuneParts);
+                Assert.AreEqual(3, loaded.RuneStep);
                 Assert.AreEqual(7, loaded.RuneTimer);
                 Assert.IsTrue(loaded.Board.Contains(P12) && loaded.Board.Contains(P3));
             }

@@ -365,11 +365,11 @@ namespace GC26._2048Nastya
             hud.SetScore(_state.Score, _state.Best);
             hud.SetUndoAvailable(_state.CanUndo && !_state.IsOver && !_state.AutoplayDue);
             if (spawned is TileSpawn2048 s && Rune2048.IsRune(s.Tile.Value) && _tutorial == null)
-                hud.ShowHint(true, RuneHint(s.Tile.Value));
+                hud.ShowHint(true, RuneHint(s.Tile.Value, Rune2048.Count(_state.Board.Size)));
             if (!hadNewBest && _state.NewBest) AddGems(Gems2048.NewBestReward); // once per game, play goes on
             _save.SaveGame(_state); // a finished game removes the save instead
             PlayMoveSound();
-            boardView.Play(_result, spawned, _state.Board, _onMoveShown);
+            boardView.Play(_result, spawned, _state.Board, _onMoveShown, _state.ExtraSpawn);
             return true;
         }
 
@@ -385,7 +385,7 @@ namespace GC26._2048Nastya
         {
             AdvanceTutorial();
             if (overlays.Open == Overlays2048.Kind.Goal) return;
-            if (Rune2048.Assembled(_result))
+            if (Rune2048.Made(_result, Rune2048.Full) || Rune2048.Made(_result, Rune2048.Rune2Full))
             {
                 UseRune();
                 return;
@@ -423,33 +423,57 @@ namespace GC26._2048Nastya
             return true;
         }
 
-        // ---------- the rune (level 1, Rune2048) ----------
+        // ---------- the runes (levels 1 and 2, Rune2048) ----------
 
-        static string RuneHint(int part) => part switch
+        /// <summary>The line under the board when rune parts appear; <paramref name="runes"/> is the level's rune count.</summary>
+        static string RuneHint(int part, int runes) => (part, runes) switch
         {
-            Rune2048.Part1 => "A rune part! Join the rune parts in the order they appear.",
-            Rune2048.Part2 => "The second rune part! Join it with the first one.",
-            _ => "The last rune part! Join it to the first two to finish the rune.",
+            (Rune2048.Part1, 1) => "A rune part! Join the rune parts in the order they appear.",
+            (Rune2048.Part2, 1) => "The second rune part! Join it with the first one.",
+            (Rune2048.Part3, 1) => "The last rune part! Join it to the first two to finish the rune.",
+            (Rune2048.Part1, _) => "A part of the rune of victory! Join rune parts in the order they appear.",
+            (Rune2048.Part2, _) => "A second rune! Join parts only with their own rune: mixing runes ends the game.",
+            (Rune2048.Part3, _) => "The last part of the rune of victory, and a new part of the second rune!",
+            _ => "The last part of the second rune!",
         };
 
-        /// <summary>The rune is whole: it leaves the board, glows over the whole screen, then wins or plays on by itself.</summary>
+        /// <summary>A rune is whole: it leaves the board and glows over the whole screen (two runes: one after the other).</summary>
         void UseRune()
         {
+            bool victory = Rune2048.Made(_result, Rune2048.Full), second = Rune2048.Made(_result, Rune2048.Rune2Full);
             _buffered = null;
-            _state.RemoveFullRune();
+            _state.RemoveFullRunes();
             boardView.Render(_state.Board);
             _save.SaveGame(_state);
             hud.ShowHint(false);
             if (sfx != null) sfx.Win();
-            _runeFx.Play(AfterRune);
+            if (victory && second) _runeFx.Play(0, () => _runeFx.Play(1, AfterRune));
+            else _runeFx.Play(victory ? 0 : 1, AfterRune);
             UpdateInput();
         }
 
+        /// <summary>
+        /// After the big rune: the level may be passed now; level 1 plays itself to the goal; level 2 waits for the
+        /// other rune, and once both are whole asks whether the rune of victory should finish the game.
+        /// </summary>
         void AfterRune()
         {
+            UpdateInput();
             if (TryShowWin()) return;
             if (_state.AutoplayDue) hud.ShowHint(true, $"The rune of victory plays to {_state.Goal} for you!");
-            UpdateInput();
+            else if (_state.RuneMissing) hud.ShowHint(true, "A rune is whole! Now finish the other one.");
+            else if (!_state.RuneApplied && _state.Board.MaxValue() < _state.Goal)
+                hud.ShowConfirm("Use the rune of victory?", $"It plays the game to {_state.Goal} for you. Or finish it yourself.",
+                    "Use", ApplyRune);
+        }
+
+        /// <summary>"Use" in the level 2 dialog: from now on the rune plays the moves (<see cref="Update"/>).</summary>
+        void ApplyRune()
+        {
+            _state.RuneApplied = true;
+            _save.SaveGame(_state);
+            hud.SetUndoAvailable(false);
+            hud.ShowHint(true, $"The rune of victory plays to {_state.Goal} for you!");
         }
 
         /// <summary>While the rune plays (<see cref="GameState2048.AutoplayDue"/>), one move after another by itself.</summary>
@@ -468,7 +492,7 @@ namespace GC26._2048Nastya
             _buffered = null;
             _save.Flush();
             if (sfx != null) sfx.Lose();
-            overlays.ShowGameOver(_state.Score, _state.Best);
+            overlays.ShowGameOver(_state.Score, _state.Best, _state.Clashed);
             UpdateInput();
         }
 
@@ -781,7 +805,7 @@ namespace GC26._2048Nastya
             512, 256, 128, 64,
             Rune2048.Part12, Rune2048.Part3, 0, 0,
             2, 0, 0, 0,
-        }, wonShown: false, runeParts: 3);
+        }, wonShown: false);
 
         /// <summary>Left joins the last rune parts with no 2048 yet: after the rune, the game plays itself to 2048.</summary>
         [ContextMenu("Debug: rune one move from whole, no 2048 (press Left)")]
@@ -791,7 +815,36 @@ namespace GC26._2048Nastya
             Rune2048.Part12, Rune2048.Part3, 0, 0,
             8, 4, 2, 0,
             2, 0, 0, 0,
-        }, wonShown: false, runeParts: 3);
+        }, wonShown: false);
+
+        /// <summary>6×6, the rune of victory already whole: Left finishes the second rune, then the "use it?" dialog.</summary>
+        [ContextMenu("Debug: 6x6, second rune one move from whole (press Left)")]
+        public void DebugAlmostSecondRune()
+        {
+            DebugSetBoard(new[]
+            {
+                1024, 512, 256, 128, 64, 32,
+                Rune2048.Rune2Part12, Rune2048.Rune2Part3, 0, 0, 0, 0,
+                16, 8, 4, 2, 0, 0,
+                0, 0, 0, 0, 0, 0,
+                0, 0, 0, 0, 0, 0,
+                2, 0, 0, 0, 0, 0,
+            }, wonShown: false);
+            _state.RuneDone = true;
+            _save.SaveGame(_state);
+        }
+
+        /// <summary>6×6: Left joins parts of different runes, which ends the game.</summary>
+        [ContextMenu("Debug: 6x6, runes one move from a clash (press Left)")]
+        public void DebugAlmostClash() => DebugSetBoard(new[]
+        {
+            Rune2048.Part12, Rune2048.Rune2Part1, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0,
+            2, 4, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0,
+        }, wonShown: false);
 
         [ContextMenu("Debug: open every level")]
         public void DebugUnlockLevels()
@@ -809,12 +862,14 @@ namespace GC26._2048Nastya
             512, 1024, 512, 1024,
         }, wonShown: _state != null && _state.WonShown);
 
-        void DebugSetBoard(int[] values, bool wonShown, int runeParts = 3)
+        void DebugSetBoard(int[] values, bool wonShown)
         {
             if (!Application.isPlaying || _state == null) { Debug.LogWarning($"[{Id}] debug boards work in Play mode"); return; }
             FinishAnimation();
-            Show(new GameState2048(Board2048.FromValues(BoardSize, values), _state.Score, _state.Best, _state.Moves, wonShown)
-                { RuneParts = runeParts }); // 3 = no more parts come; the rune is not whole yet
+            int size = (int)Math.Round(Math.Sqrt(values.Length));
+            // Every rune step done: no more parts come, and the runes are not whole yet.
+            Show(new GameState2048(Board2048.FromValues(size, values), _state.Score, _state.Best, _state.Moves, wonShown)
+                { RuneStep = Rune2048.Steps(size) });
             _save.SaveGame(_state);
         }
 

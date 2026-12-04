@@ -6,17 +6,19 @@ namespace GC26._2048Nastya
         public readonly Board2048 Board;
         public readonly int Score;
         public readonly int Moves;
-        public readonly int RuneParts, RuneTimer;
-        public readonly bool RuneDone;
+        public readonly int RuneStep, RuneTimer;
+        public readonly bool RuneDone, Rune2Done, RuneApplied;
 
         public UndoSnapshot2048(GameState2048 s, Board2048 board)
         {
             Board = board;
             Score = s.Score;
             Moves = s.Moves;
-            RuneParts = s.RuneParts;
+            RuneStep = s.RuneStep;
             RuneTimer = s.RuneTimer;
             RuneDone = s.RuneDone;
+            Rune2Done = s.Rune2Done;
+            RuneApplied = s.RuneApplied;
         }
     }
 
@@ -44,14 +46,26 @@ namespace GC26._2048Nastya
         /// <summary>No move is possible: game over.</summary>
         public bool IsOver;
 
-        /// <summary>Rune parts that have appeared in this game, 0..3 (<see cref="Rune2048"/>, level 1 only).</summary>
-        public int RuneParts;
+        /// <summary>Steps of the level's rune schedule done so far (<see cref="Rune2048.Due"/>).</summary>
+        public int RuneStep;
 
-        /// <summary>Moves since part 2 appeared while parts 1 and 2 are still apart.</summary>
+        /// <summary>Moves since the last rune step brought its parts.</summary>
         public int RuneTimer;
 
-        /// <summary>The rune was assembled: it plays the game by itself up to the goal.</summary>
+        /// <summary>The rune of victory was assembled.</summary>
         public bool RuneDone;
+
+        /// <summary>The second rune (level 2) was assembled.</summary>
+        public bool Rune2Done;
+
+        /// <summary>
+        /// The rune of victory is used: it plays the game by itself up to the goal. On level 1 at once;
+        /// on level 2 when the player says yes, once both runes are whole.
+        /// </summary>
+        public bool RuneApplied;
+
+        /// <summary>The parts that came together with <c>spawned</c> in the last move (level 2 brings two at once).</summary>
+        public TileSpawn2048? ExtraSpawn;
 
         /// <summary>Null when there is nothing to undo (new game, after a resume, right after an undo).</summary>
         public UndoSnapshot2048 Undo;
@@ -78,10 +92,21 @@ namespace GC26._2048Nastya
         }
 
         /// <summary>The level has a rune that is not assembled yet, so the goal tile alone does not win.</summary>
-        public bool RuneMissing => Rune2048.On(Board.Size) && !RuneDone;
+        public bool RuneMissing
+        {
+            get
+            {
+                int count = Rune2048.Count(Board.Size);
+                return (count >= 1 && !RuneDone) || (count >= 2 && !Rune2Done);
+            }
+        }
 
-        /// <summary>The assembled rune plays the moves until the goal tile appears; the player only watches.</summary>
-        public bool AutoplayDue => Rune2048.On(Board.Size) && RuneDone && !Board.Contains(Rune2048.Full) && Board.MaxValue() < Goal;
+        /// <summary>The rune of victory plays the moves until the goal tile appears; the player only watches.</summary>
+        public bool AutoplayDue => RuneApplied && !Board.Contains(Rune2048.Full) && !Board.Contains(Rune2048.Rune2Full)
+                                   && Board.MaxValue() < Goal;
+
+        /// <summary>Two parts of different runes joined on the board: the game is lost.</summary>
+        public bool Clashed => Board.Contains(Rune2048.Clash);
 
         /// <summary>
         /// Plays one move (TDD 5.2, steps 1-4): move, score, spawn, game-over check.
@@ -105,36 +130,36 @@ namespace GC26._2048Nastya
             Score += result.ScoreGained;
             if (Score > Best) { Best = Score; NewBest = true; }
             Moves++;
-            if (Rune2048.Assembled(result)) RuneDone = true;
-            if (RuneParts == 2) RuneTimer++;
+            RuneTimer++;
+            if (Rune2048.Made(result, Rune2048.Full))
+            {
+                RuneDone = true;
+                if (Rune2048.Count(Board.Size) == 1) RuneApplied = true; // level 1: the rune works at once
+            }
+            if (Rune2048.Made(result, Rune2048.Rune2Full)) Rune2Done = true;
+            bool clash = Rune2048.Made(result, Rune2048.Clash);
 
-            int part = DueRunePart();
-            if (part != 0) { spawned = spawner.SpawnValue(Board, part); RuneParts++; }
+            ExtraSpawn = null;
+            var parts = clash ? null : Rune2048.Due(Board.Size, RuneStep, Board.MaxValue(), Score, RuneTimer, Board);
+            if (parts != null && Board.EmptyCount() >= parts.Length) // else the parts wait for a move with room
+            {
+                spawned = spawner.SpawnValue(Board, parts[0]);
+                if (parts.Length > 1) ExtraSpawn = spawner.SpawnValue(Board, parts[1]);
+                RuneStep++;
+                RuneTimer = 0;
+            }
             else spawned = auto ? spawner.SpawnBlessed(Board) : spawner.Spawn(Board, result.Merges.Count > 0);
-            IsOver = !Board.HasMoves();
+            IsOver = clash || !Board.HasMoves();
             return true;
         }
 
-        /// <summary>The rune part that appears with this move's spawn, or 0 (<see cref="Rune2048"/>).</summary>
-        int DueRunePart()
-        {
-            if (!RuneMissing) return 0;
-            int max = Board.MaxValue();
-            switch (RuneParts)
-            {
-                case 0: return max >= Rune2048.Part1Tile || Score > Rune2048.Part1Score ? Rune2048.Part1 : 0;
-                case 1: return max >= Rune2048.Part2Tile || Score > Rune2048.Part2Score ? Rune2048.Part2 : 0;
-                case 2: return RuneTimer >= Rune2048.Part3AfterMoves || Board.Contains(Rune2048.Part12) ? Rune2048.Part3 : 0;
-                default: return 0;
-            }
-        }
-
-        /// <summary>The used rune leaves the board (its big animation plays instead).</summary>
-        public void RemoveFullRune()
+        /// <summary>The whole runes leave the board (their big animation plays instead).</summary>
+        public void RemoveFullRunes()
         {
             for (int y = 0; y < Board.Size; y++)
                 for (int x = 0; x < Board.Size; x++)
-                    if (Board.Get(x, y) is Tile2048 t && t.Value == Rune2048.Full) Board.Remove(x, y);
+                    if (Board.Get(x, y) is Tile2048 t && (t.Value == Rune2048.Full || t.Value == Rune2048.Rune2Full))
+                        Board.Remove(x, y);
             IsOver = !Board.HasMoves();
         }
 
@@ -152,9 +177,11 @@ namespace GC26._2048Nastya
             Board = Undo.Board;
             Score = Undo.Score;
             Moves = Undo.Moves;
-            RuneParts = Undo.RuneParts;
+            RuneStep = Undo.RuneStep;
             RuneTimer = Undo.RuneTimer;
             RuneDone = Undo.RuneDone;
+            Rune2Done = Undo.Rune2Done;
+            RuneApplied = Undo.RuneApplied;
             Undo = null;
             IsOver = !Board.HasMoves();
             return true;

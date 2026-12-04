@@ -52,7 +52,7 @@ namespace GC26._2048Nastya
         Action _onDone;
         readonly List<Slide> _slides = new List<Slide>(16);
         readonly List<int> _popIds = new List<int>(8);
-        int _spawnId; // 0 = no spawn
+        int _spawnId, _spawnId2; // 0 = no spawn; the second one when a move brings two rune parts
 
         // Invalid-move bump.
         Coroutine _bump;
@@ -114,7 +114,8 @@ namespace GC26._2048Nastya
         /// new tile grows, also in parallel. <paramref name="board"/> is the model board after the move and
         /// the spawn. <paramref name="onDone"/> runs when the animation ends, naturally or via FinishNow.
         /// </summary>
-        public void Play(MoveResult2048 result, TileSpawn2048? spawned, Board2048 board, Action onDone)
+        public void Play(MoveResult2048 result, TileSpawn2048? spawned, Board2048 board, Action onDone,
+            TileSpawn2048? spawned2 = null)
         {
             FinishNow(); // the caller should have done it; never run two animations at once
             _board = board;
@@ -134,6 +135,7 @@ namespace GC26._2048Nastya
             _popIds.Clear();
             foreach (var merge in result.Merges) _popIds.Add(merge.NewTile.Id);
             _spawnId = spawned?.Tile.Id ?? 0;
+            _spawnId2 = spawned2?.Tile.Id ?? 0;
 
             if (!isActiveAndEnabled || _theme == null)
             {
@@ -221,11 +223,11 @@ namespace GC26._2048Nastya
             foreach (int id in _popIds)
                 if (_views.TryGetValue(id, out var view)) view.Rect.localScale = new Vector3(pop, pop, 1f);
 
+            float s = Tween2048.EaseOut(Tween2048.Progress(t, _theme.spawn));
             if (_spawnId != 0 && _views.TryGetValue(_spawnId, out var spawn))
-            {
-                float s = Tween2048.EaseOut(Tween2048.Progress(t, _theme.spawn));
                 spawn.Rect.localScale = new Vector3(s, s, 1f);
-            }
+            if (_spawnId2 != 0 && _views.TryGetValue(_spawnId2, out var spawn2))
+                spawn2.Rect.localScale = new Vector3(s, s, 1f);
         }
 
         IEnumerator BumpRoutine(RectTransform target, Vector2 offset, float duration)

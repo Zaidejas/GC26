@@ -88,7 +88,7 @@ namespace GC26._2048Nastya.Tests
             game.FinishAnimation();
             game.State.Board = Board2048.FromValues(4, values);
             game.State.IsOver = !game.State.Board.HasMoves();
-            game.State.RuneParts = 3; // no rune part takes the place of the 2 or 4 the tests expect
+            game.State.RuneStep = 3; // no rune part takes the place of the 2 or 4 the tests expect
             View().Render(game.State.Board);
         }
 

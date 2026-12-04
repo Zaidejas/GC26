@@ -19,6 +19,8 @@ namespace GC26._2048Nastya
         Image[] _strokes, _halos;
         Coroutine _play;
         Action _onDone;
+        int _which;
+        Color _ink;
 
         public bool IsPlaying => _play != null;
 
@@ -38,7 +40,7 @@ namespace GC26._2048Nastya
             fx._rune.SetParent(rect, false);
             fx._halos = new Image[3];
             fx._strokes = new Image[3];
-            for (int i = 0; i < 3; i++) fx._halos[i] = fx.Stroke("Halo" + i, new Color(TileView2048.RuneInk.r, TileView2048.RuneInk.g, TileView2048.RuneInk.b, 0.35f));
+            for (int i = 0; i < 3; i++) fx._halos[i] = fx.Stroke("Halo" + i, Color.clear);
             for (int i = 0; i < 3; i++) fx._strokes[i] = fx.Stroke("Stroke" + i, Color.white);
             go.SetActive(false);
             return fx;
@@ -53,11 +55,16 @@ namespace GC26._2048Nastya
             return image;
         }
 
-        /// <summary>Plays once; <paramref name="onDone"/> runs at the end (not if the game closes meanwhile).</summary>
-        public void Play(Action onDone)
+        /// <summary>
+        /// Plays once for rune <paramref name="rune"/> (0 = victory, 1 = the second rune);
+        /// <paramref name="onDone"/> runs at the end (not if the game closes meanwhile).
+        /// </summary>
+        public void Play(int rune, Action onDone)
         {
             Stop();
             _onDone = onDone;
+            _which = rune;
+            _ink = TileView2048.RuneInk[rune];
             gameObject.SetActive(true);
             transform.SetAsLastSibling();
             _play = StartCoroutine(PlayRoutine());
@@ -69,8 +76,9 @@ namespace GC26._2048Nastya
             float side = Mathf.Min(area.width, area.height) * 0.6f;
             for (int i = 0; i < 3; i++)
             {
-                TileView2048.PlaceStroke(_strokes[i].rectTransform, i, side);
-                TileView2048.PlaceStroke(_halos[i].rectTransform, i, side);
+                TileView2048.PlaceStroke(_strokes[i].rectTransform, _which, i, side);
+                TileView2048.PlaceStroke(_halos[i].rectTransform, _which, i, side);
+                _halos[i].color = new Color(_ink.r, _ink.g, _ink.b, 0.35f);
                 _halos[i].rectTransform.sizeDelta = Vector2.Scale(_halos[i].rectTransform.sizeDelta, new Vector2(3f, 1.15f));
                 _strokes[i].color = Color.white;
                 _strokes[i].enabled = _halos[i].enabled = false;
@@ -110,8 +118,8 @@ namespace GC26._2048Nastya
                 _rune.localScale = Vector3.one * (1f + 0.08f * pulse);
                 for (int i = 0; i < 3; i++)
                 {
-                    _halos[i].color = new Color(TileView2048.RuneInk.r, TileView2048.RuneInk.g, TileView2048.RuneInk.b, 0.3f + 0.5f * pulse);
-                    _strokes[i].color = Color.Lerp(Color.white, TileView2048.RuneInk, pulse);
+                    _halos[i].color = new Color(_ink.r, _ink.g, _ink.b, 0.3f + 0.5f * pulse);
+                    _strokes[i].color = Color.Lerp(Color.white, _ink, pulse);
                 }
                 yield return null;
             }

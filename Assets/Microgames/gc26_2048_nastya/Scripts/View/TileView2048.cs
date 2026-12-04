@@ -31,9 +31,11 @@ namespace GC26._2048Nastya
         public bool IsPulsing => enabled && Glow > 0f && (Value >= GameState2048.WinValue || Rune2048.IsRune(Value));
 
         // Rune tiles have their own colours in every theme, so they stand out from the numbers.
-        public static readonly Color RunePartColor = Theme2048.Hex(0x2E1A5C);
-        public static readonly Color RuneFullColor = Theme2048.Hex(0x5A2FB8);
-        public static readonly Color RuneInk = Theme2048.Hex(0x8FF7FF);
+        // Index 0: the rune of victory (violet, cyan strokes); 1: the second rune (deep teal, gold strokes).
+        public static readonly Color[] RunePartColor = { Theme2048.Hex(0x2E1A5C), Theme2048.Hex(0x0E3B37) };
+        public static readonly Color[] RuneFullColor = { Theme2048.Hex(0x5A2FB8), Theme2048.Hex(0x1C7A6C) };
+        public static readonly Color[] RuneInk = { Theme2048.Hex(0x8FF7FF), Theme2048.Hex(0xFFD36B) };
+        static readonly Color ClashColor = Theme2048.Hex(0x8E1B2B);
 
         Color _glowColor;
         Image[] _strokes; // the rune drawn in strokes, made on the first rune tile
@@ -73,36 +75,46 @@ namespace GC26._2048Nastya
             enabled = glow != null && Glow > 0f && value >= GameState2048.WinValue;
         }
 
-        /// <summary>A rune part: violet tile, its strokes in light cyan, a pulsing cyan glow; the whole rune glows stronger.</summary>
+        /// <summary>
+        /// A rune part: its rune's dark tile, its strokes, a pulsing glow in the stroke colour; the whole rune glows
+        /// stronger. A clash of two runes is a red tile with an X.
+        /// </summary>
         void SetRune(int value, float tileSize)
         {
-            bool full = value == Rune2048.Full;
-            background.color = full ? RuneFullColor : RunePartColor;
-            label.SetText("");
+            bool clash = value == Rune2048.Clash;
+            int rune = clash ? 0 : Rune2048.Which(value);
+            bool full = !clash && Rune2048.Parts(value) == 7;
+            var ink = clash ? Color.white : RuneInk[rune];
+            background.color = clash ? ClashColor : full ? RuneFullColor[rune] : RunePartColor[rune];
+            label.color = Color.white;
+            label.fontSize = ClashFontSize * tileSize / Theme2048.ReferenceTileSize;
+            label.SetText(clash ? "X" : "");
             Value = value;
-            Glow = full ? 1f : 0.8f;
+            Glow = full || clash ? 1f : 0.8f;
             if (glow != null)
             {
                 glow.enabled = true;
-                _glowColor = RuneInk;
+                _glowColor = clash ? ClashColor : ink;
                 _glowColor.a = Glow * glowAlpha;
                 glow.color = _glowColor;
             }
             if (outline != null)
             {
                 outline.enabled = true;
-                outline.effectColor = new Color(RuneInk.r, RuneInk.g, RuneInk.b, 0.8f);
+                outline.effectColor = new Color(ink.r, ink.g, ink.b, 0.8f);
                 float w = outlineWidth * tileSize / Theme2048.ReferenceTileSize;
                 outline.effectDistance = new Vector2(w, -w);
             }
             enabled = glow != null;
         }
 
-        /// <summary>Shows the strokes of the rune parts this tile holds (none for a number).</summary>
+        const float ClashFontSize = 110f; // the clash X, as big as a one-digit number
+
+        /// <summary>Shows the strokes of the rune parts this tile holds (none for a number or a clash).</summary>
         void ShowRune(int value, float tileSize)
         {
-            int mask = Rune2048.IsRune(value) ? -value : 0;
-            if (mask == 0 && _strokes == null) return;
+            int parts = Rune2048.IsRune(value) ? Rune2048.Parts(value) : 0;
+            if (parts == 0 && _strokes == null) return;
             if (_strokes == null)
             {
                 _strokes = new Image[3];
@@ -112,43 +124,51 @@ namespace GC26._2048Nastya
                     go.transform.SetParent(transform, false);
                     _strokes[i] = go.GetComponent<Image>();
                     _strokes[i].raycastTarget = false;
-                    _strokes[i].color = RuneInk;
                 }
             }
+            int rune = parts == 0 ? 0 : Rune2048.Which(value);
             for (int i = 0; i < 3; i++)
             {
-                bool on = (mask & (1 << i)) != 0;
+                bool on = (parts & (1 << i)) != 0;
                 _strokes[i].gameObject.SetActive(on);
-                if (on) PlaceStroke(_strokes[i].rectTransform, i, tileSize * 0.8f);
+                if (!on) continue;
+                _strokes[i].color = RuneInk[rune];
+                PlaceStroke(_strokes[i].rectTransform, rune, i, tileSize * 0.8f);
             }
         }
 
         /// <summary>
-        /// Stroke <paramref name="i"/> of the rune inside a square of <paramref name="side"/>: a staff (part 1),
-        /// an arm rising to the left (part 2) and an arm falling to the right (part 3). Shared with the big rune.
+        /// Stroke <paramref name="i"/> (part i + 1) of rune <paramref name="rune"/> inside a square of <paramref name="side"/>.
+        /// The rune of victory: a staff, an arm rising to the left, an arm falling to the right.
+        /// The second rune: a staff on the left and a triangle pointing right, made of two arms. Shared with the big rune.
         /// </summary>
-        public static void PlaceStroke(RectTransform stroke, int i, float side)
+        public static void PlaceStroke(RectTransform stroke, int rune, int i, float side)
         {
             stroke.anchorMin = stroke.anchorMax = stroke.pivot = new Vector2(0.5f, 0.5f);
             float w = side * 0.09f;
-            switch (i)
+            Vector2 at;
+            float length, angle;
+            if (rune == 0)
             {
-                case 0:
-                    stroke.anchoredPosition = Vector2.zero;
-                    stroke.sizeDelta = new Vector2(w, side * 0.85f);
-                    stroke.localRotation = Quaternion.identity;
-                    break;
-                case 1:
-                    stroke.anchoredPosition = new Vector2(-side * 0.15f, side * 0.2f);
-                    stroke.sizeDelta = new Vector2(w, side * 0.45f);
-                    stroke.localRotation = Quaternion.Euler(0f, 0f, 40f);
-                    break;
-                default:
-                    stroke.anchoredPosition = new Vector2(side * 0.15f, -side * 0.12f);
-                    stroke.sizeDelta = new Vector2(w, side * 0.45f);
-                    stroke.localRotation = Quaternion.Euler(0f, 0f, 40f);
-                    break;
+                switch (i)
+                {
+                    case 0: at = Vector2.zero; length = 0.85f; angle = 0f; break;
+                    case 1: at = new Vector2(-0.15f, 0.2f); length = 0.45f; angle = 40f; break;
+                    default: at = new Vector2(0.15f, -0.12f); length = 0.45f; angle = 40f; break;
+                }
             }
+            else
+            {
+                switch (i)
+                {
+                    case 0: at = new Vector2(-0.15f, 0f); length = 0.85f; angle = 0f; break;
+                    case 1: at = new Vector2(0.025f, 0.125f); length = 0.45f; angle = 54.5f; break;
+                    default: at = new Vector2(0.025f, -0.125f); length = 0.45f; angle = -54.5f; break;
+                }
+            }
+            stroke.anchoredPosition = at * side;
+            stroke.sizeDelta = new Vector2(w, side * length);
+            stroke.localRotation = Quaternion.Euler(0f, 0f, angle);
         }
 
         public void Place(Vector2 position, float size)
