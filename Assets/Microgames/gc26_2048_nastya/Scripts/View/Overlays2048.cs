@@ -259,6 +259,13 @@ namespace GC26._2048Nastya
                 if (levelButtons[i].TryGetComponent<Outline>(out var frame)) frame.enabled = i == index;
         }
 
+        /// <summary>Only the open levels are on the Levels screen; a newly passed level shows the next one at once.</summary>
+        public void SetUnlockedLevels(int count)
+        {
+            for (int i = 0; i < levelButtons.Length; i++)
+                levelButtons[i].gameObject.SetActive(i < count);
+        }
+
         public int SelectedTheme
         {
             get

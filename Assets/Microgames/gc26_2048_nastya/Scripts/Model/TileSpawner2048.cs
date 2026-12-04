@@ -86,6 +86,53 @@ namespace GC26._2048Nastya
             return null; // unreachable: empty > 0
         }
 
+        /// <summary>Places <paramref name="value"/> (a rune part) in a random empty cell; null if the board is full.</summary>
+        public TileSpawn2048? SpawnValue(Board2048 board, int value)
+        {
+            int pick = _rng.Next(Math.Max(1, board.EmptyCount()));
+            for (int y = 0; y < board.Size; y++)
+                for (int x = 0; x < board.Size; x++)
+                    if (board.IsEmpty(x, y) && pick-- == 0)
+                        return new TileSpawn2048(board.Place(x, y, value), x, y);
+            return null;
+        }
+
+        /// <summary>
+        /// While the rune plays: a copy of the smallest number that touches an empty cell, next to it. The new tile
+        /// always has an equal neighbour, so the game can never end before the goal, and the tiles keep growing.
+        /// </summary>
+        public TileSpawn2048? SpawnBlessed(Board2048 board)
+        {
+            int value = int.MaxValue, count = 0;
+            for (int y = 0; y < board.Size; y++)
+            {
+                for (int x = 0; x < board.Size; x++)
+                {
+                    if (!board.IsEmpty(x, y)) continue;
+                    int v = SmallestNeighbour(board, x, y);
+                    if (v < value) { value = v; count = 0; }
+                    if (v == value) count++;
+                }
+            }
+            if (count == 0) return null; // full board
+            if (value == int.MaxValue) return SpawnValue(board, 2); // no numbers on the board at all
+
+            int pick = _rng.Next(count);
+            for (int y = 0; y < board.Size; y++)
+                for (int x = 0; x < board.Size; x++)
+                    if (board.IsEmpty(x, y) && SmallestNeighbour(board, x, y) == value && pick-- == 0)
+                        return new TileSpawn2048(board.Place(x, y, value), x, y);
+            return null; // unreachable: count > 0
+        }
+
+        static int SmallestNeighbour(Board2048 board, int x, int y) =>
+            Math.Min(Math.Min(NumberAt(board, x - 1, y), NumberAt(board, x + 1, y)),
+                Math.Min(NumberAt(board, x, y - 1), NumberAt(board, x, y + 1)));
+
+        static int NumberAt(Board2048 board, int x, int y) =>
+            x >= 0 && y >= 0 && x < board.Size && y < board.Size && board.Get(x, y) is Tile2048 t && t.Value > 0
+                ? t.Value : int.MaxValue;
+
         static bool TouchesValue(Board2048 board, int x, int y, int value) =>
             Is(board, x - 1, y, value) || Is(board, x + 1, y, value) || Is(board, x, y - 1, value) || Is(board, x, y + 1, value);
 

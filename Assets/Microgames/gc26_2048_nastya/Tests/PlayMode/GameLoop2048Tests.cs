@@ -88,7 +88,15 @@ namespace GC26._2048Nastya.Tests
             game.FinishAnimation();
             game.State.Board = Board2048.FromValues(4, values);
             game.State.IsOver = !game.State.Board.HasMoves();
+            game.State.RuneParts = 3; // no rune part takes the place of the 2 or 4 the tests expect
             View().Render(game.State.Board);
+        }
+
+        static IEnumerator WaitRune(Game2048Nastya game, float timeout)
+        {
+            float start = Time.realtimeSinceStartup;
+            while (game.IsRunePlaying && Time.realtimeSinceStartup - start < timeout)
+                yield return null;
         }
 
         static IEnumerator WaitIdle(float timeout)
@@ -237,9 +245,11 @@ namespace GC26._2048Nastya.Tests
                 0, 0, 0, 0,
                 0, 0, 0, 0,
                 0, 0, 0, 0);
+            game.State.RuneDone = true; // level 1 is passed with 2048 and the rune
             Assert.IsTrue(game.Move(Direction2048.Left));
             yield return WaitIdle(1f);
             Assert.AreEqual(Overlays2048.Kind.Win, Overlays().Open);
+            Assert.AreEqual(2, _store.UnlockedLevels, "passing 4x4 opens 6x6");
             Assert.IsFalse(game.Move(Direction2048.Right), "the overlay blocks moves");
 
             game.KeepGoing();
@@ -797,7 +807,47 @@ namespace GC26._2048Nastya.Tests
             Assert.IsFalse(Overlays().IsOpen, "the debug board is ready to play");
             Assert.IsTrue(game.Move(Direction2048.Left));
             yield return WaitIdle(1f);
+            Assert.IsTrue(game.IsRunePlaying, "the whole rune glows over the screen");
+            Assert.IsFalse(game.State.Board.Contains(Rune2048.Full), "the used rune leaves the board");
+            yield return WaitRune(game, 10f);
             Assert.AreEqual(Overlays2048.Kind.Win, Overlays().Open);
+        }
+
+        [UnityTest]
+        public IEnumerator Rune_WithoutTheGoal_PlaysTheGameItselfTo2048()
+        {
+            var game = UnityEngine.Object.FindAnyObjectByType<Game2048Nastya>();
+            game.DebugAlmostRune();
+            Assert.IsTrue(game.Move(Direction2048.Left));
+            yield return WaitIdle(1f);
+            yield return WaitRune(game, 10f);
+            Assert.IsTrue(game.State.AutoplayDue);
+            int moves = game.State.Moves;
+            game.OnMoveInput(Direction2048.Right);
+            Assert.AreEqual(moves, game.State.Moves, "the player only watches");
+
+            float start = Time.realtimeSinceStartup;
+            while (!Overlays().IsOpen && Time.realtimeSinceStartup - start < 60f)
+                yield return null;
+            Assert.AreEqual(Overlays2048.Kind.Win, Overlays().Open);
+            Assert.GreaterOrEqual(game.State.Board.MaxValue(), 2048);
+        }
+
+        [UnityTest]
+        public IEnumerator Levels_OnlyTheOpenOnesAreShown()
+        {
+            var game = UnityEngine.Object.FindAnyObjectByType<Game2048Nastya>();
+            yield return RelaunchWithMenu(game);
+            SkipSplash();
+            var overlays = Overlays();
+            overlays.ShowLevels();
+            var buttons = overlays.GetComponentsInChildren<Button>(true).Where(b => b.name.StartsWith("Level") && b.name != "LevelsButton").ToArray();
+            Assert.AreEqual(1, buttons.Count(b => b.gameObject.activeSelf), "only 4x4 at first");
+            game.ChooseLevel(1);
+            Assert.AreEqual(4, game.State.Board.Size, "6x6 is still closed");
+
+            game.DebugUnlockLevels();
+            Assert.AreEqual(Levels2048.Sizes.Length, buttons.Count(b => b.gameObject.activeSelf), "shown at once");
         }
 
         [UnityTest]
@@ -932,6 +982,7 @@ namespace GC26._2048Nastya.Tests
         {
             var game = UnityEngine.Object.FindAnyObjectByType<Game2048Nastya>();
             var hud = UnityEngine.Object.FindAnyObjectByType<Hud2048>();
+            _store.UnlockedLevels = Levels2048.Sizes.Length;
             yield return RelaunchWithMenu(game);
             SkipSplash();
             var overlays = Overlays();

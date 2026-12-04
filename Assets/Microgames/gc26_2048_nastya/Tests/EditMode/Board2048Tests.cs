@@ -403,7 +403,7 @@ namespace GC26._2048Nastya.Tests
         [Test]
         public void Win_ShownOnlyOnce()
         {
-            var s = new GameState2048(Row(1024, 1024, 0, 0));
+            var s = new GameState2048(Row(1024, 1024, 0, 0)) { RuneDone = true }; // level 1 also asks for the rune
             var r = new MoveResult2048();
             var spawner = new TileSpawner2048(new Random(2));
 

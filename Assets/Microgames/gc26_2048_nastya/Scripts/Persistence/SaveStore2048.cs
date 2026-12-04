@@ -19,6 +19,9 @@ namespace GC26._2048Nastya
         public bool wonShown;
         public bool newBest;
         public int undos;     // undos used in this game: the first is free, later ones cost a gem
+        public int runeParts; // level 1 rune (Rune2048): parts that appeared, moves since part 2, assembled
+        public int runeTimer;
+        public bool runeDone;
     }
 
     /// <summary>
@@ -31,7 +34,7 @@ namespace GC26._2048Nastya
         public const string FileName = "game.json";
 
         readonly string _folder;
-        readonly string _bestKey, _tutorialKey, _soundKey, _themeKey, _levelKey, _gemsKey, _ownedKey;
+        readonly string _bestKey, _tutorialKey, _soundKey, _themeKey, _levelKey, _gemsKey, _ownedKey, _unlockedKey;
 
         /// <param name="folder">Where game.json lives.</param>
         /// <param name="keyPrefix">PlayerPrefs prefix, for example "gc26_2048_nastya_" (tests use their own).</param>
@@ -45,6 +48,7 @@ namespace GC26._2048Nastya
             _levelKey = keyPrefix + "level";
             _gemsKey = keyPrefix + "gems";
             _ownedKey = keyPrefix + "owned_";
+            _unlockedKey = keyPrefix + "unlocked";
         }
 
         /// <summary>The real save location of this game.</summary>
@@ -70,12 +74,15 @@ namespace GC26._2048Nastya
             var data = new SaveData2048
             {
                 size = state.Board.Size,
-                cells = state.Board.ToValues(),
+                cells = Array.ConvertAll(state.Board.ToValues(), v => v == Rune2048.Full ? 0 : v), // the used rune leaves anyway
                 score = state.Score,
                 moves = state.Moves,
                 wonShown = state.WonShown,
                 undos = state.Undos,
                 newBest = state.NewBest,
+                runeParts = state.RuneParts,
+                runeTimer = state.RuneTimer,
+                runeDone = state.RuneDone,
             };
             try
             {
@@ -116,7 +123,11 @@ namespace GC26._2048Nastya
             }
 
             var state = new GameState2048(Board2048.FromValues(data.size, data.cells),
-                data.score, Math.Max(best, LoadBest(data.size)), data.moves, data.wonShown) { Undos = data.undos, NewBest = data.newBest };
+                data.score, Math.Max(best, LoadBest(data.size)), data.moves, data.wonShown)
+            {
+                Undos = data.undos, NewBest = data.newBest,
+                RuneParts = data.runeParts, RuneTimer = data.runeTimer, RuneDone = data.runeDone,
+            };
             return state.IsOver ? null : state; // a finished game is never resumed
         }
 
@@ -157,11 +168,12 @@ namespace GC26._2048Nastya
             else if (data.cells == null || data.cells.Length != data.size * data.size)
                 problem = $"{data.cells?.Length ?? 0} cells for size {data.size}";
             else if (data.score < 0 || data.moves < 0) problem = "negative score or moves";
+            else if (data.runeParts < 0 || data.runeParts > 3 || data.runeTimer < 0) problem = "bad rune state";
             else
             {
                 foreach (int v in data.cells)
                 {
-                    if (v != 0 && !Board2048.IsPowerOfTwo(v)) { problem = $"bad tile value {v}"; break; }
+                    if (v != 0 && !Board2048.IsPowerOfTwo(v) && !Rune2048.IsRune(v)) { problem = $"bad tile value {v}"; break; }
                 }
             }
 
@@ -192,6 +204,28 @@ namespace GC26._2048Nastya
                 return Array.IndexOf(Levels2048.Sizes, size) >= 0 ? size : Board2048.DefaultSize;
             }
             set => PlayerPrefs.SetInt(_levelKey, value);
+        }
+
+        /// <summary>How many levels are open, from the first (<see cref="Levels2048.Sizes"/>): passing one opens the next.</summary>
+        public int UnlockedLevels
+        {
+            get => Math.Max(1, Math.Min(Levels2048.Sizes.Length, PlayerPrefs.GetInt(_unlockedKey, 1)));
+            set { PlayerPrefs.SetInt(_unlockedKey, value); PlayerPrefs.Save(); }
+        }
+
+        public bool IsUnlocked(int size)
+        {
+            int i = Array.IndexOf(Levels2048.Sizes, size);
+            return i >= 0 && i < UnlockedLevels;
+        }
+
+        /// <summary>The level of this board size was passed: the next one opens. True if that opened a new level.</summary>
+        public bool UnlockAfter(int size)
+        {
+            int next = Array.IndexOf(Levels2048.Sizes, size) + 2;
+            if (next <= UnlockedLevels || next > Levels2048.Sizes.Length) return false;
+            UnlockedLevels = next;
+            return true;
         }
 
         /// <summary>The first-launch tutorial was finished or skipped; later launches open the start menu.</summary>
@@ -240,6 +274,7 @@ namespace GC26._2048Nastya
             ClearGame();
             foreach (int size in Levels2048.Sizes) PlayerPrefs.DeleteKey(BestKey(size));
             PlayerPrefs.DeleteKey(_levelKey);
+            PlayerPrefs.DeleteKey(_unlockedKey);
             PlayerPrefs.DeleteKey(_tutorialKey);
             PlayerPrefs.DeleteKey(_soundKey);
             PlayerPrefs.DeleteKey(_themeKey);

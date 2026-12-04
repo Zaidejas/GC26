@@ -51,7 +51,7 @@ namespace GC26._2048Nastya.Tests
             var values = new int[size * size];
             values[0] = half;
             values[1] = half;
-            var s = new GameState2048(Board2048.FromValues(size, values));
+            var s = new GameState2048(Board2048.FromValues(size, values)) { RuneDone = true }; // level 1: the rune too
             var r = new MoveResult2048();
 
             Assert.IsTrue(s.TryMove(Direction2048.Left, new TileSpawner2048(new Random(3)), r, out _));

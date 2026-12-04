@@ -58,11 +58,19 @@ namespace GC26._2048Nastya
         Action _onMoveShown;
         int _previousFrameRate;
         bool _frameRateSet;
+        RuneFx2048 _runeFx;
+        float _autoplayWait;
+
+        /// <summary>Seconds between the moves the rune plays by itself (after each move's animation).</summary>
+        public const float AutoplayPause = 0.1f;
 
         public GameState2048 State => _state;
 
         /// <summary>The game is on screen and accepts moves: no overlay, no dialog, not exited.</summary>
-        public bool CanPlay => _state != null && !_exited && !overlays.IsOpen && !hud.IsConfirmOpen;
+        public bool CanPlay => _state != null && !_exited && !overlays.IsOpen && !hud.IsConfirmOpen && !IsRunePlaying;
+
+        /// <summary>The big rune animation is on screen.</summary>
+        public bool IsRunePlaying => _runeFx != null && _runeFx.IsPlaying;
 
         // The key that skips the splash must not also play the first-launch tutorial (or skip it with Esc).
         bool SplashBlocking => splash != null && splash.IsBlocking;
@@ -93,6 +101,7 @@ namespace GC26._2048Nastya
             _spawner = new TileSpawner2048(new System.Random()) { Helpful = true }; // the classic 4x4 gets help
             _save = TestSaveStore ?? SaveStore2048.ForGame();
             boardView.Build(_save.Level, theme);
+            _runeFx = RuneFx2048.Create(overlays.transform.parent);
             ApplySound();
 
             hud.PauseClicked += Pause;
@@ -199,7 +208,10 @@ namespace GC26._2048Nastya
 
             ApplyTheme(SavedTheme());
             RefreshGems();
+            overlays.SetUnlockedLevels(_save.UnlockedLevels);
+            if (!_save.IsUnlocked(_save.Level)) _save.Level = Board2048.DefaultSize;
             var saved = _save.LoadGame(0); // with the best score of its own level
+            if (saved != null && !_save.IsUnlocked(saved.Board.Size)) saved = null; // a level that is closed now
             _canContinue = saved != null;
             if (saved != null) Show(saved);
             else StartNewGame();
@@ -301,6 +313,7 @@ namespace GC26._2048Nastya
             hud.CloseConfirm();
             _buffered = null;
             _state = state;
+            if (_tutorial == null) hud.ShowHint(false); // an old rune hint
             // The board on screen is the current level (a resumed 6×6 game makes 6×6 the level).
             int size = _state.Board.Size;
             _save.Level = size;
@@ -321,7 +334,7 @@ namespace GC26._2048Nastya
         /// </summary>
         public void OnMoveInput(Direction2048 dir)
         {
-            if (!CanPlay || SplashBlocking) return;
+            if (!CanPlay || SplashBlocking || _state.AutoplayDue) return; // the rune plays, the player watches
             if (boardView.IsAnimating && _buffered.HasValue)
                 boardView.FinishNow(); // plays the buffered move
             if (!CanPlay) return;      // that move may have opened the win or game over overlay
@@ -350,7 +363,9 @@ namespace GC26._2048Nastya
             }
 
             hud.SetScore(_state.Score, _state.Best);
-            hud.SetUndoAvailable(_state.CanUndo && !_state.IsOver);
+            hud.SetUndoAvailable(_state.CanUndo && !_state.IsOver && !_state.AutoplayDue);
+            if (spawned is TileSpawn2048 s && Rune2048.IsRune(s.Tile.Value) && _tutorial == null)
+                hud.ShowHint(true, RuneHint(s.Tile.Value));
             if (!hadNewBest && _state.NewBest) AddGems(Gems2048.NewBestReward); // once per game, play goes on
             _save.SaveGame(_state); // a finished game removes the save instead
             PlayMoveSound();
@@ -370,18 +385,12 @@ namespace GC26._2048Nastya
         {
             AdvanceTutorial();
             if (overlays.Open == Overlays2048.Kind.Goal) return;
-            if (_state.ShouldShowWin(_result))
+            if (Rune2048.Assembled(_result))
             {
-                // T40: once per game. Game over (if it is also true) waits until "Keep going".
-                _state.WonShown = true;
-                _buffered = null;
-                _save.SaveGame(_state);
-                if (sfx != null) sfx.Win();
-                overlays.ShowWin(_state.Goal);
-                AddGems(Gems2048.WinReward(_state.Board.Size));
-                UpdateInput();
+                UseRune();
                 return;
             }
+            if (TryShowWin()) return;
             if (_state.IsOver)
             {
                 ShowGameOver();
@@ -392,6 +401,66 @@ namespace GC26._2048Nastya
             var next = _buffered.Value;
             _buffered = null;
             Move(next);
+        }
+
+        /// <summary>
+        /// The level is passed: T40 win overlay, once per game (game over, if it is also true, waits until
+        /// "Keep going"), and the next level opens on the Levels screen.
+        /// </summary>
+        bool TryShowWin()
+        {
+            if (!_state.ShouldShowWin(_result)) return false;
+            _state.WonShown = true;
+            _buffered = null;
+            _save.SaveGame(_state);
+            _save.UnlockAfter(_state.Board.Size);
+            overlays.SetUnlockedLevels(_save.UnlockedLevels);
+            if (_tutorial == null) hud.ShowHint(false);
+            if (sfx != null) sfx.Win();
+            overlays.ShowWin(_state.Goal);
+            AddGems(Gems2048.WinReward(_state.Board.Size));
+            UpdateInput();
+            return true;
+        }
+
+        // ---------- the rune (level 1, Rune2048) ----------
+
+        static string RuneHint(int part) => part switch
+        {
+            Rune2048.Part1 => "A rune part! Join the rune parts in the order they appear.",
+            Rune2048.Part2 => "The second rune part! Join it with the first one.",
+            _ => "The last rune part! Join it to the first two to finish the rune.",
+        };
+
+        /// <summary>The rune is whole: it leaves the board, glows over the whole screen, then wins or plays on by itself.</summary>
+        void UseRune()
+        {
+            _buffered = null;
+            _state.RemoveFullRune();
+            boardView.Render(_state.Board);
+            _save.SaveGame(_state);
+            hud.ShowHint(false);
+            if (sfx != null) sfx.Win();
+            _runeFx.Play(AfterRune);
+            UpdateInput();
+        }
+
+        void AfterRune()
+        {
+            if (TryShowWin()) return;
+            if (_state.AutoplayDue) hud.ShowHint(true, $"The rune of victory plays to {_state.Goal} for you!");
+            UpdateInput();
+        }
+
+        /// <summary>While the rune plays (<see cref="GameState2048.AutoplayDue"/>), one move after another by itself.</summary>
+        void Update()
+        {
+            if (!_started || !CanPlay || SplashBlocking || boardView.IsAnimating || !_state.AutoplayDue) return;
+            _autoplayWait += Time.unscaledDeltaTime;
+            if (_autoplayWait < AutoplayPause) return;
+            _autoplayWait = 0f;
+            var dir = Rune2048.AutoMove(_state.Board);
+            if (dir.HasValue) Move(dir.Value);
         }
 
         void ShowGameOver()
@@ -409,7 +478,7 @@ namespace GC26._2048Nastya
         /// </summary>
         public void Undo()
         {
-            if (!CanPlay || !_state.CanUndo) return;
+            if (!CanPlay || !_state.CanUndo || _state.AutoplayDue) return;
             if (_state.Undos == 0) { DoUndo(); return; }
             int gems = _save.Gems;
             if (gems < Gems2048.UndoPrice)
@@ -500,7 +569,7 @@ namespace GC26._2048Nastya
         /// </summary>
         public void Pause()
         {
-            if (_state == null || _exited || SplashBlocking) return;
+            if (_state == null || _exited || SplashBlocking || IsRunePlaying) return;
             if (hud.IsConfirmOpen) { hud.CloseConfirm(); return; }
             if (overlays.Open == Overlays2048.Kind.Pause) { Resume(); return; }
             // Esc, and the phone's Back button (it arrives as Esc), step back through the screens.
@@ -671,6 +740,7 @@ namespace GC26._2048Nastya
         public void ChooseLevel(int index)
         {
             if (overlays.Open != Overlays2048.Kind.Levels || index < 0 || index >= Levels2048.Sizes.Length) return;
+            if (!_save.IsUnlocked(Levels2048.Sizes[index])) return;
             int size = Levels2048.Sizes[index];
             if (_state != null && _state.Moves > 0 && !_state.IsOver)
                 hud.ShowConfirm("Start a new game?", "The current game will be lost.", "New Game", () => PlayLevel(size));
@@ -703,14 +773,32 @@ namespace GC26._2048Nastya
 
         // ---------- debug menu (T55; Settings > Debug Menu, or right-click the component in Play mode) ----------
 
-        [ContextMenu("Debug: board one move from 2048 (press Left)")]
+        /// <summary>Left makes 2048 and joins the last rune parts: the rune glows, then the level is passed.</summary>
+        [ContextMenu("Debug: board one move from 2048 and the rune (press Left)")]
         public void DebugAlmostWin() => DebugSetBoard(new[]
         {
             1024, 1024, 0, 0,
             512, 256, 128, 64,
-            0, 0, 0, 0,
+            Rune2048.Part12, Rune2048.Part3, 0, 0,
             2, 0, 0, 0,
-        }, wonShown: false);
+        }, wonShown: false, runeParts: 3);
+
+        /// <summary>Left joins the last rune parts with no 2048 yet: after the rune, the game plays itself to 2048.</summary>
+        [ContextMenu("Debug: rune one move from whole, no 2048 (press Left)")]
+        public void DebugAlmostRune() => DebugSetBoard(new[]
+        {
+            512, 256, 128, 64,
+            Rune2048.Part12, Rune2048.Part3, 0, 0,
+            8, 4, 2, 0,
+            2, 0, 0, 0,
+        }, wonShown: false, runeParts: 3);
+
+        [ContextMenu("Debug: open every level")]
+        public void DebugUnlockLevels()
+        {
+            _save.UnlockedLevels = Levels2048.Sizes.Length;
+            overlays.SetUnlockedLevels(_save.UnlockedLevels);
+        }
 
         [ContextMenu("Debug: board one move from game over (press Left)")]
         public void DebugAlmostGameOver() => DebugSetBoard(new[]
@@ -721,11 +809,12 @@ namespace GC26._2048Nastya
             512, 1024, 512, 1024,
         }, wonShown: _state != null && _state.WonShown);
 
-        void DebugSetBoard(int[] values, bool wonShown)
+        void DebugSetBoard(int[] values, bool wonShown, int runeParts = 3)
         {
             if (!Application.isPlaying || _state == null) { Debug.LogWarning($"[{Id}] debug boards work in Play mode"); return; }
             FinishAnimation();
-            Show(new GameState2048(Board2048.FromValues(BoardSize, values), _state.Score, _state.Best, _state.Moves, wonShown));
+            Show(new GameState2048(Board2048.FromValues(BoardSize, values), _state.Score, _state.Best, _state.Moves, wonShown)
+                { RuneParts = runeParts }); // 3 = no more parts come; the rune is not whole yet
             _save.SaveGame(_state);
         }
 

@@ -39,13 +39,24 @@ namespace GC26._2048Nastya
         /// <summary>Puts a new tile into an empty cell. Used by the spawner, loading and tests.</summary>
         public Tile2048 Place(int x, int y, int value)
         {
-            if (!IsPowerOfTwo(value))
-                throw new ArgumentException($"Tile value must be a power of two >= 2, got {value}", nameof(value));
+            if (!IsPowerOfTwo(value) && !Rune2048.IsRune(value))
+                throw new ArgumentException($"Tile value must be a power of two >= 2 or a rune, got {value}", nameof(value));
             if (_cells[x, y].HasValue)
                 throw new InvalidOperationException($"Cell ({x}, {y}) is not empty");
             var tile = new Tile2048(_nextId++, value);
             _cells[x, y] = tile;
             return tile;
+        }
+
+        /// <summary>Takes a tile off the board (the rune, once it is used).</summary>
+        public void Remove(int x, int y) => _cells[x, y] = null;
+
+        public bool Contains(int value)
+        {
+            for (int y = 0; y < Size; y++)
+                for (int x = 0; x < Size; x++)
+                    if (_cells[x, y] is Tile2048 t && t.Value == value) return true;
+            return false;
         }
 
         public int EmptyCount()
@@ -74,8 +85,8 @@ namespace GC26._2048Nastya
                 for (int x = 0; x < Size; x++)
                 {
                     if (!(_cells[x, y] is Tile2048 t)) return true;
-                    if (x + 1 < Size && _cells[x + 1, y] is Tile2048 r && r.Value == t.Value) return true;
-                    if (y + 1 < Size && _cells[x, y + 1] is Tile2048 d && d.Value == t.Value) return true;
+                    if (x + 1 < Size && _cells[x + 1, y] is Tile2048 r && Rune2048.Merge(t.Value, r.Value) != 0) return true;
+                    if (y + 1 < Size && _cells[x, y + 1] is Tile2048 d && Rune2048.Merge(t.Value, d.Value) != 0) return true;
                 }
             }
             return false;
@@ -119,15 +130,16 @@ namespace GC26._2048Nastya
             {
                 Cell(dir, line, outK, out int toX, out int toY);
                 var a = _lineTiles[i];
-                if (i + 1 < count && _lineTiles[i + 1].Value == a.Value)
+                int mergedValue = i + 1 < count ? Rune2048.Merge(a.Value, _lineTiles[i + 1].Value) : 0;
+                if (mergedValue != 0)
                 {
                     var b = _lineTiles[i + 1];
-                    var merged = new Tile2048(_nextId++, a.Value * 2);
+                    var merged = new Tile2048(_nextId++, mergedValue);
                     _cells[toX, toY] = merged;
                     RecordMove(dir, line, a.Id, _lineFrom[i], outK, toX, toY, result);
                     RecordMove(dir, line, b.Id, _lineFrom[i + 1], outK, toX, toY, result);
                     result.Merges.Add(new TileMerge2048(a.Id, b.Id, merged, toX, toY));
-                    result.ScoreGained += merged.Value;
+                    if (merged.Value > 0) result.ScoreGained += merged.Value; // joining rune parts scores nothing
                     if (merged.Value > result.MaxValue) result.MaxValue = merged.Value;
                     i += 2; // the merged tile is never compared again: one merge per tile per move
                 }
