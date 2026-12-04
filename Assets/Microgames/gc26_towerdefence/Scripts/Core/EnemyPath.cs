@@ -43,6 +43,15 @@ namespace GC26.Towerdefence
         [Tooltip("Road width in tiles: 0.72 as in the prototype, 1 for road tiles drawn to fill a whole tile.")]
         [SerializeField, Range(0.3f, 1f)] float roadWidth = 0.72f;
 
+        [Header("Own road (optional; replaces Road Tile where the road runs along the grid)")]
+        [Tooltip("Road tiles side by side, square (e.g. Art/Own/32px/Road_01): straight ones running top to bottom, " +
+                 "then corners joining the bottom and the right side. Rotated in code for every direction.")]
+        [SerializeField] Texture2D roadSheet;
+        [Tooltip("Straight road tiles: first frame and how many (one is picked at random per tile).")]
+        [SerializeField] Vector2Int roadStraightFrames = new(0, 3);
+        [Tooltip("Corner tiles (bottom to right): first frame and how many.")]
+        [SerializeField] Vector2Int roadCornerFrames = new(3, 2);
+
         [Header("Own grass (optional; replaces Grass Tile)")]
         [Tooltip("Grass variants, each a sheet of square frames side by side (e.g. from Art/Own/32px). " +
                  "Every tile of the field gets one of them at random; Weight = how often.")]
@@ -238,6 +247,93 @@ namespace GC26.Towerdefence
             return true;
         }
 
+        /// <summary>
+        /// Own road tiles on every grid cell the road passes through, for runs of segments that go straight along
+        /// the grid between tile centers. Straight tiles turn with the road, corners turn to join their two sides.
+        /// Returns the segments drawn this way; the others (diagonals, points off the grid) keep the old band.
+        /// </summary>
+        HashSet<int> DrawOwnRoad()
+        {
+            var done = new HashSet<int>();
+            if (roadSheet == null || mapPoints == null) return done;
+            var frames = Sheet(roadSheet);
+            if (frames.Length == 0) return done;
+
+            static bool OnGrid(float v) => Mathf.Abs(Mathf.Repeat(v, 1f) - 0.5f) < 0.01f;
+            static Vector2Int CellOf(Vector2 p) => new(Mathf.FloorToInt(p.x), Mathf.FloorToInt(p.y));
+            var runs = new List<List<Vector2Int>>();
+            List<Vector2Int> run = null;
+            for (int i = 0; i < mapPoints.Length - 1; i++)
+            {
+                Vector2 a = mapPoints[i], b = mapPoints[i + 1];
+                bool fits = OnGrid(a.x) && OnGrid(a.y) && OnGrid(b.x) && OnGrid(b.y) && (Mathf.Approximately(a.x, b.x) || Mathf.Approximately(a.y, b.y));
+                if (!fits) { run = null; continue; }
+                done.Add(i);
+                Vector2Int from = CellOf(a), to = CellOf(b);
+                if (run == null) { run = new List<Vector2Int> { from }; runs.Add(run); }
+                var step = new Vector2Int(System.Math.Sign(to.x - from.x), System.Math.Sign(to.y - from.y));
+                for (var c = from; c != to;) { c += step; run.Add(c); }
+            }
+
+            // Same seed idea as the grass, other start number, so the road looks the same every time.
+            int seed = 29;
+            if (level != null && level.Data != null)
+                foreach (char ch in level.Data.name) seed = seed * 31 + ch;
+            var random = new System.Random(seed);
+            Sprite Pick(Vector2Int range) =>
+                frames[Mathf.Clamp(range.x + random.Next(Mathf.Max(1, range.y)), 0, frames.Length - 1)];
+
+            foreach (var cells in runs)
+            {
+                if (cells.Count < 2) continue;
+                for (int k = 0; k < cells.Count; k++)
+                {
+                    var cell = cells[k];
+                    if (cell.x < 0 || cell.x >= Columns || cell.y < 0 || cell.y >= Rows) continue;
+                    // Neighbours along the road; the ends continue straight (into the edge, or under the castle).
+                    var prev = k > 0 ? cells[k - 1] : cell - (cells[1] - cells[0]);
+                    var next = k < cells.Count - 1 ? cells[k + 1] : cell + (cell - cells[k - 1]);
+                    Vector3 here = CellCenter(cell);
+                    Vector2Int a = WorldDir(CellCenter(prev) - here), b = WorldDir(CellCenter(next) - here);
+
+                    Sprite sprite;
+                    float angle;
+                    if (a == -b)
+                    {
+                        sprite = Pick(roadStraightFrames);
+                        angle = (a.x != 0 ? 90f : 0f) + (random.Next(2) == 0 ? 0f : 180f); // drawn top to bottom
+                    }
+                    else
+                    {
+                        sprite = Pick(roadCornerFrames);
+                        angle = CornerAngle(a, b);
+                    }
+                    var tile = art.NewShape("Road", sprite, transform, here, 1f, grassTint, 0);
+                    tile.transform.rotation = Quaternion.Euler(0f, 0f, angle);
+                    _roadView.Add(tile.gameObject);
+                }
+            }
+            return done;
+        }
+
+        Vector3 CellCenter(Vector2Int cell) => MapToWorld(new Vector2(cell.x + 0.5f, cell.y + 0.5f));
+
+        static Vector2Int WorldDir(Vector3 d) =>
+            Mathf.Abs(d.x) > Mathf.Abs(d.y) ? new Vector2Int(d.x > 0 ? 1 : -1, 0) : new Vector2Int(0, d.y > 0 ? 1 : -1);
+
+        /// <summary>The corner art joins down and right; each quarter turn (counter-clockwise) moves both sides on.</summary>
+        static float CornerAngle(Vector2Int a, Vector2Int b)
+        {
+            Vector2Int p = new(0, -1), q = new(1, 0);
+            for (int k = 0; k < 4; k++)
+            {
+                if ((p == a && q == b) || (p == b && q == a)) return k * 90f;
+                p = new Vector2Int(-p.y, p.x);
+                q = new Vector2Int(-q.y, q.x);
+            }
+            return 0f;
+        }
+
         Sprite[] Sheet(Texture2D sheet) =>
             art.Frames(sheet, grassFrameSize, grassFrameSize, new Vector2(0.5f, 0.5f), grassPixelsPerTile);
 
@@ -260,8 +356,10 @@ namespace GC26.Towerdefence
                 _roadView.Add(grass.gameObject);
             }
 
+            var tiled = DrawOwnRoad();
             for (int i = 0; i < mapPoints.Length - 1; i++)
             {
+                if (tiled.Contains(i)) continue;
                 Vector3 a = MapToWorld(mapPoints[i]), b = MapToWorld(mapPoints[i + 1]);
                 Vector3 d = b - a;
                 float angle = Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg;
