@@ -692,6 +692,7 @@ MonoBehaviour:
   art: {fileID: 100000053}
   levels:
   - {fileID: 11400000, guid: 3cdfbc6ccb254763b32749e8af931e07, type: 2}
+  - {fileID: 11400000, guid: f6f8664abaee469daceecf5b93bdcacc, type: 2}
   - {fileID: 11400000, guid: 92b90b1e49e14f1468f27a9469f6c5a7, type: 2}
 --- !u!1 &100000071
 GameObject:

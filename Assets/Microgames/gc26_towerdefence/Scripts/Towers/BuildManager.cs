@@ -74,6 +74,17 @@ namespace GC26.Towerdefence
             }
         }
 
+        /// <summary>True when at least one tower stands on the field.</summary>
+        public bool HasAnyTower
+        {
+            get
+            {
+                if (_built == null) return false;
+                foreach (var t in _built) if (t != null) return true;
+                return false;
+            }
+        }
+
         void Awake()
         {
             _towerRoot = new GameObject("Towers").transform;

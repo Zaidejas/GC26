@@ -87,7 +87,7 @@ namespace GC26.Towerdefence
         [Tooltip("Sweat drop: an enemy died this close to the base (tiles left on its way).")]
         [SerializeField] int livesCloseCallFrame = 7;
         [SerializeField, Min(0f)] float livesCloseCallTiles = 2f;
-        [Tooltip("Anger: an enemy got in while the player had gold for a tower and a free slot, but did not build.")]
+        [Tooltip("Anger: an enemy got in while no tower was built yet, though the player had gold for one and a free slot.")]
         [SerializeField] int livesAngryFrame = 8;
         [Tooltip("How long a reaction stays before the calm loop returns (seconds).")]
         [SerializeField, Min(0.1f)] float livesReactionSeconds = 2.5f;
@@ -331,11 +331,11 @@ namespace GC26.Towerdefence
 
         void OnWaveStartedForIcon(int wave) => _waveLivesLost = 0;
 
-        /// <summary>An enemy got in: anger if the player could have built and did not, else alarm by this wave's damage.</summary>
+        /// <summary>An enemy got in: anger if the player has built nothing yet though they could, else alarm by this wave's damage.</summary>
         void OnEnemyLeakedForIcon(EnemyUnit enemy)
         {
             _waveLivesLost += enemy.Data.livesLost;
-            if (CouldHaveBuilt()) { React(livesAngryFrame); return; }
+            if (BuiltNothingThoughCould()) { React(livesAngryFrame); return; }
             React(_waveLivesLost >= livesBigDamageFrom ? livesBigDamageFrame
                 : _waveLivesLost >= livesMediumDamageFrom ? livesMediumDamageFrame
                 : livesSmallDamageFrame);
@@ -419,11 +419,14 @@ namespace GC26.Towerdefence
             }
         }
 
-        /// <summary>Gold for the cheapest tower of the level and at least one free slot.</summary>
-        bool CouldHaveBuilt()
+        /// <summary>
+        /// No tower on the field yet, though there is gold for the cheapest one and a free slot.
+        /// Only then the face gets angry; once anything is built, leaks show the "!" alarm faces.
+        /// </summary>
+        bool BuiltNothingThoughCould()
         {
             if (_build == null) _build = FindAnyObjectByType<BuildManager>();
-            if (_build == null || !_build.HasFreeSlot || level.Data == null || level.Data.towers == null) return false;
+            if (_build == null || _build.HasAnyTower || !_build.HasFreeSlot || level.Data == null || level.Data.towers == null) return false;
             foreach (var tower in level.Data.towers)
                 if (tower != null && economy.CanAfford(tower.cost)) return true;
             return false;
