@@ -158,6 +158,7 @@ namespace GC26.Towerdefence
         static TMP_Text Label(Transform parent, string text, float size, Color color)
         {
             var label = new GameObject("Label", typeof(RectTransform)).AddComponent<TextMeshProUGUI>();
+            TowerdefenceFont.Apply(label);
             label.transform.SetParent(parent, false);
             label.rectTransform.sizeDelta = new Vector2(ButtonSize, 50f);
             label.text = text;

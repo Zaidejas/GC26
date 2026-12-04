@@ -21,7 +21,7 @@ namespace GC26.Towerdefence
         [SerializeField, Min(0f)] float shakeStrength = 0.12f;
         [SerializeField, Min(0f)] float shakeSeconds = 0.25f;
 
-        static readonly Color GoldColor = new(1f, 0.84f, 0.31f);
+        static readonly Color GoldColor = new(0.35f, 0.92f, 0.95f); // crystals
         static readonly Color LifeColor = new(1f, 0.32f, 0.32f);
         const string TextKey = "floating-text";
 

@@ -60,6 +60,9 @@ namespace GC26.Towerdefence
         public IReadOnlyList<TowerData> Towers => towers;
         public bool CanAfford(TowerData tower) => economy.CanAfford(tower.cost);
 
+        /// <summary>The camera that shows the field (HUD effects use it to find screen positions).</summary>
+        public Camera WorldCamera => worldCamera;
+
         /// <summary>True when at least one slot has no tower on it.</summary>
         public bool HasFreeSlot
         {
@@ -190,7 +193,7 @@ namespace GC26.Towerdefence
                 items.Add(new RadialItem
                 {
                     Label = tower.displayName,
-                    Sub = () => $"{tower.cost}g",
+                    Sub = () => $"{tower.cost}",
                     Color = tower.color,
                     CanUse = () => economy.CanAfford(tower.cost),
                     Use = () => BuildOn(slot, tower),
@@ -208,7 +211,7 @@ namespace GC26.Towerdefence
                 new()
                 {
                     Label = tower.CanUpgrade ? "Upgrade" : "Max",
-                    Sub = () => tower.CanUpgrade ? $"{tower.UpgradeCost}g" : "",
+                    Sub = () => tower.CanUpgrade ? $"{tower.UpgradeCost}" : "",
                     Color = new Color(0.4f, 0.73f, 0.42f),
                     CanUse = () => tower.CanUpgrade && economy.CanAfford(tower.UpgradeCost),
                     Use = () => Upgrade(tower),
@@ -217,7 +220,7 @@ namespace GC26.Towerdefence
                 new()
                 {
                     Label = "Sell",
-                    Sub = () => $"+{tower.SellValue}g",
+                    Sub = () => $"+{tower.SellValue}",
                     Color = new Color(0.94f, 0.33f, 0.31f),
                     Use = () => Sell(tower),
                 },

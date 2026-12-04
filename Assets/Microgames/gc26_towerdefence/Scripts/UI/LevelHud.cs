@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -23,6 +24,23 @@ namespace GC26.Towerdefence
         [SerializeField] TowerdefenceGame game;
         [SerializeField] LevelFlow level;
         [SerializeField] EconomyManager economy;
+
+        [Header("Crystals icon (optional; replaces the word Crystals)")]
+        [Tooltip("Icon frames side by side, square (e.g. Art/Own/32px/Icon_Crystals): a shining crystal, then a crate from empty to full.")]
+        [SerializeField] Texture2D crystalsIcon;
+        [SerializeField, Min(1)] int crystalsIconFrameSize = 32;
+        [Tooltip("Shining crystal next to the bonus popup: first frame and frame count.")]
+        [SerializeField] Vector2Int crystalsShineFrames = new(0, 3);
+        [SerializeField, Min(0.1f)] float crystalsShineFps = 1.5f;
+        [Tooltip("Crate frames: empty, a few, more, full. The crate fills with how many of the level's towers you can buy.")]
+        [SerializeField] Vector2Int crystalsCrateFrames = new(3, 4);
+        [Tooltip("A killed enemy drops a crystal: it pops up, then flies into the crate (seconds of game time).")]
+        [SerializeField, Min(0f)] float crystalDropPopSeconds = 0.3f;
+        [SerializeField, Min(0.05f)] float crystalDropFlySeconds = 0.55f;
+        [SerializeField, Min(8f)] float crystalDropSize = 56f;
+        [Tooltip("An enemy that gives at least this many crystals drops a small pile instead of one crystal.")]
+        [SerializeField, Min(2)] int crystalPileFrom = 2;
+        [SerializeField, Min(1)] int crystalPileCount = 3;
 
         [Header("Lives icon (optional; replaces the word Lives)")]
         [Tooltip("Icon frames side by side, square (e.g. Art/Own/32px/Icon_Lives).")]
@@ -51,6 +69,7 @@ namespace GC26.Towerdefence
 
         static readonly Color PanelColor = new(0f, 0f, 0f, 0.55f);
         static readonly Color Gold = new(1f, 0.84f, 0.31f);
+        static readonly Color Crystal = new(0.35f, 0.92f, 0.95f);
         static readonly Color Heart = new(1f, 0.42f, 0.42f);
         static readonly Color Green = new(0.22f, 0.55f, 0.24f);
         static readonly Color Grey = new(0.35f, 0.35f, 0.38f);
@@ -62,6 +81,12 @@ namespace GC26.Towerdefence
         Vector2Int _appliedScreen;
 
         TMP_Text _gold;
+        Sprite[] _crystalFrames;
+        Image _crateImage;   // HUD: crate that fills with the crystals you have
+        Image _bonusCrystal; // shining crystal left of the bonus popup
+        RectTransform _dropLayer; // flying crystals from killed enemies
+        struct CrystalDrop { public Image image; public Vector2 from; public Vector2 lift; public float age; public bool live; }
+        readonly List<CrystalDrop> _drops = new();
         TMP_Text _lives;
         TMP_Text _wave;
         RectTransform _wavePanel;
@@ -76,6 +101,7 @@ namespace GC26.Towerdefence
         GameObject _confirmExit;
         TMP_Text _bonus;
         float _goldPunch;
+        float _cratePunch;
         float _livesPunch;
         Image _livesImage;
         Sprite[] _livesFrames;
@@ -115,7 +141,7 @@ namespace GC26.Towerdefence
         void ShowBonus(string reason, int gold)
         {
             if (_bonus == null) return;
-            _bonus.text = $"+{gold} gold  <size=75%>{reason}</size>";
+            _bonus.text = $"+{gold}  <size=75%>{reason}</size>";
             _bonus.alpha = 1f;
             _bonusUntil = Time.unscaledTime + 2f;
         }
@@ -152,7 +178,7 @@ namespace GC26.Towerdefence
             ApplyScreen();
             HandleKeys();
 
-            _gold.text = $"Gold  <b>{economy.Gold}</b>";
+            _gold.text = _crateImage != null ? $"<b>{economy.Gold}</b>" : $"Crystals  <b>{economy.Gold}</b>";
             _lives.text = _livesImage != null ? $"<b>{level.Lives}</b>" : $"Lives  <b>{level.Lives}</b>";
 
             // A short "jump" of the number when it changes.
@@ -162,6 +188,10 @@ namespace GC26.Towerdefence
                 _livesPunch = 1f;
             }
             UpdateLivesIcon();
+            UpdateCrystalIcons();
+            UpdateCrystalDrops();
+            _cratePunch = Mathf.Max(0f, _cratePunch - Time.unscaledDeltaTime * 5f);
+            if (_crateImage != null) _crateImage.rectTransform.localScale = Vector3.one * (1f + 0.15f * _cratePunch);
             _lastGold = economy.Gold;
             _lastLives = level.Lives;
             _goldPunch = Mathf.Max(0f, _goldPunch - Time.unscaledDeltaTime * 4f);
@@ -175,13 +205,21 @@ namespace GC26.Towerdefence
             _startButton.interactable = level.CanStartWave && !_paused;
             // The timer shows what an early start pays right now.
             int early = level.EarlyCallBonus;
-            _startTimer.text = build && early > 0 ? $"+{early} gold" : "";
+            _startTimer.text = build && early > 0 ? $"+{early}" : "";
 
             if (_bonusUntil > 0f)
             {
                 float left = _bonusUntil - Time.unscaledTime;
                 if (left <= 0f) { _bonusUntil = 0f; _bonus.text = ""; }
                 else _bonus.alpha = Mathf.Clamp01(left / 0.5f); // fade out over the last half second
+            }
+            if (_bonusCrystal != null)
+            {
+                _bonusCrystal.enabled = _bonusUntil > 0f;
+                var c = _bonusCrystal.color; c.a = _bonus.alpha; _bonusCrystal.color = c;
+                // Keep the crystal just left of the text, whatever its length.
+                float half = _bonus.preferredWidth * 0.5f;
+                ((RectTransform)_bonusCrystal.transform).anchoredPosition = new Vector2(-half - 44f, 300f);
             }
 
             UpdateResultScreen();
@@ -190,11 +228,43 @@ namespace GC26.Towerdefence
             _hint.text = level.State switch
             {
                 LevelState.Build when level.CurrentWave == 0 => "Tap a grey square to build a tower, then press the green play button",
-                LevelState.Build => "Tap a tower to upgrade or sell it. Start early for bonus gold",
+                LevelState.Build => "Tap a tower to upgrade or sell it. Start early for bonus crystals",
                 LevelState.Wave => "Tap a tower to change its target",
                 _ => "",
             };
         }
+
+        /// <summary>
+        /// Crate: empty when no tower of the level is affordable, full when all are, a few or more in between.
+        /// The bonus crystal shines in a slow loop.
+        /// </summary>
+        void UpdateCrystalIcons()
+        {
+            if (_crystalFrames == null) return;
+            if (_crateImage != null)
+            {
+                int affordable = 0, total = 0;
+                if (level.Data != null && level.Data.towers != null)
+                    foreach (var tower in level.Data.towers)
+                    {
+                        if (tower == null) continue;
+                        total++;
+                        if (economy.CanAfford(tower.cost)) affordable++;
+                    }
+                int steps = Mathf.Max(1, crystalsCrateFrames.y) - 1; // 3 for empty / a few / more / full
+                int step = affordable == 0 || total == 0 ? 0
+                    : affordable >= total ? steps
+                    : Mathf.Clamp(Mathf.CeilToInt((float)affordable / total * (steps - 1)), 1, steps - 1);
+                _crateImage.sprite = CrystalFrame(crystalsCrateFrames.x + step);
+            }
+            if (_bonusCrystal != null && _bonusCrystal.enabled)
+            {
+                int count = Mathf.Max(1, crystalsShineFrames.y);
+                _bonusCrystal.sprite = CrystalFrame(crystalsShineFrames.x + Mathf.FloorToInt(Time.unscaledTime * crystalsShineFps) % count);
+            }
+        }
+
+        Sprite CrystalFrame(int i) => _crystalFrames[Mathf.Clamp(i, 0, _crystalFrames.Length - 1)];
 
         /// <summary>The icon frame: defeat, a recent reaction, or the calm loop.</summary>
         void UpdateLivesIcon()
@@ -236,6 +306,77 @@ namespace GC26.Towerdefence
         {
             bool busy = _livesReactionFrame >= 0 && _livesReactionFrame != livesCloseCallFrame && Time.unscaledTime < _livesReactionUntil;
             if (!busy && enemy.DistanceLeft <= livesCloseCallTiles) React(livesCloseCallFrame);
+            int crystals = enemy.Data.gold >= crystalPileFrom ? crystalPileCount : 1;
+            for (int i = 0; i < crystals; i++) DropCrystal(enemy.transform.position, i, crystals);
+        }
+
+        /// <summary>Starts a crystal at the enemy's place on screen; UpdateCrystalDrops flies it to the crate.</summary>
+        void DropCrystal(Vector3 world, int nth, int of)
+        {
+            if (_crateImage == null || _dropLayer == null) return;
+            if (_build == null) _build = FindAnyObjectByType<BuildManager>();
+            var cam = _build != null ? _build.WorldCamera : null;
+            if (cam == null) return;
+            Vector2 screen = cam.WorldToScreenPoint(world);
+            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(_dropLayer, screen, null, out var local)) return;
+
+            int index = _drops.FindIndex(d => !d.live);
+            if (index < 0)
+            {
+                var image = IconImage("Crystal", _dropLayer, new Vector2(0.5f, 0.5f), Vector2.zero, crystalDropSize);
+                _drops.Add(new CrystalDrop { image = image });
+                index = _drops.Count - 1;
+            }
+            var drop = _drops[index];
+            // One of the shining frames, picked at random and kept (no animation in flight).
+            drop.image.sprite = CrystalFrame(crystalsShineFrames.x + Random.Range(0, Mathf.Max(1, crystalsShineFrames.y)));
+            // A pile spreads out a little and leaves one after another.
+            float spread = of > 1 ? (nth - (of - 1) * 0.5f) * 34f : 0f;
+            drop.from = local;
+            drop.lift = new Vector2(spread + Random.Range(-8f, 8f), 60f + Random.Range(-10f, 14f));
+            drop.age = -nth * 0.07f;
+            drop.live = true;
+            drop.image.enabled = true;
+            drop.image.rectTransform.anchoredPosition = local;
+            _drops[index] = drop;
+        }
+
+        /// <summary>Pop up a little, then curve into the crate and shrink; the crate jumps when it lands.</summary>
+        void UpdateCrystalDrops()
+        {
+            if (_drops.Count == 0) return;
+            // Hidden under the pause menu (they stand still there anyway).
+            if (_dropLayer.gameObject.activeSelf == _paused) _dropLayer.gameObject.SetActive(!_paused);
+            Vector2 target = (Vector2)_dropLayer.InverseTransformPoint(_crateImage.rectTransform.position);
+            for (int i = 0; i < _drops.Count; i++)
+            {
+                var d = _drops[i];
+                if (!d.live) continue;
+                d.age += Time.deltaTime; // game time: stops on pause, faster at 2x
+                var rect = d.image.rectTransform;
+                Vector2 popped = d.from + d.lift;
+                if (d.age < crystalDropPopSeconds)
+                {
+                    float k = Mathf.Max(0f, d.age) / Mathf.Max(0.0001f, crystalDropPopSeconds);
+                    rect.anchoredPosition = Vector2.Lerp(d.from, popped, 1f - (1f - k) * (1f - k));
+                    rect.localScale = Vector3.one * Mathf.Lerp(0.4f, 1f, k);
+                }
+                else
+                {
+                    float k = Mathf.Clamp01((d.age - crystalDropPopSeconds) / crystalDropFlySeconds);
+                    float e = k * k; // speeds up towards the crate
+                    Vector2 bend = Vector2.Lerp(popped, target, 0.5f) + new Vector2(0f, 120f);
+                    rect.anchoredPosition = Vector2.Lerp(Vector2.Lerp(popped, bend, e), Vector2.Lerp(bend, target, e), e);
+                    rect.localScale = Vector3.one * Mathf.Lerp(1f, 0.55f, e);
+                    if (k >= 1f)
+                    {
+                        d.live = false;
+                        d.image.enabled = false;
+                        _cratePunch = 1f;
+                    }
+                }
+                _drops[i] = d;
+            }
         }
 
         /// <summary>Gold for the cheapest tower of the level and at least one free slot.</summary>
@@ -246,6 +387,20 @@ namespace GC26.Towerdefence
             foreach (var tower in level.Data.towers)
                 if (tower != null && economy.CanAfford(tower.cost)) return true;
             return false;
+        }
+
+        /// <summary>A square pixel-art icon, centred on the given anchor.</summary>
+        Image IconImage(string name, Transform parent, Vector2 anchor, Vector2 position, float size)
+        {
+            var rect = NewRect(name, parent);
+            rect.anchorMin = rect.anchorMax = anchor;
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.anchoredPosition = position;
+            rect.sizeDelta = new Vector2(size, size);
+            var image = rect.gameObject.AddComponent<Image>();
+            image.preserveAspect = true;
+            image.raycastTarget = false;
+            return image;
         }
 
         /// <summary>Cuts a sheet of square frames (left to right, top to bottom) into UI sprites, kept for cleanup.</summary>
@@ -339,13 +494,23 @@ namespace GC26.Towerdefence
 
             _safeArea = NewRect("SafeArea", canvasGo.transform);
             Stretch(_safeArea);
+            _dropLayer = NewRect("CrystalDrops", canvasGo.transform);
+            Stretch(_dropLayer);
 
             const float m = 24f; // margin from the safe-area edge
 
             // Top left: gold and lives.
             var stats = Panel("Stats", _safeArea, new Vector2(0f, 1f), new Vector2(m, -m), new Vector2(560f, 110f));
-            _gold = Label("Gold", stats, 54f, TextAlignmentOptions.Left, Gold);
+            _gold = Label("Crystals", stats, 54f, TextAlignmentOptions.Left, Crystal);
             Place(_gold.rectTransform, new Vector2(0f, 0f), new Vector2(0.5f, 1f), new Vector2(28f, 0f), Vector2.zero);
+            if (crystalsIcon != null)
+            {
+                // The crate takes the place of the word "Crystals"; the number moves right of it.
+                _crystalFrames = CutFrames(crystalsIcon, crystalsIconFrameSize);
+                _crateImage = IconImage("CrystalsIcon", stats, new Vector2(0f, 0.5f), new Vector2(68f, 0f), 96f);
+                _crateImage.sprite = CrystalFrame(crystalsCrateFrames.x);
+                Place(_gold.rectTransform, new Vector2(0f, 0f), new Vector2(0.5f, 1f), new Vector2(124f, 0f), Vector2.zero);
+            }
             _lives = Label("Lives", stats, 54f, TextAlignmentOptions.Left, Heart);
             Place(_lives.rectTransform, new Vector2(0.5f, 0f), new Vector2(1f, 1f), new Vector2(12f, 0f), new Vector2(-20f, 0f));
             if (livesIcon != null)
@@ -397,7 +562,7 @@ namespace GC26.Towerdefence
             iconImage.sprite = PlaySprite();
             iconImage.raycastTarget = false;
 
-            _startTimer = Label("Timer", _startButton.transform, 46f, TextAlignmentOptions.Center, Gold);
+            _startTimer = Label("Timer", _startButton.transform, 46f, TextAlignmentOptions.Center, Crystal);
             var timerRect = _startTimer.rectTransform;
             timerRect.anchorMin = new Vector2(0f, 1f);
             timerRect.anchorMax = new Vector2(1f, 1f);
@@ -406,9 +571,15 @@ namespace GC26.Towerdefence
             timerRect.sizeDelta = new Vector2(0f, 60f);
 
             // Bottom center: "+19 gold Early" / "+35 gold Wave 3 cleared", shown for 2 seconds.
-            _bonus = Label("Bonus", _safeArea, 60f, TextAlignmentOptions.Center, Gold);
+            _bonus = Label("Bonus", _safeArea, 60f, TextAlignmentOptions.Center, Crystal);
             _bonus.fontStyle = FontStyles.Bold;
             Place(_bonus.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0f, 260f), new Vector2(0f, 340f));
+            if (_crystalFrames != null)
+            {
+                _bonusCrystal = IconImage("BonusCrystal", _safeArea, new Vector2(0.5f, 0f), new Vector2(0f, 300f), 72f);
+                _bonusCrystal.sprite = CrystalFrame(crystalsShineFrames.x);
+                _bonusCrystal.enabled = false;
+            }
 
             BuildResultScreen(canvasGo.transform);
             BuildPauseMenu(canvasGo.transform);
@@ -679,6 +850,7 @@ namespace GC26.Towerdefence
         static TMP_Text Label(string name, Transform parent, float size, TextAlignmentOptions align, Color color)
         {
             var text = NewRect(name, parent).gameObject.AddComponent<TextMeshProUGUI>();
+            TowerdefenceFont.Apply(text);
             text.fontSize = size;
             text.alignment = align;
             text.color = color;

@@ -151,7 +151,7 @@ namespace GC26.Towerdefence
             Place(_fpsText.rectTransform, new Vector2(0f, 1f), Vector2.one, new Vector2(16f, -70f), new Vector2(-16f, -16f));
 
             float y = -90f;
-            Row(panel, ref y, "+500 gold", () => economy.Add(500));
+            Row(panel, ref y, "+500 crystals", () => economy.Add(500));
             Row(panel, ref y, "Kill all enemies", enemies.KillAll);
             _godButton = Row(panel, ref y, "Invincible castle", () => level.GodMode = !level.GodMode);
             Row(panel, ref y, "Win level now", () => level.DebugFinish(true));
@@ -199,6 +199,7 @@ namespace GC26.Towerdefence
         static TMP_Text Label(RectTransform parent, string text, float size)
         {
             var label = new GameObject("Label", typeof(RectTransform)).AddComponent<TextMeshProUGUI>();
+            TowerdefenceFont.Apply(label);
             label.transform.SetParent(parent, false);
             label.text = text;
             label.fontSize = size;

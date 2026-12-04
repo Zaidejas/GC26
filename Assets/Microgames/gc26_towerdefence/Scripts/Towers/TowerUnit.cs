@@ -81,6 +81,7 @@ namespace GC26.Towerdefence
 
             // Letter on top, so towers can be told apart before there is art. "+" marks each upgrade.
             var label = new GameObject("Letter").AddComponent<TextMeshPro>();
+            TowerdefenceFont.Apply(label);
             label.transform.SetParent(body.transform, false);
             label.enableAutoSizing = true; // fit the text inside the square whatever the font
             label.fontSizeMin = 0.5f;

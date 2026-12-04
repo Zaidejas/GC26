@@ -23,9 +23,10 @@ The sprite sheets were cut and repacked (only the frames the game uses, at most 
 | Asset | Source | License |
 |---|---|---|
 | Liberation Sans (TextMesh Pro default font) | Unity TextMesh Pro package | SIL Open Font License 1.1 |
+| Pixelify Sans by Stefie Justprince (all game texts) | https://github.com/eifetx/Pixelify-Sans, file from https://github.com/google/fonts/tree/main/ofl/pixelifysans (downloaded 2026-12-04) | [SIL Open Font License 1.1](Fonts/PixelifySans/OFL.txt), the license is kept next to the font |
 
 ## Made by the team / Сделано нами
 
 Code, game design, levels, waves and all shapes drawn in code (circles, squares, stars, the play triangle).
-Pixel art in `Art/Own/` (sources in `Art/Own/Source~/*.piskel`): grass tiles `Grass_01`, `Grass_02`, `GrassPlain_01..03`; tower foundations `Foundation_01..06`; the base (church) `Church_01`; the lives icon `Icon_Lives`.
+Pixel art in `Art/Own/` (sources in `Art/Own/Source~/*.piskel`): grass tiles `Grass_01`, `Grass_02`, `GrassPlain_01..03`; tower foundations `Foundation_01..06`; the base (church) `Church_01`; the lives icon `Icon_Lives`; the crystals icon `Icon_Crystals`.
 Код, геймдизайн, уровни, волны и все фигуры, нарисованные кодом.

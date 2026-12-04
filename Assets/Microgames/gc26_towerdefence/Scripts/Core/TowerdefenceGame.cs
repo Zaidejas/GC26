@@ -21,6 +21,10 @@ namespace GC26.Towerdefence
 
         public bool IsStarted => _started;
 
+        [Tooltip("Font for every text of the game (e.g. Fonts/PixelifySans). Empty = the TextMesh Pro default.")]
+        [SerializeField] Font textFont;
+        public Font TextFont => textFont;
+
         Action<int> _exit;
         bool _started;
 

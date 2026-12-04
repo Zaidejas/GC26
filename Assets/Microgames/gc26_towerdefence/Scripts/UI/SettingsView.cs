@@ -256,6 +256,7 @@ namespace GC26.Towerdefence
         static TMP_Text Label(string name, Transform parent, float size, Color color)
         {
             var text = Rect(name, parent).gameObject.AddComponent<TextMeshProUGUI>();
+            TowerdefenceFont.Apply(text);
             text.fontSize = size;
             text.alignment = TextAlignmentOptions.Center;
             text.color = color;

@@ -23,6 +23,7 @@ namespace GC26.Towerdefence
         {
             var go = new GameObject("FloatingText");
             var text = go.AddComponent<TextMeshPro>();
+            TowerdefenceFont.Apply(text);
             text.alignment = TextAlignmentOptions.Center;
             text.fontStyle = FontStyles.Bold;
             text.textWrappingMode = TextWrappingModes.NoWrap;
