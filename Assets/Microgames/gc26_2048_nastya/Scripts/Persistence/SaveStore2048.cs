@@ -22,7 +22,8 @@ namespace GC26._2048Nastya
         public int runeParts; // runes (Rune2048): steps of the schedule done (on 4x4 one part each), moves since the last step
         public int runeTimer;
         public bool runeDone;    // the rune of completion is whole
-        public bool rune2Done;   // the second rune (6x6) is whole
+        public bool rune2Done;   // rune II (6x6, 8x8) is whole
+        public bool rune3Done;   // rune III (8x8) is whole
         public bool runeApplied; // the rune of completion plays the game
     }
 
@@ -77,7 +78,7 @@ namespace GC26._2048Nastya
             {
                 size = state.Board.Size,
                 // the whole runes leave the board anyway
-                cells = Array.ConvertAll(state.Board.ToValues(), v => v == Rune2048.Full || v == Rune2048.Rune2Full ? 0 : v),
+                cells = Array.ConvertAll(state.Board.ToValues(), v => v == Rune2048.Full || v == Rune2048.Rune2Full || v == Rune2048.Rune3Full ? 0 : v),
                 score = state.Score,
                 moves = state.Moves,
                 wonShown = state.WonShown,
@@ -87,6 +88,7 @@ namespace GC26._2048Nastya
                 runeTimer = state.RuneTimer,
                 runeDone = state.RuneDone,
                 rune2Done = state.Rune2Done,
+                rune3Done = state.Rune3Done,
                 runeApplied = state.RuneApplied,
             };
             try
@@ -131,7 +133,7 @@ namespace GC26._2048Nastya
                 data.score, Math.Max(best, LoadBest(data.size)), data.moves, data.wonShown)
             {
                 Undos = data.undos, NewBest = data.newBest,
-                RuneStep = data.runeParts, RuneTimer = data.runeTimer, RuneDone = data.runeDone, Rune2Done = data.rune2Done,
+                RuneStep = data.runeParts, RuneTimer = data.runeTimer, RuneDone = data.runeDone, Rune2Done = data.rune2Done, Rune3Done = data.rune3Done,
                 // saves from before runeApplied: on level 1 a whole rune always worked at once
                 RuneApplied = data.runeApplied || (data.runeDone && Rune2048.Count(data.size) == 1),
             };
@@ -175,7 +177,7 @@ namespace GC26._2048Nastya
             else if (data.cells == null || data.cells.Length != data.size * data.size)
                 problem = $"{data.cells?.Length ?? 0} cells for size {data.size}";
             else if (data.score < 0 || data.moves < 0) problem = "negative score or moves";
-            else if (data.runeParts < 0 || data.runeParts > 4 || data.runeTimer < 0) problem = "bad rune state";
+            else if (data.runeParts < 0 || data.runeParts > 6 || data.runeTimer < 0) problem = "bad rune state";
             else
             {
                 foreach (int v in data.cells)

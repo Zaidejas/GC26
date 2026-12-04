@@ -31,10 +31,11 @@ namespace GC26._2048Nastya
         public bool IsPulsing => enabled && Glow > 0f && (Value >= GameState2048.WinValue || Rune2048.IsRune(Value));
 
         // Rune tiles have their own colours in every theme, so they stand out from the numbers.
-        // Index 0: the rune of completion (violet, cyan strokes); 1: the second rune (deep teal, gold strokes).
-        public static readonly Color[] RunePartColor = { Theme2048.Hex(0x2E1A5C), Theme2048.Hex(0x0E3B37) };
-        public static readonly Color[] RuneFullColor = { Theme2048.Hex(0x5A2FB8), Theme2048.Hex(0x1C7A6C) };
-        public static readonly Color[] RuneInk = { Theme2048.Hex(0x8FF7FF), Theme2048.Hex(0xFFD36B) };
+        // Index 0: rune I, completion (violet, cyan strokes); 1: rune II, transformation (deep teal, gold strokes);
+        // 2: rune III, movement (dark brown, orange strokes).
+        public static readonly Color[] RunePartColor = { Theme2048.Hex(0x2E1A5C), Theme2048.Hex(0x0E3B37), Theme2048.Hex(0x3A1E0A) };
+        public static readonly Color[] RuneFullColor = { Theme2048.Hex(0x5A2FB8), Theme2048.Hex(0x1C7A6C), Theme2048.Hex(0x8A4A16) };
+        public static readonly Color[] RuneInk = { Theme2048.Hex(0x8FF7FF), Theme2048.Hex(0xFFD36B), Theme2048.Hex(0xFF9A4D) };
         static readonly Color ClashColor = Theme2048.Hex(0x8E1B2B);
 
         Color _glowColor;
@@ -140,7 +141,8 @@ namespace GC26._2048Nastya
         /// <summary>
         /// Stroke <paramref name="i"/> (part i + 1) of rune <paramref name="rune"/> inside a square of <paramref name="side"/>.
         /// The rune of completion: a staff, an arm rising to the left, an arm falling to the right.
-        /// The second rune: a staff on the left and a triangle pointing right, made of two arms. Shared with the big rune.
+        /// Rune II: a staff on the left and a triangle pointing right, made of two arms.
+        /// Rune III: an arrow pointing up, a staff and two arms from its tip. Shared with the big rune.
         /// </summary>
         public static void PlaceStroke(RectTransform stroke, int rune, int i, float side)
         {
@@ -155,6 +157,15 @@ namespace GC26._2048Nastya
                     case 0: at = Vector2.zero; length = 0.85f; angle = 0f; break;
                     case 1: at = new Vector2(-0.15f, 0.2f); length = 0.45f; angle = 40f; break;
                     default: at = new Vector2(0.15f, -0.12f); length = 0.45f; angle = 40f; break;
+                }
+            }
+            else if (rune == 2)
+            {
+                switch (i)
+                {
+                    case 0: at = new Vector2(0f, -0.05f); length = 0.85f; angle = 0f; break;
+                    case 1: at = new Vector2(-0.125f, 0.25f); length = 0.36f; angle = -44f; break;
+                    default: at = new Vector2(0.125f, 0.25f); length = 0.36f; angle = 44f; break;
                 }
             }
             else

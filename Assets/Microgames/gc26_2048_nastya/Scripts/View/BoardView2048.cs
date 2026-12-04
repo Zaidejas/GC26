@@ -183,6 +183,19 @@ namespace GC26._2048Nastya
                 side * 0.5f - pad - CellSize * 0.5f - y * step);
         }
 
+        /// <summary>Shows the tile at (x, y) a little bigger: the rune of movement picked it. Any redraw puts it back.</summary>
+        public void Lift(int x, int y)
+        {
+            if (_board == null || !(_board.Get(x, y) is Tile2048 tile) || !_views.TryGetValue(tile.Id, out var view)) return;
+            view.Rect.localScale = new Vector3(1.15f, 1.15f, 1f);
+        }
+
+        /// <summary>Puts every tile back to its normal size (a lifted one, when another is picked).</summary>
+        public void Drop()
+        {
+            foreach (var view in _views.Values) view.Rect.localScale = Vector3.one;
+        }
+
         /// <summary>Clicks on the tiles and cells bubble up here; the cell is found from the position, not the object hit.</summary>
         public void OnPointerClick(PointerEventData eventData)
         {

@@ -7,7 +7,7 @@ namespace GC26._2048Nastya
         public readonly int Score;
         public readonly int Moves;
         public readonly int RuneStep, RuneTimer;
-        public readonly bool RuneDone, Rune2Done, RuneApplied;
+        public readonly bool RuneDone, Rune2Done, Rune3Done, RuneApplied;
 
         public UndoSnapshot2048(GameState2048 s, Board2048 board)
         {
@@ -18,6 +18,7 @@ namespace GC26._2048Nastya
             RuneTimer = s.RuneTimer;
             RuneDone = s.RuneDone;
             Rune2Done = s.Rune2Done;
+            Rune3Done = s.Rune3Done;
             RuneApplied = s.RuneApplied;
         }
     }
@@ -58,6 +59,9 @@ namespace GC26._2048Nastya
         /// <summary>The second rune (level 2) was assembled.</summary>
         public bool Rune2Done;
 
+        /// <summary>Rune III, movement (level 3), was assembled.</summary>
+        public bool Rune3Done;
+
         /// <summary>
         /// The rune of completion is used: it plays the game by itself up to the goal. On level 1 at once;
         /// on level 2 when the player says yes, once both runes are whole.
@@ -97,13 +101,13 @@ namespace GC26._2048Nastya
             get
             {
                 int count = Rune2048.Count(Board.Size);
-                return (count >= 1 && !RuneDone) || (count >= 2 && !Rune2Done);
+                return (count >= 1 && !RuneDone) || (count >= 2 && !Rune2Done) || (count >= 3 && !Rune3Done);
             }
         }
 
         /// <summary>The rune of completion plays the moves until the goal tile appears; the player only watches.</summary>
         public bool AutoplayDue => RuneApplied && !Board.Contains(Rune2048.Full) && !Board.Contains(Rune2048.Rune2Full)
-                                   && Board.MaxValue() < Goal;
+                                   && !Board.Contains(Rune2048.Rune3Full) && Board.MaxValue() < Goal;
 
         /// <summary>Two parts of different runes joined on the board: the game is lost.</summary>
         public bool Clashed => Board.Contains(Rune2048.Clash);
@@ -137,6 +141,7 @@ namespace GC26._2048Nastya
                 if (Rune2048.Count(Board.Size) == 1) RuneApplied = true; // level 1: the rune works at once
             }
             if (Rune2048.Made(result, Rune2048.Rune2Full)) Rune2Done = true;
+            if (Rune2048.Made(result, Rune2048.Rune3Full)) Rune3Done = true;
             bool clash = Rune2048.Made(result, Rune2048.Clash);
 
             ExtraSpawn = null;
@@ -158,7 +163,7 @@ namespace GC26._2048Nastya
         {
             for (int y = 0; y < Board.Size; y++)
                 for (int x = 0; x < Board.Size; x++)
-                    if (Board.Get(x, y) is Tile2048 t && (t.Value == Rune2048.Full || t.Value == Rune2048.Rune2Full))
+                    if (Board.Get(x, y) is Tile2048 t && (t.Value == Rune2048.Full || t.Value == Rune2048.Rune2Full || t.Value == Rune2048.Rune3Full))
                         Board.Remove(x, y);
             IsOver = !Board.HasMoves();
         }
@@ -173,7 +178,19 @@ namespace GC26._2048Nastya
         public bool ShouldShowWin() => !WonShown && Board.MaxValue() >= Goal && !RuneMissing;
 
         /// <summary>
-        /// The rune of transformation (level 2): the number at (x, y) becomes the next one. No points. The undo step
+        /// Rune III, movement (level 3): the tile at (fromX, fromY) goes to the empty cell (toX, toY), whatever the
+        /// sliding rules. The undo step is dropped. False (nothing changes) when there is no tile or the cell is taken.
+        /// </summary>
+        public bool UseMoveRune(int fromX, int fromY, int toX, int toY)
+        {
+            if (!Board.Relocate(fromX, fromY, toX, toY)) return false;
+            Undo = null;
+            IsOver = !Board.HasMoves();
+            return true;
+        }
+
+        /// <summary>
+        /// The rune of transformation (levels 2 and 3): the number at (x, y) becomes the next one. No points. The undo step
         /// is dropped, so the used runes cannot come back. Null (nothing changes) for an empty cell or a rune tile.
         /// </summary>
         public Tile2048? UseTransformRune(int x, int y)
@@ -196,6 +213,7 @@ namespace GC26._2048Nastya
             RuneTimer = Undo.RuneTimer;
             RuneDone = Undo.RuneDone;
             Rune2Done = Undo.Rune2Done;
+            Rune3Done = Undo.Rune3Done;
             RuneApplied = Undo.RuneApplied;
             Undo = null;
             IsOver = !Board.HasMoves();

@@ -61,8 +61,10 @@ namespace GC26._2048Nastya
         RuneFx2048 _runeFx;
         float _autoplayWait;
 
-        /// <summary>The rune of transformation waits for the player to tap a tile; moves wait too.</summary>
-        bool _pickingTile;
+        /// <summary>What a tap on the board does now: a rune waits for the player to pick a tile or a cell; moves wait too.</summary>
+        enum Pick { None, Transform, MoveTile, MoveTarget }
+        Pick _pick;
+        int _moveFromX, _moveFromY;
         readonly MoveResult2048 _runeResult = new MoveResult2048(); // the raised tile pops like a merge
 
         /// <summary>Seconds between the moves the rune plays by itself (after each move's animation).</summary>
@@ -71,7 +73,7 @@ namespace GC26._2048Nastya
         public GameState2048 State => _state;
 
         /// <summary>The game is on screen and accepts moves: no overlay, no dialog, not exited.</summary>
-        public bool CanPlay => _state != null && !_exited && !overlays.IsOpen && !hud.IsConfirmOpen && !IsRunePlaying && !_pickingTile;
+        public bool CanPlay => _state != null && !_exited && !overlays.IsOpen && !hud.IsConfirmOpen && !IsRunePlaying && _pick == Pick.None;
 
         /// <summary>The big rune animation is on screen.</summary>
         public bool IsRunePlaying => _runeFx != null && _runeFx.IsPlaying;
@@ -319,7 +321,7 @@ namespace GC26._2048Nastya
             hud.CloseConfirm();
             _buffered = null;
             _state = state;
-            _pickingTile = false;
+            _pick = Pick.None;
             if (_tutorial == null) hud.ShowHint(false); // an old rune hint
             // The board on screen is the current level (a resumed 6×6 game makes 6×6 the level).
             int size = _state.Board.Size;
@@ -392,7 +394,8 @@ namespace GC26._2048Nastya
         {
             AdvanceTutorial();
             if (overlays.Open == Overlays2048.Kind.Goal) return;
-            if (Rune2048.Made(_result, Rune2048.Full) || Rune2048.Made(_result, Rune2048.Rune2Full))
+            if (Rune2048.Made(_result, Rune2048.Full) || Rune2048.Made(_result, Rune2048.Rune2Full) ||
+                Rune2048.Made(_result, Rune2048.Rune3Full))
             {
                 UseRune();
                 return;
@@ -441,14 +444,24 @@ namespace GC26._2048Nastya
             (Rune2048.Part1, _) => "A part of the rune of completion! Join rune parts in the order they appear.",
             (Rune2048.Part2, _) => "The rune of transformation comes too! Join parts only with their own rune: mixing runes ends the game.",
             (Rune2048.Part3, _) => "The last part of the rune of completion, and a new part of the rune of transformation!",
-            _ => "The last part of the rune of transformation!",
+            (Rune2048.Rune2Part3, 2) => "The last part of the rune of transformation!",
+            (Rune2048.Rune2Part3, _) => "The last part of the rune of transformation, and the rune of movement comes!",
+            (Rune2048.Rune3Part2, _) => "The second part of the rune of movement!",
+            _ => "The last part of the rune of movement!",
         };
 
-        /// <summary>A rune is whole: it leaves the board and glows over the whole screen (two runes: one after the other).</summary>
+        /// <summary>A rune is whole: it leaves the board and glows over the whole screen (several: one after the other).</summary>
         void UseRune()
         {
-            bool victory = Rune2048.Made(_result, Rune2048.Full), second = Rune2048.Made(_result, Rune2048.Rune2Full);
             _buffered = null;
+            Action next = AfterRune;
+            for (int rune = 2; rune >= 0; rune--) // the big runes play I, II, III: build the chain from the end
+            {
+                if (!Rune2048.Made(_result, Rune2048.FullOf(rune))) continue;
+                var after = next;
+                int r = rune;
+                next = () => _runeFx.Play(r, after);
+            }
             _state.RemoveFullRunes();
             _state.Undo = null; // undo would bring the parts back
             hud.SetUndoAvailable(false);
@@ -456,61 +469,104 @@ namespace GC26._2048Nastya
             _save.SaveGame(_state);
             hud.ShowHint(false);
             if (sfx != null) sfx.Win();
-            if (victory && second) _runeFx.Play(0, () => _runeFx.Play(1, AfterRune));
-            else _runeFx.Play(victory ? 0 : 1, AfterRune);
+            next();
             UpdateInput();
         }
 
         /// <summary>
-        /// After the big rune: the level may be passed now; level 1 plays itself to the goal (rune of completion);
-        /// level 2 waits for the other rune, and once both are whole offers them in turn: first the rune of
-        /// transformation (raise a tile), then the rune of completion (win). Together: raise a tile and win.
+        /// After the big rune: the level may be passed now; level 1 plays itself to the goal (rune I, completion).
+        /// Levels 2 and 3 wait until all their runes are whole, then offer them one by one, each with yes or no:
+        /// III, movement (level 3) → II, transformation → I, completion. So every combination of the rune table can be
+        /// played: for example I + III = move a tile and win, II + III = move and raise a tile.
         /// </summary>
         void AfterRune()
         {
             UpdateInput();
             if (TryShowWin()) return;
             if (_state.AutoplayDue) hud.ShowHint(true, $"The rune of completion plays to {_state.Goal} for you!");
-            else if (_state.RuneMissing) hud.ShowHint(true, "A rune is whole! Now finish the other one.");
-            else if (!_state.RuneApplied && _state.Board.MaxValue() < _state.Goal) AskTransform();
+            else if (_state.RuneMissing) hud.ShowHint(true, "A rune is whole! Now finish the others.");
+            else if (!_state.RuneApplied && _state.Board.MaxValue() < _state.Goal)
+            {
+                if (Rune2048.Count(_state.Board.Size) >= 3) AskMove();
+                else AskTransform();
+            }
         }
+
+        void AskMove() =>
+            hud.ShowConfirm("Use the rune of movement?", "Tap a tile, then an empty cell: the tile jumps there.",
+                "Use", () => StartPicking(Pick.MoveTile, "Tap the tile to move."), AskTransform);
 
         void AskTransform() =>
             hud.ShowConfirm("Use the rune of transformation?", "Tap a tile and it becomes the next number: 8 becomes 16, 32 becomes 64.",
-                "Use", StartPicking, AskCompletion);
+                "Use", () => StartPicking(Pick.Transform, "Tap a tile to raise it to the next number."), AskCompletion);
 
-        void StartPicking()
+        void StartPicking(Pick pick, string hint)
         {
-            _pickingTile = true;
-            hud.ShowHint(true, "Tap a tile to raise it to the next number.");
+            _pick = pick;
+            hud.ShowHint(true, hint);
         }
 
         /// <summary>
-        /// A tap on cell (x, y) while the rune of transformation waits: that number becomes the next one and pops.
-        /// Empty cells and rune tiles are ignored. Public for tests.
+        /// A tap on cell (x, y) while a rune waits. Transformation: that number becomes the next one and pops.
+        /// Movement: first the tile (it is lifted; another tile changes the choice), then an empty cell (it slides there).
+        /// Taps that fit nothing are ignored. Public for tests.
         /// </summary>
         public void PickTile(int x, int y)
         {
-            if (!_pickingTile || _exited || overlays.IsOpen || hud.IsConfirmOpen) return;
-            var raised = _state.UseTransformRune(x, y);
-            if (raised == null) return;
-            _pickingTile = false;
+            if (_pick == Pick.None || _exited || overlays.IsOpen || hud.IsConfirmOpen || boardView.IsAnimating) return;
+            bool empty = _state.Board.IsEmpty(x, y);
+            switch (_pick)
+            {
+                case Pick.Transform:
+                    var raised = _state.UseTransformRune(x, y);
+                    if (raised == null) return;
+                    if (sfx != null) sfx.Merge(raised.Value.Value);
+                    _runeResult.Clear();
+                    _runeResult.Merges.Add(new TileMerge2048(0, 0, raised.Value, x, y));
+                    FinishPicking(AfterTransform);
+                    return;
+
+                case Pick.MoveTile:
+                case Pick.MoveTarget when !empty:
+                    if (empty) return;
+                    boardView.Drop();
+                    boardView.Lift(x, y);
+                    _moveFromX = x;
+                    _moveFromY = y;
+                    StartPicking(Pick.MoveTarget, "Now tap an empty cell.");
+                    return;
+
+                case Pick.MoveTarget:
+                    var id = _state.Board.Get(_moveFromX, _moveFromY)?.Id ?? 0;
+                    if (!_state.UseMoveRune(_moveFromX, _moveFromY, x, y)) return;
+                    if (sfx != null) sfx.Slide();
+                    _runeResult.Clear();
+                    _runeResult.Moves.Add(new TileMove2048(id, _moveFromX, _moveFromY, x, y));
+                    FinishPicking(AskTransform);
+                    return;
+            }
+        }
+
+        /// <summary>The rune did its work on the board: save, animate, then <paramref name="next"/>.</summary>
+        void FinishPicking(Action next)
+        {
+            _pick = Pick.None;
             hud.ShowHint(false);
             hud.SetUndoAvailable(false);
             _save.SaveGame(_state);
-            if (sfx != null) sfx.Merge(raised.Value.Value);
-            _runeResult.Clear();
             _runeResult.Moved = true;
-            _runeResult.Merges.Add(new TileMerge2048(0, 0, raised.Value, x, y));
-            boardView.Play(_runeResult, null, _state.Board, AfterTransform);
+            boardView.Play(_runeResult, null, _state.Board, next);
         }
 
-        /// <summary>Esc / Back while a tile is to be picked: the rune of transformation is not used.</summary>
+        /// <summary>Esc / Back while a tile is to be picked: that rune is not used, the next one is offered.</summary>
         void CancelPicking()
         {
-            _pickingTile = false;
+            bool moving = _pick != Pick.Transform;
+            _pick = Pick.None;
+            boardView.Drop();
             hud.ShowHint(false);
-            AskCompletion();
+            if (moving) AskTransform();
+            else AskCompletion();
         }
 
         void AfterTransform()
@@ -654,7 +710,7 @@ namespace GC26._2048Nastya
         {
             if (_state == null || _exited || SplashBlocking || IsRunePlaying) return;
             if (hud.IsConfirmOpen) { hud.Decline(); return; }
-            if (_pickingTile) { CancelPicking(); return; }
+            if (_pick != Pick.None) { CancelPicking(); return; }
             if (overlays.Open == Overlays2048.Kind.Pause) { Resume(); return; }
             // Esc, and the phone's Back button (it arrives as Esc), step back through the screens.
             switch (overlays.Open)
@@ -891,6 +947,23 @@ namespace GC26._2048Nastya
                 2, 0, 0, 0, 0, 0,
             }, wonShown: false);
             _state.RuneDone = true;
+            _save.SaveGame(_state);
+        }
+
+        /// <summary>8×8, runes I and II already whole: Left finishes rune III, then III, II and I are offered in turn.</summary>
+        [ContextMenu("Debug: 8x8, rune of movement one move from whole (press Left)")]
+        public void DebugAlmostThirdRune()
+        {
+            var values = new int[64];
+            int[] top = { 2048, 1024, 512, 256, 128, 64, 32, 16 };
+            Array.Copy(top, values, 8);
+            values[8] = Rune2048.Rune3Part12;
+            values[9] = Rune2048.Rune3Part3;
+            values[16] = 8;
+            values[17] = 4;
+            values[56] = 2;
+            DebugSetBoard(values, wonShown: false);
+            _state.RuneDone = _state.Rune2Done = true;
             _save.SaveGame(_state);
         }
 

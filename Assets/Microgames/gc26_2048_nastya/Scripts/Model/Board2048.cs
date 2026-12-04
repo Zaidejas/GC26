@@ -60,6 +60,15 @@ namespace GC26._2048Nastya
             return raised;
         }
 
+        /// <summary>The rune of movement: a tile jumps to an empty cell and keeps its Id, so the view slides it.</summary>
+        public bool Relocate(int fromX, int fromY, int toX, int toY)
+        {
+            if (!_cells[fromX, fromY].HasValue || _cells[toX, toY].HasValue) return false;
+            _cells[toX, toY] = _cells[fromX, fromY];
+            _cells[fromX, fromY] = null;
+            return true;
+        }
+
         /// <summary>Takes a tile off the board (the rune, once it is used).</summary>
         public void Remove(int x, int y) => _cells[x, y] = null;
 

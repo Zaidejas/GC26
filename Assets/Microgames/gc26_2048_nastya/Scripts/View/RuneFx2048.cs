@@ -56,7 +56,7 @@ namespace GC26._2048Nastya
         }
 
         /// <summary>
-        /// Plays once for rune <paramref name="rune"/> (0 = victory, 1 = the second rune);
+        /// Plays once for rune <paramref name="rune"/> (0 = completion, 1 = transformation, 2 = movement);
         /// <paramref name="onDone"/> runs at the end (not if the game closes meanwhile).
         /// </summary>
         public void Play(int rune, Action onDone)

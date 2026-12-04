@@ -1,43 +1,53 @@
 namespace GC26._2048Nastya
 {
     /// <summary>
-    /// The runes of the levels. Pure C#. Level 1 (4×4) has the rune of completion; level 2 (6×6) has it and a second rune.
-    /// Each rune has three parts that appear step by step (<see cref="Due"/>) and join only in the order they appeared:
-    /// part 1 + part 2, then (1+2) + part 3. Parts of different runes do join, but that clash ends the game.
-    /// Rune tiles live on the board as negative values: minus a bit mask of the parts they hold,
-    /// bits 0-2 for the rune of completion, bits 3-5 for the second rune.
+    /// The runes of the levels. Pure C#. Level 1 (4×4): rune I, completion. Level 2 (6×6): I and II, transformation.
+    /// Level 3 (8×8): I, II and III, movement. Each rune has three parts that appear step by step (<see cref="Due"/>)
+    /// and join only in the order they appeared: part 1 + part 2, then (1+2) + part 3. Parts of different runes do
+    /// join, but that clash ends the game. Rune tiles live on the board as negative values: minus a bit mask of the
+    /// parts they hold, bits 0-2 for rune I, 3-5 for rune II, 6-8 for rune III.
     /// </summary>
     public static class Rune2048
     {
-        // The rune of completion: it plays the game to the goal for the player.
+        // Rune I, completion: it plays the game to the goal for the player.
         public const int Part1 = -1, Part2 = -2, Part12 = -3, Part3 = -4, Full = -7;
 
-        // The second rune (level 2).
+        // Rune II, transformation (levels 2 and 3): a chosen tile becomes the next number.
         public const int Rune2Part1 = -8, Rune2Part2 = -16, Rune2Part12 = -24, Rune2Part3 = -32, Rune2Full = -56;
 
+        // Rune III, movement (level 3): a chosen tile goes to any empty cell.
+        public const int Rune3Part1 = -64, Rune3Part2 = -128, Rune3Part12 = -192, Rune3Part3 = -256, Rune3Full = -448;
+
         /// <summary>Two parts of different runes joined: game over.</summary>
-        public const int Clash = -64;
+        public const int Clash = -512;
 
         /// <summary>Moves after a step's parts appear: if the pair is still apart by then, the next part comes anyway.</summary>
         public const int Part3AfterMoves = 15;
 
-        /// <summary>Runes on the level of this board size: 1 on 4×4, 2 on 6×6, none on 8×8.</summary>
-        public static int Count(int size) => size == 4 ? 1 : size == 6 ? 2 : 0;
+        /// <summary>The same on level 3 for runes I and II, which come faster there.</summary>
+        public const int FastAfterMoves = 10;
+
+        /// <summary>Runes on the level of this board size: 1 on 4×4, 2 on 6×6, 3 on 8×8.</summary>
+        public static int Count(int size) => size == 4 ? 1 : size == 6 ? 2 : size == 8 ? 3 : 0;
 
         /// <summary>Steps of the level's schedule; after the last one no more parts come.</summary>
-        public static int Steps(int size) => size == 4 ? 3 : size == 6 ? 4 : 0;
+        public static int Steps(int size) => size == 4 ? 3 : size == 6 ? 4 : size == 8 ? 6 : 0;
+
+        /// <summary>The whole rune of rune index 0, 1 or 2.</summary>
+        public static int FullOf(int rune) => -(7 << (3 * rune));
 
         public static bool IsRune(int value)
         {
             if (value == Clash) return true;
-            if (value >= 0 || value < Rune2Full) return false;
-            if ((-value & 7) != 0 && (-value & 0x38) != 0) return false; // pieces of both runes in one tile
+            if (value >= 0 || value < Rune3Full) return false;
+            int m = -value, groups = ((m & 7) != 0 ? 1 : 0) + ((m & 0x38) != 0 ? 1 : 0) + ((m & 0x1C0) != 0 ? 1 : 0);
+            if (groups != 1) return false; // pieces of two runes never make one tile
             int p = Parts(value);
             return p == 1 || p == 2 || p == 3 || p == 4 || p == 7;
         }
 
-        /// <summary>0 for the rune of completion, 1 for the second rune (for a rune value that is not <see cref="Clash"/>).</summary>
-        public static int Which(int value) => -value >= 8 ? 1 : 0;
+        /// <summary>0 for rune I, 1 for rune II, 2 for rune III (for a rune value that is not <see cref="Clash"/>).</summary>
+        public static int Which(int value) => -value >= 64 ? 2 : -value >= 8 ? 1 : 0;
 
         /// <summary>The parts a rune tile holds, as bits 0-2 (part 1, 2, 3) of its own rune.</summary>
         public static int Parts(int value) => value == Clash ? 0 : (-value) >> (3 * Which(value));
@@ -66,14 +76,17 @@ namespace GC26._2048Nastya
 
         static readonly int[] OnlyPart1 = { Part1 }, OnlyPart2 = { Part2 }, OnlyPart3 = { Part3 };
         static readonly int[] Part2AndRune2Part1 = { Part2, Rune2Part1 }, Part3AndRune2Part2 = { Part3, Rune2Part2 };
-        static readonly int[] OnlyRune2Part3 = { Rune2Part3 };
+        static readonly int[] OnlyRune2Part3 = { Rune2Part3 }, Rune2Part3AndRune3Part1 = { Rune2Part3, Rune3Part1 };
+        static readonly int[] OnlyRune3Part2 = { Rune3Part2 }, OnlyRune3Part3 = { Rune3Part3 };
 
         /// <summary>
         /// The parts that the next step (<paramref name="step"/>) of the level's schedule brings with this move, or null.
         /// <paramref name="timer"/> counts the moves since the last step.
-        /// Level 1: part 1 at tile 128 or score over 800; part 2 at 256 or over 3000; part 3 after 15 moves or as soon
-        /// as 1 and 2 join. Level 2: part 1 at 32 or over 500; part 2 with the second rune's part 1 at 128 or over 1500;
-        /// part 3 with the second rune's part 2 after 15 moves or once 1 and 2 join; the second rune's part 3 the same way.
+        /// Level 1: I-1 at tile 128 or score over 800; I-2 at 256 or over 3000; I-3 after 15 moves or as soon as I-1
+        /// and I-2 join. Level 2: I-1 at 32 or over 500; I-2 with II-1 at 128 or over 1500; I-3 with II-2 after 15 moves
+        /// or once I-1 and I-2 join; II-3 the same way. Level 3, faster: I-1 at 16 or over 200; I-2 with II-1 at 64 or
+        /// over 600; I-3 with II-2 after 10 moves or once I-1 and I-2 join; II-3 with III-1 the same way for rune II;
+        /// III-2 at 256 or over 3000; III-3 after 15 moves or once III-1 and III-2 join.
         /// </summary>
         public static int[] Due(int size, int step, int max, int score, int timer, Board2048 board)
         {
@@ -95,6 +108,19 @@ namespace GC26._2048Nastya
                     case 1: return max >= 128 || score > 1500 ? Part2AndRune2Part1 : null;
                     case 2: return late || board.Contains(Part12) ? Part3AndRune2Part2 : null;
                     case 3: return late || board.Contains(Rune2Part12) ? OnlyRune2Part3 : null;
+                }
+            }
+            else if (size == 8)
+            {
+                bool soon = timer >= FastAfterMoves;
+                switch (step)
+                {
+                    case 0: return max >= 16 || score > 200 ? OnlyPart1 : null;
+                    case 1: return max >= 64 || score > 600 ? Part2AndRune2Part1 : null;
+                    case 2: return soon || board.Contains(Part12) ? Part3AndRune2Part2 : null;
+                    case 3: return soon || board.Contains(Rune2Part12) ? Rune2Part3AndRune3Part1 : null;
+                    case 4: return max >= 256 || score > 3000 ? OnlyRune3Part2 : null;
+                    case 5: return late || board.Contains(Rune3Part12) ? OnlyRune3Part3 : null;
                 }
             }
             return null;
