@@ -1,8 +1,8 @@
-# Colours 2048 — Concept
+# Runes of 2048 — Concept
 
 | | |
 | --- | --- |
-| **Title** | Colours 2048 (ID `gc26_2048_nastya`) |
+| **Title** | Runes of 2048 (ID `gc26_2048_nastya`) |
 | **Genre** | Puzzle, sliding number tiles (2048-style), single player |
 | **Platforms** | Android (portrait and landscape, touch) and Windows (keyboard and mouse); built in Unity 6 |
 | **Audience** | 10+, casual players; short sessions of 2–10 minutes on the phone or between tasks on a PC |
@@ -39,7 +39,7 @@ version shown) → game (score, best, Undo, New Game and Pause icons in one row;
 
 ---
 
-# Colours 2048 — концепт
+# Runes of 2048 — концепт
 
 **Жанр:** головоломка со сдвигом числовых плиток (в стиле 2048), один игрок.
 **Платформы:** Android (касания) и Windows (клавиатура и мышь), Unity 6.

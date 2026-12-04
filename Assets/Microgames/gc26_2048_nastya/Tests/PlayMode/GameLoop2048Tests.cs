@@ -735,14 +735,14 @@ namespace GC26._2048Nastya.Tests
             // so check the structure that lines it up: one vertical layout giving both lines the same width.
             var splash = UnityEngine.Object.FindAnyObjectByType<Splash2048>(FindObjectsInactive.Include);
             var texts = splash.GetComponentsInChildren<TMPro.TMP_Text>(true);
-            var name = texts.Single(t => t.text == "Colours");
+            var name = texts.Single(t => t.text == "Runes of");
             var number = texts.Single(t => t.text == "2048" && t.transform.parent == name.transform.parent);
 
             Assert.AreEqual(name.font, number.font);
             Assert.AreEqual(name.fontSize, number.fontSize);
             Assert.AreEqual(name.fontStyle, number.fontStyle);
             Assert.AreEqual(TMPro.TextAlignmentOptions.Right, number.alignment);
-            Assert.Greater(number.transform.GetSiblingIndex(), name.transform.GetSiblingIndex(), "2048 is below Colours");
+            Assert.Greater(number.transform.GetSiblingIndex(), name.transform.GetSiblingIndex(), "2048 is below Runes of");
             var layout = name.transform.parent.GetComponent<VerticalLayoutGroup>();
             Assert.IsNotNull(layout, "the lines are stacked by a vertical layout");
             Assert.IsTrue(layout.childControlWidth && layout.childForceExpandWidth,

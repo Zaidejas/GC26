@@ -1064,16 +1064,16 @@ final class GameView extends View {
         c.restoreToCount(layer);
     }
 
-    /** "Colours", and "2048" on the next line right-aligned to the end of "Colours", in the title gradient. */
+    /** "Runes of", and "2048" on the next line right-aligned to the end of "Runes of", in the title gradient. */
     private void drawTitle(Canvas c, float cx, float top) {
         float size = 230 * s;
         text.setTextSize(size);
-        float w = text.measureText("Colours");
-        if (w > (R - L) * 0.85f) { size *= (R - L) * 0.85f / w; text.setTextSize(size); w = text.measureText("Colours"); }
+        float w = text.measureText("Runes of");
+        if (w > (R - L) * 0.85f) { size *= (R - L) * 0.85f / w; text.setTextSize(size); w = text.measureText("Runes of"); }
         float l = cx - w / 2;
         text.setShader(new LinearGradient(l, 0, l + w, 0, new int[]{theme.titleStart, theme.titleMiddle, theme.titleEnd},
                 new float[]{0f, 0.5f, 1f}, Shader.TileMode.CLAMP));
-        c.drawText("Colours", l, top + size, text);
+        c.drawText("Runes of", l, top + size, text);
         c.drawText("2048", l + w - text.measureText("2048"), top + size * 2.05f, text);
         text.setShader(null);
     }

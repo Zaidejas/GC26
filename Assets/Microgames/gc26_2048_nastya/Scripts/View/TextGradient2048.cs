@@ -6,7 +6,7 @@ namespace GC26._2048Nastya
     /// <summary>
     /// Colors a TMP text with the theme's title gradient from the left to the right edge of its rect
     /// (the splash and menu title). TMP gradients are per letter; this one runs across the whole rect,
-    /// so two lines of equal width ("Colours" / "2048") continue the same gradient.
+    /// so two lines of equal width ("Runes of" / "2048") continue the same gradient.
     /// The text's own color should be white: vertex colors are multiplied by it.
     /// </summary>
     [RequireComponent(typeof(TMP_Text))]

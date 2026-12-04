@@ -496,7 +496,7 @@ namespace GC26._2048Nastya.EditorTools
         }
 
         /// <summary>
-        /// The game title: "Colours", and "2048" on the next line, right-aligned to the end of "Colours",
+        /// The game title: "Runes of", and "2048" on the next line, right-aligned to the end of "Runes of",
         /// same font and size. A vertical layout sized to its widest line keeps them aligned for any font.
         /// </summary>
         static GameObject BuildTitle(Transform parent, float size, bool gradient = false)
@@ -513,7 +513,7 @@ namespace GC26._2048Nastya.EditorTools
             fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
             var color = gradient ? Color.white : _theme.hudText; // vertex colors multiply with it
-            var name = Text(Node("Name", go.transform), "Colours", size, color, TextAlignmentOptions.Left, true);
+            var name = Text(Node("Name", go.transform), "Runes of", size, color, TextAlignmentOptions.Left, true);
             var number = Text(Node("Number", go.transform), "2048", size, color, TextAlignmentOptions.Right, true);
             if (gradient)
             {

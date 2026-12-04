@@ -18,20 +18,20 @@ namespace GC26._2048Nastya.EditorTools
     /// </summary>
     static class ColoursPlayerBuild2048
     {
-        const string ProductName = "Colours 2048";
+        const string ProductName = "Runes of 2048";
         const string CompanyName = "GC26";
         const string AndroidId = "com.gc26.colours2048";
         const string ReportPath = "Builds/size_report.txt";
 
-        [MenuItem("GC26/Colours 2048/Build EXE + APK")]
+        [MenuItem("GC26/Runes of 2048/Build EXE + APK")]
         static void BuildAll()
         {
             var report = new StringBuilder();
             var sizes = new StringBuilder();
             var ok = Build(BuildTarget.StandaloneWindows64, BuildTargetGroup.Standalone,
-                    $"Builds/Colours_v{Game2048Nastya.Version}_Windows/Colours.exe", report, sizes)
+                    $"Builds/RunesOf2048_v{Game2048Nastya.Version}_Windows/RunesOf2048.exe", report, sizes)
                 & Build(BuildTarget.Android, BuildTargetGroup.Android,
-                    $"Builds/Colours_v{Game2048Nastya.Version}.apk", report, sizes);
+                    $"Builds/RunesOf2048_v{Game2048Nastya.Version}.apk", report, sizes);
             File.WriteAllText(ReportPath, report + "\n" + sizes);
             Debug.Log("[gc26_2048_nastya] " + report);
             EditorUtility.DisplayDialog(ok ? "Builds ready" : "Build failed", report.ToString(), "OK");
@@ -47,7 +47,7 @@ namespace GC26._2048Nastya.EditorTools
             var report = new StringBuilder();
             var sizes = new StringBuilder();
             bool ok = Build(BuildTarget.StandaloneWindows64, BuildTargetGroup.Standalone,
-                $"Builds/Colours_v{Game2048Nastya.Version}_Windows/Colours.exe", report, sizes);
+                $"Builds/RunesOf2048_v{Game2048Nastya.Version}_Windows/RunesOf2048.exe", report, sizes);
             File.WriteAllText(ReportPath, report + "\n" + sizes);
             Debug.Log("[gc26_2048_nastya] " + report);
             if (!ok) EditorApplication.Exit(1);

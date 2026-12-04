@@ -6,7 +6,7 @@ using UnityEngine.UI;
 namespace GC26._2048Nastya
 {
     /// <summary>
-    /// Splash screen at every launch (GDD 4.0, T5A): "Colours / 2048" on the game background, holds, then fades out.
+    /// Splash screen at every launch (GDD 4.0, T5A): "Runes of / 2048" on the game background, holds, then fades out.
     /// A tap or click on it (a full-screen Button) or <see cref="Skip"/> (any key, called by the game) ends it at once.
     /// </summary>
     public sealed class Splash2048 : MonoBehaviour
