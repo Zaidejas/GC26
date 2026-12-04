@@ -33,6 +33,25 @@ namespace GC26.Towerdefence
         [Tooltip("Screen units per pixel of the drawing (icons use 3: 32 px drawn at 96).")]
         [SerializeField, Min(1f)] float panelPixelScale = 6f;
 
+        [Header("Start wave button (optional; replaces the green button)")]
+        [Tooltip("Button frames side by side, square (e.g. Art/Own/32px/Button_Go). They blink while the wave can be started.")]
+        [SerializeField] Texture2D startButtonSheet;
+        [SerializeField, Min(1)] int startButtonFrameSize = 31;
+        [SerializeField, Min(0.1f)] float startButtonFps = 1f;
+        [Tooltip("Screen units per pixel of the drawing.")]
+        [SerializeField, Min(1f)] float startButtonPixelScale = 6f;
+
+        [Header("Hourglass (optional; next to the early-start bonus)")]
+        [Tooltip("Hourglass frames side by side, square (e.g. Art/Own/32px/Icon_Hourglass).")]
+        [SerializeField] Texture2D hourglassIcon;
+        [SerializeField, Min(1)] int hourglassFrameSize = 24;
+        [Tooltip("Upright frames in the order the sand runs down: full top ... all at the bottom. " +
+                 "Every second of the build timer the sand runs through them, then the code turns the glass over.")]
+        [SerializeField] int[] hourglassSandFrames = { 0, 1, 2, 3, 4, 5, 6 };
+        [Tooltip("Part of each second spent turning the glass over (the rest is the sand running).")]
+        [SerializeField, Range(0.1f, 0.9f)] float hourglassFlipShare = 0.3f;
+        [SerializeField, Min(8f)] float hourglassSize = 72f;
+
         [Header("Crystals icon (optional; replaces the word Crystals)")]
         [Tooltip("Icon frames side by side, square (e.g. Art/Own/32px/Icon_Crystals): a shining crystal, then a crate from empty to full.")]
         [SerializeField] Texture2D crystalsIcon;
@@ -106,7 +125,11 @@ namespace GC26.Towerdefence
         GameObject _starRow;
         readonly Image[] _stars = new Image[3];
         Button _startButton;
+        Image _startImage;
+        Sprite[] _startFrames;
         TMP_Text _startTimer;
+        Image _hourglass;
+        Sprite[] _hourglassFrames;
         GameObject _pauseMenu;
         GameObject _confirmExit;
         TMP_Text _bonus;
@@ -213,9 +236,16 @@ namespace GC26.Towerdefence
             bool build = level.State == LevelState.Build;
             _startButton.gameObject.SetActive(!level.IsOver);
             _startButton.interactable = level.CanStartWave && !_paused;
+            if (_startFrames != null)
+            {
+                // Blinks while it can be pressed; stands still on the first frame (greyed by the button) otherwise.
+                int frame = _startButton.interactable ? Mathf.FloorToInt(Time.unscaledTime * startButtonFps) % _startFrames.Length : 0;
+                _startImage.sprite = _startFrames[frame];
+            }
             // The timer shows what an early start pays right now.
             int early = level.EarlyCallBonus;
             _startTimer.text = build && early > 0 ? $"+{early}" : "";
+            UpdateHourglass(build && early > 0);
 
             if (_bonusUntil > 0f)
             {
@@ -428,6 +458,42 @@ namespace GC26.Towerdefence
             image.color = Color.white;
         }
 
+        /// <summary>
+        /// The bonus drops by one every second of the build timer: in that second the sand runs down through the
+        /// sand frames, then the glass turns over (rotated in code, 180 degrees) and the next second starts full again.
+        /// Uses the level countdown, so it stops on pause and runs faster at 2x.
+        /// </summary>
+        void UpdateHourglass(bool show)
+        {
+            if (_hourglass == null) return;
+            _hourglass.enabled = show;
+            if (!show) return;
+            // Left of the "+N" text, whatever its length.
+            float half = _startTimer.preferredWidth * 0.5f;
+            _hourglass.rectTransform.anchoredPosition = new Vector2(-half - hourglassSize * 0.45f, 38f);
+
+            float phase = 1f - Mathf.Repeat(level.Countdown, 1f); // 0 at the start of a second, 1 at its end
+            float run = 1f - hourglassFlipShare;
+            int last = hourglassSandFrames.Length - 1;
+            if (last < 0) return;
+            if (phase < run)
+            {
+                int i = Mathf.Min(last, Mathf.FloorToInt(phase / run * (last + 1)));
+                _hourglass.sprite = HourglassFrame(hourglassSandFrames[i]);
+                _hourglass.rectTransform.localEulerAngles = Vector3.zero;
+            }
+            else
+            {
+                // Turning over: the "all at the bottom" frame, rotated; upside down it reads as "full top".
+                float k = (phase - run) / hourglassFlipShare;
+                k = k * k * (3f - 2f * k); // ease in and out
+                _hourglass.sprite = HourglassFrame(hourglassSandFrames[last]);
+                _hourglass.rectTransform.localEulerAngles = new Vector3(0f, 0f, -180f * k);
+            }
+        }
+
+        Sprite HourglassFrame(int i) => _hourglassFrames[Mathf.Clamp(i, 0, _hourglassFrames.Length - 1)];
+
         /// <summary>A square pixel-art icon, centred on the given anchor.</summary>
         Image IconImage(string name, Transform parent, Vector2 anchor, Vector2 position, float size)
         {
@@ -602,6 +668,21 @@ namespace GC26.Towerdefence
             var iconImage = icon.gameObject.AddComponent<Image>();
             iconImage.sprite = PlaySprite();
             iconImage.raycastTarget = false;
+            if (startButtonSheet != null)
+            {
+                // Own art: the drawing is the whole button, so the green square and the triangle go.
+                _startFrames = CutFrames(startButtonSheet, startButtonFrameSize);
+                _startImage = _startButton.GetComponent<Image>();
+                _startImage.sprite = _startFrames[0];
+                ((RectTransform)_startButton.transform).sizeDelta = Vector2.one * startButtonFrameSize * startButtonPixelScale;
+                var colors = _startButton.colors;
+                colors.normalColor = colors.selectedColor = Color.white;
+                colors.highlightedColor = new Color(0.9f, 0.9f, 0.9f);
+                colors.pressedColor = new Color(0.65f, 0.65f, 0.65f);
+                colors.disabledColor = new Color(0.45f, 0.45f, 0.45f, 0.85f);
+                _startButton.colors = colors;
+                icon.gameObject.SetActive(false);
+            }
 
             _startTimer = Label("Timer", _startButton.transform, 46f, TextAlignmentOptions.Center, Crystal);
             var timerRect = _startTimer.rectTransform;
@@ -610,6 +691,13 @@ namespace GC26.Towerdefence
             timerRect.pivot = new Vector2(0.5f, 0f);
             timerRect.anchoredPosition = new Vector2(0f, 8f);
             timerRect.sizeDelta = new Vector2(0f, 60f);
+            if (hourglassIcon != null)
+            {
+                _hourglassFrames = CutFrames(hourglassIcon, hourglassFrameSize);
+                _hourglass = IconImage("Hourglass", _startButton.transform, new Vector2(0.5f, 1f), new Vector2(0f, 38f), hourglassSize);
+                _hourglass.sprite = _hourglassFrames[0];
+                _hourglass.enabled = false;
+            }
 
             // Bottom center: "+19 gold Early" / "+35 gold Wave 3 cleared", shown for 2 seconds.
             _bonus = Label("Bonus", _safeArea, 60f, TextAlignmentOptions.Center, Crystal);

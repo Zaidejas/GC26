@@ -511,6 +511,10 @@ MonoBehaviour:
   panelFrameSize: 24
   crystalsIcon: {fileID: 2800000, guid: 77ca44ac49ac401f8fd2156d50b13843, type: 3}
   crystalsIconFrameSize: 32
+  startButtonSheet: {fileID: 2800000, guid: ea097b48c7694b1085f92e30211bb19c, type: 3}
+  startButtonFrameSize: 31
+  hourglassIcon: {fileID: 2800000, guid: 3cc4ac589f374da584d005e4a717f168, type: 3}
+  hourglassFrameSize: 24
   livesIcon: {fileID: 2800000, guid: d12f3687bc834af596c99ebd8ed1b5dd, type: 3}
   livesIconFrameSize: 32
   livesIconFps: 1.5
