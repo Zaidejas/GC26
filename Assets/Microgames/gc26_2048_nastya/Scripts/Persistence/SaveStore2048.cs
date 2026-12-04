@@ -21,9 +21,9 @@ namespace GC26._2048Nastya
         public int undos;     // undos used in this game: the first is free, later ones cost a gem
         public int runeParts; // runes (Rune2048): steps of the schedule done (on 4x4 one part each), moves since the last step
         public int runeTimer;
-        public bool runeDone;    // the rune of victory is whole
+        public bool runeDone;    // the rune of completion is whole
         public bool rune2Done;   // the second rune (6x6) is whole
-        public bool runeApplied; // the rune of victory plays the game
+        public bool runeApplied; // the rune of completion plays the game
     }
 
     /// <summary>

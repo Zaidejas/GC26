@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace GC26._2048Nastya
@@ -14,7 +15,7 @@ namespace GC26._2048Nastya
     /// ends by snapping the views to the model board (<see cref="FinishNow"/>).
     /// </summary>
     [RequireComponent(typeof(RectTransform))]
-    public sealed class BoardView2048 : MonoBehaviour
+    public sealed class BoardView2048 : MonoBehaviour, IPointerClickHandler
     {
         [SerializeField] Image boardImage;
         [SerializeField] RectTransform cellsRoot;
@@ -59,6 +60,9 @@ namespace GC26._2048Nastya
         Vector2 _bumpBase;
 
         public float CellSize { get; private set; }
+
+        /// <summary>A tap or click on cell (x, y) of the board (the rune of transformation picks a tile with it).</summary>
+        public event Action<int, int> CellClicked;
 
         /// <summary>A move animation is running; the board on screen is not final yet.</summary>
         public bool IsAnimating => _anim != null;
@@ -177,6 +181,26 @@ namespace GC26._2048Nastya
             return new Vector2(
                 -side * 0.5f + pad + CellSize * 0.5f + x * step,
                 side * 0.5f - pad - CellSize * 0.5f - y * step);
+        }
+
+        /// <summary>Clicks on the tiles and cells bubble up here; the cell is found from the position, not the object hit.</summary>
+        public void OnPointerClick(PointerEventData eventData)
+        {
+            var rect = (RectTransform)transform;
+            if (CellClicked == null || _size == 0 ||
+                !RectTransformUtility.ScreenPointToLocalPointInRectangle(rect, eventData.position, eventData.pressEventCamera, out var local))
+                return;
+            local -= rect.rect.center; // CellPosition is relative to the board center
+            for (int y = 0; y < _size; y++)
+            {
+                for (int x = 0; x < _size; x++)
+                {
+                    var d = local - CellPosition(x, y);
+                    if (Mathf.Abs(d.x) > CellSize * 0.5f || Mathf.Abs(d.y) > CellSize * 0.5f) continue;
+                    CellClicked(x, y);
+                    return;
+                }
+            }
         }
 
         // ---------- animation ----------

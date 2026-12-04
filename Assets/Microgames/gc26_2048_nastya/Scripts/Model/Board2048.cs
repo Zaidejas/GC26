@@ -48,6 +48,18 @@ namespace GC26._2048Nastya
             return tile;
         }
 
+        /// <summary>
+        /// The rune of transformation: the number at (x, y) becomes the next one (8 → 16). A new tile Id, so the view
+        /// pops it like a merge. Null for an empty cell or a rune tile.
+        /// </summary>
+        public Tile2048? Upgrade(int x, int y)
+        {
+            if (!(_cells[x, y] is Tile2048 t) || t.Value <= 0) return null;
+            var raised = new Tile2048(_nextId++, t.Value * 2);
+            _cells[x, y] = raised;
+            return raised;
+        }
+
         /// <summary>Takes a tile off the board (the rune, once it is used).</summary>
         public void Remove(int x, int y) => _cells[x, y] = null;
 

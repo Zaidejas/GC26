@@ -31,7 +31,7 @@ namespace GC26._2048Nastya
         public bool IsPulsing => enabled && Glow > 0f && (Value >= GameState2048.WinValue || Rune2048.IsRune(Value));
 
         // Rune tiles have their own colours in every theme, so they stand out from the numbers.
-        // Index 0: the rune of victory (violet, cyan strokes); 1: the second rune (deep teal, gold strokes).
+        // Index 0: the rune of completion (violet, cyan strokes); 1: the second rune (deep teal, gold strokes).
         public static readonly Color[] RunePartColor = { Theme2048.Hex(0x2E1A5C), Theme2048.Hex(0x0E3B37) };
         public static readonly Color[] RuneFullColor = { Theme2048.Hex(0x5A2FB8), Theme2048.Hex(0x1C7A6C) };
         public static readonly Color[] RuneInk = { Theme2048.Hex(0x8FF7FF), Theme2048.Hex(0xFFD36B) };
@@ -139,7 +139,7 @@ namespace GC26._2048Nastya
 
         /// <summary>
         /// Stroke <paramref name="i"/> (part i + 1) of rune <paramref name="rune"/> inside a square of <paramref name="side"/>.
-        /// The rune of victory: a staff, an arm rising to the left, an arm falling to the right.
+        /// The rune of completion: a staff, an arm rising to the left, an arm falling to the right.
         /// The second rune: a staff on the left and a triangle pointing right, made of two arms. Shared with the big rune.
         /// </summary>
         public static void PlaceStroke(RectTransform stroke, int rune, int i, float side)

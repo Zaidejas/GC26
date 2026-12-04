@@ -1,15 +1,15 @@
 namespace GC26._2048Nastya
 {
     /// <summary>
-    /// The runes of the levels. Pure C#. Level 1 (4×4) has the rune of victory; level 2 (6×6) has it and a second rune.
+    /// The runes of the levels. Pure C#. Level 1 (4×4) has the rune of completion; level 2 (6×6) has it and a second rune.
     /// Each rune has three parts that appear step by step (<see cref="Due"/>) and join only in the order they appeared:
     /// part 1 + part 2, then (1+2) + part 3. Parts of different runes do join, but that clash ends the game.
     /// Rune tiles live on the board as negative values: minus a bit mask of the parts they hold,
-    /// bits 0-2 for the rune of victory, bits 3-5 for the second rune.
+    /// bits 0-2 for the rune of completion, bits 3-5 for the second rune.
     /// </summary>
     public static class Rune2048
     {
-        // The rune of victory: it plays the game to the goal for the player.
+        // The rune of completion: it plays the game to the goal for the player.
         public const int Part1 = -1, Part2 = -2, Part12 = -3, Part3 = -4, Full = -7;
 
         // The second rune (level 2).
@@ -36,7 +36,7 @@ namespace GC26._2048Nastya
             return p == 1 || p == 2 || p == 3 || p == 4 || p == 7;
         }
 
-        /// <summary>0 for the rune of victory, 1 for the second rune (for a rune value that is not <see cref="Clash"/>).</summary>
+        /// <summary>0 for the rune of completion, 1 for the second rune (for a rune value that is not <see cref="Clash"/>).</summary>
         public static int Which(int value) => -value >= 8 ? 1 : 0;
 
         /// <summary>The parts a rune tile holds, as bits 0-2 (part 1, 2, 3) of its own rune.</summary>
@@ -101,7 +101,7 @@ namespace GC26._2048Nastya
         }
 
         /// <summary>
-        /// The move the rune of victory plays: the most empty cells, then the most points, the biggest tile in a corner.
+        /// The move the rune of completion plays: the most empty cells, then the most points, the biggest tile in a corner.
         /// Null when no move is possible.
         /// </summary>
         public static Direction2048? AutoMove(Board2048 board)

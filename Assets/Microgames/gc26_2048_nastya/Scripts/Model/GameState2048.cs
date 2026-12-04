@@ -52,14 +52,14 @@ namespace GC26._2048Nastya
         /// <summary>Moves since the last rune step brought its parts.</summary>
         public int RuneTimer;
 
-        /// <summary>The rune of victory was assembled.</summary>
+        /// <summary>The rune of completion was assembled.</summary>
         public bool RuneDone;
 
         /// <summary>The second rune (level 2) was assembled.</summary>
         public bool Rune2Done;
 
         /// <summary>
-        /// The rune of victory is used: it plays the game by itself up to the goal. On level 1 at once;
+        /// The rune of completion is used: it plays the game by itself up to the goal. On level 1 at once;
         /// on level 2 when the player says yes, once both runes are whole.
         /// </summary>
         public bool RuneApplied;
@@ -101,7 +101,7 @@ namespace GC26._2048Nastya
             }
         }
 
-        /// <summary>The rune of victory plays the moves until the goal tile appears; the player only watches.</summary>
+        /// <summary>The rune of completion plays the moves until the goal tile appears; the player only watches.</summary>
         public bool AutoplayDue => RuneApplied && !Board.Contains(Rune2048.Full) && !Board.Contains(Rune2048.Rune2Full)
                                    && Board.MaxValue() < Goal;
 
@@ -166,9 +166,24 @@ namespace GC26._2048Nastya
         /// <summary>The tile that wins this game: depends on the board size (<see cref="Levels2048"/>).</summary>
         public int Goal => Levels2048.GoalFor(Board.Size);
 
-        /// <summary>True the first time the level is passed: the <see cref="Goal"/> tile is there, and on level 1 the rune too.</summary>
-        public bool ShouldShowWin(MoveResult2048 result) =>
-            !WonShown && result.Moved && result.MaxValue >= Goal && !RuneMissing;
+        /// <summary>True the first time the level is passed: the <see cref="Goal"/> tile is there, and the level's runes too.</summary>
+        public bool ShouldShowWin(MoveResult2048 result) => result.Moved && ShouldShowWin();
+
+        /// <summary>The same check on the board as it is now (after a rune changed it without a move).</summary>
+        public bool ShouldShowWin() => !WonShown && Board.MaxValue() >= Goal && !RuneMissing;
+
+        /// <summary>
+        /// The rune of transformation (level 2): the number at (x, y) becomes the next one. No points. The undo step
+        /// is dropped, so the used runes cannot come back. Null (nothing changes) for an empty cell or a rune tile.
+        /// </summary>
+        public Tile2048? UseTransformRune(int x, int y)
+        {
+            var raised = Board.Upgrade(x, y);
+            if (raised == null) return null;
+            Undo = null;
+            IsOver = !Board.HasMoves();
+            return raised;
+        }
 
         /// <summary>Restores the state before the last valid move. The best score is kept.</summary>
         public bool TryUndo()

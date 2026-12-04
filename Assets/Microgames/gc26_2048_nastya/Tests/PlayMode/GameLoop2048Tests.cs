@@ -834,6 +834,30 @@ namespace GC26._2048Nastya.Tests
         }
 
         [UnityTest]
+        public IEnumerator Level2_TransformRuneThenCompletionRune()
+        {
+            var game = UnityEngine.Object.FindAnyObjectByType<Game2048Nastya>();
+            var hud = UnityEngine.Object.FindAnyObjectByType<Hud2048>();
+            game.DebugAlmostSecondRune();
+            Assert.IsTrue(game.Move(Direction2048.Left));
+            yield return WaitIdle(1f);
+            yield return WaitRune(game, 10f);
+            Assert.AreEqual("Use the rune of transformation?", hud.ConfirmTitle);
+            hud.ConfirmYes();
+            Assert.IsFalse(game.CanPlay, "first a tile is picked");
+
+            game.PickTile(0, 1); // the cell the rune left is empty: nothing happens
+            Assert.IsFalse(game.CanPlay);
+            game.PickTile(0, 0);
+            Assert.AreEqual(2048, game.State.Board.Get(0, 0)?.Value, "1024 becomes 2048");
+            yield return WaitIdle(1f);
+
+            Assert.AreEqual("Use the rune of completion?", hud.ConfirmTitle);
+            hud.ConfirmYes();
+            Assert.IsTrue(game.State.AutoplayDue, "the game plays itself to 4096");
+        }
+
+        [UnityTest]
         public IEnumerator Levels_OnlyTheOpenOnesAreShown()
         {
             var game = UnityEngine.Object.FindAnyObjectByType<Game2048Nastya>();

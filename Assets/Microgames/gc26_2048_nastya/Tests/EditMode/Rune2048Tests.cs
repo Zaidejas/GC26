@@ -221,6 +221,30 @@ namespace GC26._2048Nastya.Tests
         }
 
         [Test]
+        public void TransformRune_RaisesANumberToTheNextOne()
+        {
+            var s = State6(0, (0, 0, 8), (1, 0, 32), (2, 0, Q1));
+            Play(s, Direction2048.Down); // leaves an undo step behind
+            int x = 0, y = 5;
+            Assert.AreEqual(8, s.Board.Get(x, y)?.Value);
+            Assert.AreEqual(16, s.UseTransformRune(x, y)?.Value, "8 becomes 16");
+            Assert.AreEqual(16, s.Board.Get(x, y)?.Value);
+            Assert.IsFalse(s.CanUndo, "the used runes cannot come back");
+            Assert.IsNull(s.UseTransformRune(2, 5), "a rune tile is not a number");
+            Assert.IsNull(s.UseTransformRune(3, 0), "an empty cell");
+        }
+
+        [Test]
+        public void TransformRune_ToTheGoal_PassesTheLevel()
+        {
+            var s = State6(0, (0, 0, 2048), (1, 0, 2));
+            s.RuneDone = s.Rune2Done = true;
+            Assert.IsFalse(s.ShouldShowWin());
+            s.UseTransformRune(0, 0);
+            Assert.IsTrue(s.ShouldShowWin(), "4096 and both runes");
+        }
+
+        [Test]
         public void Undo_BringsTheRuneBack()
         {
             var s = State(0, P1, P2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
