@@ -24,6 +24,31 @@ namespace GC26.Towerdefence
         [SerializeField] LevelFlow level;
         [SerializeField] EconomyManager economy;
 
+        [Header("Lives icon (optional; replaces the word Lives)")]
+        [Tooltip("Icon frames side by side, square (e.g. Art/Own/32px/Icon_Lives).")]
+        [SerializeField] Texture2D livesIcon;
+        [SerializeField, Min(1)] int livesIconFrameSize = 32;
+        [Tooltip("Speed of the calm loop.")]
+        [SerializeField, Min(0.1f)] float livesIconFps = 1.5f;
+        [Tooltip("Calm loop: first frame and frame count.")]
+        [SerializeField] Vector2Int livesIdleFrames = new(0, 4);
+        [Tooltip("Frames for lives lost in the current wave: small (\"!\"), medium (\"!!\"), big (\"!!!\").")]
+        [SerializeField] int livesSmallDamageFrame = 4;
+        [SerializeField] int livesMediumDamageFrame = 5;
+        [SerializeField] int livesBigDamageFrame = 6;
+        [Tooltip("Lives lost in one wave from which the reaction is medium, and big.")]
+        [SerializeField, Min(1)] int livesMediumDamageFrom = 3;
+        [SerializeField, Min(1)] int livesBigDamageFrom = 6;
+        [Tooltip("Sweat drop: an enemy died this close to the base (tiles left on its way).")]
+        [SerializeField] int livesCloseCallFrame = 7;
+        [SerializeField, Min(0f)] float livesCloseCallTiles = 2f;
+        [Tooltip("Anger: an enemy got in while the player had gold for a tower and a free slot, but did not build.")]
+        [SerializeField] int livesAngryFrame = 8;
+        [Tooltip("How long a reaction stays before the calm loop returns (seconds).")]
+        [SerializeField, Min(0.1f)] float livesReactionSeconds = 2.5f;
+        [Tooltip("Shown when the level is lost. -1 = none.")]
+        [SerializeField] int livesDefeatFrame = 9;
+
         static readonly Color PanelColor = new(0f, 0f, 0f, 0.55f);
         static readonly Color Gold = new(1f, 0.84f, 0.31f);
         static readonly Color Heart = new(1f, 0.42f, 0.42f);
@@ -52,6 +77,12 @@ namespace GC26.Towerdefence
         TMP_Text _bonus;
         float _goldPunch;
         float _livesPunch;
+        Image _livesImage;
+        Sprite[] _livesFrames;
+        int _livesReactionFrame = -1;  // the face shown for a moment after an event, -1 = calm
+        float _livesReactionUntil;
+        int _waveLivesLost;            // lives lost in the current wave
+        BuildManager _build;           // to know if a free slot exists (found on first use)
         int _lastGold = -1;
         int _lastLives = -1;
         float _bonusUntil;
@@ -76,6 +107,9 @@ namespace GC26.Towerdefence
             EnsureEventSystem();
             BuildUi();
             level.BonusPaid += ShowBonus;
+            level.WaveStarted += OnWaveStartedForIcon;
+            level.EnemyLeaked += OnEnemyLeakedForIcon;
+            level.EnemyKilled += OnEnemyKilledForIcon;
         }
 
         void ShowBonus(string reason, int gold)
@@ -95,7 +129,13 @@ namespace GC26.Towerdefence
 
         void OnDestroy()
         {
-            if (level != null) level.BonusPaid -= ShowBonus;
+            if (level != null)
+            {
+                level.BonusPaid -= ShowBonus;
+                level.WaveStarted -= OnWaveStartedForIcon;
+                level.EnemyLeaked -= OnEnemyLeakedForIcon;
+                level.EnemyKilled -= OnEnemyKilledForIcon;
+            }
             foreach (var o in _owned)
                 if (o != null) Destroy(o);
         }
@@ -113,11 +153,15 @@ namespace GC26.Towerdefence
             HandleKeys();
 
             _gold.text = $"Gold  <b>{economy.Gold}</b>";
-            _lives.text = $"Lives  <b>{level.Lives}</b>";
+            _lives.text = _livesImage != null ? $"<b>{level.Lives}</b>" : $"Lives  <b>{level.Lives}</b>";
 
             // A short "jump" of the number when it changes.
             if (_lastGold >= 0 && economy.Gold != _lastGold) _goldPunch = 1f;
-            if (_lastLives >= 0 && level.Lives != _lastLives) _livesPunch = 1f;
+            if (_lastLives >= 0 && level.Lives != _lastLives)
+            {
+                _livesPunch = 1f;
+            }
+            UpdateLivesIcon();
             _lastGold = economy.Gold;
             _lastLives = level.Lives;
             _goldPunch = Mathf.Max(0f, _goldPunch - Time.unscaledDeltaTime * 4f);
@@ -150,6 +194,74 @@ namespace GC26.Towerdefence
                 LevelState.Wave => "Tap a tower to change its target",
                 _ => "",
             };
+        }
+
+        /// <summary>The icon frame: defeat, a recent reaction, or the calm loop.</summary>
+        void UpdateLivesIcon()
+        {
+            if (_livesImage == null || _livesFrames == null) return;
+            int frame;
+            if (level.State == LevelState.Lost && livesDefeatFrame >= 0) frame = livesDefeatFrame;
+            else if (_livesReactionFrame >= 0 && Time.unscaledTime < _livesReactionUntil) frame = _livesReactionFrame;
+            else
+            {
+                _livesReactionFrame = -1;
+                int count = Mathf.Max(1, livesIdleFrames.y);
+                frame = livesIdleFrames.x + Mathf.FloorToInt(Time.unscaledTime * livesIconFps) % count;
+            }
+            _livesImage.sprite = _livesFrames[Mathf.Clamp(frame, 0, _livesFrames.Length - 1)];
+        }
+
+        void React(int frame)
+        {
+            if (frame < 0) return;
+            _livesReactionFrame = frame;
+            _livesReactionUntil = Time.unscaledTime + livesReactionSeconds;
+        }
+
+        void OnWaveStartedForIcon(int wave) => _waveLivesLost = 0;
+
+        /// <summary>An enemy got in: anger if the player could have built and did not, else alarm by this wave's damage.</summary>
+        void OnEnemyLeakedForIcon(EnemyUnit enemy)
+        {
+            _waveLivesLost += enemy.Data.livesLost;
+            if (CouldHaveBuilt()) { React(livesAngryFrame); return; }
+            React(_waveLivesLost >= livesBigDamageFrom ? livesBigDamageFrame
+                : _waveLivesLost >= livesMediumDamageFrom ? livesMediumDamageFrame
+                : livesSmallDamageFrame);
+        }
+
+        /// <summary>A close call: the enemy died almost at the base. Does not hide a damage or anger face.</summary>
+        void OnEnemyKilledForIcon(EnemyUnit enemy)
+        {
+            bool busy = _livesReactionFrame >= 0 && _livesReactionFrame != livesCloseCallFrame && Time.unscaledTime < _livesReactionUntil;
+            if (!busy && enemy.DistanceLeft <= livesCloseCallTiles) React(livesCloseCallFrame);
+        }
+
+        /// <summary>Gold for the cheapest tower of the level and at least one free slot.</summary>
+        bool CouldHaveBuilt()
+        {
+            if (_build == null) _build = FindAnyObjectByType<BuildManager>();
+            if (_build == null || !_build.HasFreeSlot || level.Data == null || level.Data.towers == null) return false;
+            foreach (var tower in level.Data.towers)
+                if (tower != null && economy.CanAfford(tower.cost)) return true;
+            return false;
+        }
+
+        /// <summary>Cuts a sheet of square frames (left to right, top to bottom) into UI sprites, kept for cleanup.</summary>
+        Sprite[] CutFrames(Texture2D sheet, int size)
+        {
+            int cols = Mathf.Max(1, sheet.width / size), rows = Mathf.Max(1, sheet.height / size);
+            var frames = new Sprite[cols * rows];
+            for (int r = 0; r < rows; r++)
+            for (int c = 0; c < cols; c++)
+            {
+                var sprite = Sprite.Create(sheet, new Rect(c * size, sheet.height - (r + 1) * size, size, size),
+                    new Vector2(0.5f, 0.5f), size, 0, SpriteMeshType.FullRect);
+                frames[r * cols + c] = sprite;
+                _owned.Add(sprite);
+            }
+            return frames;
         }
 
         void HandleKeys()
@@ -236,6 +348,20 @@ namespace GC26.Towerdefence
             Place(_gold.rectTransform, new Vector2(0f, 0f), new Vector2(0.5f, 1f), new Vector2(28f, 0f), Vector2.zero);
             _lives = Label("Lives", stats, 54f, TextAlignmentOptions.Left, Heart);
             Place(_lives.rectTransform, new Vector2(0.5f, 0f), new Vector2(1f, 1f), new Vector2(12f, 0f), new Vector2(-20f, 0f));
+            if (livesIcon != null)
+            {
+                // The resident icon takes the place of the word "Lives"; the number moves right of it.
+                _livesFrames = CutFrames(livesIcon, livesIconFrameSize);
+                var livesRect = NewRect("LivesIcon", stats);
+                livesRect.anchorMin = livesRect.anchorMax = livesRect.pivot = new Vector2(0.5f, 0.5f);
+                livesRect.anchoredPosition = new Vector2(52f, 0f);
+                livesRect.sizeDelta = new Vector2(96f, 96f);
+                _livesImage = livesRect.gameObject.AddComponent<Image>();
+                _livesImage.sprite = _livesFrames[0];
+                _livesImage.preserveAspect = true;
+                _livesImage.raycastTarget = false;
+                Place(_lives.rectTransform, new Vector2(0.5f, 0f), new Vector2(1f, 1f), new Vector2(110f, 0f), new Vector2(-20f, 0f));
+            }
 
             // Top center (upright: under the stats): wave counter.
             _wavePanel = Panel("Wave", _safeArea, new Vector2(0.5f, 1f), new Vector2(0f, -m), new Vector2(360f, 110f));

@@ -60,6 +60,17 @@ namespace GC26.Towerdefence
         public IReadOnlyList<TowerData> Towers => towers;
         public bool CanAfford(TowerData tower) => economy.CanAfford(tower.cost);
 
+        /// <summary>True when at least one slot has no tower on it.</summary>
+        public bool HasFreeSlot
+        {
+            get
+            {
+                if (_built == null) return false;
+                foreach (var t in _built) if (t == null) return true;
+                return false;
+            }
+        }
+
         void Awake()
         {
             _towerRoot = new GameObject("Towers").transform;
