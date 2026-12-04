@@ -168,7 +168,9 @@ namespace GC26.Towerdefence
             _rangePreview.gameObject.SetActive(show);
             if (!show) return;
             _rangePreview.transform.position = SlotPosition(_selected);
-            _rangePreview.transform.localScale = Vector3.one * range * 2f;
+            // A pixel circle drawn for this radius (sharp at any range), not a small ring stretched.
+            _rangePreview.sprite = art.PixelRing(range);
+            _rangePreview.transform.localScale = Vector3.one;
         }
 
         void OpenMenu(int slot)

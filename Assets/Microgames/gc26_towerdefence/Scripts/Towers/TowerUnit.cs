@@ -64,6 +64,9 @@ namespace GC26.Towerdefence
         Sprite[] _weaponFrames;
         float _shotAge = 1f;
         const float ShotSeconds = 0.35f;
+        // Aiming weapons follow their target all the time and shoot once they point at it.
+        const float TurnDegreesPerSecond = 300f;
+        const float AimToleranceDegrees = 12f;
         const float PopSeconds = 0.3f;
 
         public static TowerUnit Build(TowerData data, int slot, Vector3 position, Transform parent,
@@ -164,12 +167,29 @@ namespace GC26.Towerdefence
         void Update()
         {
             if (_cooldown > 0f) _cooldown -= Time.deltaTime;
-            if (_cooldown > 0f) return;
 
-            var target = PickTarget();
-            if (target == null) return;
+            bool aims = _weapon != null && Data.weaponAims;
+            if (!aims)
+            {
+                if (_cooldown > 0f) return;
+                var target = PickTarget();
+                if (target == null) return;
+                _cooldown = 1f / Data.fireRate;
+                Fire(target);
+                return;
+            }
+
+            // Track every frame, so the player sees which enemy the tower picked; turn at a steady speed.
+            var aimed = PickTarget();
+            if (aimed == null) return;
+            Vector3 d = aimed.transform.position - _weapon.transform.position;
+            float want = Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg - 90f;
+            float now = _weapon.transform.eulerAngles.z;
+            float next = Mathf.MoveTowardsAngle(now, want, TurnDegreesPerSecond * Time.deltaTime);
+            _weapon.transform.rotation = Quaternion.Euler(0f, 0f, next);
+            if (_cooldown > 0f || Mathf.Abs(Mathf.DeltaAngle(next, want)) > AimToleranceDegrees) return;
             _cooldown = 1f / Data.fireRate;
-            Fire(target);
+            Fire(aimed);
         }
 
         EnemyUnit PickTarget()
@@ -202,15 +222,7 @@ namespace GC26.Towerdefence
 
         void Fire(EnemyUnit target)
         {
-            if (_weapon != null)
-            {
-                if (Data.weaponAims)
-                {
-                    Vector3 d = target.transform.position - _weapon.transform.position;
-                    _weapon.transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg - 90f);
-                }
-                _shotAge = 0f;
-            }
+            if (_weapon != null) _shotAge = 0f; // aiming weapons already point at the target (Update)
 
             switch (Data.attack)
             {

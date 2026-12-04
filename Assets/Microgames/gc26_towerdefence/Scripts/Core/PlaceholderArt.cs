@@ -80,6 +80,37 @@ namespace GC26.Towerdefence
             return Mathf.Clamp01(Size / 2f - d) * Mathf.Clamp01(d - (Size / 2f - 3f));
         });
 
+        readonly Dictionary<int, Sprite> _pixelRings = new();
+
+        /// <summary>
+        /// A crisp pixel-art circle of the given radius in tiles: one pixel thick on a 32-pixels-per-tile grid
+        /// (like the own art), with a faint fill inside. Made once per radius and cached; use it at scale 1.
+        /// </summary>
+        public Sprite PixelRing(float radiusTiles, int pixelsPerTile = 32)
+        {
+            int r = Mathf.Max(2, Mathf.RoundToInt(radiusTiles * pixelsPerTile));
+            if (_pixelRings.TryGetValue(r * 1000 + pixelsPerTile, out var cached)) return cached;
+            int size = 2 * r + 3;
+            float c = size / 2f;
+            var pixels = new Color32[size * size];
+            var edge = new Color32(255, 255, 255, 255);
+            var fill = new Color32(255, 255, 255, 28);
+            for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+            {
+                float d = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), new Vector2(c, c));
+                pixels[y * size + x] = Mathf.Abs(d - r) < 0.5f ? edge : d < r ? fill : default;
+            }
+            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+            texture.SetPixels32(pixels);
+            texture.Apply(false, true);
+            var sprite = Sprite.Create(texture, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), pixelsPerTile, 0, SpriteMeshType.FullRect);
+            _owned.Add(texture);
+            _owned.Add(sprite);
+            _pixelRings[r * 1000 + pixelsPerTile] = sprite;
+            return sprite;
+        }
+
         static float Dist(float x, float y) => Vector2.Distance(new Vector2(x, y), new Vector2(Size / 2f, Size / 2f));
 
         Sprite Make(System.Func<float, float, float> alphaAt)
