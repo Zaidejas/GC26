@@ -25,6 +25,14 @@ namespace GC26.Towerdefence
         [SerializeField] LevelFlow level;
         [SerializeField] EconomyManager economy;
 
+        [Header("Panels (optional; replace the dark boxes)")]
+        [Tooltip("Plain panel with a 1-pixel frame (e.g. Art/Own/32px/Panel_Plain): stretched, frame kept. " +
+                 "Used for the crystals/lives bar and the wave counter.")]
+        [SerializeField] Texture2D hudPanel;
+        [SerializeField, Min(1)] int panelFrameSize = 24;
+        [Tooltip("Screen units per pixel of the drawing (icons use 3: 32 px drawn at 96).")]
+        [SerializeField, Min(1f)] float panelPixelScale = 6f;
+
         [Header("Crystals icon (optional; replaces the word Crystals)")]
         [Tooltip("Icon frames side by side, square (e.g. Art/Own/32px/Icon_Crystals): a shining crystal, then a crate from empty to full.")]
         [SerializeField] Texture2D crystalsIcon;
@@ -70,7 +78,7 @@ namespace GC26.Towerdefence
         static readonly Color PanelColor = new(0f, 0f, 0f, 0.55f);
         static readonly Color Gold = new(1f, 0.84f, 0.31f);
         static readonly Color Crystal = new(0.35f, 0.92f, 0.95f);
-        static readonly Color Heart = new(1f, 0.42f, 0.42f);
+        static readonly Color Heart = new(1f, 0.55f, 0.55f);
         static readonly Color Green = new(0.22f, 0.55f, 0.24f);
         static readonly Color Grey = new(0.35f, 0.35f, 0.38f);
 
@@ -82,6 +90,8 @@ namespace GC26.Towerdefence
 
         TMP_Text _gold;
         Sprite[] _crystalFrames;
+        // Panel art, set in BuildUi (Panel() is static).
+        static Sprite _plainPanel; // stretched, 1-pixel frame kept
         Image _crateImage;   // HUD: crate that fills with the crystals you have
         Image _bonusCrystal; // shining crystal left of the bonus popup
         RectTransform _dropLayer; // flying crystals from killed enemies
@@ -389,6 +399,35 @@ namespace GC26.Towerdefence
             return false;
         }
 
+        /// <summary>A black outline so a number reads on the stone panel.</summary>
+        static void Outline(TMP_Text text)
+        {
+            text.outlineWidth = 0.22f;
+            text.outlineColor = new Color32(0, 0, 0, 255);
+        }
+
+        /// <summary>Plain HUD panel as a 9-slice sprite.</summary>
+        void CutPanels()
+        {
+            _plainPanel = null;
+            int size = panelFrameSize;
+            if (hudPanel != null)
+            {
+                _plainPanel = Sprite.Create(hudPanel, new Rect(0, hudPanel.height - size, size, size), new Vector2(0.5f, 0.5f),
+                    100f / panelPixelScale, 0, SpriteMeshType.FullRect, Vector4.one);
+                _owned.Add(_plainPanel);
+            }
+        }
+
+        /// <summary>Plain HUD panel: stretched, frame kept. Keeps the plain colour when there is no art.</summary>
+        static void SkinPlain(Image image)
+        {
+            if (_plainPanel == null) return;
+            image.sprite = _plainPanel;
+            image.type = Image.Type.Sliced;
+            image.color = Color.white;
+        }
+
         /// <summary>A square pixel-art icon, centred on the given anchor.</summary>
         Image IconImage(string name, Transform parent, Vector2 anchor, Vector2 position, float size)
         {
@@ -492,6 +531,7 @@ namespace GC26.Towerdefence
             _scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             canvasGo.AddComponent<GraphicRaycaster>();
 
+            CutPanels();
             _safeArea = NewRect("SafeArea", canvasGo.transform);
             Stretch(_safeArea);
             _dropLayer = NewRect("CrystalDrops", canvasGo.transform);
@@ -531,6 +571,7 @@ namespace GC26.Towerdefence
             // Top center (upright: under the stats): wave counter.
             _wavePanel = Panel("Wave", _safeArea, new Vector2(0.5f, 1f), new Vector2(0f, -m), new Vector2(360f, 110f));
             _wave = Label("Text", _wavePanel, 54f, TextAlignmentOptions.Center, Color.white);
+            foreach (var number in new[] { _gold, _lives, _wave }) Outline(number);
             Stretch(_wave.rectTransform);
 
             // Top right: pause (two bars).
@@ -596,7 +637,8 @@ namespace GC26.Towerdefence
             var box = NewRect("Box", SafeAreaFitter.Create(dim));
             box.anchorMin = box.anchorMax = box.pivot = new Vector2(0.5f, 0.5f);
             box.sizeDelta = new Vector2(620f, 700f);
-            box.gameObject.AddComponent<Image>().color = new Color(0.12f, 0.14f, 0.12f, 0.95f);
+            var boxImage = box.gameObject.AddComponent<Image>();
+            boxImage.color = new Color(0f, 0f, 0f, 0.95f);
 
             var title = Label("Title", box, 72f, TextAlignmentOptions.Center, Color.white);
             title.text = "Paused";
@@ -627,7 +669,8 @@ namespace GC26.Towerdefence
             var box = NewRect("Box", SafeAreaFitter.Create(dim));
             box.anchorMin = box.anchorMax = box.pivot = new Vector2(0.5f, 0.5f);
             box.sizeDelta = new Vector2(760f, 760f);
-            box.gameObject.AddComponent<Image>().color = new Color(0.12f, 0.14f, 0.12f, 0.95f);
+            var boxImage = box.gameObject.AddComponent<Image>();
+            boxImage.color = new Color(0f, 0f, 0f, 0.95f);
 
             _resultTitle = Label("Title", box, 96f, TextAlignmentOptions.Center, Color.white);
             _resultTitle.fontStyle = FontStyles.Bold;
@@ -688,7 +731,8 @@ namespace GC26.Towerdefence
             var box = NewRect("Box", SafeAreaFitter.Create(dim));
             box.anchorMin = box.anchorMax = box.pivot = new Vector2(0.5f, 0.5f);
             box.sizeDelta = new Vector2(680f, 440f);
-            box.gameObject.AddComponent<Image>().color = new Color(0.16f, 0.12f, 0.12f, 0.98f);
+            var boxImage = box.gameObject.AddComponent<Image>();
+            boxImage.color = new Color(0f, 0f, 0f, 0.95f);
 
             var title = Label("Title", box, 64f, TextAlignmentOptions.Center, Color.white);
             title.text = "Are you sure?";
@@ -824,7 +868,9 @@ namespace GC26.Towerdefence
             rect.anchorMin = rect.anchorMax = rect.pivot = corner;
             rect.anchoredPosition = offset;
             rect.sizeDelta = size;
-            rect.gameObject.AddComponent<Image>().color = PanelColor;
+            var image = rect.gameObject.AddComponent<Image>();
+            image.color = PanelColor;
+            SkinPlain(image);
             return rect;
         }
 
