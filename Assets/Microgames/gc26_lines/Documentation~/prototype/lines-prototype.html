@@ -291,6 +291,12 @@ body {
 .switch[aria-checked="true"] span { left: calc(100% - 6.9cqw); background: #fff8e6; }
 .switch:focus-visible { outline: 0.7cqw solid var(--focus); outline-offset: 0.5cqw; }
 #settings-howto { width: 100%; }
+/* Lobby (team rule 9): back to the shared GC26 menu. The word is "Lobby" in every language; the icon is a grid of
+   game tiles, so it isn't confused with our house (our own menu). At least 12cqw tall (rule: 120 px on 1080). */
+.screen button.btn.lobby svg { width: 4.4cqw; height: 4.4cqw; }
+.screen button.btn.lobby.wide { width: 100%; margin-top: 3cqw; }
+#lobby-menu { position: absolute; top: 2.5cqw; left: 3cqw; z-index: 2; height: 12cqw; padding: 0 4cqw; font-size: 4cqw; }
+.card #lobby-over { margin-top: 4cqw; }
 /* The language row: the label on top, the choice on its own full-width line below, so it fits in any language. */
 .set-row.lang { grid-template-columns: 7cqw 1fr; grid-template-rows: 13cqw auto; padding-bottom: 3cqw; } /* label line as tall as the other rows */
 .langs { grid-column: 1 / -1; display: flex; border: 0.4cqw solid var(--line); border-radius: 999px; padding: 0.6cqw; gap: 0.6cqw; }
@@ -732,6 +738,7 @@ body {
     <div class="phone" id="phone">
       <div class="screen">
         <div class="view menu" id="screen-menu">
+          <button type="button" class="btn lobby" id="lobby-menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/></svg><span>Lobby</span></button>
           <button type="button" class="icon-btn gear" id="settings-menu" data-i18n-aria="settings" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button>
           <div class="brand">
             <div class="deco" id="deco"></div>
@@ -888,6 +895,7 @@ body {
               <div class="set-row lang"><svg class="set-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19"/><path d="M12 2.5c2.6 2.6 3.9 5.8 3.9 9.5s-1.3 6.9-3.9 9.5c-2.6-2.6-3.9-5.8-3.9-9.5s1.3-6.9 3.9-9.5z"/></svg><span class="set-name" id="set-language-name" data-i18n="language">Language</span><div class="langs" role="radiogroup" aria-labelledby="set-language-name"><button type="button" role="radio" data-lang="en">English</button><button type="button" role="radio" data-lang="ru">Русский</button></div></div>
             </div>
             <button type="button" class="btn" id="settings-howto" data-i18n="howToPlay">How to play</button>
+            <button type="button" class="btn lobby wide" id="lobby-settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/></svg><span>Lobby</span></button>
           </div>
         </div>
 
@@ -902,6 +910,7 @@ body {
             <h2 id="paused-title" data-i18n="paused">Paused</h2>
             <p data-i18n="pausedText">The clock is stopped and the board is hidden.</p>
             <button type="button" class="btn primary wide" id="resume" data-i18n="resume">Resume</button>
+            <button type="button" class="btn lobby wide" id="lobby-paused"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/></svg><span>Lobby</span></button>
           </div>
         </div>
 
@@ -924,6 +933,7 @@ body {
                 <button type="button" class="btn primary" id="over-again"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg><span data-i18n="playAgain">Play again</span></button>
               </div>
             </div>
+            <button type="button" class="btn lobby wide" id="lobby-over"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/></svg><span>Lobby</span></button>
           </div>
         </div>
       </div>
@@ -2095,6 +2105,7 @@ body {
   // Timed: like Pause, the board and NEXT hide behind Settings, so the stopped clock gives no free thinking time.
   function openSettings() {
     renderSettings(); $("#settings").hidden = false; $("#settings-close").focus();
+    $("#lobby-settings").hidden = currentScreen() !== "game"; // in a game Settings is also Classic's pause; the menu has its own Lobby
     if (S && S.timed && !S.over && currentScreen() === "game") document.querySelector(".screen").classList.add("is-paused");
   }
   function closeSettings() {
@@ -2636,6 +2647,13 @@ body {
     document.querySelectorAll("#settings .langs button").forEach((b) => b.addEventListener("click", () => {
       settings.lang = b.dataset.lang; saveSettings(); applyLanguage();
     }));
+    // Lobby: saves, then leaves to the shared GC26 menu with the score. The prototype, like a phone build without
+    // that menu, has nowhere to go: it only says so in the console (team rule 9 says it stays visible anyway).
+    function lobby() {
+      if (S) save();
+      console.log("[gc26_lines] exit, score = " + (S ? S.score : 0));
+    }
+    ["#lobby-menu", "#lobby-settings", "#lobby-paused", "#lobby-over"].forEach((id) => $(id).addEventListener("click", lobby));
     $("#settings-howto").addEventListener("click", () => {
       howtoReturn = currentScreen() === "game" ? "game" : "menu";
       closeSettings(); tutStep = 0; showScreen("howto");
