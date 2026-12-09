@@ -3,5 +3,6 @@
   "title": "Glowcaps",
   "description": "Move the glowing mushrooms and line up five of a kind",
   "entry_scene": "gc26_lines_Main",
-  "authors": []
+  "authors": [],
+  "display": "fullscreen"
 }
