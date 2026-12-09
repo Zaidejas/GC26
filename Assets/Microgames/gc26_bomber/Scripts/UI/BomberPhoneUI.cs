@@ -134,7 +134,7 @@ namespace GC26.Bomber
             _panelText = Txt("Body", _panel, 22, TextAnchor.UpperCenter, new Color(0.75f, 0.8f, 0.9f), FontStyle.Normal); _panelText.horizontalOverflow = HorizontalWrapMode.Wrap; _panelText.supportRichText = true;
             _rows = new GameObject("Rows", typeof(RectTransform)).GetComponent<RectTransform>(); _rows.SetParent(_panel, false); _rows.gameObject.AddComponent<RectMask2D>();
             _panel.gameObject.SetActive(false);
-            BuildMenu();
+            BuildMenu(); BuildScroll();
 
             BuildTutorialCard(t);
             BuildExtras(t);
@@ -267,15 +267,14 @@ namespace GC26.Bomber
         void LayoutRows()
         {
             for (int i = 0; i < _panelButtons.Count && i < _rowPos.Count; i++) Place(_panelButtons[i].rt, 0f, _rowPos[i].top - _pScroll, _rowsRect.width, _rowPos[i].h);
+            LayoutScrollThumb();
         }
 
         void PanelPointer(int id, Vector2 p, bool began, bool ended)
         {
-            if (began) { _pDragId = id; _pDragStart = p; _pScroll0 = _pScroll; _pDragged = false; return; }
+            if (began) { _pDragId = id; PanelDrag(p, true); return; }
             if (id != _pDragId) return;
-            float dy = p.y - _pDragStart.y;
-            if (Mathf.Abs(dy) > 10f) _pDragged = true;
-            if (_pDragged && _pScrollMax > 0f) { _pScroll = Mathf.Clamp(_pScroll0 - dy, 0f, _pScrollMax); LayoutRows(); }
+            PanelDrag(p, false);
             if (!ended) return;
             _pDragId = int.MinValue;
             if (!_pDragged && TryClose(p)) return;
@@ -293,7 +292,7 @@ namespace GC26.Bomber
         /// <summary>Panel with a list of buttons; rich = left-aligned multi-line cards (rewards, workbench). act == null: a header row.</summary>
         void ShowPanelEx(string kind, string title, string body, float btnH, float btnTop, bool rich, params (string label, System.Action act)[] buttons)
         {
-            if (kind != _panelKind) _pScroll = 0f;
+            if (kind != _panelKind) { _pScroll = 0f; _pVel = 0f; }
             _panelTitle.color = new Color(0.5f, 0.89f, 1f);
             _panelKind = kind; _panel.gameObject.SetActive(true); _panelTitle.text = title; _panelText.text = ScaleRich(body); _btnH = btnH; _btnTop = btnTop; _panelRich = rich; _closeAct = CloseFor(kind); _closeImg.enabled = _closeAct != null;
             foreach (var b in _panelButtons) Destroy(b.rt.gameObject);
@@ -423,7 +422,7 @@ namespace GC26.Bomber
             if (mouse != null && (mouse.leftButton.isPressed || mouse.leftButton.wasReleasedThisFrame))
                 Pointer(-1, mouse.position.ReadValue(), mouse.leftButton.wasPressedThisFrame, mouse.leftButton.wasReleasedThisFrame);
 
-            var move = kbMove;
+            var move = _panelKind != null ? Vector2.zero : kbMove;   // with a panel open the keys scroll it
             if (_joyId != int.MinValue) { var v = (_joyNow - _joyStart) / 56f; if (v.magnitude > 0.18f) move = Vector2.ClampMagnitude(v, 1f); }
             _intent.Move = Vector2.ClampMagnitude(move, 1f);
             _intent.AltHeld = _held.ContainsValue("alt");
@@ -431,7 +430,7 @@ namespace GC26.Bomber
             if (w.Reward != null && _panelKind == null) ShowReward(w.Reward);
             if (w.BenchOpen && _panelKind == null) ShowBench();
             if (w.PendingPanel != null) { if (_panelKind == null) ShowStation(w.PendingPanel); w.PendingPanel = null; }
-            if (_panelKind != null && mouse != null) { float wy = mouse.scroll.ReadValue().y; if (Mathf.Abs(wy) > 0.01f && _pScrollMax > 0f) { _pScroll = Mathf.Clamp(_pScroll - Mathf.Sign(wy) * 60f, 0f, _pScrollMax); LayoutRows(); } }
+            UpdatePanelScroll(mouse, kb);   // drag inertia, mouse wheel, ↑/↓ PageUp/PageDown
             return _intent;
         }
 
