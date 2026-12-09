@@ -62,7 +62,7 @@ namespace GC26.Bomber
             if (DevTools) rows.Add(("Разработка", ShowDev));
             if (w.Mode == BomberMode.Hub) rows.Add(("Пройти обучение заново", () => { HidePanel(); w.EnterTutorial(); }));
             if (w.Mode == BomberMode.Run) rows.Add(("Сдаться (в хаб, ½ Данных)", () => { HidePanel(); w.Abandon(); }));
-            rows.Add(("В меню", () => _ctx.ExitToMenu()));
+            rows.Add(("Lobby", () => _ctx.ExitToMenu()));
             ShowPanelEx("pause", "Пауза", "Стрельба автоматическая. Джойстик — справа, способности — слева.", 52f, 130f, false, rows.ToArray());
         }
 
@@ -78,7 +78,7 @@ namespace GC26.Bomber
             foreach (var id in w.NewAch) foreach (var a in BomberMetaData.Achs) if (a.Id == id) body += $"\n<color=#ffd65c>Достижение: {a.Name}</color> → {a.Reward}";
             _panelText.supportRichText = true;
             ShowPanelEx("end", title, body, 56f, 250f, false,
-                ("В хаб", () => { HidePanel(); w.EnterHub(); }), ("Новый забег", () => { HidePanel(); _ctx.Restart(); }), ("В меню", () => _ctx.ExitToMenu()));
+                ("В хаб", () => { HidePanel(); w.EnterHub(); }), ("Новый забег", () => { HidePanel(); _ctx.Restart(); }), ("Lobby", () => _ctx.ExitToMenu()));
         }
 
         // ================= hub terminals =================

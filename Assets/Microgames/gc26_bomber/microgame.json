@@ -3,5 +3,6 @@
   "title": "Последний сигнал",
   "description": "Top-down шутер: перегрей ядро, но не сгори",
   "entry_scene": "gc26_bomber_Main",
+  "display": "fullscreen",
   "authors": ["Karol Rodevič"]
 }

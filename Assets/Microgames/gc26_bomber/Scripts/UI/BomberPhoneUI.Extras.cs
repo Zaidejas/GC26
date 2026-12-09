@@ -108,7 +108,7 @@ namespace GC26.Bomber
             if (began)
             {
                 foreach (var e in _editBtns) if (e.r.Contains(p)) { e.act(); return; }
-                foreach (var b in _btns) if (b.Id != "pause" && Vector2.Distance(b.Pos, p) < b.Rad + 12f) { _dragBtn = b; _dragBtnTouch = id; return; }
+                foreach (var b in _btns) if (b.Id != "pause" && b.Id != "lobby" && Vector2.Distance(b.Pos, p) < b.Rad + 12f) { _dragBtn = b; _dragBtnTouch = id; return; }
                 return;
             }
             if (id != _dragBtnTouch || _dragBtn == null) return;

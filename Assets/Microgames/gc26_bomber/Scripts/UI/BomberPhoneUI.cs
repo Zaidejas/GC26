@@ -109,6 +109,7 @@ namespace GC26.Bomber
             AddBtn("alt", 266, 166, 32, "ЗАРЯД", new Color(1f, 0.82f, 0.48f));
             AddBtn("pause", -34, 30, 24, "II", new Color(0.51f, 0.58f, 0.74f), atTop: true);
             AddBtn("swap", -34, 106, 22, "⇄", new Color(0.5f, 0.89f, 1f), atTop: true);
+            AddBtn("lobby", -44, 98, 32, "Lobby", new Color(1f, 0.82f, 0.48f), atTop: true); // hub only (swap is hidden there)
             AddBtn("use", 150, -44, 38, "E", new Color(0.43f, 1f, 0.69f));
             _joyHint = Img("JoyHint", t, ctx.Art.UiRing, new Color(0.5f, 0.89f, 1f, 0.5f));
             _joyHintText = Txt("JoyHintText", t, 15, TextAnchor.MiddleCenter, new Color(0.81f, 0.88f, 1f), FontStyle.Bold); _joyHintText.text = "Веди пальцем\nздесь";
@@ -373,7 +374,13 @@ namespace GC26.Bomber
                     _intent.Ability |= kb.leftShiftKey.wasPressedThisFrame || kb.fKey.wasPressedThisFrame; _intent.ForsageToggle |= kb.vKey.wasPressedThisFrame;
                     _intent.Use |= kb.eKey.wasPressedThisFrame; _intent.Swap |= kb.qKey.wasPressedThisFrame; _intent.AltPressed |= Mouse.current != null && Mouse.current.rightButton.wasPressedThisFrame;
                 }
-                if (kb.escapeKey.wasPressedThisFrame) { if (_panelKind == null) Pause(); else if (_panelKind == "pause") HidePanel(); }
+                // Esc / Android Back: in the hub (the game's start screen) acts as Lobby, otherwise opens / closes the pause
+                if (kb.escapeKey.wasPressedThisFrame)
+                {
+                    if (_panelKind == null && !_editCtl && w.Mode == BomberMode.Hub) _ctx.ExitToMenu();
+                    else if (_panelKind == null) Pause();
+                    else if (_panelKind == "pause") HidePanel();
+                }
             }
             if (Touchscreen.current != null)
                 foreach (var t in Touchscreen.current.touches)
@@ -423,6 +430,7 @@ namespace GC26.Bomber
                         case "alt": _intent.AltPressed = true; break;
                         case "use": _intent.Use = true; break;
                         case "swap": _intent.Swap = true; break;
+                        case "lobby": _held.Remove(id); _ctx.ExitToMenu(); break;
                     }
                     return;
                 }
@@ -518,6 +526,7 @@ namespace GC26.Bomber
                 if (hub && (b.Id == "tac" || b.Id == "emp" || b.Id == "od" || b.Id == "ab" || b.Id == "alt" || b.Id == "swap")) b.Visible = false;
                 if (!w.TutShows(b.Id)) b.Visible = false;
                 if (_editCtl) b.Visible = true;
+                if (b.Id == "lobby") b.Visible = hub && !_editCtl; // RULES 9: Lobby on the game's start screen (the hub)
                 foreach (var g in new Graphic[] { b.Bg, b.Cd, b.Rim, b.Glow, b.Label, b.Sub }) g.enabled = b.Visible;
                 bool down = _held.ContainsValue(b.Id), isReady = ready >= 1f;
                 b.Cd.fillAmount = 1f - ready;
