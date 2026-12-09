@@ -35,6 +35,7 @@ In Unity: **GC26 → Minesweeper → Version → Bump Version...** — describe 
 
 | Version | Changes |
 |---|---|
+| 0.18.0 | Menu: a looping gameplay animation under Play / Settings / Main menu (`MinesweeperMenuDemo`: tap opens an area, long press places yellow flags, a number opens) |
 | 0.17.0 | Tutorial: only the first tap opens cells; after it a tap anywhere (board or the bubble) moves to the next message; yellow flags as often as you like; no × on the tutorial bubble |
 | 0.16.2 | Right-click = yellow flag no longer depends on the UI input setup: the game reads the right mouse button itself and flags the cell that is topmost under the pointer (never one behind a pop-up, bubble or hint) |
 | 0.16.1 | Tutorial: after the player's yellow flag, the bubble steps aside for 1 second (flag still framed, timer paused), then "Good luck" appears without covering the flag |

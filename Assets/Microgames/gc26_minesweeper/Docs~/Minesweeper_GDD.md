@@ -300,6 +300,7 @@ Two pages under the game's name. The menu always opens on the first one.
         home page                       levels page
 ```
 - **Home page:** **Play** (big, yellow), **Settings** and **Main menu**, in the middle of the screen. **Play** opens the levels page.
+- **Under those buttons:** a small looping animation of the game on a 6×4 demo board: a finger taps a cell and an area opens, long-presses a cell (a yellow ring fills) to place a yellow flag, taps a number open, places a second flag, then the board resets. It's decoration only (taps go through to nothing) and runs only while the home page is shown.
 - **Levels page:** "Choose a level", then the three levels, each showing the board size and the number of red flags, and **Best: N s** once that level has been won. Tapping a level starts a game. **Back** (also Esc / Android Back) returns to the home page.
 - At the top of both pages: the game's name, **Manosweeper**, in red, with the motto "Avoid the red flags" above it. The same name is the tile title in the GC26 main menu, the window title and the file name (`Manosweeper.exe`).
 - The menu has **no instructions text**; new players learn the controls from the first-game tutorial (6.5) and the **?** button in the game (6.6).

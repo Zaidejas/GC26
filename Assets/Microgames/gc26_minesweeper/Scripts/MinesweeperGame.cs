@@ -1276,6 +1276,10 @@ namespace GC26.Minesweeper
             Button mainMenu = MakeButton(home, "MainMenu", "Main menu", 50, ButtonColor, TextColor, GoToMainMenu, out _);
             Layout(mainMenu, h: 140);
             mainMenuButton = mainMenu.gameObject;
+            // Under the buttons: a small looping animation of the game being played.
+            RectTransform demo = NewRect("GameplayDemo", home);
+            menuDemo = demo.gameObject.AddComponent<MinesweeperMenuDemo>();
+            menuDemo.Init(sprites, font, YellowColor);
             Layout(NewRect("SpacerBottom", home), h: 10, fh: 1);
 
             // ---- levels page: the three levels, then Back.
@@ -1304,6 +1308,7 @@ namespace GC26.Minesweeper
 
         GameObject homePage, levelsPage;
         RectTransform playButton;
+        MinesweeperMenuDemo menuDemo;
         bool ShowingLevels => levelsPage != null && levelsPage.activeSelf;
 
         // One page of the menu: a column that takes all the height under the title.
@@ -1843,6 +1848,10 @@ namespace GC26.Minesweeper
             yield return Screenshot(folder, "1_levels");
             log.Add($"level screen has no Exit button: {menuScreen.transform.Find("Exit") == null}");
             log.Add($"menu opens on Play / Settings / Main menu: home {homePage.activeSelf}, levels hidden {!levelsPage.activeSelf}");
+            int demoBefore = menuDemo.Changes;
+            yield return new WaitForSecondsRealtime(2.5f);
+            log.Add($"gameplay animation under the buttons plays: {menuDemo.Changes > demoBefore} ({menuDemo.Changes - demoBefore} cells opened / flagged in 2.5 s)");
+            yield return Screenshot(folder, "1_menu_animation");
             ShowLevels();
             yield return null;
             log.Add($"Play shows the levels: {levelsPage.activeSelf && !homePage.activeSelf} ({levelLabels.Count} levels)");

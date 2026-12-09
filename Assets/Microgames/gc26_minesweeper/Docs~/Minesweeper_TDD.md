@@ -1134,6 +1134,7 @@ Device Simulator profiles to check: a 16:9 phone, a tall 20:9 phone with a notch
 - [ ] Yellow flags before the first tap: Restart / Menu / Back ask first
 - [ ] Holding a cell and tapping Flag with another finger: the held cell acts in its original mode
 - [ ] PC: Enter, Space, arrows and WASD never press a button
+- [ ] Under the menu buttons a gameplay animation loops (tap opens an area, long press flags, a number opens)
 - [ ] The menu opens on Play / Settings / Main menu; Play shows the three levels; Back (button, Esc, Android Back) returns; Menu in the game returns to the Play page
 - [ ] From the GC26 main menu: the menu shows **Main menu**, which returns to the GC26 menu with the game icons; the Windows build alone doesn't show it
 - [ ] Leaving Manosweeper always asks first: pause → Exit (with or without a game in progress) and Back / Esc on the level screen; "Stay" / "Keep playing" keeps it open
