@@ -2637,7 +2637,23 @@ body {
     $("#settings-game").addEventListener("click", () => { if (!busy) openSettings(); });
     $("#settings-close").addEventListener("click", closeSettings);
     $("#settings").addEventListener("click", (e) => { if (e.target === $("#settings")) closeSettings(); }); // tap outside the card
-    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#settings").hidden) closeSettings(); });
+    // Esc (computer) / Back (Android), team rule 9: in a game it opens the pause (Classic: Settings, Timed: Pause),
+    // on the main menu it works as Lobby. Otherwise it does what Android players expect: an open pop-up closes
+    // (Pause resumes, the New game question cancels), How to play and Leaderboard go back. Pop-ups that need an
+    // answer (game over, a tutorial) and "Time's up!" ignore it.
+    function onBack() {
+      if (!$("#debug").hidden) return closeDebug();
+      if (!$("#settings").hidden) return closeSettings();
+      if (!$("#confirm").hidden) return $("#cancel").click();
+      if (!$("#paused").hidden) return $("#resume").click();
+      if (!$("#over").hidden || !$("#coach").hidden || !$("#time-up").hidden) return;
+      const screen = currentScreen();
+      if (screen === "menu") return lobby();
+      if (screen === "howto") return $("#howto-back").click();
+      if (screen === "scores") return $("#scores-back").click();
+      if (screen === "game" && !busy) { if (S && S.timed && !S.over) $("#pause").click(); else openSettings(); }
+    }
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.preventDefault(); onBack(); } });
     document.querySelectorAll("#settings .switch").forEach((sw) => sw.addEventListener("click", () => {
       settings[sw.dataset.key] = !settings[sw.dataset.key];
       saveSettings(); renderSettings();

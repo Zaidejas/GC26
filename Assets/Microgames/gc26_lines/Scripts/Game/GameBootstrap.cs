@@ -466,6 +466,30 @@ namespace GC26.Lines.Game
             if (link != null) link.ExitToMenu(score);
         }
 
+        /// <summary>
+        /// Esc / Android Back (team rule 9, GDD → Esc and Back): in a game it opens the pause (Classic: Settings,
+        /// Timed: Pause), on the main menu it works as Lobby. Otherwise what Android players expect: an open pop-up
+        /// closes (Pause resumes, the New game question cancels), How to play and Leaderboard go back. Game over, a
+        /// tutorial and "Time's up!" need their own answer or pass by themselves, so it does nothing there.
+        /// </summary>
+        public void Back()
+        {
+            if (hud.DebugTools.IsOpen) { hud.DebugTools.Close(); return; }
+            if (hud.Settings.IsOpen) { hud.Settings.Close(); return; }
+            if (hud.Dialog.IsOpen)
+            {
+                if (hud.Dialog.IsSingle) Resume(); else hud.Dialog.CancelButton.Click();
+                return;
+            }
+            if (hud.GameOver.IsOpen || coach.IsShowing || hud.TimeUp.IsOpen || timeUpPending) return;
+            if (menu.IsShowing) { Lobby(); return; }
+            if (howToPlay.IsShowing) { howToPlay.BackButton.Click(); return; }
+            if (leaderboardView.IsShowing) { leaderboardView.BackButton.Click(); return; }
+            if (!GameScreenShowing || Controller == null) return;
+            if (Controller.Game.Timed && !Controller.Game.IsOver) Pause();
+            else OpenSettings();
+        }
+
         /// <summary>How many times Lobby was pressed (tests).</summary>
         public int LobbyCount { get; private set; }
 
@@ -567,6 +591,9 @@ namespace GC26.Lines.Game
         void Update()
         {
             TickClock(Mathf.Min(Time.deltaTime, 0.1f));
+            // Esc on a computer; Android's Back button arrives as the same key.
+            var keys = UnityEngine.InputSystem.Keyboard.current;
+            if (keys != null && keys.escapeKey.wasPressedThisFrame) Back();
             if (hiddenBySettings && !hud.Settings.IsOpen) { hiddenBySettings = false; SetPiecesHidden(false); } // Settings closed
             // The editor's Game view can be resized, and phones can report a new safe area.
             if (new Vector2(Screen.width, Screen.height) != lastScreenSize || Screen.safeArea != lastSafeArea)

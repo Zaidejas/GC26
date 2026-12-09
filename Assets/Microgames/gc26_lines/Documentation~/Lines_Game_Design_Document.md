@@ -307,6 +307,13 @@ The game has four screens and four pop-ups (Pause, only in Timed mode, is the fo
 - It saves the game, then hands the current game's score (0 with no game) to the shared menu, which closes our game. A game in progress stays for Continue; a score waiting on game over goes to the leaderboard at the next launch, as when the app is closed.
 - Our phone builds (and the prototype) run without the shared menu: there Lobby stays visible but does nothing except write a line to the log (agreed with the user).
 
+**Esc and Back** (team rule 9; agreed Dec 9, 2026)
+
+- Esc on a computer and Android's Back button do the same thing.
+- In a game it opens the pause: Settings in Classic (with Lobby), Pause in Timed. On the main menu it works as Lobby.
+- Otherwise it does what Android players expect: an open pop-up closes (Settings, Debug; Pause resumes; the New game question is cancelled), and How to play and Leaderboard go back (How to play opened from a game goes back to the game).
+- It does nothing while game over, a tutorial or "Time's up!" is showing: those need their own answer or pass by themselves.
+
 **Player name on game over**
 
 - The name field is pre-filled with the last name the player typed. If they have never typed one, it's a placeholder **PlayerN**, where N counts the placeholder names used so far (Player1, Player2, …).
