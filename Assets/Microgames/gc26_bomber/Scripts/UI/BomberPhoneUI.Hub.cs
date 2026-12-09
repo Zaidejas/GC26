@@ -15,19 +15,19 @@ namespace GC26.Bomber
         {
             _tutBg = Img("TutBg", t, _ctx.Art.UiWhite, new Color(0.03f, 0.05f, 0.1f, 0.9f));
             _tutLine = Img("TutLine", t, _ctx.Art.UiWhite, new Color(0.71f, 0.55f, 1f));
-            _tutStep = Txt("TutStep", t, 13, TextAnchor.UpperLeft, new Color(0.71f, 0.55f, 1f), FontStyle.Bold);
-            _tutText = Txt("TutText", t, 17, TextAnchor.UpperLeft, Color.white, FontStyle.Normal); _tutText.horizontalOverflow = HorizontalWrapMode.Wrap;
+            _tutStep = Txt("TutStep", t, 16, TextAnchor.UpperLeft, new Color(0.71f, 0.55f, 1f), FontStyle.Bold);
+            _tutText = Txt("TutText", t, 21, TextAnchor.UpperLeft, Color.white, FontStyle.Normal); _tutText.horizontalOverflow = HorizontalWrapMode.Wrap;
             _skipBg = Img("SkipBg", t, _ctx.Art.UiWhite, new Color(0.15f, 0.2f, 0.32f, 0.95f));
-            _skipText = Txt("SkipText", t, 15, TextAnchor.MiddleCenter, Color.white, FontStyle.Bold); _skipText.text = "ПРОПУСТИТЬ »";
+            _skipText = Txt("SkipText", t, 17, TextAnchor.MiddleCenter, Color.white, FontStyle.Bold); _skipText.text = "ПРОПУСТИТЬ »";
         }
 
         void LayoutTutorialCard(float ww)
         {
             float x = _wx + 8f, y = _wy + 8f, w = ww - 16f;
-            Place(_tutBg.rectTransform, x, y, w, 104f); Place(_tutLine.rectTransform, x, y, 4f, 104f);
-            Place(_tutStep.rectTransform, x + 14f, y + 8f, w - 180f, 18f);
-            Place(_tutText.rectTransform, x + 14f, y + 28f, w - 28f, 74f);
-            _skipRect = new Rect(x + w - 156f, y + 6f, 150f, 30f);
+            Place(_tutBg.rectTransform, x, y, w, 132f); Place(_tutLine.rectTransform, x, y, 4f, 132f);
+            Place(_tutStep.rectTransform, x + 14f, y + 10f, w - 200f, 22f);
+            Place(_tutText.rectTransform, x + 14f, y + 42f, w - 28f, 86f);
+            _skipRect = new Rect(x + w - 186f, y + 6f, 180f, 38f);
             Place(_skipBg.rectTransform, _skipRect.x, _skipRect.y, _skipRect.width, _skipRect.height); Place(_skipText.rectTransform, _skipRect.x, _skipRect.y, _skipRect.width, _skipRect.height);
         }
 

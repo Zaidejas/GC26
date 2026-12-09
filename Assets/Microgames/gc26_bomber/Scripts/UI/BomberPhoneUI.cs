@@ -21,7 +21,8 @@ namespace GC26.Bomber
     public sealed partial class BomberPhoneUI : MonoBehaviour
     {
         const float MinW = 544f, MinH = 1086f;            // smallest layout (reference phone)
-        const float Top = 126f, PanelH = 220f, Pad = 10f;  // HUD height, control panel height
+        const float Top = 150f, PanelH = 220f, Pad = 10f;  // HUD height, control panel height
+        const float RichK = 1.38f;                         // <size=N> in panel texts is scaled by this (bigger, readable text)
         const float InchPerUnit = 0.0047f;                 // physical size of one UI unit (iPhone 11 = 1 unit per 1.52 px)
 
         BomberContext _ctx;
@@ -45,6 +46,7 @@ namespace GC26.Bomber
 
         RectTransform _panel; Image _panelDim, _card, _cardLine; Text _panelTitle, _panelText; float _btnH = 60f, _btnTop = 270f;
         readonly List<(RectTransform rt, System.Action act)> _panelButtons = new List<(RectTransform, System.Action)>();
+        readonly List<Text> _panelLabels = new List<Text>(); bool _panelRich;
         readonly List<(float top, float h)> _rowPos = new List<(float, float)>();
         RectTransform _rows; Rect _rowsRect; float _pScroll, _pScrollMax, _pScroll0; int _pDragId = int.MinValue; Vector2 _pDragStart; bool _pDragged;
         string _panelKind;
@@ -60,7 +62,9 @@ namespace GC26.Bomber
         {
             _ctx = ctx;
             _btnScale = Mathf.Clamp(PlayerPrefs.GetFloat(MicrogameSave.Key(BomberGame.Id, "button_scale"), 1.3f), 0.8f, 1.6f);
-            _font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            // Rubik (OFL, Docs~/Fonts): readable Cyrillic; symbols it lacks (▲●■⇄) come from the OS fallback fonts
+            _font = Resources.Load<Font>(BomberGame.Id + "/" + BomberGame.Id + "_Rubik");
+            if (_font == null) _font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             var canvasGo = ctx.Spawn("gc26_bomber_Canvas", transform);
             var canvas = canvasGo.AddComponent<Canvas>(); canvas.renderMode = RenderMode.ScreenSpaceOverlay; canvas.sortingOrder = 100;
             _scaler = canvasGo.AddComponent<CanvasScaler>(); _scaler.uiScaleMode = CanvasScaler.ScaleMode.ConstantPixelSize;
@@ -78,25 +82,27 @@ namespace GC26.Bomber
             _hudBg = Img("Hud", t, ctx.Art.UiWhite, new Color(0.027f, 0.043f, 0.086f, 0.94f));
             _hudLine = Img("HudLine", t, ctx.Art.UiWhite, new Color(1f, 0.35f, 0.43f));
             for (int i = 0; i < 12; i++) _hp.Add(Img("Hp", t, ctx.Art.UiWhite, Color.red));
-            _score = Txt("Score", t, 26, TextAnchor.MiddleRight, Color.white, FontStyle.Bold);
+            _score = Txt("Score", t, 30, TextAnchor.MiddleRight, Color.white, FontStyle.Bold);
             _heatBg = Img("HeatBg", t, ctx.Art.UiWhite, new Color(0.055f, 0.08f, 0.15f));
             _heatFill = Img("HeatFill", t, ctx.Art.UiWhite, new Color(0.31f, 0.72f, 1f));
             _odMark = Img("OdMark", t, ctx.Art.UiWhite, new Color(1f, 0.89f, 0.6f));
-            _heatText = Txt("HeatText", t, 16, TextAnchor.MiddleLeft, Color.white, FontStyle.Bold);
+            _heatText = Txt("HeatText", t, 21, TextAnchor.MiddleLeft, Color.white, FontStyle.Bold);
             _scrapIcon = Img("ScrapIcon", t, ctx.Art.UiWhite, new Color(1f, 0.81f, 0.36f));
-            _scrap = Txt("Scrap", t, 18, TextAnchor.MiddleLeft, new Color(1f, 0.81f, 0.36f), FontStyle.Bold);
-            _status = Txt("Status", t, 17, TextAnchor.MiddleLeft, new Color(0.66f, 0.71f, 0.84f), FontStyle.Bold);
+            _scrap = Txt("Scrap", t, 22, TextAnchor.MiddleLeft, new Color(1f, 0.81f, 0.36f), FontStyle.Bold);
+            _status = Txt("Status", t, 21, TextAnchor.MiddleLeft, new Color(0.66f, 0.71f, 0.84f), FontStyle.Bold);
+            // long status lines shrink to fit the HUD (and do not run under the Lobby button in the hub)
+            _status.horizontalOverflow = HorizontalWrapMode.Wrap; _status.verticalOverflow = VerticalWrapMode.Truncate; _status.resizeTextForBestFit = true; _status.resizeTextMinSize = 14; _status.resizeTextMaxSize = 21;
             for (int i = 0; i < 7; i++) _route.Add(Img("Route", t, ctx.Art.UiWhite, Color.gray));
             _routeCur = Img("RouteCur", t, ctx.Art.UiRing, Color.white);
-            _room = Txt("Room", t, 16, TextAnchor.MiddleLeft, Color.white, FontStyle.Bold);
-            _weapon = Txt("Weapon", t, 15, TextAnchor.MiddleRight, new Color(0.5f, 0.89f, 1f), FontStyle.Bold);
-            _combo = Txt("Combo", t, 22, TextAnchor.MiddleCenter, Color.white, FontStyle.Bold);
+            _room = Txt("Room", t, 21, TextAnchor.MiddleLeft, Color.white, FontStyle.Bold);
+            _weapon = Txt("Weapon", t, 20, TextAnchor.MiddleRight, new Color(0.5f, 0.89f, 1f), FontStyle.Bold);
+            _combo = Txt("Combo", t, 26, TextAnchor.MiddleCenter, Color.white, FontStyle.Bold);
             _bossBg = Img("BossBg", t, ctx.Art.UiWhite, new Color(0.027f, 0.043f, 0.086f, 0.86f));
             _bossLine = Img("BossLine", t, ctx.Art.UiWhite, Color.white);
             _bossBack = Img("BossBack", t, ctx.Art.UiWhite, new Color(0.1f, 0.06f, 0.09f));
             _bossFill = Img("BossFill", t, ctx.Art.UiWhite, Color.white);
             for (int i = 0; i < _bossMarks.Length; i++) _bossMarks[i] = Img("BossMark", t, ctx.Art.UiWhite, Color.white);
-            _bossName = Txt("BossName", t, 16, TextAnchor.MiddleCenter, Color.white, FontStyle.Bold);
+            _bossName = Txt("BossName", t, 18, TextAnchor.MiddleCenter, Color.white, FontStyle.Bold);
 
             // control panel
             _panelBg = Img("ControlShade", t, ctx.Art.UiGradient, new Color(0.01f, 0.015f, 0.03f, 0.5f));
@@ -108,24 +114,24 @@ namespace GC26.Bomber
             AddBtn("ab", 172, 166, 36, "РАЗГОН", new Color(0.5f, 0.89f, 1f));
             AddBtn("alt", 266, 166, 32, "ЗАРЯД", new Color(1f, 0.82f, 0.48f));
             AddBtn("pause", -34, 30, 24, "II", new Color(0.51f, 0.58f, 0.74f), atTop: true);
-            AddBtn("swap", -34, 106, 22, "⇄", new Color(0.5f, 0.89f, 1f), atTop: true);
-            AddBtn("lobby", -44, 98, 32, "Lobby", new Color(1f, 0.82f, 0.48f), atTop: true); // hub only (swap is hidden there)
+            AddBtn("swap", -36, 124, 24, "⇄", new Color(0.5f, 0.89f, 1f), atTop: true);
+            AddBtn("lobby", -44, 112, 34, "Lobby", new Color(1f, 0.82f, 0.48f), atTop: true); // hub only (swap is hidden there)
             AddBtn("use", 150, -44, 38, "E", new Color(0.43f, 1f, 0.69f));
             _joyHint = Img("JoyHint", t, ctx.Art.UiRing, new Color(0.5f, 0.89f, 1f, 0.5f));
-            _joyHintText = Txt("JoyHintText", t, 15, TextAnchor.MiddleCenter, new Color(0.81f, 0.88f, 1f), FontStyle.Bold); _joyHintText.text = "Веди пальцем\nздесь";
+            _joyHintText = Txt("JoyHintText", t, 17, TextAnchor.MiddleCenter, new Color(0.81f, 0.88f, 1f), FontStyle.Bold); _joyHintText.text = "Веди пальцем\nздесь";
             _joyBase = Img("JoyBase", t, ctx.Art.UiRing, new Color(0.5f, 0.89f, 1f, 0.55f));
             _joyKnob = Img("JoyKnob", t, ctx.Art.UiCircle, new Color(0.5f, 0.89f, 1f, 0.55f));
 
             _toastBg = Img("ToastBg", t, ctx.Art.UiWhite, new Color(0.04f, 0.06f, 0.12f, 0.88f));
-            _toast = Txt("Toast", t, 17, TextAnchor.MiddleCenter, Color.white, FontStyle.Normal); _toast.horizontalOverflow = HorizontalWrapMode.Wrap;
+            _toast = Txt("Toast", t, 22, TextAnchor.MiddleCenter, Color.white, FontStyle.Normal); _toast.horizontalOverflow = HorizontalWrapMode.Wrap;
 
             // pause / end panel
             _panel = new GameObject("Panel", typeof(RectTransform)).GetComponent<RectTransform>(); _panel.SetParent(t, false); Stretch(_panel);
             _panelDim = Img("Dim", _panel, ctx.Art.UiWhite, new Color(0.016f, 0.027f, 0.055f, 0.86f)); Stretch(_panelDim.rectTransform);
             _card = Img("Card", _panel, ctx.Art.UiWhite, new Color(0.05f, 0.08f, 0.14f, 1f));
             _cardLine = Img("CardLine", _panel, ctx.Art.UiWhite, new Color(0.5f, 0.89f, 1f));
-            _panelTitle = Txt("Title", _panel, 32, TextAnchor.MiddleCenter, new Color(0.5f, 0.89f, 1f), FontStyle.Bold);
-            _panelText = Txt("Body", _panel, 17, TextAnchor.UpperCenter, new Color(0.75f, 0.8f, 0.9f), FontStyle.Normal); _panelText.horizontalOverflow = HorizontalWrapMode.Wrap; _panelText.supportRichText = true;
+            _panelTitle = Txt("Title", _panel, 38, TextAnchor.MiddleCenter, new Color(0.5f, 0.89f, 1f), FontStyle.Bold);
+            _panelText = Txt("Body", _panel, 22, TextAnchor.UpperCenter, new Color(0.75f, 0.8f, 0.9f), FontStyle.Normal); _panelText.horizontalOverflow = HorizontalWrapMode.Wrap; _panelText.supportRichText = true;
             _rows = new GameObject("Rows", typeof(RectTransform)).GetComponent<RectTransform>(); _rows.SetParent(_panel, false); _rows.gameObject.AddComponent<RectMask2D>();
             _panel.gameObject.SetActive(false);
 
@@ -143,9 +149,9 @@ namespace GC26.Bomber
             b.Cd = Img(id + "Cd", t, _ctx.Art.UiCircle, new Color(0, 0, 0, 0.5f));
             b.Cd.type = Image.Type.Filled; b.Cd.fillMethod = Image.FillMethod.Radial360; b.Cd.fillOrigin = (int)Image.Origin360.Top; b.Cd.fillClockwise = false;
             b.Rim = Img(id + "Rim", t, _ctx.Art.UiRing, col);
-            b.LabelFont = r >= 46 ? 16 : label.Length > 5 ? 13 : 14;
+            b.LabelFont = r >= 46 ? 18 : label.Length > 5 ? 15 : 16;
             b.Label = Txt(id + "Label", t, b.LabelFont, TextAnchor.MiddleCenter, Color.white, FontStyle.Bold); b.Label.text = label;
-            b.Sub = Txt(id + "Sub", t, 15, TextAnchor.MiddleCenter, col, FontStyle.Bold);
+            b.Sub = Txt(id + "Sub", t, 17, TextAnchor.MiddleCenter, col, FontStyle.Bold);
             _btns.Add(b);
         }
 
@@ -172,16 +178,16 @@ namespace GC26.Bomber
             _fw = fw; _fh = fh;
             // HUD (full width, right items glued to the right edge)
             Place(_hudBg.rectTransform, 0, 0, fw, Top); Place(_hudLine.rectTransform, 0, 0, fw, 3);
-            for (int i = 0; i < _hp.Count; i++) Place(_hp[i].rectTransform, 12 + i * 24, 12, 20, 18);
-            Place(_score.rectTransform, fw - 260, 8, 190, 30);
+            for (int i = 0; i < _hp.Count; i++) Place(_hp[i].rectTransform, 14 + i * 28, 14, 24, 22);
+            Place(_score.rectTransform, fw - 300, 8, 228, 38);
             float barW = Mathf.Min(fw - 120, 640f);
-            Place(_heatBg.rectTransform, 12, 44, barW, 20); Place(_heatFill.rectTransform, 12, 44, 0, 20);
-            Place(_odMark.rectTransform, 12 + barW * 0.8f - 1, 40, 3, 28); Place(_heatText.rectTransform, 20, 44, 200, 20);
-            Place(_scrapIcon.rectTransform, fw - 96, 48, 12, 12); Place(_scrap.rectTransform, fw - 78, 42, 70, 24);
-            Place(_status.rectTransform, 12, 70, fw - 24, 24);
-            for (int i = 0; i < _route.Count; i++) Place(_route[i].rectTransform, 14 + i * 22, 101, 15, 15);
-            Place(_room.rectTransform, 14 + 7 * 22 + 6, 98, 170, 22);
-            Place(_weapon.rectTransform, fw - 280, 98, 212, 22);
+            Place(_heatBg.rectTransform, 12, 50, barW, 28); Place(_heatFill.rectTransform, 12, 50, 0, 28);
+            Place(_odMark.rectTransform, 12 + barW * 0.8f - 1, 46, 3, 36); Place(_heatText.rectTransform, 22, 49, 260, 30);
+            Place(_scrapIcon.rectTransform, fw - 100, 57, 14, 14); Place(_scrap.rectTransform, fw - 80, 50, 76, 28);
+            Place(_status.rectTransform, 12, 83, fw - 24, 30);
+            for (int i = 0; i < _route.Count; i++) Place(_route[i].rectTransform, 14 + i * 26, 121, 18, 18);
+            Place(_room.rectTransform, 14 + 7 * 26 + 8, 116, 220, 28);
+            Place(_weapon.rectTransform, fw - 330, 116, 246, 28);
 
             // control panel (full width at the bottom)
             // controls: the left cluster scales with the player's button size (but never wider than ~62% of the screen)
@@ -194,7 +200,7 @@ namespace GC26.Bomber
                 b.Pos = AdjustPos(b, b.Pos, fw, fh);
                 Circle(b.Glow.rectTransform, b.Pos, b.Rad + 8 * bk); Circle(b.Bg.rectTransform, b.Pos, b.Rad); Circle(b.Cd.rectTransform, b.Pos, b.Rad); Circle(b.Rim.rectTransform, b.Pos, b.Rad);
                 Place(b.Sub.rectTransform, b.Pos.x - b.Rad, b.Pos.y, b.Rad * 2, b.Rad);
-                b.Label.fontSize = Mathf.RoundToInt(b.LabelFont * bk); b.Sub.fontSize = Mathf.RoundToInt(15 * bk);
+                b.Label.fontSize = Mathf.RoundToInt(b.LabelFont * bk); b.Sub.fontSize = Mathf.RoundToInt(17 * bk);
             }
             var jh = new Vector2(_leftHand ? 112 * k : fw - 112 * k, fh - PanelH * k / 2f);
             Circle(_joyHint.rectTransform, jh, 62 * k); Place(_joyHintText.rectTransform, jh.x - 80, jh.y - 30, 160, 60);
@@ -217,14 +223,14 @@ namespace GC26.Bomber
             const float bw = 3f;
             Place(_border[0].rectTransform, _wx - bw, _wy - bw, ww + bw * 2, bw); Place(_border[1].rectTransform, _wx - bw, _wy + wh, ww + bw * 2, 0);
             Place(_border[2].rectTransform, _wx - bw, _wy, bw, wh); Place(_border[3].rectTransform, _wx + ww, _wy, bw, wh);
-            Place(_combo.rectTransform, 0, _wy + 6, fw, 30);
+            Place(_combo.rectTransform, 0, _wy + 6, fw, 34);
             _ww = ww; _bossW = Mathf.Min(ww - 40f, 520f); float bx = (fw - _bossW) / 2f;
-            Place(_bossBg.rectTransform, bx - 10f, _wy + 6f, _bossW + 20f, 52f); Place(_bossLine.rectTransform, bx - 10f, _wy + 6f, _bossW + 20f, 3f);
+            Place(_bossBg.rectTransform, bx - 10f, _wy + 6f, _bossW + 20f, 58f); Place(_bossLine.rectTransform, bx - 10f, _wy + 6f, _bossW + 20f, 3f);
             Place(_bossBack.rectTransform, bx, _wy + 16f, _bossW, 12f); Place(_bossFill.rectTransform, bx, _wy + 16f, _bossW, 12f);
-            Place(_bossName.rectTransform, bx, _wy + 30f, _bossW, 24f);
+            Place(_bossName.rectTransform, bx, _wy + 31f, _bossW, 28f);
 
-            float tw = Mathf.Min(fw - 80, 520f);
-            Place(_toastBg.rectTransform, (fw - tw) / 2f, py - 76, tw, 60); Place(_toast.rectTransform, (fw - tw) / 2f + 10, py - 76, tw - 20, 60);
+            float tw = Mathf.Min(fw - 40, 560f);
+            Place(_toastBg.rectTransform, (fw - tw) / 2f, py - 92, tw, 76); Place(_toast.rectTransform, (fw - tw) / 2f + 12, py - 92, tw - 24, 76);
             Place(_flash.rectTransform, 0, 0, fw, fh + _bottomInset);
 
             LayoutPanel(fw, fh);
@@ -234,16 +240,24 @@ namespace GC26.Bomber
 
         void LayoutPanel(float fw, float fh)
         {
-            float cw = Mathf.Min(fw - 60, 520f), cx = (fw - cw) / 2f, cy = Mathf.Max(Top, fh / 2f - 260f);
-            // panel: rows of buttons that scroll with a finger when they do not fit the screen
-            float gap = _btnH > 100f ? 14f : _btnH < 59f ? 6f : 16f, total = 0f; _rowPos.Clear();
-            foreach (var (rt0, act0) in _panelButtons) { float h = act0 == null && _btnH > 56f ? 40f : _btnH; _rowPos.Add((total, h)); total += h + gap; }
-            cw = Mathf.Min(fw - 30, _btnH > 100f || _btnH < 59f ? 600f : 520f); cx = (fw - cw) / 2f;
-            float cardH = Mathf.Min(_btnTop + 20f + total, fh - 16f);
-            cy = Mathf.Clamp(fh / 2f - cardH / 2f, 8f, Mathf.Max(8f, fh - cardH - 8f));
+            // card: almost full width; the description and every row are exactly as tall as their text,
+            // so nothing is cut or overlaps. Rows scroll with a finger when they do not fit the screen.
+            float cw = Mathf.Min(fw - 20f, 620f), cx = (fw - cw) / 2f, rowsW = cw - 32f;
+            float bodyH = string.IsNullOrEmpty(_panelText.text) ? 0f : PrefH(_panelText, cw - 40f) + 4f;
+            _btnTop = 72f + bodyH + (bodyH > 0f ? 14f : 0f);
+            float gap = 10f, total = 0f; _rowPos.Clear();
+            for (int i = 0; i < _panelButtons.Count; i++)
+            {
+                bool header = _panelButtons[i].act == null;
+                float textH = i < _panelLabels.Count ? PrefH(_panelLabels[i], rowsW - (_panelRich ? 30f : 20f)) : 0f;
+                float h = Mathf.Max(header ? 34f : _panelRich ? 60f : Mathf.Max(_btnH, 58f), textH + (header ? 10f : 24f));
+                _rowPos.Add((total, h)); total += h + gap;
+            }
+            float cardH = Mathf.Min(_btnTop + 14f + total, fh - 16f);
+            float cy = Mathf.Clamp(fh / 2f - cardH / 2f, 8f, Mathf.Max(8f, fh - cardH - 8f));
             Place(_card.rectTransform, cx, cy, cw, cardH); Place(_cardLine.rectTransform, cx, cy, cw, 3);
-            Place(_panelTitle.rectTransform, cx + 10, cy + 16, cw - 20, 46); Place(_panelText.rectTransform, cx + 20, cy + 64, cw - 40, _btnTop - 70f);
-            _rowsRect = new Rect(cx + 16, cy + _btnTop, cw - 32, Mathf.Max(40f, cardH - _btnTop - 12f));
+            Place(_panelTitle.rectTransform, cx + 10, cy + 14, cw - 20, 50); Place(_panelText.rectTransform, cx + 20, cy + 68, cw - 40, bodyH);
+            _rowsRect = new Rect(cx + 16, cy + _btnTop, rowsW, Mathf.Max(40f, cardH - _btnTop - 12f));
             Place(_rows, _rowsRect.x, _rowsRect.y, _rowsRect.width, _rowsRect.height);
             _pScrollMax = Mathf.Max(0f, total - gap - _rowsRect.height); _pScroll = Mathf.Clamp(_pScroll, 0f, _pScrollMax);
             LayoutRows();
@@ -279,20 +293,35 @@ namespace GC26.Bomber
         {
             if (kind != _panelKind) _pScroll = 0f;
             _panelTitle.color = new Color(0.5f, 0.89f, 1f);
-            _panelKind = kind; _panel.gameObject.SetActive(true); _panelTitle.text = title; _panelText.text = body; _btnH = btnH; _btnTop = btnTop;
+            _panelKind = kind; _panel.gameObject.SetActive(true); _panelTitle.text = title; _panelText.text = ScaleRich(body); _btnH = btnH; _btnTop = btnTop; _panelRich = rich;
             foreach (var b in _panelButtons) Destroy(b.rt.gameObject);
-            _panelButtons.Clear();
+            _panelButtons.Clear(); _panelLabels.Clear();
             for (int i = 0; i < buttons.Length; i++)
             {
                 bool header = buttons[i].act == null, primary = !rich && i == 0;
                 var img = Img("Btn", _rows, _ctx.Art.UiWhite, header ? new Color(0, 0, 0, 0) : primary ? new Color(0.5f, 0.89f, 1f) : rich ? new Color(0.09f, 0.13f, 0.22f) : new Color(0.15f, 0.2f, 0.32f));
-                var tx = Txt("Label", img.transform, rich ? 16 : 20, rich ? TextAnchor.MiddleLeft : TextAnchor.MiddleCenter, primary ? new Color(0.02f, 0.07f, 0.1f) : Color.white, rich ? FontStyle.Normal : FontStyle.Bold);
-                tx.supportRichText = true; tx.horizontalOverflow = HorizontalWrapMode.Wrap; tx.text = buttons[i].label; Stretch(tx.rectTransform);
-                if (rich) { tx.rectTransform.offsetMin = new Vector2(14, 4); tx.rectTransform.offsetMax = new Vector2(-14, -4); }
+                var tx = Txt("Label", img.transform, rich ? 21 : 24, rich ? TextAnchor.MiddleLeft : TextAnchor.MiddleCenter, primary ? new Color(0.02f, 0.07f, 0.1f) : Color.white, rich ? FontStyle.Normal : FontStyle.Bold);
+                tx.supportRichText = true; tx.horizontalOverflow = HorizontalWrapMode.Wrap; tx.lineSpacing = 1.05f; tx.text = ScaleRich(buttons[i].label); Stretch(tx.rectTransform);
+                if (rich) { tx.rectTransform.offsetMin = new Vector2(16, 4); tx.rectTransform.offsetMax = new Vector2(-14, -4); }
+                else { tx.rectTransform.offsetMin = new Vector2(10, 2); tx.rectTransform.offsetMax = new Vector2(-10, -2); }
                 if (rich && !header) { var edge = Img("Edge", img.transform, _ctx.Art.UiWhite, new Color(0.5f, 0.89f, 1f, 0.8f)); edge.rectTransform.anchorMin = new Vector2(0, 0); edge.rectTransform.anchorMax = new Vector2(0, 1); edge.rectTransform.offsetMin = Vector2.zero; edge.rectTransform.offsetMax = new Vector2(4, 0); }
-                _panelButtons.Add((img.rectTransform, buttons[i].act));
+                _panelButtons.Add((img.rectTransform, buttons[i].act)); _panelLabels.Add(tx);
             }
             if (_fw > 0f) LayoutPanel(_fw, _fh);
+        }
+
+        static readonly System.Text.RegularExpressions.Regex SizeTag = new System.Text.RegularExpressions.Regex(@"<size=(\d+)>");
+
+        /// <summary>Panel texts were written for a small font: scale every &lt;size=N&gt; up with the rest of the text.</summary>
+        static string ScaleRich(string s) => string.IsNullOrEmpty(s) || s.IndexOf("<size=", System.StringComparison.Ordinal) < 0 ? s
+            : SizeTag.Replace(s, m => $"<size={Mathf.RoundToInt(int.Parse(m.Groups[1].Value) * RichK)}>");
+
+        /// <summary>Height (UI units) the text needs when wrapped to the given width.</summary>
+        static float PrefH(Text t, float width)
+        {
+            if (string.IsNullOrEmpty(t.text) || width <= 1f) return 0f;
+            var s = t.GetGenerationSettings(new Vector2(width, 0f)); s.horizontalOverflow = t.horizontalOverflow;
+            return t.cachedTextGeneratorForLayout.GetPreferredHeight(t.text, s) / Mathf.Max(0.01f, t.pixelsPerUnit);
         }
 
         static string Hex(Color32 c) => $"#{c.r:x2}{c.g:x2}{c.b:x2}";
@@ -471,12 +500,12 @@ namespace GC26.Bomber
             }
             _score.text = hub ? $"{w.Meta.Data} ДАННЫХ" : w.Score.ToString("N0").Replace(',', ' ');
             _score.color = hub ? new Color(0.71f, 0.55f, 1f) : Color.white;
-            _heatFill.rectTransform.sizeDelta = new Vector2(_heatBg.rectTransform.sizeDelta.x * core.Normalized, 20);
+            _heatFill.rectTransform.sizeDelta = new Vector2(_heatBg.rectTransform.sizeDelta.x * core.Normalized, 28);
             _heatFill.color = core.State == CoreState.Overheated ? (Mathf.Sin(w.Time * 20f) > 0 ? new Color(1f, 0.13f, 0.27f) : new Color(0.4f, 0.06f, 0.13f)) : core.State == CoreState.Overdrive ? new Color(1f, 0.7f, 0.28f) : new Color(0.31f, 0.72f, 1f);
             _heatText.text = $"ЯДРО {Mathf.RoundToInt(core.Heat)}%";
             _heatBg.enabled = _heatFill.enabled = _odMark.enabled = _heatText.enabled = !hub;
             _scrap.text = p.Scrap.ToString();
-            _status.text = w.StatusLine;
+            _status.text = w.StatusLine; _status.rectTransform.sizeDelta = new Vector2(_fw - 24f - (hub ? 86f : 0f), 30f);
             _status.color = core.State == CoreState.Overheated ? new Color(1f, 0.42f, 0.5f) : w.Governor.Forsage || core.State == CoreState.Overdrive ? new Color(1f, 0.7f, 0.28f) : p.AbT > 0f ? new Color(0.5f, 0.89f, 1f) : new Color(0.66f, 0.71f, 0.84f);
             var plan = w.Plan[w.Sector] ?? new List<List<string>>();
             _routeCur.enabled = !hub && !tut;
@@ -486,9 +515,9 @@ namespace GC26.Bomber
                 var col = (Color)BomberData.RoomColor[plan[i][0]];
                 _route[i].color = i == w.Step ? col : i < w.Step ? new Color(col.r, col.g, col.b, 0.35f) : new Color(col.r * 0.45f, col.g * 0.45f, col.b * 0.5f);
             }
-            Circle(_routeCur.rectTransform, new Vector2(14 + w.Step * 22 + 7.5f, 108.5f), 12);
+            Circle(_routeCur.rectTransform, new Vector2(14 + w.Step * 26 + 9f, 130f), 14);
             var curT = w.Room.Type == "start" ? "combat" : w.Room.Type;
-            float roomX = hub || tut ? 14f : 14 + 7 * 22 + 6; _room.rectTransform.anchoredPosition = new Vector2(roomX, -98f);
+            float roomX = hub || tut ? 14f : 14 + 7 * 26 + 8; _room.rectTransform.anchoredPosition = new Vector2(roomX, -117f);
             _room.text = hub ? "ХАБ СТАНЦИИ" : tut ? "ОБУЧЕНИЕ" : $"С{w.Sector + 1} · {BomberData.RoomLabel[curT]}" + (w.Ol > 0 ? $" · П{w.Ol}" : "");
             _room.color = hub ? new Color(0.43f, 1f, 0.69f) : tut ? new Color(0.71f, 0.55f, 1f) : (Color)BomberData.RoomColor[curT];
             var wd = p.Weapon.Def; var chd = w.CharDef;
@@ -498,7 +527,7 @@ namespace GC26.Bomber
             var boss = w.CurrentBoss;
             foreach (var g in new Graphic[] { _bossBg, _bossLine, _bossBack, _bossFill, _bossName }) g.enabled = boss != null;
             for (int i = 0; i < _bossMarks.Length; i++) _bossMarks[i].enabled = boss != null && i < boss.Boss.Phases.Length;
-            _combo.rectTransform.anchoredPosition = new Vector2(0f, -(_wy + (boss != null ? 64f : 6f)));
+            _combo.rectTransform.anchoredPosition = new Vector2(0f, -(_wy + (boss != null ? 70f : 6f)));
             if (boss != null)
             {
                 var bc = (Color)boss.Boss.Color; float bx = (_fw - _bossW) / 2f;
@@ -548,7 +577,7 @@ namespace GC26.Bomber
             foreach (var t in w.Texts)
             {
                 if (n >= 40) break;
-                var tx = GetText(_floatTexts, n++); tx.text = t.S; tx.fontSize = Mathf.RoundToInt((t.Big ? 30 : t.S.Length <= 3 ? 16 : 14) * Mathf.Clamp(_ws, 0.85f, 1.6f));
+                var tx = GetText(_floatTexts, n++); tx.text = t.S; tx.fontSize = Mathf.RoundToInt((t.Big ? 32 : t.S.Length <= 3 ? 18 : 16) * Mathf.Clamp(_ws, 0.85f, 1.6f));
                 var c = (Color)t.Color; c.a = Mathf.Min(1f, t.T * 2f); tx.color = c;
                 float ty = t.Y - _scroll0; if (ty < 0f || ty > _viewH) { tx.enabled = false; continue; }
                 Place(tx.rectTransform, _wx + t.X * _ws - 150, _wy + ty * _ws - 15, 300, 30);
@@ -557,9 +586,9 @@ namespace GC26.Bomber
             int m = 0;
             foreach (var d in w.Doors)
             {
-                var tx = GetText(_doorLabels, m++); tx.text = BomberData.RoomLabel[d.Type]; tx.fontSize = 15; tx.color = (Color)BomberData.RoomColor[d.Type];
+                var tx = GetText(_doorLabels, m++); tx.text = BomberData.RoomLabel[d.Type]; tx.fontSize = 19; tx.color = (Color)BomberData.RoomColor[d.Type];
                 float dy = BomberData.Cell + 4 - _scroll0; tx.enabled = dy > 0f && dy < _viewH;
-                Place(tx.rectTransform, _wx + (d.X0 + d.X1) / 2f * _ws - 80, _wy + dy * _ws, 160, 22);
+                Place(tx.rectTransform, _wx + (d.X0 + d.X1) / 2f * _ws - 90, _wy + dy * _ws, 180, 26);
             }
             for (int i = m; i < _doorLabels.Count; i++) _doorLabels[i].enabled = false;
             int q = 0; var near = w.NearProp();
@@ -577,20 +606,20 @@ namespace GC26.Bomber
                     default: txt = pr == near ? "Верстак · нажми E" : "Верстак"; col = new Color(1f, 0.7f, 0.28f); break;
                 }
                 float ty = pr.Y - 34f - _scroll0; if (ty < 0f || ty > _viewH) continue;
-                var tx = GetText(_propLabels, q++); tx.supportRichText = true; tx.text = txt; tx.fontSize = 14; tx.color = col; tx.alignment = TextAnchor.LowerCenter;
-                Place(tx.rectTransform, _wx + pr.X * _ws - 140, _wy + ty * _ws - 90, 280, 90);
+                var tx = GetText(_propLabels, q++); tx.supportRichText = true; tx.text = ScaleRich(txt); tx.fontSize = 19; tx.color = col; tx.alignment = TextAnchor.LowerCenter;
+                Place(tx.rectTransform, _wx + pr.X * _ws - 150, _wy + ty * _ws - 100, 300, 100);
             }
             foreach (var hn in w.Npcs)
             {
                 var d = BomberMetaData.Npc(hn.Id); float ty = hn.Y - 18f - _scroll0; if (ty < 0f || ty > _viewH) continue;
-                var tx = GetText(_propLabels, q++); tx.supportRichText = true; var mark = w.QuestMark(hn.Id); tx.text = (mark == "new" ? "<color=#ffd65c><size=18>!</size></color> " : mark == "ready" ? "<color=#6dffb0><size=18>✓</size></color> " : "") + d.Name + (w.NearNpc() == hn ? "\n<size=12>E — поговорить</size>" : ""); tx.fontSize = 13; tx.color = (Color)d.Color; tx.alignment = TextAnchor.LowerCenter;
+                var tx = GetText(_propLabels, q++); tx.supportRichText = true; var mark = w.QuestMark(hn.Id); tx.text = (mark == "new" ? "<color=#ffd65c><size=21>!</size></color> " : mark == "ready" ? "<color=#6dffb0><size=21>✓</size></color> " : "") + d.Name + (w.NearNpc() == hn ? "\n<size=16>E — поговорить</size>" : ""); tx.fontSize = 18; tx.color = (Color)d.Color; tx.alignment = TextAnchor.LowerCenter;
                 Place(tx.rectTransform, _wx + hn.X * _ws - 140, _wy + ty * _ws - 90, 280, 90);
             }
             foreach (var pk in w.Pickups)
             {
                 if (pk.Kind != "quest") continue; var qd = BomberMetaData.Quest(pk.Id); if (qd == null) continue;
                 float ty = pk.Y - 16f - _scroll0; if (ty < 0f || ty > _viewH) continue;
-                var tx = GetText(_propLabels, q++); tx.supportRichText = true; tx.text = $"{qd.Item} · квест"; tx.fontSize = 13; tx.color = new Color(0.71f, 0.55f, 1f); tx.alignment = TextAnchor.LowerCenter;
+                var tx = GetText(_propLabels, q++); tx.supportRichText = true; tx.text = $"{qd.Item} · квест"; tx.fontSize = 18; tx.color = new Color(0.71f, 0.55f, 1f); tx.alignment = TextAnchor.LowerCenter;
                 Place(tx.rectTransform, _wx + pk.X * _ws - 140, _wy + ty * _ws - 90, 280, 90);
             }
             for (int i = q; i < _propLabels.Count; i++) _propLabels[i].enabled = false;
@@ -602,7 +631,7 @@ namespace GC26.Bomber
             {
                 if (!e.Elite || e.Alpha < 0.5f) continue;
                 float ty = e.Y - e.R - 12f - _scroll0; if (ty < 0f || ty > _viewH) continue;
-                var tx = GetText(_tagLabels, g2++); tx.text = e.Affix != null ? BomberData.Affixes[e.Affix].Name.ToUpper() : "ЭЛИТА"; tx.fontSize = 12;
+                var tx = GetText(_tagLabels, g2++); tx.text = e.Affix != null ? BomberData.Affixes[e.Affix].Name.ToUpper() : "ЭЛИТА"; tx.fontSize = 14;
                 tx.color = e.Affix != null ? (Color)BomberData.Affixes[e.Affix].Color : new Color(1f, 0.84f, 0.36f);
                 Place(tx.rectTransform, _wx + e.X * _ws - 80, _wy + ty * _ws - 10, 160, 20);
             }
@@ -610,7 +639,7 @@ namespace GC26.Bomber
             {
                 if (z.Kind != "hot") continue;
                 float ty = z.Y + 10f - _scroll0; if (ty < 0f || ty > _viewH) continue;
-                var tx = GetText(_tagLabels, g2++); tx.text = "ЖАР +НАГРЕВ"; tx.fontSize = 12; tx.color = new Color(1f, 0.67f, 0.35f, 0.8f);
+                var tx = GetText(_tagLabels, g2++); tx.text = "ЖАР +НАГРЕВ"; tx.fontSize = 14; tx.color = new Color(1f, 0.67f, 0.35f, 0.8f);
                 Place(tx.rectTransform, _wx + (z.X + z.W / 2f) * _ws - 80, _wy + ty * _ws - 10, 160, 20);
             }
             for (int i = g2; i < _tagLabels.Count; i++) _tagLabels[i].enabled = false;

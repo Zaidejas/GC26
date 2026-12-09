@@ -33,21 +33,21 @@ namespace GC26.Bomber
             _aimDot = Img("AimDot", t, _ctx.Art.UiCircle, new Color(1f, 0.84f, 0.36f, 0.6f)); _aimDot.enabled = false;
             _aimCancel = Img("AimRange", t, _ctx.Art.UiRing, new Color(1f, 1f, 1f, 0.25f)); _aimCancel.enabled = false;
             _editBg = Img("EditBg", t, _ctx.Art.UiWhite, new Color(0.02f, 0.03f, 0.07f, 0.55f)); _editBg.enabled = false;
-            _editHint = Txt("EditHint", t, 18, TextAnchor.MiddleCenter, Color.white, FontStyle.Bold); _editHint.horizontalOverflow = HorizontalWrapMode.Wrap; _editHint.enabled = false;
+            _editHint = Txt("EditHint", t, 20, TextAnchor.MiddleCenter, Color.white, FontStyle.Bold); _editHint.horizontalOverflow = HorizontalWrapMode.Wrap; _editHint.enabled = false;
             _editHint.text = "Перетаскивай кнопки пальцем туда, где удобно";
             AddEditBtn("Готово", () => { SaveControls(); _editCtl = false; });
             AddEditBtn("Сброс", () => { _custom.Clear(); _fw = -1f; UpdateScale(); });
             AddEditBtn("Джойстик", () => { _leftHand = !_leftHand; _custom.Clear(); _fw = -1f; UpdateScale(); });
             AddEditBtn("Прозрачность", () => { _btnAlpha = _btnAlpha <= 0.45f ? 1f : _btnAlpha - 0.2f; });
-            _fps = Txt("Fps", t, 14, TextAnchor.UpperLeft, new Color(0.43f, 1f, 0.69f), FontStyle.Bold); _fps.enabled = false;
-            _errBadge = Txt("ErrBadge", t, 14, TextAnchor.MiddleRight, new Color(1f, 0.42f, 0.5f), FontStyle.Bold); _errBadge.enabled = false;
+            _fps = Txt("Fps", t, 16, TextAnchor.UpperLeft, new Color(0.43f, 1f, 0.69f), FontStyle.Bold); _fps.enabled = false;
+            _errBadge = Txt("ErrBadge", t, 16, TextAnchor.MiddleRight, new Color(1f, 0.42f, 0.5f), FontStyle.Bold); _errBadge.enabled = false;
             LoadControls();
         }
 
         void AddEditBtn(string label, System.Action act)
         {
             var bg = Img("EditBtn", _safe, _ctx.Art.UiWhite, new Color(0.15f, 0.2f, 0.32f, 0.95f)); bg.enabled = false;
-            var tx = Txt("EditBtnLabel", _safe, 16, TextAnchor.MiddleCenter, Color.white, FontStyle.Bold); tx.text = label; tx.enabled = false;
+            var tx = Txt("EditBtnLabel", _safe, 18, TextAnchor.MiddleCenter, Color.white, FontStyle.Bold); tx.text = label; tx.enabled = false;
             _editBtns.Add((bg, tx, default, act));
         }
 
@@ -88,16 +88,16 @@ namespace GC26.Bomber
         void LayoutExtras(float fw, float fh)
         {
             Place(_editBg.rectTransform, 0, 0, fw, fh + _bottomInset);
-            Place(_editHint.rectTransform, 20, Top + 12, fw - 40, 40);
+            Place(_editHint.rectTransform, 20, Top + 10, fw - 40, 48);
             float bw = Mathf.Min(150f, (fw - 50f) / 4f), x0 = (fw - bw * 4f - 30f) / 2f;
             for (int i = 0; i < _editBtns.Count; i++)
             {
-                var e = _editBtns[i]; var r = new Rect(x0 + i * (bw + 10f), Top + 60f, bw, 44f);
+                var e = _editBtns[i]; var r = new Rect(x0 + i * (bw + 10f), Top + 64f, bw, 56f);
                 Place(e.bg.rectTransform, r.x, r.y, r.width, r.height); Place(e.tx.rectTransform, r.x, r.y, r.width, r.height);
                 _editBtns[i] = (e.bg, e.tx, r, e.act);
             }
-            Place(_fps.rectTransform, 8, Top + 4, 200, 20);
-            Place(_errBadge.rectTransform, fw - 300, 128, 240, 20);
+            Place(_fps.rectTransform, 8, Top + 4, 200, 24);
+            Place(_errBadge.rectTransform, fw - 330, Top + 4, 260, 24);
         }
 
         /// <summary>Opens the layout editor (from the pause menu). The game stays paused while it is open.</summary>
@@ -233,8 +233,8 @@ namespace GC26.Bomber
 
         void ArrowLabel(Vector2 at, string s, Color c)
         {
-            var tx = GetText(_arrowLabels, _arrowLabelN++); tx.text = s; tx.fontSize = 14; tx.color = c; tx.alignment = TextAnchor.MiddleCenter;
-            Place(tx.rectTransform, at.x - 90f, at.y - 11f, 180f, 22f);
+            var tx = GetText(_arrowLabels, _arrowLabelN++); tx.text = s; tx.fontSize = 16; tx.color = c; tx.alignment = TextAnchor.MiddleCenter;
+            Place(tx.rectTransform, at.x - 100f, at.y - 13f, 200f, 26f);
         }
 
         /// <summary>Called by the bug journal for every new error: a short notice, not more often than every 5 s.</summary>
