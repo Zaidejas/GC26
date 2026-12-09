@@ -13,7 +13,8 @@ namespace GC26.Lines.EditorTools
     {
         public const string BundleId = "com.gc26.lines";
         public const string IconFolder = ArtImportSettings.AppIconFolder;
-        const string SplashBackground = ArtImportSettings.BackgroundFolder + "forest_plain.png";
+        // The plain forest at 512×1024 (the exam allows no texture over 1024; the game itself draws two 1024 halves).
+        const string SplashBackground = ArtImportSettings.AppIconFolder + "splash_background.png";
 
         public static void Apply()
         {

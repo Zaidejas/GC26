@@ -21,10 +21,11 @@ namespace GC26.Lines.UI
 
         static TMP_FontAsset body, bold, display, cyrillicDisplay;
 
-        // Each letter is drawn once at this size into a 2048×2048 letter image, then scaled to any text size.
+        // Each letter is drawn once at this size into a 1024×1024 letter image (more pages when one is full; the
+        // exam allows no texture over 1024), then scaled to any text size.
         // 180 keeps Mystery Quest's fine brush edges and curls crisp even in the big title (at 90 they were
         // rounded off); the padding around each letter is a tenth of it.
-        public const int SamplingSize = 180, AtlasSize = 2048;
+        public const int SamplingSize = 180, AtlasSize = 1024;
 
         /// <summary>Nunito; text with the Bold style is drawn with Nunito ExtraBold.</summary>
         public static TMP_FontAsset Body { get { Load(); return body; } }

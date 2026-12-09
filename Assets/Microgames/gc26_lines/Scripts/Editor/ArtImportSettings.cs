@@ -4,7 +4,7 @@ namespace GC26.Lines.EditorTools
 {
     /// <summary>
     /// Imports the art exported from the prototype as sprites: the mushrooms (Resources/gc26_lines/Mushrooms,
-    /// transparent, sharp), the forest backgrounds (Resources/gc26_lines/Backgrounds, 1080×2160) and the app
+    /// transparent, sharp), the forest backgrounds (Resources/gc26_lines/Backgrounds, each cut into a top and a bottom half of 1024×1024: the exam allows no texture over 1024) and the app
     /// icon and splash logo (Art/AppIcon, 1024×1024, not in Resources: only the build needs them). All inside
     /// the game folder, Assets/Microgames/gc26_lines.
     /// </summary>
@@ -39,7 +39,8 @@ namespace GC26.Lines.EditorTools
             importer.alphaIsTransparency = mushroom;
             importer.mipmapEnabled = mushroom; // pieces are drawn small (preview dots), so they stay smooth
             importer.filterMode = UnityEngine.FilterMode.Bilinear;
-            importer.maxTextureSize = background ? 4096 : 1024;
+            importer.maxTextureSize = 1024; // exam: no texture in the game over 1024×1024
+            if (background) importer.wrapMode = UnityEngine.TextureWrapMode.Clamp; // no colour bleeds in where the halves meet
             importer.textureCompression = mushroom ? TextureImporterCompression.Uncompressed : TextureImporterCompression.CompressedHQ;
         }
     }
