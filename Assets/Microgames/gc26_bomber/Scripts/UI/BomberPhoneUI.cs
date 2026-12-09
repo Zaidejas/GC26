@@ -54,7 +54,7 @@ namespace GC26.Bomber
         BomberIntent _intent; float _toastT;
         readonly Queue<(string, float)> _toasts = new Queue<(string, float)>();
 
-        public bool Paused => _panelKind == "pause" || _panelKind == "dev" || _panelKind == "journal" || _editCtl;
+        public bool Paused => PausingPanel(_panelKind) || _editCtl;
         float _scroll0; // snapped scroll used for drawing this frame (world px)
 
         // ================= build =================
@@ -134,6 +134,7 @@ namespace GC26.Bomber
             _panelText = Txt("Body", _panel, 22, TextAnchor.UpperCenter, new Color(0.75f, 0.8f, 0.9f), FontStyle.Normal); _panelText.horizontalOverflow = HorizontalWrapMode.Wrap; _panelText.supportRichText = true;
             _rows = new GameObject("Rows", typeof(RectTransform)).GetComponent<RectTransform>(); _rows.SetParent(_panel, false); _rows.gameObject.AddComponent<RectMask2D>();
             _panel.gameObject.SetActive(false);
+            BuildMenu();
 
             BuildTutorialCard(t);
             BuildExtras(t);
@@ -256,7 +257,7 @@ namespace GC26.Bomber
             float cardH = Mathf.Min(_btnTop + 14f + total, fh - 16f);
             float cy = Mathf.Clamp(fh / 2f - cardH / 2f, 8f, Mathf.Max(8f, fh - cardH - 8f));
             Place(_card.rectTransform, cx, cy, cw, cardH); Place(_cardLine.rectTransform, cx, cy, cw, 3);
-            Place(_panelTitle.rectTransform, cx + 10, cy + 14, cw - 20, 50); Place(_panelText.rectTransform, cx + 20, cy + 68, cw - 40, bodyH);
+            Place(_panelTitle.rectTransform, cx + 64, cy + 14, cw - 128, 50); LayoutClose(cx, cy, cw); Place(_panelText.rectTransform, cx + 20, cy + 68, cw - 40, bodyH);
             _rowsRect = new Rect(cx + 16, cy + _btnTop, rowsW, Mathf.Max(40f, cardH - _btnTop - 12f));
             Place(_rows, _rowsRect.x, _rowsRect.y, _rowsRect.width, _rowsRect.height);
             _pScrollMax = Mathf.Max(0f, total - gap - _rowsRect.height); _pScroll = Mathf.Clamp(_pScroll, 0f, _pScrollMax);
@@ -277,6 +278,7 @@ namespace GC26.Bomber
             if (_pDragged && _pScrollMax > 0f) { _pScroll = Mathf.Clamp(_pScroll0 - dy, 0f, _pScrollMax); LayoutRows(); }
             if (!ended) return;
             _pDragId = int.MinValue;
+            if (!_pDragged && TryClose(p)) return;
             if (_pDragged || !_rowsRect.Contains(p)) return;
             for (int i = 0; i < _panelButtons.Count && i < _rowPos.Count; i++)
             {
@@ -293,7 +295,7 @@ namespace GC26.Bomber
         {
             if (kind != _panelKind) _pScroll = 0f;
             _panelTitle.color = new Color(0.5f, 0.89f, 1f);
-            _panelKind = kind; _panel.gameObject.SetActive(true); _panelTitle.text = title; _panelText.text = ScaleRich(body); _btnH = btnH; _btnTop = btnTop; _panelRich = rich;
+            _panelKind = kind; _panel.gameObject.SetActive(true); _panelTitle.text = title; _panelText.text = ScaleRich(body); _btnH = btnH; _btnTop = btnTop; _panelRich = rich; _closeAct = CloseFor(kind); _closeImg.enabled = _closeAct != null;
             foreach (var b in _panelButtons) Destroy(b.rt.gameObject);
             _panelButtons.Clear(); _panelLabels.Clear();
             for (int i = 0; i < buttons.Length; i++)
@@ -376,7 +378,7 @@ namespace GC26.Bomber
         {
             _btnScale = Mathf.Clamp(Mathf.Round(v * 10f) / 10f, 0.8f, 1.6f);
             PlayerPrefs.SetFloat(MicrogameSave.Key(BomberGame.Id, "button_scale"), _btnScale); PlayerPrefs.Save();
-            _fw = -1f; UpdateScale(); Pause();
+            _fw = -1f; UpdateScale(); ShowControlSettings();
         }
 
         public void Toast(string msg, float t) { _toasts.Enqueue((msg, t)); if (_toastT <= 0f) NextToast(); }
@@ -408,7 +410,7 @@ namespace GC26.Bomber
                 {
                     if (_panelKind == null && !_editCtl && w.Mode == BomberMode.Hub) _ctx.ExitToMenu();
                     else if (_panelKind == null) Pause();
-                    else if (_panelKind == "pause") HidePanel();
+                    else CloseFor(_panelKind)?.Invoke();   // close button action: back / close
                 }
             }
             if (Touchscreen.current != null)
@@ -624,6 +626,7 @@ namespace GC26.Bomber
             }
             for (int i = q; i < _propLabels.Count; i++) _propLabels[i].enabled = false;
             SyncTutorialCard(w);
+            SyncVibration(w);
             SyncExtras(w, dt);
             // elite affix tags and floor hazard hints
             int g2 = 0;

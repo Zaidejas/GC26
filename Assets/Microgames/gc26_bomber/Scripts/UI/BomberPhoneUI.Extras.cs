@@ -219,7 +219,7 @@ namespace GC26.Bomber
             if (_fpsT <= 0f) { _fps.text = $"{Mathf.RoundToInt(_fpsN / Mathf.Max(0.001f, _fpsAcc))} FPS"; _fpsT = 0.5f; _fpsAcc = 0f; _fpsN = 0; }
             _fps.enabled = _showFps;
             int unseen = _ctx.Log != null ? _ctx.Log.Unseen : 0;
-            _errBadge.enabled = unseen > 0 && _panelKind == null; _errBadge.text = $"⚠ ошибок: {unseen} (пауза → журнал)";
+            _errBadge.enabled = unseen > 0 && _panelKind == null; _errBadge.text = $"⚠ ошибок: {unseen} (настройки → журнал)";
             if (_errToastT > 0f) _errToastT -= dt;
         }
 
@@ -241,7 +241,7 @@ namespace GC26.Bomber
         public void OnBugLogged()
         {
             if (_errToastT > 0f) return;
-            _errToastT = 5f; Toast("Ошибка записана в журнал (пауза → Журнал ошибок)", 2.2f);
+            _errToastT = 5f; Toast("Ошибка записана в журнал (Настройки → Журнал ошибок)", 2.2f);
         }
 
         // ================= panels =================
@@ -257,7 +257,7 @@ namespace GC26.Bomber
                 string msg = BomberDebugLog.Short(e); if (msg.Length > 160) msg = msg.Substring(0, 160) + "…";
                 rows.Add(($"<size=14><color={col}>{Escape(msg)}</color>\n<color=#8090b4>{Escape(e.State ?? "")}</color></size>", () => { }));
             }
-            rows.Add(("<b>Закрыть</b>", Pause));
+            rows.Add(("<b>Назад</b>", ShowSettings));
             ShowPanelEx("journal", "Журнал ошибок",
                 log.Entries.Count == 0 ? "Ошибок нет. Если что-то сломается, запись появится здесь." : $"Записей: {log.Entries.Count}. Файл: {log.FilePath}",
                 66f, 120f, true, rows.ToArray());
@@ -274,10 +274,9 @@ namespace GC26.Bomber
             rows.Add(("+500 Данных", () => { w.DevAddData(500); ShowDev(); }));
             if (w.Mode == BomberMode.Run) rows.Add(("+200 скрапа", () => { w.DevAddScrap(200); ShowDev(); }));
             rows.Add(("Открыть всё", () => { w.DevUnlockAll(); Toast("Открыты все дроны, оружие, тактики и достижения", 2f); ShowDev(); }));
-            rows.Add(($"Счётчик FPS: {(_showFps ? "вкл" : "выкл")}", () => { _showFps = !_showFps; ShowDev(); }));
             rows.Add(("Тестовая ошибка (проверить журнал)", () => { Debug.LogError($"[{BomberGame.Id}] test error from the developer menu"); ShowDev(); }));
             rows.Add(("Сбросить весь прогресс", () => { HidePanel(); w.DevResetProgress(); }));
-            rows.Add(("<b>Назад</b>", Pause));
+            rows.Add(("<b>Назад</b>", ShowSettings));
             ShowPanelEx("dev", "Разработка", "Видно только в редакторе и в development-сборке.", 52f, 110f, false, rows.ToArray());
         }
 

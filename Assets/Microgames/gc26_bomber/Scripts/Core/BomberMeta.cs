@@ -20,6 +20,9 @@ namespace GC26.Bomber
         public List<string> Ach = new List<string>(), Rescued = new List<string>(), Weapons = new List<string>(), Chars = new List<string>(), Tactics = new List<string>();
         public List<Level> Ups = new List<Level>(), CharUps = new List<Level>(), Mks = new List<Level>(), Quests = new List<Level>();
         public List<string> QDone = new List<string>();
+        /// <summary>Enemy glossary: kinds ("beetle") and bosses ("boss:loader") the player has defeated at least once.</summary>
+        public List<string> Codex = new List<string>();
+        public bool InCodex(string id) => Codex != null && Codex.Contains(id);
         public int Ol, OlMax;
         public string SeedMode = "random"; public long LastSeed;
         public int Runs, Wins, Kills, Overheats, NoDmg, BestSector = 1, Bosses, DataEarned, Fusions, BestCombo;

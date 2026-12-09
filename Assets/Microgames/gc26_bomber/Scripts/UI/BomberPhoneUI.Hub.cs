@@ -46,25 +46,7 @@ namespace GC26.Bomber
             _ctx.World.SkipTutorial(); return true;
         }
 
-        // ================= pause =================
-        void Pause()
-        {
-            var w = _ctx.World; var rows = new List<(string, System.Action)> { ("Продолжить", HidePanel) };
-            if (w.Mode == BomberMode.Tutorial) rows.Add(("Пропустить обучение", () => { HidePanel(); w.SkipTutorial(); }));
-            rows.Add(($"Кнопки крупнее ({Mathf.RoundToInt(_btnScale * 100)}%)", () => SetButtonScale(_btnScale + 0.1f)));
-            rows.Add(("Кнопки мельче", () => SetButtonScale(_btnScale - 0.1f)));
-            rows.Add(("Настроить управление", EditControls));
-            var au = _ctx.Audio;
-            rows.Add(($"Звук: {Mathf.RoundToInt(au.Volume * 100)}%", () => { au.SetVolume(au.Volume >= 0.99f ? 0f : au.Volume < 0.39f ? 0.4f : au.Volume < 0.79f ? 0.8f : 1f); Pause(); }));
-            rows.Add(($"Музыка: {(au.Music ? "вкл" : "выкл")}", () => { au.SetMusic(!au.Music); Pause(); }));
-            rows.Add(($"Тёмная станция: {(_ctx.View.Dark ? "вкл" : "выкл")}", () => { _ctx.View.SetDark(!_ctx.View.Dark); Pause(); }));
-            rows.Add(($"Журнал ошибок{(_ctx.Log.Entries.Count > 0 ? $" ({_ctx.Log.Entries.Count})" : "")}", ShowJournal));
-            if (DevTools) rows.Add(("Разработка", ShowDev));
-            if (w.Mode == BomberMode.Hub) rows.Add(("Пройти обучение заново", () => { HidePanel(); w.EnterTutorial(); }));
-            if (w.Mode == BomberMode.Run) rows.Add(("Сдаться (в хаб, ½ Данных)", () => { HidePanel(); w.Abandon(); }));
-            rows.Add(("Lobby", () => _ctx.ExitToMenu()));
-            ShowPanelEx("pause", "Пауза", "Стрельба автоматическая. Джойстик — справа, способности — слева.", 52f, 130f, false, rows.ToArray());
-        }
+        // pause, settings and the enemy glossary: BomberPhoneUI.Menu.cs
 
         // ================= end of run =================
         void ShowEnd(BomberWorld w)

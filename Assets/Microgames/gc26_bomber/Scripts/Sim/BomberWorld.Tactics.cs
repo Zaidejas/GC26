@@ -141,6 +141,7 @@ namespace GC26.Bomber
             foreach (var c in BomberMetaData.Chars) if (c.Cost > 0 && !Meta.Chars.Contains(c.Id)) Meta.Chars.Add(c.Id);
             foreach (var kv in BomberMetaData.WeaponUnlock) if (!Meta.Weapons.Contains(kv.Key)) Meta.Weapons.Add(kv.Key);
             foreach (var t in BomberMetaData.Tactics) if (!Meta.Tactics.Contains(t.Id)) Meta.Tactics.Add(t.Id);
+            foreach (var c in BomberCodex.Entries) if (!Meta.InCodex(c.Id)) { if (Meta.Codex == null) Meta.Codex = new System.Collections.Generic.List<string>(); Meta.Codex.Add(c.Id); }
             SaveMeta(); RefreshHubPlayer();
         }
 

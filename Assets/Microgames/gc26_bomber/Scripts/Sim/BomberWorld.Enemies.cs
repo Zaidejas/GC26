@@ -242,6 +242,7 @@ namespace GC26.Bomber
         void KillEnemy(BomberEnemy e)
         {
             if (!Enemies.Remove(e)) return;
+            Discover(CodexId(e));
             for (int k = 0; k < 16; k++) Spark(e.X, e.Y, e.Def.Color, 260f);
             AddRing(e.X, e.Y, e.R + 16f, e.Def.Color, 0.25f);
             NewDecals.Add((e.X, e.Y, e.R, e.Def.Color));
