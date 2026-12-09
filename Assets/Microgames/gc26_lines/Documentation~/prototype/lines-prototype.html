@@ -291,11 +291,6 @@ body {
 .switch[aria-checked="true"] span { left: calc(100% - 6.9cqw); background: #fff8e6; }
 .switch:focus-visible { outline: 0.7cqw solid var(--focus); outline-offset: 0.5cqw; }
 #settings-howto { width: 100%; }
-/* Exit / Lobby: in our own app it says Exit (a door with an arrow) and closes the app; inside EhuOS it says Lobby
-   (the tiles) and goes back to the desktop. Both ask first (exam: exit with "Are you sure?"). */
-.screen .btn.lobby .ico-exit, .screen.in-shell .btn.lobby .ico-lobby { display: block; }
-.screen .btn.lobby .ico-lobby, .screen.in-shell .btn.lobby .ico-exit { display: none; }
-.closed-app { position: absolute; inset: 0; z-index: 50; background: #000; display: grid; place-items: center; padding: 10cqw; text-align: center; color: #888; font-size: 4cqw; cursor: pointer; }
 /* Lobby (team rule 9): back to the shared GC26 menu. The word is "Lobby" in every language; the icon is a grid of
    game tiles, so it isn't confused with our house (our own menu). At least 12cqw tall (rule: 120 px on 1080). */
 .screen button.btn.lobby svg { width: 4.4cqw; height: 4.4cqw; }
@@ -735,11 +730,6 @@ body {
         <button type="button" data-special="score190" title="A new game at 190 points with a line of 5 one move away: make it to earn the first puffball">Start at 190</button>
         <button type="button" data-special="witch" title="A new game, opened with the witch's flight">Witch</button>
       </div>
-      <div class="ratio" id="test-shell" role="group" aria-label="Where the game runs">
-        <span>Runs</span>
-        <button type="button" data-shell="alone" aria-pressed="true" title="Our own app (APK, EXE, iPhone): the button is Exit and closes the app">Alone</button>
-        <button type="button" data-shell="ehuos" aria-pressed="false" title="Inside the shared EhuOS app: the button is Lobby and returns to its desktop">In EhuOS</button>
-      </div>
 
     </div>
   </header>
@@ -748,7 +738,7 @@ body {
     <div class="phone" id="phone">
       <div class="screen">
         <div class="view menu" id="screen-menu">
-          <button type="button" class="btn lobby" id="lobby-menu"><svg class="ico-lobby" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/></svg><svg class="ico-exit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3.8h3.6a2.4 2.4 0 0 1 2.4 2.4v11.6a2.4 2.4 0 0 1-2.4 2.4H14"/><path d="M9.5 7.5 5 12l4.5 4.5"/><path d="M5 12h10.5"/></svg><span class="lobby-word">Exit</span></button>
+          <button type="button" class="btn lobby" id="lobby-menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/></svg><span>Lobby</span></button>
           <button type="button" class="icon-btn gear" id="settings-menu" data-i18n-aria="settings" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button>
           <div class="brand">
             <div class="deco" id="deco"></div>
@@ -905,7 +895,7 @@ body {
               <div class="set-row lang"><svg class="set-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19"/><path d="M12 2.5c2.6 2.6 3.9 5.8 3.9 9.5s-1.3 6.9-3.9 9.5c-2.6-2.6-3.9-5.8-3.9-9.5s1.3-6.9 3.9-9.5z"/></svg><span class="set-name" id="set-language-name" data-i18n="language">Language</span><div class="langs" role="radiogroup" aria-labelledby="set-language-name"><button type="button" role="radio" data-lang="en">English</button><button type="button" role="radio" data-lang="ru">Русский</button></div></div>
             </div>
             <button type="button" class="btn" id="settings-howto" data-i18n="howToPlay">How to play</button>
-            <button type="button" class="btn lobby wide" id="lobby-settings"><svg class="ico-lobby" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/></svg><svg class="ico-exit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3.8h3.6a2.4 2.4 0 0 1 2.4 2.4v11.6a2.4 2.4 0 0 1-2.4 2.4H14"/><path d="M9.5 7.5 5 12l4.5 4.5"/><path d="M5 12h10.5"/></svg><span class="lobby-word">Exit</span></button>
+            <button type="button" class="btn lobby wide" id="lobby-settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/></svg><span>Lobby</span></button>
           </div>
         </div>
 
@@ -920,7 +910,7 @@ body {
             <h2 id="paused-title" data-i18n="paused">Paused</h2>
             <p data-i18n="pausedText">The clock is stopped and the board is hidden.</p>
             <button type="button" class="btn primary wide" id="resume" data-i18n="resume">Resume</button>
-            <button type="button" class="btn lobby wide" id="lobby-paused"><svg class="ico-lobby" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/></svg><svg class="ico-exit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3.8h3.6a2.4 2.4 0 0 1 2.4 2.4v11.6a2.4 2.4 0 0 1-2.4 2.4H14"/><path d="M9.5 7.5 5 12l4.5 4.5"/><path d="M5 12h10.5"/></svg><span class="lobby-word">Exit</span></button>
+            <button type="button" class="btn lobby wide" id="lobby-paused"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/></svg><span>Lobby</span></button>
           </div>
         </div>
 
@@ -943,21 +933,9 @@ body {
                 <button type="button" class="btn primary" id="over-again"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg><span data-i18n="playAgain">Play again</span></button>
               </div>
             </div>
-            <button type="button" class="btn lobby wide" id="lobby-over"><svg class="ico-lobby" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/></svg><svg class="ico-exit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3.8h3.6a2.4 2.4 0 0 1 2.4 2.4v11.6a2.4 2.4 0 0 1-2.4 2.4H14"/><path d="M9.5 7.5 5 12l4.5 4.5"/><path d="M5 12h10.5"/></svg><span class="lobby-word">Exit</span></button>
+            <button type="button" class="btn lobby wide" id="lobby-over"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/></svg><span>Lobby</span></button>
           </div>
         </div>
-
-        <div class="modal" id="leave" hidden>
-          <div class="card" role="dialog" aria-modal="true" aria-labelledby="leave-title">
-            <h2 id="leave-title">Exit the game?</h2>
-            <p id="leave-text">Are you sure?</p>
-            <div class="row">
-              <button type="button" class="btn" id="leave-cancel" data-i18n="cancel">Cancel</button>
-              <button type="button" class="btn primary" id="leave-yes">Exit</button>
-            </div>
-          </div>
-        </div>
-        <div class="closed-app" id="closed-app" hidden><p id="closed-text">Glowcaps is closed (prototype). Tap to open it again.</p></div>
       </div>
     </div>
   </div>
@@ -2047,7 +2025,7 @@ body {
     en: {
       title: "Glowcaps", tagline: "Line up five of a kind", continue: "Continue", scoreShort: "score", newGame: "New game",
       howToPlay: "How to play", leaderboard: "Leaderboard", score: "Score", next: "Next", undo: "Undo", reset: "Reset",
-      noPath: "No path", growing: "Still growing", growingHint: "You can move it once it has grown", confirmTitle: "Start a new game?", confirmText: "Your current game will be lost.", exit: "Exit", exitTitle: "Exit the game?", lobbyTitle: "Back to the Lobby?", leaveSure: "Are you sure?", leaveSaved: "Are you sure? Your game is saved: Continue picks it up next time.", closedApp: "Glowcaps is closed (prototype). Tap to open it again.",
+      noPath: "No path", growing: "Still growing", growingHint: "You can move it once it has grown", confirmTitle: "Start a new game?", confirmText: "Your current game will be lost.",
       cancel: "Cancel", yes: "Yes", gameOver: "Game over", finalScore: "Final score",
       nameLabel: "Your name for the leaderboard", save: "Save", player: "Player",
       back: "Back", nextButton: "Next", gotIt: "Got it",
@@ -2079,7 +2057,7 @@ body {
     ru: {
       title: "Грибочки", tagline: "Собери пять в ряд", continue: "Продолжить", scoreShort: "счёт", newGame: "Новая игра",
       howToPlay: "Как играть", leaderboard: "Рекорды", score: "Счёт", next: "Следующие", undo: "Отменить", reset: "Заново",
-      noPath: "Нет пути", growing: "Ещё растёт", growingHint: "Его можно будет двигать, когда вырастет", confirmTitle: "Начать новую игру?", confirmText: "Текущая игра будет потеряна.", exit: "Выход", exitTitle: "Выйти из игры?", lobbyTitle: "Вернуться в Lobby?", leaveSure: "Вы уверены?", leaveSaved: "Вы уверены? Игра сохранится: её можно будет продолжить.", closedApp: "Грибочки закрыты (прототип). Нажмите, чтобы открыть снова.",
+      noPath: "Нет пути", growing: "Ещё растёт", growingHint: "Его можно будет двигать, когда вырастет", confirmTitle: "Начать новую игру?", confirmText: "Текущая игра будет потеряна.",
       cancel: "Отмена", yes: "Да", gameOver: "Игра окончена", finalScore: "Итоговый счёт",
       nameLabel: "Твоё имя для таблицы рекордов", save: "Сохранить", player: "Игрок",
       back: "Назад", nextButton: "Далее", gotIt: "Понятно",
@@ -2119,7 +2097,6 @@ body {
     document.querySelectorAll("[data-i18n]").forEach((el) => { el.textContent = t(el.dataset.i18n); });
     document.querySelectorAll("[data-i18n-aria]").forEach((el) => { el.setAttribute("aria-label", t(el.dataset.i18nAria)); el.title = t(el.dataset.i18nAria); });
     $("#player-name").placeholder = t("player");
-    document.querySelectorAll(".lobby-word").forEach((w) => { if (!document.querySelector(".screen").classList.contains("in-shell")) w.textContent = t("exit"); });
     document.querySelectorAll("#settings .langs button").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.lang === settings.lang)));
     const now = currentScreen();
     if (now === "menu") renderMenu();
@@ -2665,8 +2642,6 @@ body {
     // (Pause resumes, the New game question cancels), How to play and Leaderboard go back. Pop-ups that need an
     // answer (game over, a tutorial) and "Time's up!" ignore it.
     function onBack() {
-      if (!$("#closed-app").hidden) return;
-      if (!$("#leave").hidden) return $("#leave-cancel").click();
       if (!$("#debug").hidden) return closeDebug();
       if (!$("#settings").hidden) return closeSettings();
       if (!$("#confirm").hidden) return $("#cancel").click();
@@ -2690,40 +2665,11 @@ body {
     }));
     // Lobby: saves, then leaves to the shared GC26 menu with the score. The prototype, like a phone build without
     // that menu, has nowhere to go: it only says so in the console (team rule 9 says it stays visible anyway).
-    // Exit / Lobby asks first ("Are you sure?", exam requirement). Yes saves, then: inside EhuOS leaves to its desktop
-    // with the score (exit(score)); in our own app closes it (Application.Quit; here a black "closed" screen).
-    let inShell = false;
-    function renderLobbyButtons() {
-      document.querySelector(".screen").classList.toggle("in-shell", inShell);
-      document.querySelectorAll(".lobby-word").forEach((w) => { w.textContent = inShell ? "Lobby" : t("exit"); });
-    }
     function lobby() {
-      $("#leave-title").textContent = t(inShell ? "lobbyTitle" : "exitTitle");
-      $("#leave-text").textContent = t(hasSavedGame() ? "leaveSaved" : "leaveSure");
-      $("#leave-yes").textContent = inShell ? "Lobby" : t("exit");
-      $("#leave").hidden = false; $("#leave-cancel").focus();
-    }
-    function leave() {
-      $("#leave").hidden = true;
       if (S) save();
       console.log("[gc26_lines] exit, score = " + (S ? S.score : 0));
-      if (!inShell) { $("#closed-text").textContent = t("closedApp"); $("#closed-app").hidden = false; }
     }
     ["#lobby-menu", "#lobby-settings", "#lobby-paused", "#lobby-over"].forEach((id) => $(id).addEventListener("click", lobby));
-    $("#leave-cancel").addEventListener("click", () => { $("#leave").hidden = true; });
-    $("#leave-yes").addEventListener("click", leave);
-    $("#closed-app").addEventListener("click", () => {
-      $("#closed-app").hidden = true;
-      ["#over", "#paused", "#settings", "#confirm"].forEach((id) => { $(id).hidden = true; });
-      document.querySelector(".screen").classList.remove("is-paused");
-      showScreen("menu"); // like opening the app again
-    });
-    document.querySelectorAll("#test-shell button").forEach((btn) => btn.addEventListener("click", () => {
-      inShell = btn.dataset.shell === "ehuos";
-      document.querySelectorAll("#test-shell button").forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
-      renderLobbyButtons();
-    }));
-    renderLobbyButtons();
     $("#settings-howto").addEventListener("click", () => {
       howtoReturn = currentScreen() === "game" ? "game" : "menu";
       closeSettings(); tutStep = 0; showScreen("howto");
