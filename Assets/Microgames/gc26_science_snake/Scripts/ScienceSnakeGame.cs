@@ -88,7 +88,7 @@ namespace GC26.ScienceSnake
             ["debug"] = "Режим отладки", ["dbgTest"] = "Тестовые пороги", ["dbgTestSub"] = "меньше яблок и времени до концовок", ["dbgFps"] = "Показывать FPS",
             ["dbgWalk"] = "Начать: прогулка", ["dbgGreed"] = "Начать: жадность", ["dbgEvil"] = "Концовка 3 (злая змея)", ["dbgShot"] = "Скриншот",
             ["dbgShotDone"] = "Скриншот сохранён: {0}", ["dbgOpen"] = "Режим отладки: ещё {0}",
-            ["menuTitle"] = "Меню",
+            ["menuTitle"] = "Меню", ["lobby"] = "Лобби",
         };
         static readonly Dictionary<string, string> UnityEn = new Dictionary<string, string>
         {
@@ -99,7 +99,7 @@ namespace GC26.ScienceSnake
             ["debug"] = "Debug mode", ["dbgTest"] = "Test thresholds", ["dbgTestSub"] = "fewer apples and less time to the endings", ["dbgFps"] = "Show FPS",
             ["dbgWalk"] = "Start: walk", ["dbgGreed"] = "Start: greed", ["dbgEvil"] = "Ending 3 (evil snake)", ["dbgShot"] = "Screenshot",
             ["dbgShotDone"] = "Screenshot saved: {0}", ["dbgOpen"] = "Debug mode: {0} more",
-            ["menuTitle"] = "Menu",
+            ["menuTitle"] = "Menu", ["lobby"] = "Lobby",
         };
         string T(string key, params object[] a)
         {
@@ -182,7 +182,8 @@ namespace GC26.ScienceSnake
         }
 
         // ---------- rule 9: the Lobby button (start menu, pause, game over and endings) ----------
-        const string Lobby = "Lobby";                // the same word in every language, as the GC26 rules ask
+        // translated on the team's request («Лобби» in Russian); RULES.md asks for the English word "Lobby" in every language
+        string Lobby => T("lobby");
 
         /// <summary>Adds the Lobby button to a window's buttons when the GC26 menu runs the game.</summary>
         Btn[] WithLobby(params Btn[] buttons)
