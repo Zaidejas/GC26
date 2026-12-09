@@ -60,7 +60,14 @@ final class GameView extends View {
     private boolean openFades;
     private boolean confirmOpen;
     private String confirmTitle, confirmMessage, confirmYes;
-    private Runnable onConfirm;
+    private Runnable onConfirm, onDecline;
+
+    // The runes: a tile to pick for rune II or III, and the pace of rune I playing by itself
+    private enum Pick { NONE, TRANSFORM, MOVE_TILE, MOVE_TARGET }
+    private Pick pick = Pick.NONE;
+    private int moveFromX, moveFromY;
+    private float autoplayAt;
+    private static final float AUTOPLAY_PAUSE = 0.1f;
 
     // Splash: holds 1.2 s (blocking), then fades out in 0.4 s (the game is already usable)
     private static final float SPLASH_HOLD = 1.2f, SPLASH_FADE = 0.4f, OVERLAY_FADE = 0.4f;
@@ -171,7 +178,10 @@ final class GameView extends View {
         invalidate();
     }
 
-    private boolean canPlay() { return state != null && open == Kind.NONE && !confirmOpen; }
+    private boolean canPlay() { return boardOpen() && pick == Pick.NONE; }
+
+    /** Nothing covers the board: taps on it may pick a tile for a rune or thaw the ice. */
+    private boolean boardOpen() { return state != null && open == Kind.NONE && !confirmOpen; }
 
     private boolean splashBlocking() { return splashOn && now() - splashStart < SPLASH_HOLD; }
 
@@ -258,6 +268,7 @@ final class GameView extends View {
         buffered = null;
         animating = false;
         bumpStart = -1f;
+        pick = Pick.NONE;
         state = s;
         save.setLevel(s.board.size); // the board on screen is the current level
         invalidate();
@@ -265,7 +276,7 @@ final class GameView extends View {
 
     /** Input buffer: one direction waits during an animation; a second one finishes it at once. */
     void onMoveInput(Model.Dir dir) {
-        if (!canPlay() || splashBlocking()) return;
+        if (!canPlay() || splashBlocking() || state.autoplayDue()) return; // the rune plays, the player watches
         if (animating && buffered != null) finishNow();
         if (!canPlay()) return;
         if (animating) buffered = dir;
@@ -286,6 +297,8 @@ final class GameView extends View {
             }
             return false;
         }
+        if (spawned[0] != null && Model.Rune.isRune(spawned[0].tile.value) && tutorial == null)
+            hint = runeHint(spawned[0].tile.value, Model.Rune.count(state.board.size));
         if (Model.Rune.madeClash(result) && tutorial == null)
             hint = "Different runes froze! Tap the ice to thaw it for " + Model.Rune.THAW_PRICE + " points.";
         if (!hadNewBest && state.newBest) addGems(1); // once per game, play goes on
@@ -311,20 +324,144 @@ final class GameView extends View {
     private void onMoveShown() {
         advanceTutorial();
         if (open == Kind.GOAL) return;
-        if (result.moved && state.shouldShowWin()) {
-            state.wonShown = true;
-            buffered = null;
-            save.saveGame(state);
-            sfx.win();
-            showOverlay(Kind.WIN, true);
-            addGems(winReward(state.board.size));
+        if (Model.Rune.made(result, Model.Rune.FULL) || Model.Rune.made(result, Model.Rune.R2_FULL)
+                || Model.Rune.made(result, Model.Rune.R3_FULL)) {
+            useRune();
             return;
         }
+        if (result.moved && tryShowWin()) return;
         if (state.isOver) { showGameOver(); return; }
         if (buffered == null) return;
         Model.Dir next = buffered;
         buffered = null;
         move(next);
+    }
+
+    /** The level is passed the first time: the win window, once per game, and its gems. */
+    private boolean tryShowWin() {
+        if (!state.shouldShowWin()) return false;
+        state.wonShown = true;
+        buffered = null;
+        save.saveGame(state);
+        sfx.win();
+        showOverlay(Kind.WIN, true);
+        addGems(winReward(state.board.size));
+        return true;
+    }
+
+    // ---------- the runes (port of Game2048Nastya) ----------
+
+    /** The line under the board when rune parts appear; runes is the level's rune count. */
+    private static String runeHint(int part, int runes) {
+        if (runes == 1) {
+            if (part == Model.Rune.PART1) return "A rune part! Join the rune parts in the order they appear.";
+            if (part == Model.Rune.PART2) return "The second rune part! Join it with the first one.";
+            return "The last rune part! Join it to the first two to finish the rune.";
+        }
+        if (part == Model.Rune.PART1) return "A part of the rune of completion! Join rune parts in the order they appear.";
+        if (part == Model.Rune.PART2) return "The rune of transformation comes too! Join parts only with their own rune: mixed runes freeze.";
+        if (part == Model.Rune.PART3) return "The last part of the rune of completion, and a new part of the rune of transformation!";
+        if (part == Model.Rune.R2_PART3) return runes == 2 ? "The last part of the rune of transformation!"
+                : "The last part of the rune of transformation, and the rune of movement comes!";
+        if (part == Model.Rune.R3_PART2) return "The second part of the rune of movement!";
+        return "The last part of the rune of movement!";
+    }
+
+    /** A rune is whole: it leaves the board, then the level may be passed or the runes offered. */
+    private void useRune() {
+        buffered = null;
+        state.removeFullRunes();
+        state.undo = null; // undo would bring the parts back
+        save.saveGame(state);
+        hint = null;
+        sfx.win();
+        afterRune();
+        invalidate();
+    }
+
+    /**
+     * Level 1 plays itself to the goal (rune I). Levels 2 and 3 wait until all their runes are whole, then offer them
+     * one by one, each with yes or no: III, movement (level 3), then II, transformation, then I, completion.
+     */
+    private void afterRune() {
+        if (tryShowWin()) return;
+        if (state.autoplayDue()) hint = "The rune of completion plays to " + state.goal() + " for you!";
+        else if (state.runeMissing()) hint = "A rune is whole! Now finish the others.";
+        else if (!state.runeApplied && state.board.maxValue() < state.goal()) {
+            if (Model.Rune.count(state.board.size) >= 3) askMove();
+            else askTransform();
+        }
+    }
+
+    private void askMove() {
+        showConfirm("Use the rune of movement?", "Tap a tile, then an empty cell: the tile jumps there.", "Use",
+                () -> startPicking(Pick.MOVE_TILE, "Tap the tile to move."), this::askTransform);
+    }
+
+    private void askTransform() {
+        showConfirm("Use the rune of transformation?", "Tap a tile and it becomes the next number: 8 becomes 16, 32 becomes 64.",
+                "Use", () -> startPicking(Pick.TRANSFORM, "Tap a tile to raise it to the next number."), this::askCompletion);
+    }
+
+    private void askCompletion() {
+        if (state.runeApplied || state.board.maxValue() >= state.goal()) return;
+        showConfirm("Use the rune of completion?", "It plays the game to " + state.goal() + " for you. Or finish it yourself.",
+                "Use", this::applyRune);
+    }
+
+    /** "Use" on the rune of completion: from now on it plays the moves (tick). */
+    private void applyRune() {
+        state.runeApplied = true;
+        save.saveGame(state);
+        hint = "The rune of completion plays to " + state.goal() + " for you!";
+        invalidate();
+    }
+
+    private void startPicking(Pick p, String text) {
+        pick = p;
+        hint = text;
+        invalidate();
+    }
+
+    /**
+     * A tap on cell (x, y) while a rune waits. Transformation: that number becomes the next one. Movement: first the
+     * tile (another tile changes the choice), then an empty cell. Taps that fit nothing are ignored.
+     */
+    private void pickTile(int x, int y) {
+        boolean empty = state.board.isEmpty(x, y);
+        if (pick == Pick.TRANSFORM) {
+            Model.Tile raised = state.useTransformRune(x, y);
+            if (raised == null) return;
+            sfx.merge(raised.value);
+            finishPicking();
+            if (!tryShowWin()) askCompletion(); // the raised tile may be the goal
+        } else if (pick == Pick.MOVE_TILE || !empty) {
+            if (empty) return;
+            moveFromX = x;
+            moveFromY = y;
+            startPicking(Pick.MOVE_TARGET, "Now tap an empty cell.");
+        } else {
+            if (!state.useMoveRune(moveFromX, moveFromY, x, y)) return;
+            sfx.slide();
+            finishPicking();
+            askTransform();
+        }
+    }
+
+    private void finishPicking() {
+        pick = Pick.NONE;
+        hint = null;
+        save.saveGame(state);
+        invalidate();
+    }
+
+    /** Back while a tile is to be picked: that rune is not used, the next one is offered. */
+    private void cancelPicking() {
+        boolean moving = pick != Pick.TRANSFORM;
+        pick = Pick.NONE;
+        hint = null;
+        if (moving) askTransform();
+        else askCompletion();
     }
 
     private void showGameOver() {
@@ -335,7 +472,7 @@ final class GameView extends View {
 
     /** One step back; a new game or a resumed game has nothing to undo. */
     private void undo() {
-        if (!canPlay() || !state.canUndo()) return;
+        if (!canPlay() || !state.canUndo() || state.autoplayDue()) return;
         if (state.undos == 0) { doUndo(); return; }
         int gems = save.gems();
         if (gems < UNDO_PRICE) showConfirm("Not enough gems", "An undo costs 1 gem. You have " + gems + ".", "OK", null);
@@ -380,7 +517,8 @@ final class GameView extends View {
     void pause() {
         if (state == null) return;
         if (splashBlocking()) { skipSplash(); return; }
-        if (confirmOpen) { closeConfirm(); return; }
+        if (confirmOpen) { decline(); return; }
+        if (pick != Pick.NONE && open == Kind.NONE) { cancelPicking(); return; }
         switch (open) {
             case PAUSE: resume(); return;
             case SETTINGS:
@@ -585,18 +723,31 @@ final class GameView extends View {
     }
 
     private void showConfirm(String title, String message, String yes, Runnable onYes) {
+        showConfirm(title, message, yes, onYes, null);
+    }
+
+    /** onNo runs on Cancel or Back (the next rune is offered); null closes the dialog only. */
+    private void showConfirm(String title, String message, String yes, Runnable onYes, Runnable onNo) {
         confirmTitle = title;
         confirmMessage = message;
         confirmYes = yes;
         onConfirm = onYes;
+        onDecline = onNo;
         confirmOpen = true;
         invalidate();
     }
 
     private void closeConfirm() {
         onConfirm = null;
+        onDecline = null;
         confirmOpen = false;
         invalidate();
+    }
+
+    private void decline() {
+        Runnable a = onDecline;
+        closeConfirm();
+        if (a != null) a.run();
     }
 
     private void confirm() {
@@ -626,7 +777,7 @@ final class GameView extends View {
                     Btn b = buttons.get(i);
                     if (b.enabled && b.r.contains(x, y)) { pressed = b; break; }
                 }
-                if (pressed == null && canPlay()) { swiping = true; swipeX = x; swipeY = y; }
+                if (pressed == null && boardOpen()) { swiping = true; swipeX = x; swipeY = y; }
                 invalidate();
                 return true;
             case MotionEvent.ACTION_UP:
@@ -640,6 +791,7 @@ final class GameView extends View {
                     float dx = x - swipeX, dy = y - swipeY;
                     float min = Math.min(getWidth(), getHeight()) * 0.05f;
                     if (dx * dx + dy * dy < min * min) tapCell(x, y);
+                    else if (pick != Pick.NONE) return true; // no swipes while a tile is to be picked
                     else
                         onMoveInput(Math.abs(dx) >= Math.abs(dy)
                                 ? (dx >= 0 ? Model.Dir.RIGHT : Model.Dir.LEFT)
@@ -657,11 +809,13 @@ final class GameView extends View {
 
     /** A tap on the board: a frozen tile there offers a thaw for THAW_PRICE points. */
     private void tapCell(float px, float py) {
-        if (!canPlay() || splashBlocking() || animating) return;
+        if (!boardOpen() || splashBlocking() || animating) return;
         int n = state.board.size;
         float half = cell() / 2;
         for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) {
             if (Math.abs(px - cellX(x)) > half || Math.abs(py - cellY(y)) > half) continue;
+            if (pick != Pick.NONE) { pickTile(x, y); return; }
+            if (state.autoplayDue()) return;
             Model.Tile t = state.board.get(x, y);
             if (t == null || !Model.Rune.isClash(t.value)) return;
             final int fx = x, fy = y;
@@ -760,7 +914,7 @@ final class GameView extends View {
         if (confirmOpen) {
             buttons.clear();
             drawDialog(c, confirmTitle, confirmMessage, new String[]{confirmYes, "Cancel"},
-                    new Runnable[]{this::confirm, this::closeConfirm});
+                    new Runnable[]{this::confirm, this::decline});
         }
         if (splashOn) drawSplash(c, t);
 
@@ -774,12 +928,19 @@ final class GameView extends View {
         }
         if (splashOn && t - splashStart >= SPLASH_HOLD + SPLASH_FADE) splashOn = false;
         if (bumpStart >= 0 && t - bumpStart >= Theme.BUMP) bumpStart = -1f;
+        // The rune of completion plays one move after another by itself.
+        if (canPlay() && !splashBlocking() && !animating && state.autoplayDue() && t - autoplayAt >= AUTOPLAY_PAUSE) {
+            autoplayAt = t;
+            Model.Dir dir = Model.Rune.autoMove(state.board);
+            if (dir != null) move(dir);
+        }
     }
 
     private boolean needsFrames(float t) {
         if (animating || splashOn || bumpStart >= 0) return true;
         if (openFades && open != Kind.NONE && t - openedAt < OVERLAY_FADE) return true;
         if (toastStart >= 0) return true;
+        if (canPlay() && state.autoplayDue()) return true;
         return state != null && open == Kind.NONE && state.board.maxValue() >= Model.GameState.WIN_VALUE; // glow pulse
     }
 
@@ -795,7 +956,7 @@ final class GameView extends View {
         scoreBox(c, "SCORE", state.score, left, hudTop, left + iw * 0.255f, hudTop + hudH);
         scoreBox(c, "BEST", state.best, left + iw * 0.275f, hudTop, left + iw * 0.53f, hudTop + hudH);
         float bw = (iw * 0.45f - iw * 0.04f) / 3f, bx = left + iw * 0.55f;
-        iconButton(c, "Undo", bx, hudTop, bx + bw, hudTop + hudH, state.canUndo() && !state.isOver, this::undo);
+        iconButton(c, "Undo", bx, hudTop, bx + bw, hudTop + hudH, state.canUndo() && !state.isOver && !state.autoplayDue(), this::undo);
         bx += bw + iw * 0.02f;
         iconButton(c, "NewGame", bx, hudTop, bx + bw, hudTop + hudH, true, this::onNewGameRequested);
         bx += bw + iw * 0.02f;
@@ -894,6 +1055,13 @@ final class GameView extends View {
                     float scale = tile.id == spawnId ? grow : popIds.contains(tile.id) ? pop : 1f;
                     drawTile(c, tile.value, x, y, scale, t);
                 }
+            if (pick == Pick.MOVE_TARGET) { // the tile to move is lifted: a frame around it
+                float lc = cell(), cx = cellX(moveFromX), cy = cellY(moveFromY), h = lc * 0.56f;
+                stroke.setColor(theme.hudText);
+                stroke.setStrokeWidth(8 * s);
+                tmp.set(cx - h, cy - h, cx + h, cy + h);
+                c.drawRoundRect(tmp, lc * 0.12f, lc * 0.12f, stroke);
+            }
         }
         c.restore();
     }
