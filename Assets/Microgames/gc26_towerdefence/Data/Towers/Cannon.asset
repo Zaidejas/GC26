@@ -27,3 +27,5 @@ MonoBehaviour:
   chainJumpRange: 1.6
   ignoresArmor: 0
   color: {r: 0.420, g: 0.357, b: 0.294, a: 1}
+  menuFrame: 1
+  menuEmblem: 1

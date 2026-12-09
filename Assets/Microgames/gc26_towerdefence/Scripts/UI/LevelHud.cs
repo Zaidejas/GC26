@@ -267,7 +267,7 @@ namespace GC26.Towerdefence
             _speedLabel.text = _speed > 1f ? "2x" : "1x";
             _hint.text = level.State switch
             {
-                LevelState.Build when level.CurrentWave == 0 => "Tap a grey square to build a tower, then press the green play button",
+                LevelState.Build when level.CurrentWave == 0 => "Tap a grey square to build a tower, then press GO",
                 LevelState.Build => "Tap a tower to upgrade or sell it. Start early for bonus crystals",
                 LevelState.Wave => "Tap a tower to change its target",
                 _ => "",

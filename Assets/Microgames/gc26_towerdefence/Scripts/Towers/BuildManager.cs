@@ -192,7 +192,10 @@ namespace GC26.Towerdefence
             if (tower == null) ShowSlotSelected(slot, true);
 
             var items = tower == null ? BuildItems(slot) : TowerItems(tower);
-            menu.Open(worldCamera.WorldToScreenPoint(SlotPosition(slot)), items, PreviewRange);
+            // One tile on screen, so the ring around the slot matches it at any zoom.
+            Vector3 center = worldCamera.WorldToScreenPoint(SlotPosition(slot));
+            float tile = Mathf.Abs(worldCamera.WorldToScreenPoint(SlotPosition(slot) + Vector3.right).x - center.x);
+            menu.Open(center, items, PreviewRange, tile);
             PreviewRange(0f);
         }
 
@@ -208,6 +211,8 @@ namespace GC26.Towerdefence
                     Label = tower.displayName,
                     Sub = () => $"{tower.cost}",
                     Color = tower.color,
+                    Frame = tower.menuFrame,
+                    Emblem = tower.menuEmblem,
                     CanUse = () => economy.CanAfford(tower.cost),
                     Use = () => BuildOn(slot, tower),
                     PreviewRange = tower.range,
@@ -226,6 +231,7 @@ namespace GC26.Towerdefence
                     Label = tower.CanUpgrade ? "Upgrade" : "Max",
                     Sub = () => tower.CanUpgrade ? $"{tower.UpgradeCost}" : "",
                     Color = new Color(0.4f, 0.73f, 0.42f),
+                    Frame = menu.UpgradeFrame,
                     CanUse = () => tower.CanUpgrade && economy.CanAfford(tower.UpgradeCost),
                     Use = () => Upgrade(tower),
                     PreviewRange = tower.CanUpgrade ? tower.RangeAt(tower.Level + 1) : 0f,
@@ -235,6 +241,7 @@ namespace GC26.Towerdefence
                     Label = "Sell",
                     Sub = () => $"+{tower.SellValue}",
                     Color = new Color(0.94f, 0.33f, 0.31f),
+                    Frame = menu.SellFrame,
                     Use = () => Sell(tower),
                 },
                 new()
@@ -242,6 +249,7 @@ namespace GC26.Towerdefence
                     Label = "Target",
                     Sub = () => tower.Mode.ToString(),
                     Color = new Color(0.56f, 0.79f, 0.98f),
+                    Frame = menu.TargetFrame,
                     Use = tower.CycleMode, // the menu stays open; the label updates by itself
                 },
             };

@@ -52,6 +52,12 @@ namespace GC26.Towerdefence
         [Header("Look")]
         [Tooltip("Placeholder color until real art exists.")]
         public Color color = new(0.247f, 0.561f, 0.227f);
+        [Tooltip("Frame of this tower's button in the build menu sheet (BuildMenuView, Art/Own/32px/Menu_Build). " +
+                 "-1 = a round button in the color above.")]
+        public int menuFrame = -1;
+        [Tooltip("Frame of this tower's emblem (BuildMenuView emblem sheet, Art/Own/16px/Menu_Emblems), drawn over " +
+                 "its button instead of the name; the price moves under the button. -1 = the name on the button.")]
+        public int menuEmblem = -1;
 
         [Header("Sprites (optional; replace the square)")]
         [Tooltip("Tower base: 3 frames side by side, one per level (I, II, III).")]

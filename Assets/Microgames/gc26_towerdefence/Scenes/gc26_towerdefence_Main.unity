@@ -611,6 +611,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   art: {fileID: 100000053}
+  menuSheet: {fileID: 2800000, guid: 4bef744058594cd2b0eae600b0ed7df8, type: 3}
+  emblemSheet: {fileID: 2800000, guid: 63bfaf35a1dd41f19b4f33bf5062ba54, type: 3}
 --- !u!114 &100000056
 MonoBehaviour:
   m_ObjectHideFlags: 0

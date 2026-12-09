@@ -39,7 +39,7 @@ namespace GC26.Towerdefence
             "<b>Goal:</b> stop the monsters before they reach your castle. You have 20 lives. " +
             "Every monster that gets in takes lives.\n\n" +
             "<b>1. Build:</b> tap a grey square and choose a tower.\n" +
-            "<b>2. Start:</b> press the green play button. Starting early gives bonus crystals.\n" +
+            "<b>2. Start:</b> press <b>GO</b>. Starting early gives bonus crystals.\n" +
             "<b>3. Earn:</b> you get crystals for every monster you kill and every wave you clear.\n" +
             "<b>4. Improve:</b> tap a tower to upgrade it, sell it (50% back) or change who it shoots first.\n" +
             "<b>5. Win:</b> survive all the waves. 3 stars with 18+ lives left, 2 with 10+, 1 for any win.\n\n" +
@@ -54,7 +54,7 @@ namespace GC26.Towerdefence
             "<b>Bat</b>: flies straight over the map.  <b>Shaman</b>: heals monsters near it.\n" +
             "<b>Warlord</b>: the boss, with a shield.\n\n" +
             "<size=115%><b>Buttons</b></size>\n" +
-            "Play button or <b>Space</b>: start the next wave.  <b>1x / 2x</b>: game speed.\n" +
+            "<b>GO</b> or <b>Space</b>: start the next wave.  <b>1x / 2x</b>: game speed.\n" +
             "Pause or <b>Esc</b>: pause menu, restart, main menu, turn the screen.";
 
         CanvasScaler _scaler;
