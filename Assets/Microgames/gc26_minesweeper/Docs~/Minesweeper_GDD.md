@@ -135,8 +135,9 @@ Manosweeper has no characters or story: it's a pure logic puzzle. The only "face
 - Tapping a flagged cell does nothing (in normal mode). The first time this happens (each time Manosweeper is opened) a short hint below the top bar says: "A cell with a yellow flag doesn't open. Long press (computers: Right-click) it to remove the flag."
 - A cell opens when the finger is **lifted**, not when it touches. While the finger is down it can **slide to aim**: the cell under the finger is the one that opens on release (see 3.5). Lifting the finger outside the board opens nothing.
 
-### 3.3 Flagging (long press, or tap in flag mode)
-There are two ways to flag, so players can choose what's comfortable:
+### 3.3 Flagging (long press, right-click, or tap in flag mode)
+There are three ways to flag, so players can choose what's comfortable:
+- **Right-click** (computers, a must): a right mouse click on a hidden cell places a yellow flag at once, or removes it, in either mode. It works however the UI's input is set up (the game reads the right button itself), including inside the GC26 main menu. A right-click on something covering the board (a pop-up, the tutorial bubble, a hint, the bars) never flags the cell behind it. Unity's Device Simulator has no right button (it turns the mouse into a finger): use long press there.
 - **Long press** (hold about 0.4 s) on a hidden cell places a flag, or removes one. The phone gives a short vibration to confirm.
 - **Flag mode:** the button in the bottom bar switches between ⛏ **Reveal mode** (default) and 🚩 **Flag mode**. In flag mode a normal tap places or removes a flag. Long press still flags in both modes.
 
@@ -198,6 +199,7 @@ Zoomed out, the whole board always fits the screen. On a phone, 16 columns can't
 | Tap | Hidden cell, reveal mode | Open it |
 | Tap | Hidden cell, flag mode | Place or remove a flag |
 | Long press (~0.4 s) | Hidden cell, any mode | Place or remove a flag (with vibration) |
+| Right mouse click (computer) | Hidden cell, any mode | Place or remove a flag at once |
 | Tap | Opened number | Chord |
 | Finger held on the board | — | Tile looks pressed; face changes to 😮; on small cells a magnifier shows the cells under the finger |
 | Slide while pressed | Board | Aim at another cell; it opens on release |
@@ -272,40 +274,39 @@ All buttons are at least 48 dp (about 9 mm) so they're easy to hit with a thumb.
 
 All layouts are **portrait** and stay inside the phone's **safe area** (clear of the notch, camera hole and rounded corners).
 
-### 6.1 Main Menu (difficulty choice, the first screen)
+### 6.1 Main Menu (the first screen)
+Two pages under the game's name. The menu always opens on the first one.
 ```
-┌───────────────────────────┐
-│       (notch / status)    │
-│                       ⚙   │
-│                           │
-│    Avoid the red flags    │
-│       MANOSWEEPER         │
-│                           │
-│  ┌─────────────────────┐  │
-│  │ Beginner            │  │
-│  │ 9×9 · 10 red flags  │  │
-│  │ Best: 12 s          │  │
-│  └─────────────────────┘  │
-│  ┌─────────────────────┐  │
-│  │ Intermediate        │  │
-│  │ 16×16 · 40 red flags│  │
-│  │ Best: 68 s          │  │
-│  └─────────────────────┘  │
-│  ┌─────────────────────┐  │
-│  │ Expert              │  │
-│  │ 16×30 · 99 red flags│  │
-│  │ (no Best until won) │  │
-│  └─────────────────────┘  │
-│                           │
-└───────────────────────────┘
+┌───────────────────────────┐   ┌───────────────────────────┐
+│    Avoid the red flags    │   │    Avoid the red flags    │
+│       MANOSWEEPER         │   │       MANOSWEEPER         │
+│                           │   │      Choose a level       │
+│  ┌─────────────────────┐  │   │  ┌─────────────────────┐  │
+│  │        Play         │  │   │  │ Beginner            │  │
+│  └─────────────────────┘  │   │  │ 9×9 · 10 red flags  │  │
+│  ┌─────────────────────┐  │   │  └─────────────────────┘  │
+│  │      Settings       │  │   │  ┌─────────────────────┐  │
+│  └─────────────────────┘  │   │  │ Intermediate        │  │
+│  ┌─────────────────────┐  │   │  │ 16×16 · 40 red flags│  │
+│  │      Main menu      │  │   │  └─────────────────────┘  │
+│  └─────────────────────┘  │   │  ┌─────────────────────┐  │
+│                           │   │  │ Expert              │  │
+│                           │   │  │ 16×30 · 99 red flags│  │
+│                           │   │  └─────────────────────┘  │
+│                           │   │  ┌─────────────────────┐  │
+│                           │   │  │        Back         │  │
+│                           │   │  └─────────────────────┘  │
+└───────────────────────────┘   └───────────────────────────┘
+        home page                       levels page
 ```
-- This is the first screen after launch; a game is only started by tapping one of the cards.
-- At the top: the game's name, **Manosweeper**, in red, with the motto "Avoid the red flags" above it. The same name is the tile title in the GC26 main menu, the window title and the file name (`Manosweeper.exe`).
+- **Home page:** **Play** (big, yellow), **Settings** and **Main menu**, in the middle of the screen. **Play** opens the levels page.
+- **Levels page:** "Choose a level", then the three levels, each showing the board size and the number of red flags, and **Best: N s** once that level has been won. Tapping a level starts a game. **Back** (also Esc / Android Back) returns to the home page.
+- At the top of both pages: the game's name, **Manosweeper**, in red, with the motto "Avoid the red flags" above it. The same name is the tile title in the GC26 main menu, the window title and the file name (`Manosweeper.exe`).
 - The menu has **no instructions text**; new players learn the controls from the first-game tutorial (6.5) and the **?** button in the game (6.6).
-- Large difficulty cards, each showing the board size, the number of red flags and the best time ("—" if there is none yet).
-- ⚙ opens the settings panel: **Sound** on/off and **Vibration** on/off.
-- No Exit button on this screen: **Exit** is in the pause menu (the class rules' way out), and Android Back / Esc on this screen leaves Manosweeper.
-- At the bottom: **Main menu** and **Settings** side by side. **Main menu** goes back to the GC26 main menu, with all the games' icons, at once (nothing is lost on this screen and the app stays open, so there's no question). It shows only when there is a GC26 menu to go back to: when Manosweeper was started from it, or, playing the scene on its own in the Editor, when the GC26 menu scene is in Build Settings. The Windows build of Manosweeper alone has no GC26 menu, so the button is hidden there.
+- **Settings** opens the settings panel (6.9): **Sound** on/off and **Vibration** on/off.
+- No Exit button on these pages: **Exit** is in the pause menu (the class rules' way out), and Android Back / Esc on the home page leaves Manosweeper (after "Are you sure?").
+- **Main menu** goes back to the GC26 main menu, with all the games' icons, at once (nothing is lost here and the app stays open, so there's no question). It shows only when there is a GC26 menu to go back to: when Manosweeper was started from it, or, playing the scene on its own in the Editor, when the GC26 menu scene is in Build Settings. The Windows build of Manosweeper alone has no GC26 menu, so the button is hidden there.
+- **Menu** in the game (pause, end-of-round panel) returns to the home page.
 - A level shows **Best: N s** only once it has been won; before that its line shows just the size and red flags.
 - Every pop-up (How to play, pause, "Are you sure?", zoom hint, settings, tutorial bubble) has a **× close button in its top-right corner**. It does the safe thing: pause × = Resume, "Are you sure?" × = Keep playing, tutorial × ends the tutorial. The end-of-round panel ("You won!" / "You hit a red flag!") has no ×: its only choices are **New game** and **Menu**, and while it shows the Reveal / Flag buttons are hidden. The loss panel is dark red with a red edge, so it doesn't look like the other windows; the win panel keeps the normal colour.
 - The tutorial bubble is compact (760 units wide, centred), not the full width of the screen.
@@ -367,7 +368,7 @@ A short tutorial runs in the **first game each time Manosweeper is opened** (fro
 1. **Before the first tap:** "Tap any cell to start. Your first tap is always safe." The bubble has no button; it waits for the tap.
 2. **After the first tap:** the opened cell with the **biggest number** gets a pulsing yellow outline (if several share the biggest number, the first one found is used; on a big board the view scrolls to it). The bubble says: **"This cell has *N* red flags around it — be careful!"** ("1 red flag" when N is 1). It has a **Got it** button. **Got it** or any next move goes to step 3.
 3. **Mark a red flag:** the game finds a hidden cell that the numbers prove must hide a red flag (next to an opened number whose hidden neighbours are exactly as many as its missing red flags) and highlights it. The bubble says: **"The numbers show this cell must hide a red flag. Long press it (or use the Flag button) to mark it with a yellow flag."** On a computer it says **"Right-click it"** instead of "Long press it". Unity's Device Simulator counts as a phone (it turns the mouse into a finger, so right-click doesn't exist there), so it says "Long press"; the same rule picks the words in How to play, the yellow-flag hint and the zoom hint. The step ends when that cell gets a yellow flag (long press, right-click, or a tap in Flag mode), or with the **Skip** button. If the board has no such cell yet, this step is skipped.
-4. **Send-off:** **"Avoid the red flags! Good luck!"** with a **Let's go!** button, in the middle of the screen. **Let's go!** or any move closes the tutorial.
+4. **Send-off:** **"Avoid the red flags! Good luck!"** with a **Let's go!** button, in the middle of the screen. **Let's go!** or any move closes the tutorial. When step 3 ended with the player's yellow flag, the bubble first disappears for **1 second** while the new flag stays framed (the timer is paused), so the player sees what they did; then the send-off appears, moved up or down so it never covers that flag. (After **Skip** it appears at once.)
 
 The tutorial also closes at once if the round is won or lost, or the player leaves the game.
 

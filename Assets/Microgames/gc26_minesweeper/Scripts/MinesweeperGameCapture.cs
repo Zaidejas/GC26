@@ -93,6 +93,8 @@ namespace GC26.Minesweeper
             yield return new WaitForSecondsRealtime(4f);         // recording starts during this wait
 
             yield return new WaitForSecondsRealtime(1.3f);       // the level screen in the video
+            yield return DemoTapAt(playButton, ShowLevels);                 // Play, then the level
+            yield return new WaitForSecondsRealtime(0.5f);
             yield return DemoTapAt((RectTransform)levelLabels[0].transform.parent, () => StartGame(MinesweeperDifficulty.Beginner));
             yield return new WaitForSecondsRealtime(0.5f);
 

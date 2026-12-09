@@ -10,7 +10,7 @@
 Как играть (How to play):
 - Tap cells to reveal them. **Avoid the red flags!**
 - A number shows how many red flags touch that cell, including diagonally.
-- Long press (or right-click) a cell to mark it with a yellow flag where you suspect a red flag. The Flag button at the bottom does the same with a normal tap.
+- Long press (on a computer: right-click) a cell to mark it with a yellow flag where you suspect a red flag. The Flag button at the bottom does the same with a normal tap.
 - Tap an opened number when all its red flags are marked to open the cells around it.
 - Pinch with two fingers (mouse wheel on a computer) to zoom in and out; drag with two fingers (or with the wheel held) to move around.
 - Open every cell without a red flag to win. Your first tap is always safe.
@@ -35,6 +35,9 @@ In Unity: **GC26 → Minesweeper → Version → Bump Version...** — describe 
 
 | Version | Changes |
 |---|---|
+| 0.16.2 | Right-click = yellow flag no longer depends on the UI input setup: the game reads the right mouse button itself and flags the cell that is topmost under the pointer (never one behind a pop-up, bubble or hint) |
+| 0.16.1 | Tutorial: after the player's yellow flag, the bubble steps aside for 1 second (flag still framed, timer paused), then "Good luck" appears without covering the flag |
+| 0.16.0 | Menu in two pages: first **Play**, **Settings**, **Main menu**; Play opens "Choose a level" with the three levels and a **Back** button (Esc / Android Back also go back) |
 | 0.15.0 | Level screen: **Main menu** button (next to Settings) back to the GC26 main menu with the game icons; shown only when there is a GC26 menu (started from it, or its scene in Build Settings) |
 | 0.14.1 | Self-test: a real right-click through the Input System (mouse on a hidden cell, right button down/up) must place a yellow flag and a second one must remove it |
 | 0.14.0 | The game is called **Manosweeper**: level-screen title (motto "Avoid the red flags" above it), GC26 menu tile, window title, `Manosweeper.exe` in `Builds/Manosweeper_Windows/`. The hidden hazards are still red flags |

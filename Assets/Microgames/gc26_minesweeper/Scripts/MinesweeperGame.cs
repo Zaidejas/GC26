@@ -190,6 +190,7 @@ namespace GC26.Minesweeper
             if (!InGame) return;
             if (hintRect.gameObject.activeSelf && OverlayOpen) HideHint();
             if (!OverlayOpen) UpdateZoomInput();
+            RightClickFlag();
             if (pressing) UpdatePress();
             // The clock stops while a pop-up or a tutorial explanation is shown (reading isn't playing).
             // A frame longer than a quarter second is the game coming back from the background or an
@@ -202,7 +203,7 @@ namespace GC26.Minesweeper
         const float MaxCountedFrame = 0.25f;
 
         // Tutorial steps 2–4 (the bubble with a button): the player is reading.
-        bool TutorialExplaining => tutorialStep >= 2 && tutorialBox != null && tutorialBox.activeSelf;
+        bool TutorialExplaining => tutorialStep >= 2 && tutorialBox != null && (tutorialBox.activeSelf || tutorialWaiting);
 
         // Keyboard keys (Enter, Space, arrows, WASD) must not press the button the mouse clicked last:
         // nothing stays selected after a click, except a text field being typed in (debug only).
@@ -278,6 +279,26 @@ namespace GC26.Minesweeper
 
             if (cell != null && LoupeFor(pressIsTouch) && Time.unscaledTime - pressBegan >= LoupeDelay) ShowLoupe(cell, pos);
             else HideLoupe();
+        }
+
+        // ---- Right mouse button = yellow flag (PC). A must-have, so it doesn't depend on the UI input module
+        // (its actions may come from the GC26 shell or not send right clicks): the game reads the mouse itself
+        // and asks the canvas what is under the pointer. Only a cell that is the TOPMOST thing there gets the
+        // flag, so a right-click on a pop-up, the tutorial bubble, a hint or a bar never flags the cell behind it.
+        readonly List<RaycastResult> rightClickHits = new List<RaycastResult>();
+
+        void RightClickFlag()
+        {
+            Mouse m = Mouse.current;
+            if (m == null || !m.rightButton.wasPressedThisFrame) return;
+            if (IsOver || OverlayOpen || board == null) return;
+            var data = new PointerEventData(EventSystem.current) { position = m.position.ReadValue() };
+            rightClickHits.Clear();
+            canvas.GetComponent<GraphicRaycaster>().Raycast(data, rightClickHits);
+            if (rightClickHits.Count == 0) return;
+            rightClickHits.Sort((a, b) => b.depth.CompareTo(a.depth));        // topmost first
+            var cell = rightClickHits[0].gameObject.GetComponentInParent<MinesweeperCellView>();
+            if (cell != null) OnSecondaryClick(cell.X, cell.Y);
         }
 
         // Forget a press without acting on it (a new board or the menu replaced the cells, or a pinch began).
@@ -546,11 +567,12 @@ namespace GC26.Minesweeper
             var screen = (RectTransform)gameScreen.transform;
             float half = tutorialRect.rect.height / 2f;    // up to date: ShowTutorial re-lays it out at once
             float y = 0f;                                          // 0 = middle of the game screen
-            if (tutorialTarget != null)
+            MinesweeperCellView keepClear = tutorialTarget != null ? tutorialTarget : tutorialAvoid;
+            if (keepClear != null)
             {
                 const float gap = 30f;
                 var corners = new Vector3[4];
-                tutorialTarget.Rect.GetWorldCorners(corners);      // 0 = bottom-left, 2 = top-right
+                keepClear.Rect.GetWorldCorners(corners);           // 0 = bottom-left, 2 = top-right
                 float cellBottom = screen.InverseTransformPoint(corners[0]).y - gap;
                 float cellTop = screen.InverseTransformPoint(corners[2]).y + gap;
                 bool covers = y - half < cellTop && y + half > cellBottom;
@@ -564,12 +586,14 @@ namespace GC26.Minesweeper
         }
 
         // True if the tutorial bubble and the highlighted cell overlap on screen (used by the self-test).
-        bool TutorialBubbleCoversTarget()
+        bool TutorialBubbleCoversTarget() => TutorialBubbleCovers(tutorialTarget);
+
+        bool TutorialBubbleCovers(MinesweeperCellView cell)
         {
-            if (tutorialTarget == null || !tutorialBox.activeSelf) return false;
+            if (cell == null || !tutorialBox.activeSelf) return false;
             var a = new Vector3[4]; var b = new Vector3[4];
             tutorialRect.GetWorldCorners(a);
-            tutorialTarget.Rect.GetWorldCorners(b);
+            cell.Rect.GetWorldCorners(b);
             return a[0].x < b[2].x && a[2].x > b[0].x && a[0].y < b[2].y && a[2].y > b[0].y;
         }
 
@@ -583,7 +607,8 @@ namespace GC26.Minesweeper
             if (settingsOverlay.activeSelf) { HideSettings(); return; }
             if (pauseOverlay.activeSelf) { pauseOverlay.SetActive(false); return; }
             if (InGame) { RequestMenu(); return; }
-            RequestExit();                                                 // level screen: "Are you sure you want to exit?"
+            if (ShowingLevels) { ShowHome(); return; }                     // levels page: back to Play / Settings
+            RequestExit();                                                 // home page: "Are you sure you want to exit?"
         }
 
         // =====================================================================
@@ -663,6 +688,7 @@ namespace GC26.Minesweeper
             board = null;
             RefreshLevelLabels();
             mainMenuButton.SetActive(CanGoToMainMenu);
+            ShowHome();                           // the menu always opens on Play / Settings / Main menu
             menuScreen.SetActive(true);
         }
 
@@ -910,7 +936,7 @@ namespace GC26.Minesweeper
             {
                 case 2: TutorialMarkStep(); break;                          // any move after step 2 moves on
                 case 3:
-                    if (board.GetCell(tutorialTarget.X, tutorialTarget.Y).IsFlagged) TutorialGoodLuck();
+                    if (board.GetCell(tutorialTarget.X, tutorialTarget.Y).IsFlagged) StartCoroutine(TutorialAfterFlag(tutorialTarget));
                     break;
                 case 4: FinishTutorial(); break;
             }
@@ -951,13 +977,31 @@ namespace GC26.Minesweeper
             ShowTutorial($"The numbers show this cell must hide a red flag. {how} it (or use the Flag button) to mark it with a yellow flag.", "Skip");
         }
 
-        // Step 4: the send-off.
-        void TutorialGoodLuck()
+        // The player just marked the red flag: the bubble steps aside for a moment so the new yellow flag
+        // (still framed) can be seen, then the send-off appears where it doesn't cover that cell.
+        IEnumerator TutorialAfterFlag(MinesweeperCellView flagged)
+        {
+            tutorialStep = 4;                     // a move during the pause ends the tutorial, as on step 4
+            tutorialWaiting = true;
+            tutorialBox.SetActive(false);
+            yield return new WaitForSecondsRealtime(TutorialFlagPause);
+            tutorialWaiting = false;
+            if (tutorialStep != 4 || !InGame || IsOver) yield break;    // ended meanwhile (a move, Menu, new game)
+            TutorialGoodLuck(flagged);
+        }
+
+        // Step 4: the send-off. keepVisible: a cell the bubble must not cover (the yellow flag just placed).
+        void TutorialGoodLuck(MinesweeperCellView keepVisible = null)
         {
             tutorialStep = 4;
             SetTutorialTarget(null);
+            tutorialAvoid = keepVisible;
             ShowTutorial("Avoid the red flags! Good luck!", "Let's go!");
         }
+
+        const float TutorialFlagPause = 1f;     // seconds the new yellow flag is shown alone
+        bool tutorialWaiting;                   // in that pause
+        MinesweeperCellView tutorialAvoid;      // step 4: the bubble stays off this cell
 
         // A hidden cell that must be a red flag: next to an opened number whose hidden, unflagged
         // neighbours are exactly as many as its missing red flags. Null if there is none.
@@ -1027,6 +1071,8 @@ namespace GC26.Minesweeper
         {
             tutorialStep = 0;
             tutorialTarget = null;
+            tutorialAvoid = null;
+            tutorialWaiting = false;
             if (tutorialBox != null) tutorialBox.SetActive(false);
             if (highlightFrame != null) highlightFrame.gameObject.SetActive(false);
         }
@@ -1193,10 +1239,13 @@ namespace GC26.Minesweeper
             BuildConfirm(app);            // last, so it draws on top of everything
         }
 
-        // Level screen (the first screen): title and three levels (with the best time once there is one).
+        // Manosweeper's own menu, the first screen. Two pages under the title:
+        //   home:   Play, Settings, Main menu
+        //   levels: "Choose a level", the three levels (with the best time once there is one), Back
+        // Play opens the levels; Back (button, Esc, Android Back) returns home.
         void BuildMenu(RectTransform app)
         {
-            RectTransform menu = NewRect("Levels", app);
+            RectTransform menu = NewRect("Menu", app);
             Stretch(menu);
             menuScreen = menu.gameObject;
             var col = menu.gameObject.AddComponent<VerticalLayoutGroup>();
@@ -1212,11 +1261,31 @@ namespace GC26.Minesweeper
             AddText(title, $"<size=60>Avoid the red flags</size>\n<color=#{ColorUtility.ToHtmlStringRGB(RedColor)}>Manosweeper</color>", 120, TextColor, FontStyle.Bold);
             Layout(title, h: 340);
 
+            // ---- home page: Play, Settings, Main menu, in the middle of the free space.
+            // No Exit button here: Exit is in the pause menu, and Back on this page leaves Manosweeper.
+            RectTransform home = MenuPage(menu, "Home", 60);
+            homePage = home.gameObject;
+            Layout(NewRect("SpacerTop", home), h: 10, fh: 1);
+            Button play = MakeButton(home, "Play", "Play", 64, YellowColor, DarkText, ShowLevels, out _);
+            Layout(play, h: 180);
+            playButton = (RectTransform)play.transform;
+            Layout(MakeButton(home, "Settings", "Settings", 50, ButtonColor, TextColor, ShowSettings, out _), h: 140);
+            Button mainMenu = MakeButton(home, "MainMenu", "Main menu", 50, ButtonColor, TextColor, GoToMainMenu, out _);
+            Layout(mainMenu, h: 140);
+            mainMenuButton = mainMenu.gameObject;
+            Layout(NewRect("SpacerBottom", home), h: 10, fh: 1);
+
+            // ---- levels page: the three levels, then Back.
+            RectTransform levels = MenuPage(menu, "Levels", 0);
+            levelsPage = levels.gameObject;
+            RectTransform heading = NewRect("Heading", levels);
+            AddText(heading, "Choose a level", 52, TextColor, FontStyle.Bold);
+            Layout(heading, h: 80);
             levelLabels.Clear();
             foreach (var lv in MinesweeperDifficulty.All)
             {
                 var chosen = lv;
-                Button b = MakeButton(menu, "Level " + lv.Name, "", 60, PanelColor, TextColor, () => StartGame(chosen), out Text label);
+                Button b = MakeButton(levels, "Level " + lv.Name, "", 60, PanelColor, TextColor, () => StartGame(chosen), out Text label);
                 label.alignment = TextAnchor.MiddleLeft;
                 label.fontStyle = FontStyle.Normal;
                 RectTransform lrt = label.rectTransform;
@@ -1225,20 +1294,40 @@ namespace GC26.Minesweeper
                 levelLabels.Add(label);
                 Layout(b, h: 230);
             }
+            Layout(NewRect("Spacer", levels), h: 10, fh: 1);
+            Layout(MakeButton(levels, "Back", "Back", 50, ButtonColor, TextColor, ShowHome, out _), h: 140);
+            levelsPage.SetActive(false);
+        }
 
-            // No Exit button here: Exit is in the pause menu, and Back on the level screen leaves Manosweeper.
-            RectTransform spacer = NewRect("Spacer", menu);
-            Layout(spacer, h: 20, fh: 1);
+        GameObject homePage, levelsPage;
+        RectTransform playButton;
+        bool ShowingLevels => levelsPage != null && levelsPage.activeSelf;
 
-            // Bottom row: Main menu (the GC26 menu with all the games' icons) and Settings.
-            RectTransform bottomRow = NewRect("BottomButtons", menu);
-            Layout(bottomRow, h: 140);
-            var br = bottomRow.gameObject.AddComponent<HorizontalLayoutGroup>();
-            br.spacing = 24;
-            br.childControlWidth = br.childControlHeight = true;
-            br.childForceExpandWidth = br.childForceExpandHeight = true;
-            mainMenuButton = MakeButton(bottomRow, "MainMenu", "Main menu", 50, ButtonColor, TextColor, GoToMainMenu, out _).gameObject;
-            MakeButton(bottomRow, "Settings", "Settings", 50, ButtonColor, TextColor, ShowSettings, out _);
+        // One page of the menu: a column that takes all the height under the title.
+        RectTransform MenuPage(RectTransform menu, string name, int sidePadding)
+        {
+            RectTransform page = NewRect(name, menu);
+            Layout(page, fh: 1);
+            var v = page.gameObject.AddComponent<VerticalLayoutGroup>();
+            v.padding = new RectOffset(sidePadding, sidePadding, 0, 0);
+            v.spacing = 40;
+            v.childControlWidth = v.childControlHeight = true;
+            v.childForceExpandWidth = true;
+            v.childForceExpandHeight = false;
+            return page;
+        }
+
+        void ShowHome()
+        {
+            levelsPage.SetActive(false);
+            homePage.SetActive(true);
+        }
+
+        void ShowLevels()
+        {
+            RefreshLevelLabels();
+            homePage.SetActive(false);
+            levelsPage.SetActive(true);
         }
 
         // ---- "Main menu": back to the GC26 menu with all the games' icons
@@ -1745,6 +1834,13 @@ namespace GC26.Minesweeper
             yield return new WaitForSecondsRealtime(1.5f);
             yield return Screenshot(folder, "1_levels");
             log.Add($"level screen has no Exit button: {menuScreen.transform.Find("Exit") == null}");
+            log.Add($"menu opens on Play / Settings / Main menu: home {homePage.activeSelf}, levels hidden {!levelsPage.activeSelf}");
+            ShowLevels();
+            yield return null;
+            log.Add($"Play shows the levels: {levelsPage.activeSelf && !homePage.activeSelf} ({levelLabels.Count} levels)");
+            yield return Screenshot(folder, "1a_levels");
+            OnBack();
+            log.Add($"Back on the levels returns to Play / Settings: {homePage.activeSelf && !levelsPage.activeSelf && !confirmOverlay.activeSelf}");
             log.Add($"Main menu button shown {mainMenuButton.activeSelf} (expected False: this Windows build has no GC26 menu; it shows when started from the GC26 menu)");
             for (int i = 0; i < MinesweeperDifficulty.All.Length; i++)
             {
@@ -1787,8 +1883,12 @@ namespace GC26.Minesweeper
                 yield return Screenshot(folder, "3c_tutorial_mark");
                 OnSecondaryClick(markTarget.X, markTarget.Y);    // right-click = yellow flag
                 yield return null; yield return null;
+                log.Add($"right after the flag: bubble hidden {!tutorialBox.activeSelf}, flag still framed {highlightFrame.gameObject.activeSelf}, timer paused {TutorialExplaining}");
+                yield return Screenshot(folder, "3c2_tutorial_flag_shown");
+                yield return new WaitForSecondsRealtime(TutorialFlagPause + 0.2f);
+                log.Add($"after the pause, 'Good luck' doesn't cover the new yellow flag: {!TutorialBubbleCovers(markTarget)} (bubble shown {tutorialBox.activeSelf})");
             }
-            log.Add($"tutorial step 4 shown: {tutorialStep == 4} ('{tutorialText.text}', button '{tutorialOkLabel.text}')");
+            log.Add($"tutorial step 4 shown: {tutorialStep == 4 && tutorialBox.activeSelf} ('{tutorialText.text}', button '{tutorialOkLabel.text}')");
             yield return Screenshot(folder, "3d_tutorial_good_luck");
             OnTutorialButton();                                  // "Let's go!"
             log.Add($"tutorial closed after 'Let's go!': {!tutorialBox.activeSelf && tutorialStep == 0}");
@@ -1817,6 +1917,19 @@ namespace GC26.Minesweeper
                 yield return SimulatedRightClick(cells[hx.x, hx.y]);
                 log.Add($"real right-click (Input System mouse) on cell {hx.x},{hx.y}: yellow flag on {flaggedByClick}, second right-click takes it off {!board.GetCell(hx.x, hx.y).IsFlagged}");
             }
+
+            // A right-click on something covering the board (here the counter hint) never flags the cell behind it.
+            ShowHint("Red flags left to find:\nall red flags minus your yellow flags");
+            yield return null;
+            Vector2 hintSpot = RectTransformUtility.WorldToScreenPoint(null, hintRect.TransformPoint(hintRect.rect.center));
+            MinesweeperCellView behind = CellAt(hintSpot);
+            if (behind != null && !board.GetCell(behind.X, behind.Y).IsRevealed)
+            {
+                bool before = board.GetCell(behind.X, behind.Y).IsFlagged;
+                yield return SimulatedRightClickAt(hintSpot);
+                log.Add($"right-click on the hint over cell {behind.X},{behind.Y}: cell unchanged {board.GetCell(behind.X, behind.Y).IsFlagged == before}, hint closed {!hintRect.gameObject.activeSelf}");
+            }
+            HideHint();
 
             // How to play: one page per tap; a screenshot of each page mid-animation.
             ShowHelp();
@@ -2060,9 +2173,13 @@ namespace GC26.Minesweeper
         // Sends a right mouse click on "cell" through the Input System, as a real mouse would.
         static IEnumerator SimulatedRightClick(MinesweeperCellView cell)
         {
-            Mouse mouse = Mouse.current ?? InputSystem.AddDevice<Mouse>();
             RectTransform rt = cell.Rect;
-            Vector2 pos = RectTransformUtility.WorldToScreenPoint(null, rt.TransformPoint(rt.rect.center));
+            yield return SimulatedRightClickAt(RectTransformUtility.WorldToScreenPoint(null, rt.TransformPoint(rt.rect.center)));
+        }
+
+        static IEnumerator SimulatedRightClickAt(Vector2 pos)
+        {
+            Mouse mouse = Mouse.current ?? InputSystem.AddDevice<Mouse>();
             InputSystem.QueueStateEvent(mouse, new UnityEngine.InputSystem.LowLevel.MouseState { position = pos });
             yield return null; yield return null;
             InputSystem.QueueStateEvent(mouse, new UnityEngine.InputSystem.LowLevel.MouseState { position = pos }

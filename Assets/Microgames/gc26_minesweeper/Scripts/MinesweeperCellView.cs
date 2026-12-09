@@ -6,7 +6,8 @@ namespace GC26.Minesweeper
 {
     // One square on screen. A finger or left mouse button pressing it starts a press that
     // MinesweeperGame follows until release (BeginPress): the finger may slide to another cell to aim,
-    // release = tap, holding still = long press (yellow flag). Right click = yellow flag at once.
+    // release = tap, holding still = long press (yellow flag). Right click = yellow flag at once
+    // (handled in MinesweeperGame.RightClickFlag).
     public class MinesweeperCellView : MonoBehaviour, IPointerDownHandler
     {
         // Classic number colours: 1 blue, 2 green, 3 red, 4 dark blue, 5 dark red, 6 teal, 7 black, 8 grey.
@@ -76,9 +77,10 @@ namespace GC26.Minesweeper
 
         public void SetFontSize(int size) => label.fontSize = size;
 
+        // Left button / finger: a press (tap, slide, long press). The right mouse button is read by
+        // MinesweeperGame itself (RightClickFlag), so it works whatever the UI input module is set up to send.
         public void OnPointerDown(PointerEventData e)
         {
-            if (e.button == PointerEventData.InputButton.Right) { game.OnSecondaryClick(X, Y); return; }
             if (e.button == PointerEventData.InputButton.Left) game.BeginPress(this);
         }
     }
