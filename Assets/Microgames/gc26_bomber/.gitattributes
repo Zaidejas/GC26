@@ -1,0 +1,2 @@
+# CI checks out without Git LFS, so check_names.py must see the real PNG: keep the small menu icon out of LFS
+Resources/gc26_bomber/gc26_bomber_icon.png -filter -diff -merge binary
