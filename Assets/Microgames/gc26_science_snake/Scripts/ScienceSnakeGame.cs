@@ -13,14 +13,14 @@ using Random = UnityEngine.Random;
 namespace GC26.ScienceSnake
 {
     /// <summary>
-    /// Science Snake — Unity port of Documentation~/prototype_snake_2.html (version 2.1).
+    /// Science Snake — Unity port of Documentation~/prototype_snake_2.html (version 2.2).
     /// One component builds everything at runtime: 2D board (sprites, orthographic camera), uGUI interface, sounds.
     /// Put it on an empty GameObject in an empty scene and press Play.
     /// </summary>
     public partial class ScienceSnakeGame : MonoBehaviour, GC26.Core.IMicrogame
     {
         public const string Id = "gc26_science_snake";
-        public const string Version = "2.1";
+        public const string Version = "2.2";
 
         [Tooltip("Short thresholds for testing (100 cells, 10 s, 25 points). Also enabled by the -test command-line argument.")]
         public bool testMode;
