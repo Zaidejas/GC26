@@ -176,11 +176,11 @@ namespace GC26.Findepair
             Sticker(decor, _art.star, Cyan, 0.12f, 0.91f, 100, 18);
             Sticker(decor, _art.heart, Pink, 0.86f, 0.92f, 120, -14);
             Sticker(decor, _art.bolt, Acid, 0.13f, 0.25f, 100, 8);
-            Graffiti(decor, "XOXO 2006", Violet, 0.07f, 0.66f, 40, 80);
-            Graffiti(decor, "never grow up", Pink2, 0.76f, 0.09f, 42, 6);
-            Flyer(decor, "Band wanted", "drummer, own fringe a must", false, 0.79f, 0.81f, -7);
-            Flyer(decor, "Gig", "Friday, garage #3", true, 0.80f, 0.20f, 5);
-            Flyer(decor, "Mixtape", "will swap CD for a tape", false, 0.20f, 0.10f, 9);
+            Graffiti(decor, _art.graffitiXoxo, "XOXO 2006", Violet, 0.07f, 0.66f, 40, 80);
+            Graffiti(decor, _art.graffitiNeverGrowUp, "never grow up", Pink2, 0.76f, 0.09f, 42, 6);
+            Flyer(decor, _art.flyerBandWanted, "Band wanted", "drummer, own fringe a must", false, 0.79f, 0.81f, -7);
+            Flyer(decor, _art.flyerGig, "Gig", "Friday, garage #3", true, 0.80f, 0.20f, 5);
+            Flyer(decor, _art.flyerMixtape, "Mixtape", "will swap CD for a tape", false, 0.20f, 0.10f, 9);
 
             var content = SafeContent(s);
             var col = Rect("Column", content).Stretch();
@@ -227,9 +227,9 @@ namespace GC26.Findepair
             edge.rectTransform.Stretch(-6, -6, -6, -6);
 
             var decor = Rect("Decor", s).Stretch();
-            Note(decor, "Memory tournament", Pink2, 0.12f, 0.83f, 8);
-            Note(decor, "Game of the week", Cyan, 0.90f, 0.50f, -6);
-            Note(decor, "Don't forget the MP3 charger", Acid, 0.16f, 0.10f, -5);
+            Note(decor, _art.noteMemoryTournament, "Memory tournament", Pink2, 0.12f, 0.83f, 8);
+            Note(decor, _art.noteGameOfTheWeek, "Game of the week", Cyan, 0.90f, 0.50f, -6);
+            Note(decor, _art.noteMp3, "Don't forget the MP3 charger", Acid, 0.16f, 0.10f, -5);
             PolaroidDeco(decor, 0.84f, 0.13f, 10);
             PolaroidDeco(decor, 0.07f, 0.42f, -8);
 
@@ -579,16 +579,26 @@ namespace GC26.Findepair
             Img("Sticker", parent, sprite, color).rectTransform.Place(x, y, size, size, rotation);
         }
 
-        void Graffiti(RectTransform parent, string text, Color color, float x, float y, float size, float rotation)
+        /// <summary>A hand-drawn decor picture, kept to its own proportions inside a box of the given size.</summary>
+        static void DecorPicture(RectTransform parent, string name, Sprite sprite, float x, float y, float w, float h, float rotation)
         {
+            var img = Img(name, parent, sprite, Color.white);
+            img.preserveAspect = true;
+            img.rectTransform.Place(x, y, w, h, rotation);
+        }
+
+        void Graffiti(RectTransform parent, Sprite art, string text, Color color, float x, float y, float size, float rotation)
+        {
+            if (art != null) { DecorPicture(parent, "Graffiti", art, x, y, 560, 120, rotation); return; }
             var t = Text("Graffiti", parent, text, size, color, FontStyles.Bold | FontStyles.Italic).Neon(Alpha(color, 0.8f), 0.7f, 0.25f);
             t.alpha = 0.85f;
             t.textWrappingMode = TextWrappingModes.NoWrap;
             t.rectTransform.Place(x, y, 600, size * 1.6f, rotation);
         }
 
-        void Flyer(RectTransform parent, string title, string body, bool dark, float x, float y, float rotation)
+        void Flyer(RectTransform parent, Sprite art, string title, string body, bool dark, float x, float y, float rotation)
         {
+            if (art != null) { DecorPicture(parent, "Flyer", art, x, y, 290, 290, rotation); return; }
             var paper = Img("Flyer", parent, null, dark ? Hex("#1D1424") : Paper);
             paper.rectTransform.Place(x, y, 330, 185, rotation);
             if (dark)
@@ -604,8 +614,9 @@ namespace GC26.Findepair
             b.rectTransform.Stretch(22, 12, 16, 64);
         }
 
-        void Note(RectTransform parent, string text, Color color, float x, float y, float rotation)
+        void Note(RectTransform parent, Sprite art, string text, Color color, float x, float y, float rotation)
         {
+            if (art != null) { DecorPicture(parent, "Note", art, x, y, 200, 200, rotation); return; }
             var note = Img("Note", parent, null, Alpha(color, 0.55f));
             note.rectTransform.Place(x, y, 190, 190, rotation);
             var t = Text("Text", note.transform, text.ToUpperInvariant(), 20, Alpha(PaperInk, 0.9f), FontStyles.Bold, TextAlignmentOptions.TopLeft);

@@ -22,6 +22,16 @@ namespace GC26.Findepair
         public Sprite star;
         public Sprite bolt;
 
+        [Header("Decor (menu wall and cork board; drawn in code if empty)")]
+        public Sprite graffitiXoxo;
+        public Sprite graffitiNeverGrowUp;
+        public Sprite flyerBandWanted;
+        public Sprite flyerGig;
+        public Sprite flyerMixtape;
+        public Sprite noteMemoryTournament;
+        public Sprite noteGameOfTheWeek;
+        public Sprite noteMp3;
+
         [Header("UI shapes (white, tinted in code)")]
         public Sprite rounded;
         public Sprite frame;

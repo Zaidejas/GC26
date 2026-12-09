@@ -66,7 +66,7 @@ namespace GC26.Findepair.Editor
 
                 string folder = Path.GetFileName(Path.GetDirectoryName(p));
                 string file = Path.GetFileNameWithoutExtension(p);
-                int max = folder == "Backgrounds" || folder == "Cards" ? 1024 : 256; // exam limit: textures up to 1024 px
+                int max = folder == "Backgrounds" || folder == "Cards" ? 1024 : folder == "Decor" ? 512 : 256; // exam limit: textures up to 1024 px
                 ti.maxTextureSize = max;
                 ti.textureCompression = folder == "UI" ? TextureImporterCompression.Uncompressed : TextureImporterCompression.CompressedHQ;
                 ti.spriteBorder = file switch
@@ -148,6 +148,14 @@ namespace GC26.Findepair.Editor
             Set("heart", "FX/heart");
             Set("star", "FX/star");
             Set("bolt", "FX/bolt");
+            Set("graffitiXoxo", "Decor/graffiti_xoxo_2006");
+            Set("graffitiNeverGrowUp", "Decor/graffiti_never_grow_up");
+            Set("flyerBandWanted", "Decor/flyer_band_wanted");
+            Set("flyerGig", "Decor/flyer_gig");
+            Set("flyerMixtape", "Decor/flyer_mixtape");
+            Set("noteMemoryTournament", "Decor/note_memory_tournament");
+            Set("noteGameOfTheWeek", "Decor/note_game_of_the_week");
+            Set("noteMp3", "Decor/note_mp3_character");
             Set("rounded", "UI/rounded");
             Set("frame", "UI/frame");
             Set("glow", "UI/glow");

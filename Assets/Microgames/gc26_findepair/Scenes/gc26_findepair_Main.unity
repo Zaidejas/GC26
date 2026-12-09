@@ -119,7 +119,7 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
---- !u!1 &1548758186
+--- !u!1 &2015184335
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -127,8 +127,8 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 1548758188}
-  - component: {fileID: 1548758187}
+  - component: {fileID: 2015184337}
+  - component: {fileID: 2015184336}
   m_Layer: 0
   m_Name: Findepair
   m_TagString: Untagged
@@ -136,13 +136,13 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &1548758187
+--- !u!114 &2015184336
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1548758186}
+  m_GameObject: {fileID: 2015184335}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 609d81d1480ec2b46946d664946a5be1, type: 3}
@@ -164,17 +164,25 @@ MonoBehaviour:
     heart: {fileID: 21300000, guid: 96e1572da1e184b43942d33a0f969d8b, type: 3}
     star: {fileID: 21300000, guid: b94b5b40124d3264c88d5174706b0bb8, type: 3}
     bolt: {fileID: 21300000, guid: 098caae5155132045a61aa050b159be2, type: 3}
+    graffitiXoxo: {fileID: 21300000, guid: bbcf391ae190f5c43a5e084e0f511a11, type: 3}
+    graffitiNeverGrowUp: {fileID: 21300000, guid: e51985703033b884d804c4dcd1f3ab38, type: 3}
+    flyerBandWanted: {fileID: 21300000, guid: 6d799e4271d16f84788304b123c2ad23, type: 3}
+    flyerGig: {fileID: 21300000, guid: 9652f0457cbf55e48b5023447d8d4256, type: 3}
+    flyerMixtape: {fileID: 21300000, guid: 88af4c28aab2b4d40ae4fa421290079f, type: 3}
+    noteMemoryTournament: {fileID: 21300000, guid: e316e6c3d34e85d458d8fbfeacd7d7a3, type: 3}
+    noteGameOfTheWeek: {fileID: 21300000, guid: ea5356847c61a824b9c6722c03a7bd59, type: 3}
+    noteMp3: {fileID: 21300000, guid: e7db5d0d66b52ee4f8a243d338314951, type: 3}
     rounded: {fileID: 21300000, guid: a79ed4c893ef59c47ba283a46de79563, type: 3}
     frame: {fileID: 21300000, guid: 3428e70280bbf1e4e8c24252cc7fa3a7, type: 3}
     glow: {fileID: 21300000, guid: 5cbe98ce5981f5d47a18db0f9ca338c0, type: 3}
     circle: {fileID: 21300000, guid: fe4a5c0970edcd2438dc04f23e6d259e, type: 3}
---- !u!4 &1548758188
+--- !u!4 &2015184337
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1548758186}
+  m_GameObject: {fileID: 2015184335}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -187,4 +195,4 @@ Transform:
 SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
-  - {fileID: 1548758188}
+  - {fileID: 2015184337}
