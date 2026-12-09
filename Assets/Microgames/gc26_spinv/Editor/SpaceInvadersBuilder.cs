@@ -1253,6 +1253,9 @@ namespace GC26.Spinv
             menu.versionText.color = PhosphorMid;
             menu.versionText.raycastTarget = true;
             menu.versionText.gameObject.AddComponent<SpinvDebugToggle>().label = menu.versionText;
+            // Домик в левом верхнем углу: возврат на рабочий стол со всеми играми.
+            // Обработчик onPress назначается в сцене снаружи игры
+            MakeRoundButton(canvas, "HomeButton", new Vector2(0f, 1f), new Vector2(100f, -100f), 130f, "icon_home", 0.56f, 0.56f);
             menu.starMap = BuildStarMap(canvas);
             // Шестерёнка в правом верхнем углу: окно настроек (громкость и вибрация)
             BuildSettingsScreen(canvas);
