@@ -40,7 +40,14 @@ namespace GC26.Core.Menu
         GameObject view;
         Camera shellCamera;
         RectTransform desktopRoot, topRoot, desktop, windowLayer, popupLayer, fxLayer;
-        RectTransform taskButtons;
+        RectTransform taskButtons, taskbarBar;
+        // Screen.safeArea (notch, rounded corners, home bar) on each canvas: icons, windows, taskbar content and
+        // Start stay inside; the wallpaper and the taskbar background still fill the whole screen.
+        RectTransform desktopSafe, topSafe;
+        Rect lastSafeArea;
+        Vector2Int lastSafeScreen;
+        readonly List<CanvasScaler> scalers = new List<CanvasScaler>();
+        float uiScale;
         DesktopRaycaster desktopRaycaster;
         GameObject eventSystem;
         Text clock, date;
@@ -71,7 +78,10 @@ namespace GC26.Core.Menu
         void Update()
         {
             screenSize = new Vector2Int(Screen.width, Screen.height);
+            ApplyScale();
+            ApplySafeArea();
             LayoutIcons();
+            KeepOneListenerAndEvents();
 
             var now = DateTime.Now;
             var minute = now.ToString("HH:mm");
@@ -133,7 +143,10 @@ namespace GC26.Core.Menu
             fitter.aspectRatio = 1024f / 576f;
 
             var title = NewText("WallpaperTitle", desktopRoot, wallpaperTitle, 92, TextAnchor.MiddleCenter, new Color(1, 1, 1, 0.9f), true);
-            Stretch(title.rectTransform, 200, 560, 200, 380);
+            // Proportional box, so the title fits both a 1920x1080 monitor and a phone.
+            title.rectTransform.anchorMin = new Vector2(0.1f, 0.4f);
+            title.rectTransform.anchorMax = new Vector2(0.9f, 0.62f);
+            title.rectTransform.offsetMin = title.rectTransform.offsetMax = Vector2.zero;
             title.resizeTextForBestFit = true;
             title.resizeTextMinSize = 30;
             title.resizeTextMaxSize = 92;
@@ -141,8 +154,13 @@ namespace GC26.Core.Menu
             glow.effectColor = new Color(0.3f, 0.75f, 1f, 0.35f);
             glow.effectDistance = new Vector2(0, -4);
 
+            desktopSafe = NewRect("SafeArea", desktopRoot);
+            Stretch(desktopSafe);
+            topSafe = NewRect("SafeArea", topRoot);
+            Stretch(topSafe);
+
             // Empty desktop: clears the selection, closes Start, takes focus away from games.
-            var desk = NewImage("Desktop", desktopRoot, null, Color.clear);
+            var desk = NewImage("Desktop", desktopSafe, null, Color.clear);
             desktop = desk.rectTransform;
             Stretch(desktop, 0, TaskbarHeight, 0, 0);
             desk.gameObject.AddComponent<Button>().onClick.AddListener(() =>
@@ -164,14 +182,62 @@ namespace GC26.Core.Menu
             foreach (var game in registry)
                 icons.Add(NewDesktopIcon(game));
 
-            windowLayer = NewRect("Windows", desktopRoot);
+            windowLayer = NewRect("Windows", desktopSafe);
             Stretch(windowLayer, 0, TaskbarHeight, 0, 0);
 
             BuildTaskbar();
-            popupLayer = NewRect("Popups", topRoot);
+            popupLayer = NewRect("Popups", topRoot); // full screen: the dialog veil covers the notch strip too
             Stretch(popupLayer);
             fxLayer = NewRect("Effects", topRoot);
             Stretch(fxLayer);
+            ApplyScale();
+            ApplySafeArea();
+        }
+
+        /// <summary>
+        /// UI scale: on a PC monitor the desktop is laid out for 1920x1080 (as before); on a phone or tablet one
+        /// unit is at least 1/160 inch (Android "dp"), so icons, the taskbar and windows are finger-sized and
+        /// a portrait game window fills about the screen width. Whichever is larger wins.
+        /// </summary>
+        void ApplyScale()
+        {
+            float w = Screen.width, h = Screen.height;
+            if (w <= 0 || h <= 0) return;
+            var fit = Mathf.Pow(2f, Mathf.Lerp(Mathf.Log(w / 1920f, 2f), Mathf.Log(h / 1080f, 2f), 0.5f));
+            var physical = Screen.dpi > 0 ? Screen.dpi / 160f : 0f;
+            var scale = Mathf.Max(fit, physical, 0.25f);
+            if (Mathf.Approximately(scale, uiScale)) return;
+            uiScale = scale;
+            foreach (var s in scalers) s.scaleFactor = scale;
+            lastDesktopSize = default; // lay the icons out again
+        }
+
+        /// <summary>
+        /// Fits the safe-area rects to Screen.safeArea, and stretches the taskbar background from the bottom
+        /// of the screen up to the top of the taskbar, so no strip under the home bar is left uncovered.
+        /// </summary>
+        void ApplySafeArea()
+        {
+            var area = Screen.safeArea;
+            var screen = new Vector2Int(Screen.width, Screen.height);
+            if (!desktopSafe || screen.x <= 0 || screen.y <= 0 || (area == lastSafeArea && screen == lastSafeScreen)) return;
+            lastSafeArea = area;
+            lastSafeScreen = screen;
+
+            var min = new Vector2(area.xMin / screen.x, area.yMin / screen.y);
+            var max = new Vector2(area.xMax / screen.x, area.yMax / screen.y);
+            foreach (var rt in new[] { desktopSafe, topSafe })
+            {
+                rt.anchorMin = min;
+                rt.anchorMax = max;
+                rt.offsetMin = rt.offsetMax = Vector2.zero;
+            }
+            taskbarBar.anchorMin = Vector2.zero;
+            taskbarBar.anchorMax = new Vector2(1, min.y);
+            taskbarBar.pivot = new Vector2(0.5f, 0);
+            taskbarBar.offsetMin = Vector2.zero;
+            taskbarBar.offsetMax = new Vector2(0, TaskbarHeight);
+            lastDesktopSize = default; // lay the icons out again in the new space
         }
 
         RectTransform NewCanvas(string name, RenderMode mode, int order)
@@ -188,10 +254,8 @@ namespace GC26.Core.Menu
                 canvas.planeDistance = 10f;
             }
             var scaler = go.GetComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1920, 1080);
-            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
-            scaler.matchWidthOrHeight = 0.5f;
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ConstantPixelSize; // factor set by ApplyScale
+            scalers.Add(scaler);
             return (RectTransform)go.transform;
         }
 
@@ -225,15 +289,24 @@ namespace GC26.Core.Menu
 
         void BuildTaskbar()
         {
+            // Background: from the bottom of the screen (under the home bar) up to the taskbar top, see ApplySafeArea.
             var bar = NewImage("Taskbar", topRoot, null, DesktopArt.Taskbar);
-            var rt = bar.rectTransform;
+            taskbarBar = bar.rectTransform;
+            taskbarBar.anchorMin = Vector2.zero;
+            taskbarBar.anchorMax = new Vector2(1, 0);
+            taskbarBar.pivot = new Vector2(0.5f, 0);
+            taskbarBar.sizeDelta = new Vector2(0, TaskbarHeight);
+            var line = NewImage("TopLine", taskbarBar, null, new Color(1, 1, 1, 0.08f));
+            line.raycastTarget = false;
+            Top(line.rectTransform, 1);
+            topSafe.SetAsLastSibling(); // taskbar content and Start draw over the taskbar background
+
+            // Content: Start, game buttons and the clock, in the bottom strip of the safe area.
+            var rt = NewRect("TaskbarContent", topSafe);
             rt.anchorMin = Vector2.zero;
             rt.anchorMax = new Vector2(1, 0);
             rt.pivot = new Vector2(0.5f, 0);
             rt.sizeDelta = new Vector2(0, TaskbarHeight);
-            var line = NewImage("TopLine", rt, null, new Color(1, 1, 1, 0.08f));
-            line.raycastTarget = false;
-            Top(line.rectTransform, 1);
 
             // Centre: Start, then a button per open game (Windows 11 layout).
             taskButtons = NewRect("Center", rt);
@@ -281,10 +354,27 @@ namespace GC26.Core.Menu
             var size = desktop.rect.size;
             if (size == lastDesktopSize || size.y <= 0) return;
             lastDesktopSize = size;
+
+            // Portrait (a phone): a home-screen grid, 4 big icons per row, left to right.
+            if (size.y > size.x)
+            {
+                const int columns = 4;
+                var k = (size.x - DesktopPad * 2) / (columns * CellWidth);
+                for (var i = 0; i < icons.Count; i++)
+                {
+                    int col = i % columns, row = i / columns;
+                    icons[i].localScale = new Vector3(k, k, 1);
+                    icons[i].anchoredPosition = new Vector2(DesktopPad + col * CellWidth * k, -(DesktopPad + row * CellHeight * k));
+                }
+                return;
+            }
+
+            // Landscape (a PC): desktop icons top to bottom, then the next column.
             var rows = Mathf.Max(1, Mathf.FloorToInt((size.y - DesktopPad * 2) / CellHeight));
             for (var i = 0; i < icons.Count; i++)
             {
                 int col = i / rows, row = i % rows;
+                icons[i].localScale = Vector3.one;
                 icons[i].anchoredPosition = new Vector2(DesktopPad + col * CellWidth, -(DesktopPad + row * CellHeight));
             }
         }
@@ -297,8 +387,37 @@ namespace GC26.Core.Menu
         {
             desktopRoot.gameObject.SetActive(shown);
             topRoot.gameObject.SetActive(shown);
-            eventSystem.SetActive(shown);
-            shellCamera.GetComponent<AudioListener>().enabled = shown;
+            nextShellCheck = 0f;
+            KeepOneListenerAndEvents();
+        }
+
+        float nextShellCheck;
+
+        /// <summary>
+        /// Unity needs exactly one active AudioListener and one EventSystem. The shell's are on unless a
+        /// full-screen game brings its own. Many games have no listener, and some make an EventSystem only when
+        /// EventSystem.current is null, which it isn't while they load, so they end up with none.
+        /// </summary>
+        void KeepOneListenerAndEvents()
+        {
+            if (Time.unscaledTime < nextShellCheck) return;
+            nextShellCheck = Time.unscaledTime + 0.25f;
+
+            var own = shellCamera.GetComponent<AudioListener>();
+            var otherListener = false;
+            foreach (var listener in FindObjectsByType<AudioListener>())
+                if (listener != own && listener.isActiveAndEnabled) { otherListener = true; break; }
+            own.enabled = !otherListener;
+
+            // Windowed games have their EventSystems switched off (WindowedGame.Scan); the desktop needs the shell's.
+            var shellEvents = desktopRoot.gameObject.activeSelf;
+            if (!shellEvents)
+            {
+                shellEvents = true;
+                foreach (var es in FindObjectsByType<EventSystem>())
+                    if (es.gameObject != eventSystem && es.isActiveAndEnabled) { shellEvents = false; break; }
+            }
+            if (eventSystem.activeSelf != shellEvents) eventSystem.SetActive(shellEvents);
         }
 
         void SelectIcon(DesktopIcon icon)
@@ -392,12 +511,17 @@ namespace GC26.Core.Menu
         {
             var mode = display.Resolve(game);
             var areaSize = mode == DisplaySettings.Landscape ? LandscapeArea : PortraitArea;
+            // On a small screen (a phone) the window shrinks to fit the desktop, keeping the game's aspect.
+            var room = windowLayer.rect.size - new Vector2(8, 8);
+            var fitK = Mathf.Min(1f, room.x / NormalWindowSize(areaSize).x, room.y / NormalWindowSize(areaSize).y);
+            if (fitK < 1f) areaSize *= fitK;
             var size = NormalWindowSize(areaSize);
             var rt = NewRect(game.id, windowLayer);
             rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
             rt.sizeDelta = size;
             var cascade = games.Count % 6;
-            rt.anchoredPosition = new Vector2(-80 + cascade * 40, 20 - cascade * 30);
+            // Cascade new windows only where there is room for it; on a phone they open in the middle.
+            rt.anchoredPosition = fitK < 1f || size.x > room.x - 200 ? Vector2.zero : new Vector2(-80 + cascade * 40, 20 - cascade * 30);
             Surface(rt, DesktopArt.Mica, DesktopArt.Stroke);
             var win = rt.gameObject.AddComponent<GameWindow>();
             win.mode = mode;
@@ -620,9 +744,9 @@ namespace GC26.Core.Menu
             CloseDialog();
             SelectIcon(null);
 
-            var height = Mathf.Min(680f, topRoot.rect.height - TaskbarHeight - 24);
-            var root = NewRect("Start", popupLayer);
-            Pin(root, new Vector2(0.5f, 0), new Vector2(0, TaskbarHeight + 12), new Vector2(640, height));
+            var height = Mathf.Min(680f, topSafe.rect.height - TaskbarHeight - 24);
+            var root = NewRect("Start", topSafe);
+            Pin(root, new Vector2(0.5f, 0), new Vector2(0, TaskbarHeight + 12), new Vector2(Mathf.Min(640f, topSafe.rect.width - 24), height));
             var surface = Surface(root, DesktopArt.Flyout, DesktopArt.Stroke);
             surface.gameObject.AddComponent<Button>().transition = Selectable.Transition.None; // eats clicks
             startMenu = root.gameObject;
@@ -639,8 +763,12 @@ namespace GC26.Core.Menu
             foot.rectTransform.sizeDelta = new Vector2(0, footer);
             var logo = NewLogo(foot.rectTransform, 30);
             Pin(logo, new Vector2(0, 0.5f), new Vector2(36, 0), logo.sizeDelta);
+            // The name sits between the logo and the buttons (Help starts 260 from the right edge); on a narrow
+            // screen there is no room for it, so it is left out instead of breaking into one letter per line.
             var osName = NewText("Name", foot.rectTransform, systemName, 18, TextAnchor.MiddleLeft, DesktopArt.Text);
-            Stretch(osName.rectTransform, 78, 0, 300, 0);
+            osName.horizontalOverflow = HorizontalWrapMode.Overflow;
+            Stretch(osName.rectTransform, 78, 0, 268, 0);
+            osName.gameObject.SetActive(root.sizeDelta.x - 78 - 268 >= osName.preferredWidth);
 
             var power = NewFlatButton("Power", foot.rectTransform, ShowShutDown);
             Pin((RectTransform)power.transform, new Vector2(1, 0.5f), new Vector2(-24, 0), new Vector2(44, 44));
@@ -767,23 +895,38 @@ namespace GC26.Core.Menu
             Top(specs.rectTransform, 26 * rows.Length + 52, 92);
             var specsTitle = NewText("Title", specs.rectTransform, "Device specifications", 17, TextAnchor.UpperLeft, DesktopArt.Text, true);
             Top(specsTitle.rectTransform, 26, 12, 16, 16);
+            // Two columns: label | value, with a gap. A long value shrinks to fit its cell instead of running
+            // past the panel edge (narrow screens, long processor names).
+            const float split = 0.34f;
             for (var i = 0; i < rows.Length; i++)
             {
-                var label = NewText(rows[i].Item1, specs.rectTransform, rows[i].Item1, 15, TextAnchor.MiddleLeft, DesktopArt.TextTertiary);
-                Cell(label.rectTransform, 0f, 0.32f, 40 + i * 26, 26, 16, 0);
-                var value = NewText("Value", specs.rectTransform, rows[i].Item2, 15, TextAnchor.MiddleLeft, DesktopArt.Text);
-                value.horizontalOverflow = HorizontalWrapMode.Overflow;
-                Cell(value.rectTransform, 0.32f, 1f, 40 + i * 26, 26, 0, 16);
+                var label = FitText(NewText(rows[i].Item1, specs.rectTransform, rows[i].Item1, 15, TextAnchor.MiddleLeft, DesktopArt.TextTertiary));
+                Cell(label.rectTransform, 0f, split, 40 + i * 26, 26, 16, 8);
+                var value = FitText(NewText("Value", specs.rectTransform, rows[i].Item2, 15, TextAnchor.MiddleLeft, DesktopArt.Text));
+                Cell(value.rectTransform, split, 1f, 40 + i * 26, 26, 0, 16);
             }
 
             var activation = NewPanel("Activation", body, DesktopArt.Control, DesktopArt.Stroke, 6, 1);
             Top(activation.rectTransform, 70, 92 + 26 * rows.Length + 64);
-            var state = NewText("State", activation.rectTransform, $"<b>Activation</b>   <color=#6CCB5F>●  {systemName} is activated</color>", 16, TextAnchor.UpperLeft, DesktopArt.Text);
-            Top(state.rectTransform, 24, 12, 16, 16);
-            var key = NewText("Key", activation.rectTransform, $"<color=#9D9D9D>Product key</color>   {ActivationKey()}", 16, TextAnchor.UpperLeft, DesktopArt.Text);
-            Top(key.rectTransform, 24, 38, 16, 16);
+            var state = FitText(NewText("State", activation.rectTransform, $"<b>Activation</b>   <color=#6CCB5F>●  {systemName} is activated</color>", 16, TextAnchor.MiddleLeft, DesktopArt.Text));
+            Top(state.rectTransform, 24, 10, 16, 16);
+            var keyLabel = FitText(NewText("KeyLabel", activation.rectTransform, "Product key", 15, TextAnchor.MiddleLeft, DesktopArt.TextTertiary));
+            Cell(keyLabel.rectTransform, 0f, split, 36, 24, 16, 8);
+            var key = FitText(NewText("Key", activation.rectTransform, ActivationKey(), 15, TextAnchor.MiddleLeft, DesktopArt.Text));
+            Cell(key.rectTransform, split, 1f, 36, 24, 0, 16);
 
             DialogButton(buttons, "OK", CloseDialog, true);
+        }
+
+        /// <summary>One line that shrinks (down to 9) to fit its rect, never wrapping or spilling out.</summary>
+        static Text FitText(Text t)
+        {
+            t.horizontalOverflow = HorizontalWrapMode.Wrap;
+            t.verticalOverflow = VerticalWrapMode.Truncate;
+            t.resizeTextForBestFit = true;
+            t.resizeTextMinSize = 9;
+            t.resizeTextMaxSize = t.fontSize;
+            return t;
         }
 
         /// <summary>A cell of a table row: horizontal anchors from..to, a strip of height h at fromTop.</summary>
@@ -862,7 +1005,8 @@ namespace GC26.Core.Menu
             dialog = dim.gameObject;
 
             var root = NewRect("Window", dim.rectTransform);
-            root.sizeDelta = new Vector2(Mathf.Min(width, topRoot.rect.width - 40), Mathf.Min(height, topRoot.rect.height - 40));
+            root.sizeDelta = new Vector2(Mathf.Min(width, topSafe.rect.width - 40), Mathf.Min(height, topSafe.rect.height - 40));
+            root.anchoredPosition = topSafe.localPosition; // centre of the safe area, not of the whole screen
             var surface = Surface(root, DesktopArt.Layer, DesktopArt.Stroke);
             surface.gameObject.AddComponent<Button>().transition = Selectable.Transition.None; // eats clicks
 
