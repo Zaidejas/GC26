@@ -6,6 +6,7 @@ Source: exam requirements and the teacher's answers. Each item has a task on the
 ## Deliverables / Что сдать
 - [ ] Game runs in Unity, on **Android and iPhone**, without crashes / Игра работает в Unity, на **Android и iPhone**, без вылетов
 - [ ] ZIP of the sources + **APK** + **EXE** (+ iOS build) / ZIP исходников + APK + EXE (+ сборка iOS)
+  - [~] **Half done / Наполовину:** the APK builds (GC26 > Tower Defence > Build Android (APK)) and runs on a phone (2026-12-09); the final APK comes with the finished game / APK собирается и запускается на телефоне; финальный APK — с готовой игрой
 - [x] Browser prototype (`Docs~/towerdefence_prototype/`) — still to be zipped / Браузерный прототип — осталось упаковать в ZIP
 - [ ] Concept, 1 page: idea, genre, platform, audience / Концепт на 1 страницу
 - [ ] GDD: mechanics, levels, characters, interface — update to the final game / GDD — обновить под финальную игру
