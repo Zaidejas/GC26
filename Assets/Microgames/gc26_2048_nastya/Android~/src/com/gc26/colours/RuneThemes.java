@@ -36,6 +36,16 @@ final class RuneThemes {
     static int full(int rune) { return FULL[current][rune]; }
     static int ink(int rune) { return INK[current][rune]; }
 
+    /** The lighter of the whole tile and the ink: the big rune glows in it over the dark screen. */
+    static int glow(int rune) {
+        int full = full(rune), ink = ink(rune);
+        return gray(full) > gray(ink) ? full : ink;
+    }
+
+    private static float gray(int c) {
+        return 0.299f * ((c >> 16) & 0xFF) + 0.587f * ((c >> 8) & 0xFF) + 0.114f * (c & 0xFF);
+    }
+
     /** The theme's button in the Themes screen: rune I's whole tile with its ink. */
     static int buttonColor(int index) { return FULL[index][0]; }
     static int buttonText(int index) { return INK[index][0]; }

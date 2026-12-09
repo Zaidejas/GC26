@@ -69,6 +69,15 @@ final class GameView extends View {
     private float autoplayAt;
     private static final float AUTOPLAY_PAUSE = 0.1f;
 
+    // The whole rune over the whole screen (port of RuneFx2048): dim, the strokes fly in, glow, fade
+    private static final float FX_DIM = 0.3f, FX_STROKE = 0.4f, FX_GLOW = 1.4f, FX_FADE = 0.4f;
+    private static final float FX_TOTAL = FX_DIM + 3 * FX_STROKE + FX_GLOW + FX_FADE;
+    private static final float[][] FX_FROM = {{0f, -1.2f}, {-1.2f, 1f}, {1.2f, -1f}}; // each part from its own side, y up
+    private final List<Integer> fxQueue = new ArrayList<>();
+    private float fxStart = -1f;
+    private int fxRune;
+    private Runnable fxDone;
+
     // Splash: holds 1.2 s (blocking), then fades out in 0.4 s (the game is already usable)
     private static final float SPLASH_HOLD = 1.2f, SPLASH_FADE = 0.4f, OVERLAY_FADE = 0.4f;
     private boolean splashOn;
@@ -181,7 +190,37 @@ final class GameView extends View {
     private boolean canPlay() { return boardOpen() && pick == Pick.NONE; }
 
     /** Nothing covers the board: taps on it may pick a tile for a rune or thaw the ice. */
-    private boolean boardOpen() { return state != null && open == Kind.NONE && !confirmOpen; }
+    private boolean boardOpen() { return state != null && open == Kind.NONE && !confirmOpen && !runePlaying(); }
+
+    private boolean runePlaying() { return fxStart >= 0f; }
+
+    /** Plays the big runes one after the other (0 completion, 1 transformation, 2 movement), then done. */
+    private void playRunes(List<Integer> runes, Runnable done) {
+        fxQueue.clear();
+        fxQueue.addAll(runes);
+        fxDone = done;
+        nextRune();
+    }
+
+    private void nextRune() {
+        if (fxQueue.isEmpty()) {
+            fxStart = -1f;
+            Runnable done = fxDone;
+            fxDone = null;
+            if (done != null) done.run();
+            invalidate();
+            return;
+        }
+        fxRune = fxQueue.remove(0);
+        fxStart = now();
+        invalidate();
+    }
+
+    private void stopRunes() {
+        fxQueue.clear();
+        fxStart = -1f;
+        fxDone = null;
+    }
 
     private boolean splashBlocking() { return splashOn && now() - splashStart < SPLASH_HOLD; }
 
@@ -269,6 +308,7 @@ final class GameView extends View {
         animating = false;
         bumpStart = -1f;
         pick = Pick.NONE;
+        stopRunes();
         state = s;
         save.setLevel(s.board.size); // the board on screen is the current level
         invalidate();
@@ -375,8 +415,9 @@ final class GameView extends View {
         save.saveGame(state);
         hint = null;
         sfx.win();
-        afterRune();
-        invalidate();
+        List<Integer> runes = new ArrayList<>();
+        for (int rune = 0; rune < 3; rune++) if (Model.Rune.made(result, Model.Rune.fullOf(rune))) runes.add(rune);
+        playRunes(runes, this::afterRune);
     }
 
     /**
@@ -495,7 +536,7 @@ final class GameView extends View {
     }
 
     private void onNewGameRequested() {
-        if (state == null || open != Kind.NONE) return;
+        if (state == null || open != Kind.NONE || runePlaying()) return;
         if (state.moves > 0 && !state.isOver) askNewGame();
         else startNewGame();
     }
@@ -517,6 +558,7 @@ final class GameView extends View {
     void pause() {
         if (state == null) return;
         if (splashBlocking()) { skipSplash(); return; }
+        if (runePlaying()) return; // the big rune finishes first
         if (confirmOpen) { decline(); return; }
         if (pick != Pick.NONE && open == Kind.NONE) { cancelPicking(); return; }
         switch (open) {
@@ -911,6 +953,10 @@ final class GameView extends View {
                 text.setFakeBoldText(false);
             }
         }
+        if (runePlaying()) {
+            buttons.clear(); // blocks the buttons while it plays
+            drawRuneFx(c, t);
+        }
         if (confirmOpen) {
             buttons.clear();
             drawDialog(c, confirmTitle, confirmMessage, new String[]{confirmYes, "Cancel"},
@@ -921,6 +967,41 @@ final class GameView extends View {
         if (needsFrames(t)) postInvalidateOnAnimation();
     }
 
+    /** The big rune: the screen dims, the three strokes fly in one by one, the rune glows and breathes, then fades. */
+    private void drawRuneFx(Canvas c, float t) {
+        float e = t - fxStart, glowAt = FX_DIM + 3 * FX_STROKE, fadeAt = glowAt + FX_GLOW;
+        float group = e < FX_DIM ? e / FX_DIM : e >= fadeAt ? Math.max(0f, 1f - (e - fadeAt) / FX_FADE) : 1f;
+        float pulse = e >= glowAt && e < fadeAt ? 0.5f - 0.5f * (float) Math.cos((e - glowAt) / FX_GLOW * 4f * Math.PI) : 0f;
+        float scale = e >= fadeAt ? 1f + 0.3f * Math.min(1f, (e - fadeAt) / FX_FADE) : 1f + 0.08f * pulse;
+
+        fill.setColor((Math.round(0.85f * group * 255) << 24) | 0x0A051A);
+        c.drawRect(0, 0, W, H, fill);
+
+        int ink = RuneThemes.glow(fxRune);
+        float side = Math.min(W, H) * 0.6f, w = side * 0.09f, cx = W / 2f, cy = H / 2f;
+        for (int i = 0; i < 3; i++) {
+            float arrive = FX_DIM + i * FX_STROKE;
+            if (e < arrive) continue;
+            float k = easeOut(progress(e - arrive, FX_STROKE));
+            float[] st = RuneThemes.STROKES[fxRune][i];
+            float x = (st[0] + FX_FROM[i][0] * (1f - k)) * side * scale, y = (st[1] + FX_FROM[i][1] * (1f - k)) * side * scale;
+            float haloA = (e >= glowAt ? 0.3f + 0.5f * pulse : 0.35f * k) * group;
+            int strokeColor = Theme.lerp(0xFFFFFFFF, ink, pulse);
+            float strokeA = (e >= glowAt ? 1f : k) * group;
+            c.save();
+            c.translate(cx + x, cy - y); // y up in the stroke table
+            c.rotate(-st[3]);
+            float h = side * st[2] / 2 * scale, sw = w * scale;
+            fill.setColor((Math.round(haloA * 255) << 24) | (ink & 0xFFFFFF));
+            tmp.set(-sw * 1.5f, -h * 1.15f, sw * 1.5f, h * 1.15f);
+            c.drawRoundRect(tmp, sw * 1.5f, sw * 1.5f, fill);
+            fill.setColor((Math.round(strokeA * 255) << 24) | (strokeColor & 0xFFFFFF));
+            tmp.set(-sw / 2, -h, sw / 2, h);
+            c.drawRoundRect(tmp, sw / 2, sw / 2, fill);
+            c.restore();
+        }
+    }
+
     private void tick(float t) {
         if (animating && t - animStart >= Theme.SLIDE + Math.max(Theme.POP, Theme.SPAWN)) {
             animating = false;
@@ -928,6 +1009,7 @@ final class GameView extends View {
         }
         if (splashOn && t - splashStart >= SPLASH_HOLD + SPLASH_FADE) splashOn = false;
         if (bumpStart >= 0 && t - bumpStart >= Theme.BUMP) bumpStart = -1f;
+        if (runePlaying() && t - fxStart >= FX_TOTAL) nextRune();
         // The rune of completion plays one move after another by itself.
         if (canPlay() && !splashBlocking() && !animating && state.autoplayDue() && t - autoplayAt >= AUTOPLAY_PAUSE) {
             autoplayAt = t;
@@ -937,7 +1019,7 @@ final class GameView extends View {
     }
 
     private boolean needsFrames(float t) {
-        if (animating || splashOn || bumpStart >= 0) return true;
+        if (animating || splashOn || bumpStart >= 0 || runePlaying()) return true;
         if (openFades && open != Kind.NONE && t - openedAt < OVERLAY_FADE) return true;
         if (toastStart >= 0) return true;
         if (canPlay() && state.autoplayDue()) return true;
