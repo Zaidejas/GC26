@@ -24,6 +24,42 @@ namespace GC26.Towerdefence
         Vector2Int _appliedScreen;
         ScreenOrientation _startOrientation;
         bool _orientationChanged;
+        Texture2D _sheet;
+        int _textScale = 5, _iconScale = 5, _backScale = 2;
+
+        /// <summary>Own button frames (see UiSkin); call before Start. Without them the plain colours stay.</summary>
+        public void UseArt(Texture2D sheet, int textScale, int iconScale, int backScale)
+        {
+            _sheet = sheet;
+            _textScale = Mathf.Max(1, textScale);
+            _iconScale = Mathf.Max(1, iconScale);
+            _backScale = Mathf.Max(1, backScale);
+        }
+
+        /// <summary>
+        /// The drawn back arrow, left of a screen's title (settings, how to play); the outlined arrow shows while
+        /// it is pressed. Null without the sheet.
+        /// </summary>
+        public static Button BackArrow(Transform box, Texture2D sheet, int pixelScale, float titleCenterY,
+            UnityEngine.Events.UnityAction onClick)
+        {
+            if (sheet == null) return null;
+            float size = UiSkin.FrameSize * pixelScale;
+            var rect = Rect("Back", box);
+            rect.anchorMin = rect.anchorMax = new Vector2(0f, 1f);
+            rect.pivot = new Vector2(0f, 0.5f);
+            rect.anchoredPosition = new Vector2(30f, titleCenterY);
+            rect.sizeDelta = new Vector2(size, size);
+            rect.gameObject.AddComponent<Image>();
+            var back = rect.gameObject.AddComponent<Button>();
+            back.onClick.AddListener(onClick);
+            UiSkin.Apply(back, sheet, UiSkin.Back, 1, sliced: false);
+            back.transition = Selectable.Transition.SpriteSwap;
+            var sprites = back.spriteState;
+            sprites.pressedSprite = UiSkin.Frame(sheet, UiSkin.BackPressed);
+            back.spriteState = sprites;
+            return back;
+        }
 
         public bool IsOpen => _root != null && _root.activeSelf;
 
@@ -102,16 +138,30 @@ namespace GC26.Towerdefence
         void Refresh()
         {
             var screen = TowerdefenceSettings.Screen;
-            Highlight(_auto, screen == ScreenChoice.Auto);
-            Highlight(_portrait, screen == ScreenChoice.Portrait);
-            Highlight(_landscape, screen == ScreenChoice.Landscape);
+            Choice(_auto, screen == ScreenChoice.Auto);
+            Choice(_portrait, screen == ScreenChoice.Portrait);
+            Choice(_landscape, screen == ScreenChoice.Landscape);
 
             bool shake = TowerdefenceSettings.CameraShake;
-            Highlight(_shake, shake);
+            Switch(_shake, shake);
             _shakeLabel.text = shake ? "On" : "Off";
             bool numbers = TowerdefenceSettings.FloatingNumbers;
-            Highlight(_numbers, numbers);
+            Switch(_numbers, numbers);
             _numbersLabel.text = numbers ? "On" : "Off";
+        }
+
+        /// <summary>Screen choice: with the drawings the picked one is bright and the others darker.</summary>
+        void Choice(Button button, bool chosen)
+        {
+            if (_sheet != null) UiSkin.Tint(button, chosen ? Color.white : UiSkin.NotChosen);
+            else Highlight(button, chosen);
+        }
+
+        /// <summary>On / Off switch: the green frame when on, the grey one when off.</summary>
+        void Switch(Button button, bool on)
+        {
+            if (!UiSkin.Apply(button, _sheet, on ? UiSkin.Green : UiSkin.Plain, _textScale, sliced: true))
+                Highlight(button, on);
         }
 
         void ApplyScaling()
@@ -154,19 +204,33 @@ namespace GC26.Towerdefence
             Place(title.rectTransform, new Vector2(0f, 1f), Vector2.one, new Vector2(0f, -120f), new Vector2(0f, -20f));
 
             // Screen: Auto and two phone pictures.
-            RowLabel(box, "Screen", -150f);
-            _auto = NewButton("Auto", box, new Vector2(-200f, -210f), new Vector2(170f, 140f), () => ChooseScreen(ScreenChoice.Auto));
-            var autoLabel = Label("Label", _auto.transform, 44f, Color.white);
-            autoLabel.text = "Auto";
-            Stretch(autoLabel.rectTransform);
-            _portrait = NewButton("Portrait", box, new Vector2(0f, -210f), new Vector2(170f, 140f), () => ChooseScreen(ScreenChoice.Portrait));
-            Phone(_portrait.transform, portrait: true);
-            _landscape = NewButton("Landscape", box, new Vector2(200f, -210f), new Vector2(170f, 140f), () => ChooseScreen(ScreenChoice.Landscape));
-            Phone(_landscape.transform, portrait: false);
+            float d = _sheet != null ? -60f : 0f; // rows lower when the back arrow sits up by the title
+            RowLabel(box, "Screen", -150f + d);
+            // With the drawings the three are square pictures; without them plain buttons.
+            bool drawn = _sheet != null;
+            var screenSize = drawn ? Vector2.one * UiSkin.FrameSize * _iconScale : new Vector2(170f, 140f);
+            float step = drawn ? screenSize.x + 30f : 200f;
+            _auto = NewButton("Auto", box, new Vector2(-step, -210f + d), screenSize, () => ChooseScreen(ScreenChoice.Auto));
+            _portrait = NewButton("Portrait", box, new Vector2(0f, -210f + d), screenSize, () => ChooseScreen(ScreenChoice.Portrait));
+            _landscape = NewButton("Landscape", box, new Vector2(step, -210f + d), screenSize, () => ChooseScreen(ScreenChoice.Landscape));
+            if (drawn)
+            {
+                UiSkin.Apply(_auto, _sheet, UiSkin.ScreenAuto, 1, sliced: false);
+                UiSkin.Apply(_portrait, _sheet, UiSkin.ScreenPortrait, 1, sliced: false);
+                UiSkin.Apply(_landscape, _sheet, UiSkin.ScreenLandscape, 1, sliced: false);
+            }
+            else
+            {
+                var autoLabel = Label("Label", _auto.transform, 44f, Color.white);
+                autoLabel.text = "Auto";
+                Stretch(autoLabel.rectTransform);
+                Phone(_portrait.transform, portrait: true);
+                Phone(_landscape.transform, portrait: false);
+            }
 
             // On / Off switches.
-            RowLabel(box, "Camera shake", -400f);
-            _shake = NewButton("Shake", box, new Vector2(0f, -460f), new Vector2(300f, 100f), () =>
+            RowLabel(box, "Camera shake", -400f + d);
+            _shake = NewButton("Shake", box, new Vector2(0f, -460f + d), new Vector2(300f, 100f), () =>
             {
                 TowerdefenceSettings.CameraShake = !TowerdefenceSettings.CameraShake;
                 Refresh();
@@ -174,8 +238,8 @@ namespace GC26.Towerdefence
             _shakeLabel = Label("Label", _shake.transform, 48f, Color.white);
             Stretch(_shakeLabel.rectTransform);
 
-            RowLabel(box, "Floating numbers", -580f);
-            _numbers = NewButton("Numbers", box, new Vector2(0f, -640f), new Vector2(300f, 100f), () =>
+            RowLabel(box, "Floating numbers", -580f + d);
+            _numbers = NewButton("Numbers", box, new Vector2(0f, -640f + d), new Vector2(300f, 100f), () =>
             {
                 TowerdefenceSettings.FloatingNumbers = !TowerdefenceSettings.FloatingNumbers;
                 Refresh();
@@ -183,11 +247,15 @@ namespace GC26.Towerdefence
             _numbersLabel = Label("Label", _numbers.transform, 48f, Color.white);
             Stretch(_numbersLabel.rectTransform);
 
-            var back = NewButton("Back", box, new Vector2(0f, -770f), new Vector2(420f, 100f), Close);
-            var backLabel = Label("Label", back.transform, 52f, Color.white);
-            backLabel.text = "Back";
-            Stretch(backLabel.rectTransform);
-            Highlight(back, true);
+            // With the drawings: the arrow left of the title (the rows above are moved down to fill the space).
+            if (BackArrow(box, _sheet, _backScale, -70f, Close) == null)
+            {
+                var back = NewButton("Back", box, new Vector2(0f, -770f), new Vector2(420f, 100f), Close);
+                var backLabel = Label("Label", back.transform, 52f, Color.white);
+                backLabel.text = "Back";
+                Stretch(backLabel.rectTransform);
+                Highlight(back, true);
+            }
 
             var version = Label("Version", box, 30f, new Color(1f, 1f, 1f, 0.45f));
             version.text = "v" + TowerdefenceGame.Version;

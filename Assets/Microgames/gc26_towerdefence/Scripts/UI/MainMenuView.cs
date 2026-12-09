@@ -23,6 +23,14 @@ namespace GC26.Towerdefence
         [SerializeField] PlaceholderArt art;
         [Tooltip("Levels offered in the menu, in this order.")]
         [SerializeField] LevelData[] levels;
+        [Tooltip("Own button frames (Art/Own/32px/UI_Buttons, see UiSkin), also used by the settings screen.")]
+        [SerializeField] Texture2D buttonSheet;
+        [Tooltip("Screen units per pixel of the button frame (how thick the black line is).")]
+        [SerializeField, Min(1)] int textButtonScale = 5;
+        [Tooltip("Screen units per pixel of the settings screen buttons (Auto / upright / sideways).")]
+        [SerializeField, Min(1)] int settingsIconScale = 5;
+        [Tooltip("Screen units per pixel of the back arrow by the title of Settings and How to play.")]
+        [SerializeField, Min(1)] int backArrowScale = 2;
 
         /// <summary>Levels offered in the menu (the debug menu resets their stars).</summary>
         public System.Collections.Generic.IReadOnlyList<LevelData> Levels => levels;
@@ -34,6 +42,8 @@ namespace GC26.Towerdefence
         static readonly Color Green = new(0.22f, 0.55f, 0.24f);
         static readonly Color Grey = new(0.35f, 0.35f, 0.38f);
         static readonly Color StarOff = new(0.25f, 0.25f, 0.25f);
+        static Texture2D _sheet;
+        static int _textScale = 5;
 
         const string HowToText =
             "<b>Goal:</b> stop the monsters before they reach your castle. You have 20 lives. " +
@@ -77,6 +87,9 @@ namespace GC26.Towerdefence
             EnsureEventSystem();
             // The settings screen is built from code here, so the scene needs no extra object.
             _settings = gameObject.AddComponent<SettingsView>();
+            _settings.UseArt(buttonSheet, textButtonScale, settingsIconScale, backArrowScale);
+            _sheet = buttonSheet;
+            _textScale = textButtonScale;
             Build();
             ShowMain();
         }
@@ -202,7 +215,7 @@ namespace GC26.Towerdefence
             playLabel.fontSize = 64f;
             playLabel.fontStyle = FontStyles.Bold;
             y += 24f;
-            var settings = NewButton("Settings", page, Grey, () => _settings.Open());
+            var settings = NewButton("Settings", page, Green, () => _settings.Open());
             Row((RectTransform)settings.transform, ref y, 110f);
             CenterLabel(settings.transform, "Settings");
             y += 24f;
@@ -288,8 +301,10 @@ namespace GC26.Towerdefence
             Place(title.rectTransform, new Vector2(0f, 1f), Vector2.one, new Vector2(0f, -120f), new Vector2(0f, -20f));
 
             // Scrollable text: drag with a finger or the mouse wheel.
+            // With the drawings the back arrow sits left of the title and the text gets the bottom too.
+            bool arrow = SettingsView.BackArrow(page, _sheet, backArrowScale, -70f, ShowMain) != null;
             var viewport = NewRect("Viewport", page);
-            Place(viewport, Vector2.zero, Vector2.one, new Vector2(40f, 160f), new Vector2(-40f, -130f));
+            Place(viewport, Vector2.zero, Vector2.one, new Vector2(40f, arrow ? 40f : 160f), new Vector2(-40f, -130f));
             viewport.gameObject.AddComponent<RectMask2D>();
             viewport.gameObject.AddComponent<Image>().color = new Color(0f, 0f, 0f, 0.01f); // catches drags
 
@@ -311,12 +326,15 @@ namespace GC26.Towerdefence
             scroll.movementType = ScrollRect.MovementType.Clamped;
             scroll.scrollSensitivity = 40f;
 
-            var back = NewButton("Back", page, Green, ShowMain);
-            var rect = (RectTransform)back.transform;
-            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0f);
-            rect.anchoredPosition = new Vector2(0f, 30f);
-            rect.sizeDelta = new Vector2(520f, 110f);
-            CenterLabel(back.transform, "Back");
+            if (!arrow)
+            {
+                var back = NewButton("Back", page, Green, ShowMain);
+                var rect = (RectTransform)back.transform;
+                rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0f);
+                rect.anchoredPosition = new Vector2(0f, 30f);
+                rect.sizeDelta = new Vector2(520f, 110f);
+                CenterLabel(back.transform, "Back");
+            }
         }
 
         // ---------- small builders ----------
@@ -353,6 +371,8 @@ namespace GC26.Towerdefence
             colors.selectedColor = color; // otherwise the last pressed button stays white
             button.colors = colors;
             button.onClick.AddListener(onClick);
+            // Own art: the green frame for green buttons (Play, Settings, levels), the grey one for the rest.
+            UiSkin.Apply(button, _sheet, color == Green ? UiSkin.Green : UiSkin.Plain, _textScale, sliced: true);
             return button;
         }
 

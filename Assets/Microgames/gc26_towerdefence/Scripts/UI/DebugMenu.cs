@@ -18,6 +18,12 @@ namespace GC26.Towerdefence
         [SerializeField] EconomyManager economy;
         [SerializeField] WaveSpawner enemies;
         [SerializeField] MainMenuView mainMenu;
+        [Tooltip("Own button frames (Art/Own/32px/UI_Buttons, see UiSkin): DEBUG, the purple panel and buttons.")]
+        [SerializeField] Texture2D buttonSheet;
+        [Tooltip("Screen units per pixel of the DEBUG button.")]
+        [SerializeField, Min(1)] int toggleScale = 7;
+        [Tooltip("Screen units per pixel of the panel and button frames (how thick the black line is).")]
+        [SerializeField, Min(1)] int frameScale = 5;
 
         const int TapsToUnlock = 5;
         const float TapWindow = 2f; // seconds for all the taps
@@ -66,7 +72,8 @@ namespace GC26.Towerdefence
             if (_panel.activeSelf)
             {
                 _fpsText.text = $"FPS {_fps:0}   ·   {level.State}   ·   wave {level.CurrentWave}/{level.TotalWaves}";
-                SetColor(_godButton, level.GodMode ? OnColor : ButtonColor);
+                if (buttonSheet != null) UiSkin.Apply(_godButton, buttonSheet, level.GodMode ? UiSkin.Green : UiSkin.DebugButton, frameScale, sliced: true);
+                else SetColor(_godButton, level.GodMode ? OnColor : ButtonColor);
             }
         }
 
@@ -134,17 +141,24 @@ namespace GC26.Towerdefence
             var t = (RectTransform)toggle.transform;
             t.anchorMin = t.anchorMax = t.pivot = new Vector2(0f, 0.5f);
             t.anchoredPosition = new Vector2(24f, 0f);
-            t.sizeDelta = new Vector2(170f, 80f);
-            Label(t, "DEBUG", 36f);
+            if (UiSkin.Apply(toggle, buttonSheet, UiSkin.Debug, 1, sliced: false, UiSkin.DebugTrim))
+                t.sizeDelta = new Vector2(UiSkin.DebugTrim.width, UiSkin.DebugTrim.height) * toggleScale;
+            else
+            {
+                t.sizeDelta = new Vector2(170f, 80f);
+                Label(t, "DEBUG", 36f);
+            }
             _toggle = toggle.gameObject;
 
             // Panel next to it.
             var panel = new GameObject("DebugPanel", typeof(RectTransform)).GetComponent<RectTransform>();
             panel.SetParent(safe, false);
             panel.anchorMin = panel.anchorMax = panel.pivot = new Vector2(0f, 0.5f);
-            panel.anchoredPosition = new Vector2(210f, 0f);
+            panel.anchoredPosition = new Vector2(24f + t.sizeDelta.x + 16f, 0f);
             panel.sizeDelta = new Vector2(560f, 780f);
-            panel.gameObject.AddComponent<Image>().color = Panel;
+            var panelImage = panel.gameObject.AddComponent<Image>();
+            panelImage.color = Panel;
+            UiSkin.Apply(panelImage, buttonSheet, UiSkin.DebugPanel, frameScale);
             _panel = panel.gameObject;
 
             _fpsText = Label(panel, "", 30f);
@@ -166,6 +180,7 @@ namespace GC26.Towerdefence
         Button Row(RectTransform panel, ref float y, string text, UnityEngine.Events.UnityAction onClick)
         {
             var button = NewButton(text, panel, ButtonColor, onClick);
+            UiSkin.Apply(button, buttonSheet, UiSkin.DebugButton, frameScale, sliced: true);
             var r = (RectTransform)button.transform;
             r.anchorMin = r.anchorMax = r.pivot = new Vector2(0.5f, 1f);
             r.anchoredPosition = new Vector2(0f, y);

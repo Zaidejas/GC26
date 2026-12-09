@@ -33,6 +33,15 @@ namespace GC26.Towerdefence
         [Tooltip("Screen units per pixel of the drawing (icons use 3: 32 px drawn at 96).")]
         [SerializeField, Min(1f)] float panelPixelScale = 6f;
 
+        [Header("Buttons (optional; replace the plain grey and green buttons)")]
+        [Tooltip("Own button frames (Art/Own/32px/UI_Buttons, see UiSkin): pause, 1x / 2x, and the grey and green " +
+                 "frames behind text buttons and the hint.")]
+        [SerializeField] Texture2D buttonSheet;
+        [Tooltip("Screen units per pixel for the pause and speed buttons (32 px drawn at 128).")]
+        [SerializeField, Min(1)] int iconButtonScale = 4;
+        [Tooltip("Screen units per pixel of the frame of text buttons and the hint (how thick the black line is).")]
+        [SerializeField, Min(1)] int textButtonScale = 5;
+
         [Header("Start wave button (optional; replaces the green button)")]
         [Tooltip("Button frames side by side, square (e.g. Art/Own/32px/Button_Go). They blink while the wave can be started.")]
         [SerializeField] Texture2D startButtonSheet;
@@ -150,7 +159,13 @@ namespace GC26.Towerdefence
         bool _paused;
         float _speed = 1f;
         TMP_Text _speedLabel;
+        Image _speedImage;
         TMP_Text _hint;
+        RectTransform _hintBox;
+        string _hintShown;
+        float _hintWidth;
+        static Texture2D _sheet;
+        static int _textScale = 5;
         SettingsView _settings;
 
         public bool IsPaused => _paused;
@@ -265,13 +280,34 @@ namespace GC26.Towerdefence
             UpdateResultScreen();
 
             _speedLabel.text = _speed > 1f ? "2x" : "1x";
-            _hint.text = level.State switch
+            if (_speedImage != null)
+                _speedImage.sprite = UiSkin.Frame(_sheet, _speed > 1f ? UiSkin.Speed2 : UiSkin.Speed1);
+            SetHint(level.State switch
             {
                 LevelState.Build when level.CurrentWave == 0 => "Tap a grey square to build a tower, then press GO",
                 LevelState.Build => "Tap a tower to upgrade or sell it. Start early for bonus crystals",
                 LevelState.Wave => "Tap a tower to change its target",
                 _ => "",
-            };
+            });
+        }
+
+        /// <summary>
+        /// The hint line. With the button sheet it sits on a grey frame just big enough for the text
+        /// (wrapped to the free width left of the start button); the frame hides when there is no hint.
+        /// </summary>
+        void SetHint(string text)
+        {
+            float width = ((RectTransform)_hintBox.parent).rect.width;
+            if (text == _hintShown && Mathf.Approximately(width, _hintWidth)) return;
+            _hintShown = text;
+            _hintWidth = width;
+            _hint.text = text;
+            var box = _hintBox.GetComponent<Image>();
+            if (box == null || box.sprite == null) return;
+            box.enabled = !string.IsNullOrEmpty(text);
+            const float padX = 28f, padY = 16f;
+            var size = _hint.GetPreferredValues(text, Mathf.Max(50f, width - 2f * padX), 0f);
+            _hintBox.sizeDelta = new Vector2(Mathf.Min(width, size.x + 2f * padX), size.y + 2f * padY);
         }
 
         /// <summary>
@@ -601,6 +637,8 @@ namespace GC26.Towerdefence
             canvasGo.AddComponent<GraphicRaycaster>();
 
             CutPanels();
+            _sheet = buttonSheet;
+            _textScale = textButtonScale;
             _safeArea = NewRect("SafeArea", canvasGo.transform);
             Stretch(_safeArea);
             _dropLayer = NewRect("CrystalDrops", canvasGo.transform);
@@ -644,22 +682,46 @@ namespace GC26.Towerdefence
             Stretch(_wave.rectTransform);
 
             // Top right: pause (two bars).
-            var pause = NewButton("Pause", _safeArea, new Vector2(1f, 1f), new Vector2(-m, -m), new Vector2(110f, 110f), Grey);
+            float iconSize = buttonSheet != null ? UiSkin.FrameSize * iconButtonScale : 110f;
+            var pause = NewButton("Pause", _safeArea, new Vector2(1f, 1f), new Vector2(-m, -m), new Vector2(iconSize, iconSize), Grey);
             pause.onClick.AddListener(() => SetPaused(true));
-            Bar(pause.transform, -16f);
-            Bar(pause.transform, 16f);
+            if (!UiSkin.Apply(pause, buttonSheet, UiSkin.Pause, 1, sliced: false))
+            {
+                Bar(pause.transform, -16f);
+                Bar(pause.transform, 16f);
+            }
 
-            // Left of pause: game speed 1x / 2x.
-            var speed = NewButton("Speed", _safeArea, new Vector2(1f, 1f), new Vector2(-m - 110f - 16f, -m), new Vector2(130f, 110f), Grey);
+            // Left of pause: game speed 1x / 2x (the drawing, or a text label without the sheet).
+            var speed = NewButton("Speed", _safeArea, new Vector2(1f, 1f), new Vector2(-m - iconSize - 16f, -m),
+                buttonSheet != null ? new Vector2(iconSize, iconSize) : new Vector2(130f, 110f), Grey);
             speed.onClick.AddListener(ToggleSpeed);
             _speedLabel = Label("Label", speed.transform, 52f, TextAlignmentOptions.Center, Color.white);
             _speedLabel.fontStyle = FontStyles.Bold;
             Stretch(_speedLabel.rectTransform);
+            if (UiSkin.Apply(speed, buttonSheet, UiSkin.Speed1, 1, sliced: false))
+            {
+                _speedImage = (Image)speed.targetGraphic;
+                _speedLabel.gameObject.SetActive(false);
+            }
 
-            // Bottom: what to do next (left of the start button).
-            _hint = Label("Hint", _safeArea, 38f, TextAlignmentOptions.Center, new Color(1f, 1f, 1f, 0.85f));
+            // Bottom: what to do next (left of the start button), on a grey frame that fits the text.
+            var hintArea = NewRect("HintArea", _safeArea);
+            Place(hintArea, Vector2.zero, new Vector2(1f, 0f), new Vector2(m, m), new Vector2(-m - 200f - 24f, m + 140f));
+            _hintBox = NewRect("Hint", hintArea);
+            _hintBox.anchorMin = _hintBox.anchorMax = _hintBox.pivot = new Vector2(0.5f, 0f);
+            _hintBox.sizeDelta = new Vector2(0f, 110f);
+            var hintImage = _hintBox.gameObject.AddComponent<Image>();
+            hintImage.raycastTarget = false;
+            if (!UiSkin.Apply(hintImage, buttonSheet, UiSkin.Plain, textButtonScale)) hintImage.enabled = false;
+            _hint = Label("Text", _hintBox, 38f, TextAlignmentOptions.Center, new Color(1f, 1f, 1f, 0.9f));
             _hint.textWrappingMode = TextWrappingModes.Normal;
-            Place(_hint.rectTransform, Vector2.zero, new Vector2(1f, 0f), new Vector2(m, m), new Vector2(-m - 200f - 24f, m + 110f));
+            if (hintImage.enabled) Place(_hint.rectTransform, Vector2.zero, Vector2.one, new Vector2(28f, 16f), new Vector2(-28f, -16f));
+            else
+            {
+                // No sheet: the old plain text over the whole free width.
+                Place(_hintBox, Vector2.zero, new Vector2(1f, 0f), Vector2.zero, new Vector2(0f, 110f));
+                Stretch(_hint.rectTransform);
+            }
 
             // Bottom right: start wave (play triangle) with the build timer above it.
             _startButton = NewButton("StartWave", _safeArea, new Vector2(1f, 0f), new Vector2(-m, m), new Vector2(200f, 200f), Green);
@@ -677,6 +739,7 @@ namespace GC26.Towerdefence
                 _startFrames = CutFrames(startButtonSheet, startButtonFrameSize);
                 _startImage = _startButton.GetComponent<Image>();
                 _startImage.sprite = _startFrames[0];
+                _startImage.type = Image.Type.Simple;
                 ((RectTransform)_startButton.transform).sizeDelta = Vector2.one * startButtonFrameSize * startButtonPixelScale;
                 var colors = _startButton.colors;
                 colors.normalColor = colors.selectedColor = Color.white;
@@ -981,6 +1044,16 @@ namespace GC26.Towerdefence
             colors.disabledColor = new Color(0.3f, 0.3f, 0.3f, 0.75f);
             colors.colorMultiplier = 1f;
             button.colors = colors;
+
+            // Own art: the green frame for green buttons, the grey one for the rest (other colours tint it).
+            bool green = color == Green;
+            if (UiSkin.Apply(button, _sheet, green ? UiSkin.Green : UiSkin.Plain, _textScale, sliced: true)
+                && !green && color != Grey)
+            {
+                var tint = color / Mathf.Max(0.01f, Mathf.Max(color.r, color.g, color.b));
+                tint.a = 1f;
+                UiSkin.Tint(button, tint);
+            }
             return button;
         }
 
