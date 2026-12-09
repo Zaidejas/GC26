@@ -378,6 +378,8 @@ namespace GC26._2048Nastya
             hud.SetUndoAvailable(_state.CanUndo && !_state.IsOver && !_state.AutoplayDue);
             if (spawned is TileSpawn2048 s && Rune2048.IsRune(s.Tile.Value) && _tutorial == null)
                 hud.ShowHint(true, RuneHint(s.Tile.Value, Rune2048.Count(_state.Board.Size)));
+            if (Rune2048.MadeClash(_result) && _tutorial == null)
+                hud.ShowHint(true, $"Different runes froze! Tap the ice to thaw it for {Rune2048.ThawPrice} points.");
             if (!hadNewBest && _state.NewBest) AddGems(Gems2048.NewBestReward); // once per game, play goes on
             _save.SaveGame(_state); // a finished game removes the save instead
             PlayMoveSound();
@@ -445,7 +447,7 @@ namespace GC26._2048Nastya
             (Rune2048.Part2, 1) => "The second rune part! Join it with the first one.",
             (Rune2048.Part3, 1) => "The last rune part! Join it to the first two to finish the rune.",
             (Rune2048.Part1, _) => "A part of the rune of completion! Join rune parts in the order they appear.",
-            (Rune2048.Part2, _) => "The rune of transformation comes too! Join parts only with their own rune: mixing runes ends the game.",
+            (Rune2048.Part2, _) => "The rune of transformation comes too! Join parts only with their own rune: mixed runes freeze.",
             (Rune2048.Part3, _) => "The last part of the rune of completion, and a new part of the rune of transformation!",
             (Rune2048.Rune2Part3, 2) => "The last part of the rune of transformation!",
             (Rune2048.Rune2Part3, _) => "The last part of the rune of transformation, and the rune of movement comes!",
@@ -516,7 +518,12 @@ namespace GC26._2048Nastya
         /// </summary>
         public void PickTile(int x, int y)
         {
-            if (_pick == Pick.None || _exited || overlays.IsOpen || hud.IsConfirmOpen || boardView.IsAnimating) return;
+            if (_pick == Pick.None)
+            {
+                AskThaw(x, y);
+                return;
+            }
+            if (_exited || overlays.IsOpen || hud.IsConfirmOpen || boardView.IsAnimating) return;
             bool empty = _state.Board.IsEmpty(x, y);
             switch (_pick)
             {
@@ -548,6 +555,35 @@ namespace GC26._2048Nastya
                     FinishPicking(AskTransform);
                     return;
             }
+        }
+
+        /// <summary>A tap on a frozen tile (two runes clashed): offers to thaw it for <see cref="Rune2048.ThawPrice"/> points.</summary>
+        void AskThaw(int x, int y)
+        {
+            if (!CanPlay || SplashBlocking || boardView.IsAnimating || _state.AutoplayDue) return;
+            if (!(_state.Board.Get(x, y) is Tile2048 t) || !Rune2048.IsClash(t.Value)) return;
+            if (_state.Score < Rune2048.ThawPrice)
+                hud.ShowConfirm("Not enough points", $"A thaw costs {Rune2048.ThawPrice} points. You have {_state.Score}.", "OK", null);
+            else
+                hud.ShowConfirm("Thaw the runes?", $"It costs {Rune2048.ThawPrice} points. The two parts come back apart from each other.",
+                    "Thaw", () => Thaw(x, y));
+        }
+
+        void Thaw(int x, int y)
+        {
+            if (!_state.Thaw(x, y, _spawner, out var first, out var second))
+            {
+                hud.ShowConfirm("No room", "The parts need two free cells apart from each other. Make some room first.", "OK", null);
+                return;
+            }
+            hud.SetScore(_state.Score, _state.Best);
+            hud.SetUndoAvailable(false);
+            if (_tutorial == null) hud.ShowHint(false);
+            _save.SaveGame(_state);
+            if (sfx != null) sfx.Slide();
+            _runeResult.Clear();
+            _runeResult.Moved = true;
+            boardView.Play(_runeResult, first, _state.Board, () => { if (_state.IsOver) ShowGameOver(); }, second);
         }
 
         /// <summary>The rune did its work on the board: save, animate, then <paramref name="next"/>.</summary>
@@ -610,7 +646,7 @@ namespace GC26._2048Nastya
             _buffered = null;
             _save.Flush();
             if (sfx != null) sfx.Lose();
-            overlays.ShowGameOver(_state.Score, _state.Best, _state.Clashed);
+            overlays.ShowGameOver(_state.Score, _state.Best);
             UpdateInput();
         }
 

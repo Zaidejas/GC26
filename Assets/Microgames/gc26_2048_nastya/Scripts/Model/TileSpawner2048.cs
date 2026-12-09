@@ -98,6 +98,41 @@ namespace GC26._2048Nastya
         }
 
         /// <summary>
+        /// A thaw: places parts <paramref name="a"/> and <paramref name="b"/> in a random pair of empty cells in different
+        /// rows and columns, with at least one cell between them, so the next move cannot join them. False (nothing
+        /// placed) when there is no such pair.
+        /// </summary>
+        public bool SpawnApart(Board2048 board, int a, int b, out TileSpawn2048 first, out TileSpawn2048 second)
+        {
+            first = second = default;
+            int cells = board.Size * board.Size, pairs = 0;
+            for (int i = 0; i < cells; i++)
+                for (int j = 0; j < cells; j++)
+                    if (Apart(board, i, j)) pairs++;
+            if (pairs == 0) return false;
+
+            int pick = _rng.Next(pairs), n = board.Size;
+            for (int i = 0; i < cells; i++)
+            {
+                for (int j = 0; j < cells; j++)
+                {
+                    if (!Apart(board, i, j) || pick-- != 0) continue;
+                    first = new TileSpawn2048(board.Place(i % n, i / n, a), i % n, i / n);
+                    second = new TileSpawn2048(board.Place(j % n, j / n, b), j % n, j / n);
+                    return true;
+                }
+            }
+            return false; // unreachable: pairs > 0
+        }
+
+        static bool Apart(Board2048 board, int i, int j)
+        {
+            int n = board.Size, x1 = i % n, y1 = i / n, x2 = j % n, y2 = j / n;
+            return x1 != x2 && y1 != y2 && (Math.Abs(x1 - x2) >= 2 || Math.Abs(y1 - y2) >= 2)
+                   && board.IsEmpty(x1, y1) && board.IsEmpty(x2, y2);
+        }
+
+        /// <summary>
         /// While the rune plays: a copy of the smallest number that touches an empty cell, next to it. The new tile
         /// always has an equal neighbour, so the game can never end before the goal, and the tiles keep growing.
         /// </summary>

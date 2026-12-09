@@ -4,7 +4,7 @@ namespace GC26._2048Nastya
     /// The runes of the levels. Pure C#. Level 1 (4×4): rune I, completion. Level 2 (6×6): I and II, transformation.
     /// Level 3 (8×8): I, II and III, movement. Each rune has three parts that appear step by step (<see cref="Due"/>)
     /// and join only in the order they appeared: part 1 + part 2, then (1+2) + part 3. Parts of different runes do
-    /// join, but that clash ends the game. Rune tiles live on the board as negative values: minus a bit mask of the
+    /// join into a frozen tile (a clash) that joins nothing; tapping it thaws it for <see cref="ThawPrice"/> points. Rune tiles live on the board as negative values: minus a bit mask of the
     /// parts they hold, bits 0-2 for rune I, 3-5 for rune II, 6-8 for rune III.
     /// </summary>
     public static class Rune2048
@@ -18,8 +18,35 @@ namespace GC26._2048Nastya
         // Rune III, movement (level 3): a chosen tile goes to any empty cell.
         public const int Rune3Part1 = -64, Rune3Part2 = -128, Rune3Part12 = -192, Rune3Part3 = -256, Rune3Full = -448;
 
-        /// <summary>Two parts of different runes joined: game over.</summary>
+        /// <summary>
+        /// The flag of a frozen tile: two parts of different runes joined. The tile is minus (512 | both parts' bits),
+        /// so thawing (<see cref="Unfreeze"/>) gives both parts back.
+        /// </summary>
         public const int Clash = -512;
+
+        /// <summary>Points a thaw of a frozen tile costs.</summary>
+        public const int ThawPrice = 100;
+
+        /// <summary>A frozen tile: the clash flag and the parts of exactly two different runes.</summary>
+        public static bool IsClash(int value)
+        {
+            if (value >= 0 || value <= -1024 || (-value & 512) == 0) return false;
+            int m = -value;
+            return ((m & 7) != 0 ? 1 : 0) + ((m & 0x38) != 0 ? 1 : 0) + ((m & 0x1C0) != 0 ? 1 : 0) == 2;
+        }
+
+        /// <summary>The two parts a frozen tile holds, rune I before II before III.</summary>
+        public static (int, int) Unfreeze(int value)
+        {
+            int m = -value, a = 0, b = 0;
+            foreach (int group in new[] { 7, 0x38, 0x1C0 })
+            {
+                if ((m & group) == 0) continue;
+                if (a == 0) a = -(m & group);
+                else b = -(m & group);
+            }
+            return (a, b);
+        }
 
         /// <summary>Moves after a step's parts appear: if the pair is still apart by then, the next part comes anyway.</summary>
         public const int Part3AfterMoves = 15;
@@ -38,7 +65,7 @@ namespace GC26._2048Nastya
 
         public static bool IsRune(int value)
         {
-            if (value == Clash) return true;
+            if (IsClash(value)) return true;
             if (value >= 0 || value < Rune3Full) return false;
             int m = -value, groups = ((m & 7) != 0 ? 1 : 0) + ((m & 0x38) != 0 ? 1 : 0) + ((m & 0x1C0) != 0 ? 1 : 0);
             if (groups != 1) return false; // pieces of two runes never make one tile
@@ -47,21 +74,21 @@ namespace GC26._2048Nastya
         }
 
         /// <summary>0 for rune I, 1 for rune II, 2 for rune III (for a rune value that is not <see cref="Clash"/>).</summary>
-        public static int Which(int value) => -value >= 64 ? 2 : -value >= 8 ? 1 : 0;
+        public static int Which(int value) => IsClash(value) ? 0 : -value >= 64 ? 2 : -value >= 8 ? 1 : 0;
 
         /// <summary>The parts a rune tile holds, as bits 0-2 (part 1, 2, 3) of its own rune.</summary>
-        public static int Parts(int value) => value == Clash ? 0 : (-value) >> (3 * Which(value));
+        public static int Parts(int value) => IsClash(value) ? 0 : (-value) >> (3 * Which(value));
 
         /// <summary>
         /// The tile that two tiles in a line merge into, or 0 when they do not merge. Numbers: equal ones double.
         /// One rune: two parts with no common piece that make 1+2 or 1+2+3, so 1+3 and 2+3 never join.
-        /// Different runes: they clash. Nothing joins a clash.
+        /// Different runes: they freeze into a clash tile that keeps both. Nothing joins a clash.
         /// </summary>
         public static int Merge(int a, int b)
         {
             if (a > 0 || b > 0) return a == b ? a * 2 : 0;
-            if (a == Clash || b == Clash) return 0;
-            if (Which(a) != Which(b)) return Clash;
+            if (IsClash(a) || IsClash(b)) return 0;
+            if (Which(a) != Which(b)) return -(512 | -a | -b);
             int pa = Parts(a), pb = Parts(b), p = pa | pb;
             return (pa & pb) == 0 && (p == 3 || p == 7) ? -(p << (3 * Which(a))) : 0;
         }
@@ -71,6 +98,14 @@ namespace GC26._2048Nastya
         {
             foreach (var merge in result.Merges)
                 if (merge.NewTile.Value == value) return true;
+            return false;
+        }
+
+        /// <summary>The move froze two parts of different runes.</summary>
+        public static bool MadeClash(MoveResult2048 result)
+        {
+            foreach (var merge in result.Merges)
+                if (IsClash(merge.NewTile.Value)) return true;
             return false;
         }
 

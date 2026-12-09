@@ -31,7 +31,7 @@ namespace GC26._2048Nastya
         public bool IsPulsing => enabled && Glow > 0f && (Value >= GameState2048.WinValue || Rune2048.IsRune(Value));
 
         // Rune tiles take their colours from the rune theme (RuneThemes2048), not the game theme.
-        static readonly Color ClashColor = Theme2048.Hex(0x8E1B2B);
+        static readonly Color ClashColor = Theme2048.Hex(0x5FA8D3); // ice
 
         Color _glowColor;
         Image[] _strokes; // the rune drawn in strokes, made on the first rune tile
@@ -73,11 +73,11 @@ namespace GC26._2048Nastya
 
         /// <summary>
         /// A rune part: its rune's dark tile, its strokes, a pulsing glow in the stroke colour; the whole rune glows
-        /// stronger. A clash of two runes is a red tile with an X.
+        /// stronger. A clash of two runes is frozen: an icy tile with an X; a tap thaws it.
         /// </summary>
         void SetRune(int value, float tileSize)
         {
-            bool clash = value == Rune2048.Clash;
+            bool clash = Rune2048.IsClash(value);
             int rune = clash ? 0 : Rune2048.Which(value);
             bool full = !clash && Rune2048.Parts(value) == 7;
             var ink = clash ? Color.white : RuneThemes2048.Ink(rune);

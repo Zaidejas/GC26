@@ -73,6 +73,7 @@ final class GameView extends View {
     private final List<float[]> slides = new ArrayList<>(); // fromX, fromY, toX, toY, value
     private final List<Integer> popIds = new ArrayList<>();
     private int spawnId;
+    private static final int ICE = 0xFF5FA8D3;
     private static final float MERGE_POP = 1.2f;
 
     // Invalid move bump
@@ -284,6 +285,8 @@ final class GameView extends View {
             }
             return false;
         }
+        if (Model.Rune.madeClash(result) && tutorial == null)
+            hint = "Different runes froze! Tap the ice to thaw it for " + Model.Rune.THAW_PRICE + " points.";
         if (!hadNewBest && state.newBest) addGems(1); // once per game, play goes on
         save.saveGame(state); // a finished game removes the save instead
         playMoveSound();
@@ -307,7 +310,7 @@ final class GameView extends View {
     private void onMoveShown() {
         advanceTutorial();
         if (open == Kind.GOAL) return;
-        if (state.shouldShowWin(result)) {
+        if (result.moved && state.shouldShowWin()) {
             state.wonShown = true;
             buffered = null;
             save.saveGame(state);
@@ -607,7 +610,8 @@ final class GameView extends View {
                     swiping = false;
                     float dx = x - swipeX, dy = y - swipeY;
                     float min = Math.min(getWidth(), getHeight()) * 0.05f;
-                    if (dx * dx + dy * dy >= min * min && (dx != 0 || dy != 0))
+                    if (dx * dx + dy * dy < min * min) tapCell(x, y);
+                    else
                         onMoveInput(Math.abs(dx) >= Math.abs(dy)
                                 ? (dx >= 0 ? Model.Dir.RIGHT : Model.Dir.LEFT)
                                 : (dy >= 0 ? Model.Dir.DOWN : Model.Dir.UP));
@@ -620,6 +624,37 @@ final class GameView extends View {
                 return true;
         }
         return true;
+    }
+
+    /** A tap on the board: a frozen tile there offers a thaw for THAW_PRICE points. */
+    private void tapCell(float px, float py) {
+        if (!canPlay() || splashBlocking() || animating) return;
+        int n = state.board.size;
+        float half = cell() / 2;
+        for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) {
+            if (Math.abs(px - cellX(x)) > half || Math.abs(py - cellY(y)) > half) continue;
+            Model.Tile t = state.board.get(x, y);
+            if (t == null || !Model.Rune.isClash(t.value)) return;
+            final int fx = x, fy = y;
+            if (state.score < Model.Rune.THAW_PRICE)
+                showConfirm("Not enough points", "A thaw costs " + Model.Rune.THAW_PRICE + " points. You have " + state.score + ".", "OK", null);
+            else
+                showConfirm("Thaw the runes?", "It costs " + Model.Rune.THAW_PRICE + " points. The two parts come back apart from each other.",
+                        "Thaw", () -> thaw(fx, fy));
+            return;
+        }
+    }
+
+    private void thaw(int x, int y) {
+        if (state.thaw(x, y, spawner) == null) {
+            showConfirm("No room", "The parts need two free cells apart from each other. Make some room first.", "OK", null);
+            return;
+        }
+        if (tutorial == null) hint = null;
+        save.saveGame(state);
+        sfx.click();
+        if (state.isOver) showGameOver();
+        invalidate();
     }
 
     /** Keyboard (emulator, Chromebook, a phone with a keyboard): arrows / WASD, Esc, N, U. */
@@ -836,6 +871,14 @@ final class GameView extends View {
 
     private void drawTile(Canvas c, int value, float gx, float gy, float scale, float t) {
         if (scale <= 0.001f) return;
+        if (Model.Rune.isClash(value)) { // two runes froze: an ice tile with an X, a tap thaws it
+            float cx = cellX(gx), cy = cellY(gy), cs = cell(), half = cs * scale / 2;
+            fill.setColor(ICE);
+            tmp.set(cx - half, cy - half, cx + half, cy + half);
+            c.drawRoundRect(tmp, cs * 0.1f * scale, cs * 0.1f * scale, fill);
+            drawFit(c, "X", cx, cy, 110f * cs / 220f * scale, 0xFFFFFFFF, cs * 0.9f * scale);
+            return;
+        }
         int i = theme.styleIndex(value);
         float cx = cellX(gx), cy = cellY(gy), cs = cell(), half = cs * scale / 2;
         float glow = theme.tileGlow[i];

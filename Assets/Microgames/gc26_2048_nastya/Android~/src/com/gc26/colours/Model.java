@@ -64,14 +64,36 @@ final class Model {
     /**
      * The runes of the levels (port of Rune2048). Level 1 (4x4): rune I, completion. Level 2 (6x6): I and II,
      * transformation. Level 3 (8x8): I, II and III, movement. Rune tiles are negative values: minus a bit mask of the
-     * parts they hold, bits 0-2 rune I, 3-5 rune II, 6-8 rune III. Parts join in order; parts of different runes clash.
+     * parts they hold, bits 0-2 rune I, 3-5 rune II, 6-8 rune III. Parts join in order; parts of different runes freeze
+     * into one ice tile, minus (512 | both parts' bits), that a tap thaws for THAW_PRICE points.
      */
     static final class Rune {
         private Rune() {}
         static final int PART1 = -1, PART2 = -2, PART12 = -3, PART3 = -4, FULL = -7;
         static final int R2_PART1 = -8, R2_PART2 = -16, R2_PART12 = -24, R2_PART3 = -32, R2_FULL = -56;
         static final int R3_PART1 = -64, R3_PART2 = -128, R3_PART12 = -192, R3_PART3 = -256, R3_FULL = -448;
-        static final int CLASH = -512;
+        static final int CLASH = -512, THAW_PRICE = 100;
+
+        /** A frozen tile: the clash flag and the parts of exactly two different runes. */
+        static boolean isClash(int value) {
+            if (value >= 0 || value <= -1024 || (-value & 512) == 0) return false;
+            int m = -value;
+            return ((m & 7) != 0 ? 1 : 0) + ((m & 0x38) != 0 ? 1 : 0) + ((m & 0x1C0) != 0 ? 1 : 0) == 2;
+        }
+
+        /** The two parts a frozen tile holds, rune I before II before III. */
+        static int[] unfreeze(int value) {
+            int m = -value;
+            int[] parts = new int[2];
+            int n = 0;
+            for (int group : new int[]{7, 0x38, 0x1C0}) if ((m & group) != 0 && n < 2) parts[n++] = -(m & group);
+            return parts;
+        }
+
+        static boolean madeClash(MoveResult r) {
+            for (TileMerge m : r.merges) if (isClash(m.tile.value)) return true;
+            return false;
+        }
         static final int PART3_AFTER_MOVES = 15, FAST_AFTER_MOVES = 10;
 
         static int count(int size) { return size == 4 ? 1 : size == 6 ? 2 : size == 8 ? 3 : 0; }
@@ -79,7 +101,7 @@ final class Model {
         static int fullOf(int rune) { return -(7 << (3 * rune)); }
 
         static boolean isRune(int value) {
-            if (value == CLASH) return true;
+            if (isClash(value)) return true;
             if (value >= 0 || value < R3_FULL) return false;
             int m = -value, groups = ((m & 7) != 0 ? 1 : 0) + ((m & 0x38) != 0 ? 1 : 0) + ((m & 0x1C0) != 0 ? 1 : 0);
             if (groups != 1) return false;
@@ -87,14 +109,14 @@ final class Model {
             return p == 1 || p == 2 || p == 3 || p == 4 || p == 7;
         }
 
-        static int which(int value) { return -value >= 64 ? 2 : -value >= 8 ? 1 : 0; }
-        static int parts(int value) { return value == CLASH ? 0 : (-value) >> (3 * which(value)); }
+        static int which(int value) { return isClash(value) ? 0 : -value >= 64 ? 2 : -value >= 8 ? 1 : 0; }
+        static int parts(int value) { return isClash(value) ? 0 : (-value) >> (3 * which(value)); }
 
         /** What two tiles in a line merge into, 0 = no merge. */
         static int merge(int a, int b) {
             if (a > 0 || b > 0) return a == b ? a * 2 : 0;
-            if (a == CLASH || b == CLASH) return 0;
-            if (which(a) != which(b)) return CLASH;
+            if (isClash(a) || isClash(b)) return 0;
+            if (which(a) != which(b)) return -(512 | -a | -b);
             int pa = parts(a), pb = parts(b), p = pa | pb;
             return (pa & pb) == 0 && (p == 3 || p == 7) ? -(p << (3 * which(a))) : 0;
         }
@@ -354,6 +376,28 @@ final class Model {
             return null;
         }
 
+        /**
+         * A thaw: puts parts a and b in a random pair of empty cells in different rows and columns with a cell
+         * between them, so the next move cannot join them. Null (nothing placed) when there is no such pair.
+         */
+        Spawn[] spawnApart(Board board, int a, int b) {
+            int cells = board.size * board.size, pairs = 0, n = board.size;
+            for (int i = 0; i < cells; i++) for (int j = 0; j < cells; j++) if (apart(board, i, j)) pairs++;
+            if (pairs == 0) return null;
+            int pick = rng.nextInt(pairs);
+            for (int i = 0; i < cells; i++) for (int j = 0; j < cells; j++)
+                if (apart(board, i, j) && pick-- == 0)
+                    return new Spawn[]{new Spawn(board.place(i % n, i / n, a), i % n, i / n),
+                            new Spawn(board.place(j % n, j / n, b), j % n, j / n)};
+            return null;
+        }
+
+        private static boolean apart(Board board, int i, int j) {
+            int n = board.size, x1 = i % n, y1 = i / n, x2 = j % n, y2 = j / n;
+            return x1 != x2 && y1 != y2 && (Math.abs(x1 - x2) >= 2 || Math.abs(y1 - y2) >= 2)
+                    && board.isEmpty(x1, y1) && board.isEmpty(x2, y2);
+        }
+
         /** While the rune plays: a copy of the smallest number touching an empty cell, next to it (never game over). */
         Spawn spawnBlessed(Board board) {
             int value = Integer.MAX_VALUE, count = 0;
@@ -454,17 +498,15 @@ final class Model {
             }
             if (Rune.made(result, Rune.R2_FULL)) rune2Done = true;
             if (Rune.made(result, Rune.R3_FULL)) rune3Done = true;
-            boolean clash = Rune.made(result, Rune.CLASH);
-
             extraSpawn = null;
-            int[] parts = clash ? null : Rune.due(board.size, runeStep, board.maxValue(), score, runeTimer, board);
+            int[] parts = Rune.due(board.size, runeStep, board.maxValue(), score, runeTimer, board);
             if (parts != null && board.emptyCount() >= parts.length) { // else the parts wait for a move with room
                 spawned[0] = spawner.spawnValue(board, parts[0]);
                 if (parts.length > 1) extraSpawn = spawner.spawnValue(board, parts[1]);
                 runeStep++;
                 runeTimer = 0;
             } else spawned[0] = auto ? spawner.spawnBlessed(board) : spawner.spawn(board, !result.merges.isEmpty());
-            isOver = clash || !board.hasMoves();
+            isOver = !board.hasMoves();
             return true;
         }
 
@@ -480,7 +522,22 @@ final class Model {
                     && board.maxValue() < goal();
         }
 
-        boolean clashed() { return board.contains(Rune.CLASH); }
+        /**
+         * Thaws the frozen tile at (x, y) for THAW_PRICE points: its two parts come back apart (Spawner.spawnApart).
+         * The undo step is dropped. Null (nothing changes) without the points, a frozen tile there, or room.
+         */
+        Spawn[] thaw(int x, int y, Spawner spawner) {
+            Tile t = board.get(x, y);
+            if (score < Rune.THAW_PRICE || t == null || !Rune.isClash(t.value)) return null;
+            int[] parts = Rune.unfreeze(t.value);
+            board.remove(x, y);
+            Spawn[] placed = spawner.spawnApart(board, parts[0], parts[1]);
+            if (placed == null) { board.place(x, y, t.value); return null; }
+            score -= Rune.THAW_PRICE;
+            undo = null;
+            isOver = !board.hasMoves();
+            return placed;
+        }
 
         void removeFullRunes() {
             for (int y = 0; y < board.size; y++) for (int x = 0; x < board.size; x++) {

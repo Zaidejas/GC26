@@ -141,23 +141,54 @@ namespace GC26._2048Nastya.Tests
             Assert.AreEqual(Q12, Rune2048.Merge(Q1, Q2));
             Assert.AreEqual(Rune2048.Rune2Full, Rune2048.Merge(Q12, Q3));
             Assert.AreEqual(0, Rune2048.Merge(Q1, Q3));
-            Assert.AreEqual(Rune2048.Clash, Rune2048.Merge(P1, Q1));
-            Assert.AreEqual(Rune2048.Clash, Rune2048.Merge(Q12, P12));
-            Assert.AreEqual(0, Rune2048.Merge(Rune2048.Clash, P1));
-            foreach (int v in new[] { P1, P2, P12, P3, Rune2048.Full, Q1, Q2, Q12, Q3, Rune2048.Rune2Full, Rune2048.Clash })
+            int ice = Rune2048.Merge(P1, Q1);
+            Assert.IsTrue(Rune2048.IsClash(ice));
+            Assert.AreEqual((P1, Q1), Rune2048.Unfreeze(ice));
+            Assert.AreEqual((P12, Q12), Rune2048.Unfreeze(Rune2048.Merge(Q12, P12)));
+            Assert.AreEqual(0, Rune2048.Merge(ice, P1));
+            Assert.AreEqual(0, Rune2048.Merge(ice, ice));
+            foreach (int v in new[] { P1, P2, P12, P3, Rune2048.Full, Q1, Q2, Q12, Q3, Rune2048.Rune2Full, ice })
                 Assert.IsTrue(Rune2048.IsRune(v), v.ToString());
             Assert.IsFalse(Rune2048.IsRune(-5), "parts 1 and 3 never make one tile");
             Assert.IsFalse(Rune2048.IsRune(-9), "pieces of both runes never make one tile");
         }
 
         [Test]
-        public void Clash_EndsTheGame()
+        public void Clash_FreezesAndThawsApart()
         {
-            var s = State6(0, (0, 0, P12), (1, 0, Q1), (0, 2, 2));
+            var s = State6(150, (0, 0, P12), (1, 0, Q1), (0, 2, 2));
             s.RuneStep = 4;
             Play(s, Direction2048.Left);
-            Assert.IsTrue(s.Clashed);
-            Assert.IsTrue(s.IsOver);
+            Assert.IsFalse(s.IsOver, "a clash no longer ends the game");
+            var frozen = s.Board.Get(0, 0).Value.Value;
+            Assert.IsTrue(Rune2048.IsClash(frozen));
+
+            for (int seed = 0; seed < 20; seed++)
+            {
+                var copy = new GameState2048(s.Board.Clone(), s.Score);
+                Assert.IsTrue(copy.Thaw(0, 0, new TileSpawner2048(new Random(seed)), out var a, out var b));
+                Assert.AreEqual(50, copy.Score);
+                Assert.AreEqual(P12, a.Tile.Value);
+                Assert.AreEqual(Q1, b.Tile.Value);
+                Assert.AreNotEqual(a.X, b.X);
+                Assert.AreNotEqual(a.Y, b.Y);
+                Assert.IsTrue(Math.Abs(a.X - b.X) >= 2 || Math.Abs(a.Y - b.Y) >= 2, "a cell between them");
+                for (int d = 0; d < 4; d++)
+                {
+                    var next = copy.Board.Clone();
+                    next.Move((Direction2048)d, new MoveResult2048());
+                    Assert.IsFalse(ContainsClash(next), "the next move cannot refreeze them");
+                }
+            }
+
+            var poor = new GameState2048(s.Board.Clone(), 99);
+            Assert.IsFalse(poor.Thaw(0, 0, new TileSpawner2048(new Random(1)), out _, out _), "a thaw costs 100 points");
+        }
+
+        static bool ContainsClash(Board2048 board)
+        {
+            foreach (int v in board.ToValues()) if (Rune2048.IsClash(v)) return true;
+            return false;
         }
 
         [Test]
@@ -261,9 +292,9 @@ namespace GC26._2048Nastya.Tests
             Assert.AreEqual(R12, Rune2048.Merge(R1, R2));
             Assert.AreEqual(Rune2048.Rune3Full, Rune2048.Merge(R3, R12));
             Assert.AreEqual(0, Rune2048.Merge(R2, R3));
-            Assert.AreEqual(Rune2048.Clash, Rune2048.Merge(R1, P1));
-            Assert.AreEqual(Rune2048.Clash, Rune2048.Merge(Q12, R12));
-            Assert.AreEqual(0, Rune2048.Merge(Rune2048.Clash, R1));
+            Assert.AreEqual((P1, R1), Rune2048.Unfreeze(Rune2048.Merge(R1, P1)));
+            Assert.AreEqual((Q12, R12), Rune2048.Unfreeze(Rune2048.Merge(Q12, R12)));
+            Assert.AreEqual(0, Rune2048.Merge(Rune2048.Merge(R1, P1), R1));
             foreach (int v in new[] { R1, R2, R12, R3, Rune2048.Rune3Full })
                 Assert.IsTrue(Rune2048.IsRune(v), v.ToString());
             Assert.IsFalse(Rune2048.IsRune(-(64 | 8)), "pieces of runes II and III never make one tile");

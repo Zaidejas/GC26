@@ -109,8 +109,6 @@ namespace GC26._2048Nastya
         public bool AutoplayDue => RuneApplied && !Board.Contains(Rune2048.Full) && !Board.Contains(Rune2048.Rune2Full)
                                    && !Board.Contains(Rune2048.Rune3Full) && Board.MaxValue() < Goal;
 
-        /// <summary>Two parts of different runes joined on the board: the game is lost.</summary>
-        public bool Clashed => Board.Contains(Rune2048.Clash);
 
         /// <summary>
         /// Plays one move (TDD 5.2, steps 1-4): move, score, spawn, game-over check.
@@ -142,10 +140,8 @@ namespace GC26._2048Nastya
             }
             if (Rune2048.Made(result, Rune2048.Rune2Full)) Rune2Done = true;
             if (Rune2048.Made(result, Rune2048.Rune3Full)) Rune3Done = true;
-            bool clash = Rune2048.Made(result, Rune2048.Clash);
-
             ExtraSpawn = null;
-            var parts = clash ? null : Rune2048.Due(Board.Size, RuneStep, Board.MaxValue(), Score, RuneTimer, Board);
+            var parts = Rune2048.Due(Board.Size, RuneStep, Board.MaxValue(), Score, RuneTimer, Board);
             if (parts != null && Board.EmptyCount() >= parts.Length) // else the parts wait for a move with room
             {
                 spawned = spawner.SpawnValue(Board, parts[0]);
@@ -154,7 +150,7 @@ namespace GC26._2048Nastya
                 RuneTimer = 0;
             }
             else spawned = auto ? spawner.SpawnBlessed(Board) : spawner.Spawn(Board, result.Merges.Count > 0);
-            IsOver = clash || !Board.HasMoves();
+            IsOver = !Board.HasMoves();
             return true;
         }
 
@@ -200,6 +196,28 @@ namespace GC26._2048Nastya
             Undo = null;
             IsOver = !Board.HasMoves();
             return raised;
+        }
+
+        /// <summary>
+        /// Thaws the frozen tile at (x, y) for <see cref="Rune2048.ThawPrice"/> points: its two parts come back in cells
+        /// apart (<see cref="TileSpawner2048.SpawnApart"/>), so the next move cannot freeze them again. The undo step is
+        /// dropped. False (nothing changes) without the points, without a frozen tile there, or without room.
+        /// </summary>
+        public bool Thaw(int x, int y, TileSpawner2048 spawner, out TileSpawn2048 first, out TileSpawn2048 second)
+        {
+            first = second = default;
+            if (Score < Rune2048.ThawPrice || !(Board.Get(x, y) is Tile2048 t) || !Rune2048.IsClash(t.Value)) return false;
+            var (a, b) = Rune2048.Unfreeze(t.Value);
+            Board.Remove(x, y);
+            if (!spawner.SpawnApart(Board, a, b, out first, out second))
+            {
+                Board.Place(x, y, t.Value);
+                return false;
+            }
+            Score -= Rune2048.ThawPrice;
+            Undo = null;
+            IsOver = !Board.HasMoves();
+            return true;
         }
 
         /// <summary>Restores the state before the last valid move. The best score is kept.</summary>
