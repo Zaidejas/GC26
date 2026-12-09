@@ -6,6 +6,8 @@
 #                                 with LINES_APPLE_TEAM set and an iPhone on the cable, also signs, installs and starts it
 #   Assets/Microgames/gc26_lines/Tools~/build.sh android      Android APK (Builds/Android/Lines.apk); installs
 #                                 and starts it on every running Android emulator or connected phone
+#   Assets/Microgames/gc26_lines/Tools~/build.sh windows      Windows EXE (Builds/Windows/Glowcaps.exe) and a zip of its
+#                                 folder (Builds/Glowcaps-Windows.zip); it can't be started on a Mac
 # Options (environment variables):
 #   LINES_SIM=<name or UDID>  which simulated iPhone to use (default: the running one, else "iPhone 18 Pro")
 #   LINES_APPLE_TEAM=<id>     your Apple team ID for signing the iPhone build
@@ -95,6 +97,16 @@ case "${1:-}" in
       echo "Running com.gc26.lines on $DEVICE."
     done
     ;;
+  windows)
+    rm -rf Builds/Windows
+    unity Win64 Windows unity-windows
+    # Unity's debug symbols for crash reports are not part of the game ("DoNotShip").
+    rm -rf Builds/Windows/*_DoNotShip
+    rm -f Builds/Glowcaps-Windows.zip
+    (cd Builds && ditto -c -k --keepParent Windows Glowcaps-Windows.zip)
+    echo "EXE ready: Builds/Windows/Glowcaps.exe"
+    echo "Size: folder $(du -sh Builds/Windows | cut -f1), zip $(du -sh Builds/Glowcaps-Windows.zip | cut -f1)"
+    ;;
   *)
-    sed -n '2,11p' "$0"; exit 1 ;;
+    sed -n '2,13p' "$0"; exit 1 ;;
 esac

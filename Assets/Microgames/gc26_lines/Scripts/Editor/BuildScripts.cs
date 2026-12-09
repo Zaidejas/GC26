@@ -6,8 +6,8 @@ using UnityEngine;
 namespace GC26.Lines.EditorTools
 {
     /// <summary>
-    /// Builds the game on its own, as a phone app, from the command line (Tools~/build.sh calls these):
-    /// an Xcode project for the iOS Simulator, an Xcode project for a real iPhone, and an Android APK.
+    /// Builds the game from the command line (Tools~/build.sh calls these): an Xcode project for the iOS
+    /// Simulator, an Xcode project for a real iPhone, an Android APK and a Windows EXE (exam).
     /// Only our scene goes in (the shared Build Settings are the organiser's), with the phone-app settings
     /// from PhoneAppSettings. Simulator/device choices are put back afterwards, build.sh restores
     /// ProjectSettings, and the editor is switched back to the Mac platform at the end.
@@ -17,6 +17,32 @@ namespace GC26.Lines.EditorTools
         public const string IosSimulatorFolder = "Builds/iOS-Simulator";
         public const string IosDeviceFolder = "Builds/iOS-Device";
         public const string AndroidApk = "Builds/Android/Lines.apk";
+        public const string WindowsExe = "Builds/Windows/Glowcaps.exe";
+
+        /// <summary>
+        /// A Windows EXE (exam: the game as APK and EXE). Starts full screen on the EhuOS desktop, which is laid out
+        /// for a PC monitor; our portrait game opens full screen in it as a centred column. Needs Unity's
+        /// Windows Build Support (Mono). The window settings are shared ones, put back by build.sh.
+        /// </summary>
+        public static void Windows()
+        {
+            if (!BuildPipeline.IsBuildTargetSupported(BuildTargetGroup.Standalone, BuildTarget.StandaloneWindows64))
+            {
+                Fail("Windows Build Support isn't installed in Unity yet (Unity Hub → Installs → Add modules).");
+                return;
+            }
+            PlayerSettings.fullScreenMode = FullScreenMode.FullScreenWindow;
+            PlayerSettings.defaultIsNativeResolution = true;
+            PlayerSettings.resizableWindow = true;
+            PlayerSettings.runInBackground = false;
+            // Smaller EXE (exam: at most 100 MB): unused engine code stripped, DirectX 11 only (no DirectX 12 files).
+            PlayerSettings.SetManagedStrippingLevel(UnityEditor.Build.NamedBuildTarget.Standalone, ManagedStrippingLevel.Medium);
+            PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.StandaloneWindows64, false);
+            PlayerSettings.SetGraphicsAPIs(BuildTarget.StandaloneWindows64, new[] { UnityEngine.Rendering.GraphicsDeviceType.Direct3D11 });
+            ReimportArt(); // so ArtImportSettings' Windows compression is applied to every picture
+            try { Build(BuildTarget.StandaloneWindows64, WindowsExe); }
+            finally { BackToMac(); }
+        }
 
         /// <summary>Xcode project for the iOS Simulator (Apple silicon Macs).</summary>
         public static void IosSimulator() => BuildIos(true, IosSimulatorFolder);
@@ -116,6 +142,12 @@ namespace GC26.Lines.EditorTools
                 Fail($"Lines: {target} build failed ({report.summary.totalErrors} errors).");
             else
                 Debug.Log($"Lines: {target} build finished: {path}");
+        }
+
+        static void ReimportArt()
+        {
+            foreach (var guid in AssetDatabase.FindAssets("t:Texture2D", new[] { ArtImportSettings.Folder.TrimEnd('/') }))
+                AssetDatabase.ImportAsset(AssetDatabase.GUIDToAssetPath(guid), ImportAssetOptions.ForceUpdate);
         }
 
         static void BackToMac()

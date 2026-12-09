@@ -29,6 +29,7 @@ namespace GC26.Lines.EditorTools
                 icon.mipmapEnabled = false;
                 icon.maxTextureSize = 1024;
                 icon.textureCompression = TextureImporterCompression.Uncompressed;
+                CompressForWindows(icon);
                 return;
             }
             bool mushroom = assetPath.StartsWith(MushroomFolder) || assetPath.StartsWith(SpecialsFolder), background = assetPath.StartsWith(BackgroundFolder);
@@ -42,6 +43,23 @@ namespace GC26.Lines.EditorTools
             importer.maxTextureSize = 1024; // exam: no texture in the game over 1024×1024
             if (background) importer.wrapMode = UnityEngine.TextureWrapMode.Clamp; // no colour bleeds in where the halves meet
             importer.textureCompression = mushroom ? TextureImporterCompression.Uncompressed : TextureImporterCompression.CompressedHQ;
+            CompressForWindows(importer);
+        }
+
+        /// <summary>
+        /// Windows only: BC7, a high-quality compression PC graphics cards read directly, so the EXE stays under the
+        /// exam's 100 MB (uncompressed pictures made it 132 MB). Phones keep their own settings.
+        /// </summary>
+        static void CompressForWindows(TextureImporter importer)
+        {
+            importer.SetPlatformTextureSettings(new TextureImporterPlatformSettings
+            {
+                name = "Standalone",
+                overridden = true,
+                maxTextureSize = 1024,
+                format = TextureImporterFormat.BC7,
+                textureCompression = TextureImporterCompression.CompressedHQ,
+            });
         }
     }
 }
