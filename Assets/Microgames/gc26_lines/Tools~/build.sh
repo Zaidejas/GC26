@@ -23,7 +23,7 @@ fi
 # The build sets our phone-app settings (name, app id, icon, splash) and Unity touches other shared
 # settings files too. Those belong to the whole team (RULES.md), so they are copied first and put back
 # exactly as they were once Unity has finished, whether the build worked or not.
-SHARED="ProjectSettings Assets/Settings Packages/packages-lock.json GC26.slnx"
+SHARED="ProjectSettings Assets/Settings Packages/packages-lock.json GC26.slnx Assets/Core/Resources/gc26_registry.json"
 KEEP="$(mktemp -d)"
 for f in $SHARED; do mkdir -p "$KEEP/$(dirname "$f")"; cp -Rp "$f" "$KEEP/$f"; done
 put_back() {

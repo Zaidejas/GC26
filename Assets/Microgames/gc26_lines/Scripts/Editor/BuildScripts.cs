@@ -74,14 +74,39 @@ namespace GC26.Lines.EditorTools
         /// <summary>LINES_FPS=1 makes a test build with the frame-rate meter on screen (task 35); normal builds have none.</summary>
         public const string FpsDefine = "LINES_FPS";
 
+        /// <summary>The shared EhuOS desktop (from main). Our builds start on it, with Lines as its game.</summary>
+        public const string SharedMenuScenePath = "Assets/Core/Scenes/GC26_Menu.unity";
+        /// <summary>LINES_ALONE=1 builds Lines alone, without the EhuOS desktop (e.g. to measure the game by itself).</summary>
+        public const string AloneVariable = "LINES_ALONE";
+
+        /// <summary>
+        /// The scenes of a build: the EhuOS desktop first, then our game (exam: Lobby must lead somewhere, and EhuOS's
+        /// Shut down asks "Are you sure?"). Sync writes the desktop's list of games; build.sh puts that file back after.
+        /// Without the desktop (or with LINES_ALONE=1) only our game, as before.
+        /// </summary>
+        static string[] BuildScenes()
+        {
+            bool alone = Environment.GetEnvironmentVariable(AloneVariable) == "1";
+            if (alone || !System.IO.File.Exists(SharedMenuScenePath))
+            {
+                Debug.Log("Lines: building the game alone");
+                return new[] { ProjectSetup.MainScenePath };
+            }
+            if (!EditorApplication.ExecuteMenuItem("GC26/Sync Microgames"))
+                Fail("Lines: GC26 → Sync Microgames is missing, so the EhuOS desktop wouldn't list the game.");
+            Debug.Log("Lines: building the EhuOS desktop with Lines in it");
+            return new[] { SharedMenuScenePath, ProjectSetup.MainScenePath };
+        }
+
         static void Build(BuildTarget target, string path)
         {
             PhoneAppSettings.Apply();
+            var scenes = BuildScenes();
             bool fps = Environment.GetEnvironmentVariable(FpsDefine) == "1";
             if (fps) Debug.Log("Lines: test build with the frame-rate meter");
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
-                scenes = new[] { ProjectSetup.MainScenePath },
+                scenes = scenes,
                 locationPathName = path,
                 target = target,
                 options = BuildOptions.None,

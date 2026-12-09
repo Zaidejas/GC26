@@ -305,7 +305,7 @@ The game has four screens and four pop-ups (Pause, only in Timed mode, is the fo
 - Every GC26 game has a button back to the shared GC26 menu (the "lobby", where the player picks a game). Ours is in four places: the main menu (top-left, on the gear's line, opposite it), Settings opened from a game, Pause (under Resume) and the game-over pop-up (under everything else, in all its versions).
 - The word is **"Lobby"** in every language (the rule asks for the same word in all games), with an icon of four tiles like the menu's grid of games, so it isn't taken for our house (our own main menu). It is an ordinary silver-lilac button, since gold is kept for each screen's main action. It is at least 12 units tall (the rule: 120 px on a 1080-wide screen) and inside the safe area.
 - It saves the game, then hands the current game's score (0 with no game) to the shared menu, which closes our game. A game in progress stays for Continue; a score waiting on game over goes to the leaderboard at the next launch, as when the app is closed.
-- Our phone builds (and the prototype) run without the shared menu: there Lobby stays visible but does nothing except write a line to the log (agreed with the user).
+- Our phone and Windows builds start on the EhuOS desktop with Glowcaps as its game (agreed Dec 9, 2026, for the exam: every button must work, and leaving the app must ask "Are you sure?"). Lobby goes back to that desktop; EhuOS's own Shut down (its Start menu → Power, or Esc / Back on the desktop) asks "Are you sure?" and closes the app. Only Play in the Unity editor and the prototype run without the desktop: there Lobby just writes a line to the log.
 
 **Esc and Back** (team rule 9; agreed Dec 9, 2026)
 
