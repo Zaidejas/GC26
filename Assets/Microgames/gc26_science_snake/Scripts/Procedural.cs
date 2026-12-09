@@ -339,7 +339,49 @@ namespace GC26.ScienceSnake
         /// <summary>Arrow for the on-screen keys (points up; rotate for other directions). Same shape for every key.</summary>
         public static Sprite Arrow => Cached("arrow", () => { var p = new Pix(64, 64); p.Tri(new Vector2(12, 18), new Vector2(52, 18), new Vector2(32, 48), Color.white); return Make(p, 64); });
         public static Sprite Play => Cached("play", () => { var p = new Pix(64, 64); p.Tri(new Vector2(20, 12), new Vector2(20, 52), new Vector2(54, 32), Color.white); return Make(p, 64); });
-        public static Sprite PauseIcon => Cached("pause", () => { var p = new Pix(64, 64); p.Rect(17, 12, 27, 52, Color.white); p.Rect(37, 12, 47, 52, Color.white); return Make(p, 64); });
+        /// <summary>Menu gear: 8 rounded teeth around a ring with a hole (white, tinted in the UI).</summary>
+        public static Sprite GearIcon => Cached("gear", () =>
+        {
+            var p = new Pix(64, 64);
+            p.Fill((x, y) =>
+            {
+                float dx = x - 32, dy = y - 32, r = Mathf.Sqrt(dx * dx + dy * dy), a = Mathf.Atan2(dy, dx);
+                float tooth = Mathf.Clamp01((Mathf.Cos(a * 8) - .15f) * 2.2f);        // flat-topped teeth
+                float outer = r - (19 + 7 * tooth), hole = 8.5f - r;
+                return Mathf.Max(outer, hole);
+            }, (x, y) => Color.white);
+            return Make(p, 64);
+        });
+
+        /// <summary>Pear (+5 in simple mode): yellow-green, two-lobed body, stem and leaf.</summary>
+        public static Sprite Pear => Cached("pear", () =>
+        {
+            var p = new Pix(128, 128);
+            Color body = Hex("#cddc39"), shade = Hex("#afb42b");
+            p.Circle(64, 44, 34, shade); p.Circle(64, 78, 21, shade);
+            p.Circle(64, 46, 33, body); p.Circle(64, 79, 20, body);
+            p.Fill((x, y) => { float t = Mathf.InverseLerp(44, 79, y); float w = Mathf.Lerp(33, 20, t); return y < 44 || y > 79 ? 99 : Mathf.Abs(x - 64) - w; }, (x, y) => body);
+            p.Circle(52, 52, 8, new Color(1, 1, 1, .45f));
+            var stem = new List<Vector2> { new Vector2(64, 96), new Vector2(66, 108), new Vector2(70, 116) };
+            p.Stroke(stem, 4.5f, 4f, Hex("#5d4037"), Hex("#5d4037"));
+            p.EllipseRot(80, 108, 13, 6.5f, .45f, Hex("#43a047"));
+            return Make(p, 128);
+        });
+
+        /// <summary>Grapes (+10 in simple mode): a purple bunch with a stem and a leaf.</summary>
+        public static Sprite Grapes => Cached("grapes", () =>
+        {
+            var p = new Pix(128, 128);
+            Color dark = Hex("#4a148c"), berry = Hex("#7b1fa2");
+            var berries = new[] { new Vector2(46, 84), new Vector2(64, 86), new Vector2(82, 84), new Vector2(55, 68), new Vector2(73, 68), new Vector2(46, 52), new Vector2(82, 52),
+                                  new Vector2(64, 52), new Vector2(55, 36), new Vector2(73, 36), new Vector2(64, 21) };
+            foreach (var b in berries) p.Circle(b.x, b.y - 1.5f, 11.5f, dark);
+            foreach (var b in berries) { p.Circle(b.x, b.y, 10.5f, berry); p.Circle(b.x - 3.5f, b.y + 3.5f, 3f, new Color(1, 1, 1, .4f)); }
+            p.Stroke(new List<Vector2> { new Vector2(64, 96), new Vector2(64, 106), new Vector2(60, 116) }, 4.5f, 4f, Hex("#5d4037"), Hex("#5d4037"));
+            p.EllipseRot(80, 104, 14, 7, .35f, Hex("#43a047"));
+            return Make(p, 128);
+        });
+
 
         /// <summary>Vertical gradient for the menu background (top → bottom).</summary>
         public static Sprite Gradient(Color top, Color bottom) => Cached("grad" + top + bottom, () =>

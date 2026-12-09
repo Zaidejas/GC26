@@ -17,7 +17,7 @@ namespace GC26.ScienceSnake
     /// One component builds everything at runtime: 2D board (sprites, orthographic camera), uGUI interface, sounds.
     /// Put it on an empty GameObject in an empty scene and press Play.
     /// </summary>
-    public class ScienceSnakeGame : MonoBehaviour, GC26.Core.IMicrogame
+    public partial class ScienceSnakeGame : MonoBehaviour, GC26.Core.IMicrogame
     {
         public const string Id = "gc26_science_snake";
         public const string Version = "2.1";
@@ -31,7 +31,7 @@ namespace GC26.ScienceSnake
         const int MaxLives = 3;
         static readonly Vector2 GreedLife = new Vector2(9, 12), SpawnGap = new Vector2(3, 5);
         static readonly Vector2Int Up = new Vector2Int(0, -1), Down = new Vector2Int(0, 1), Left = new Vector2Int(-1, 0), Right = new Vector2Int(1, 0);
-        static readonly Dictionary<string, int> Points = new Dictionary<string, int> { ["apple"] = 1, ["kitten"] = 5, ["farmer"] = 10 };
+        static readonly Dictionary<string, int> Points = new Dictionary<string, int> { ["apple"] = 1, ["pear"] = 5, ["grapes"] = 10, ["kitten"] = 5, ["farmer"] = 10 };
 
         struct Thresholds { public int tut, walk, see, walkDist, greed; public float starveSec, factSec, textSec; }
         bool test;
@@ -88,6 +88,7 @@ namespace GC26.ScienceSnake
             ["debug"] = "Режим отладки", ["dbgTest"] = "Тестовые пороги", ["dbgTestSub"] = "меньше яблок и времени до концовок", ["dbgFps"] = "Показывать FPS",
             ["dbgWalk"] = "Начать: прогулка", ["dbgGreed"] = "Начать: жадность", ["dbgEvil"] = "Концовка 3 (злая змея)", ["dbgShot"] = "Скриншот",
             ["dbgShotDone"] = "Скриншот сохранён: {0}", ["dbgOpen"] = "Режим отладки: ещё {0}",
+            ["menuTitle"] = "Меню",
         };
         static readonly Dictionary<string, string> UnityEn = new Dictionary<string, string>
         {
@@ -98,6 +99,7 @@ namespace GC26.ScienceSnake
             ["debug"] = "Debug mode", ["dbgTest"] = "Test thresholds", ["dbgTestSub"] = "fewer apples and less time to the endings", ["dbgFps"] = "Show FPS",
             ["dbgWalk"] = "Start: walk", ["dbgGreed"] = "Start: greed", ["dbgEvil"] = "Ending 3 (evil snake)", ["dbgShot"] = "Screenshot",
             ["dbgShotDone"] = "Screenshot saved: {0}", ["dbgOpen"] = "Debug mode: {0} more",
+            ["menuTitle"] = "Menu",
         };
         string T(string key, params object[] a)
         {
@@ -114,7 +116,7 @@ namespace GC26.ScienceSnake
             public string mode, phase;
             public List<Vector2Int> snake = new List<Vector2Int>(), prev = new List<Vector2Int>(), queue = new List<Vector2Int>();
             public Vector2Int dir;
-            public int grow, score, lives;
+            public int grow, score, lives, fruits;   // fruits: eaten in simple mode (speed grows with it, not with points)
             public readonly List<Item> items = new List<Item>();
             public float t, acc, nextSpawn, countdown, evilSpeed, fieldStart = -1f, fieldDone = -1f, spreadAcc;
             public Counters c;
@@ -139,7 +141,7 @@ namespace GC26.ScienceSnake
         Vector2 shakeOffset;
 
         static readonly Dictionary<string, Color> ItemColor = new Dictionary<string, Color>
-        { ["apple"] = UiKit.Hex("#d32f2f"), ["kitten"] = UiKit.Hex("#8e8e8e"), ["farmer"] = UiKit.Hex("#8d6e63") };
+        { ["apple"] = UiKit.Hex("#d32f2f"), ["pear"] = UiKit.Hex("#9e9d24"), ["grapes"] = UiKit.Hex("#7b1fa2"), ["kitten"] = UiKit.Hex("#8e8e8e"), ["farmer"] = UiKit.Hex("#8d6e63") };
 
         struct Pal { public Color head, a, b, eye, outline, pattern; }
         static readonly Dictionary<string, Pal> Palettes = new Dictionary<string, Pal>
@@ -245,7 +247,7 @@ namespace GC26.ScienceSnake
                 Tutorial(0, null, false);
             }
             Log($"start: version {Application.version}, {Application.platform}, {SystemInfo.deviceModel}, screen {Screen.width}x{Screen.height} @{Screen.dpi:0}dpi, quality {QualitySettings.names[QualitySettings.GetQualityLevel()]}, test thresholds {(test ? "ON" : "off")}");
-            // developer shortcut for screenshots/tests: -sstest simple|walk|greed|tut|settings
+            // developer shortcut for screenshots/tests: -sstest simple|fruits|walk|greed|evil|end1|end2|end4|tut|settings
             int i = Array.IndexOf(args, "-sstest");
             if (i >= 0 && i + 1 < args.Length) DevStart(args[i + 1]);
             // -shot <file.png> [-shotDelay sec] [-shotScale n]: save a screenshot (n x the window size) and quit; used for Full HD screenshots
@@ -276,6 +278,10 @@ namespace GC26.ScienceSnake
                 case "walk": NewGame("story", "walk", new Counters { total = 7, dist = 40 }); ShowGame(); Countdown(.6f); G.grow = 9; break;
                 case "greed": NewGame("story", "greed", new Counters { total = 21 }); ShowGame(); Countdown(.6f); G.grow = 14; break;
                 case "evil": NewGame("story", "greed", new Counters { total = TH.greed - 1 }); ShowGame(); G.grow = 12; StartEvil(); Countdown(.6f); break;
+                case "fruits": StartSimple(); G.nextSpawn = 999; SpawnOne("pear", float.PositiveInfinity); SpawnOne("grapes", float.PositiveInfinity); SpawnOne("apple", float.PositiveInfinity); G.score = 45; break;   // all three fruits on the board
+                case "end1": NewGame("story", "walk", new Counters { total = 5 }); ShowGame(); EndingThanks(); break;   // ending cutscenes
+                case "end2": NewGame("story", "walk", new Counters { total = 9 }); ShowGame(); EndingChairs(); break;
+                case "end4": NewGame("story", "tutorial"); ShowGame(); EndingCare(); break;
                 case "tut": Tutorial(0, null, false); break;
                 case "settings": SettingsModal(null); break;
             }
@@ -289,7 +295,7 @@ namespace GC26.ScienceSnake
             HandleInput();
             UpdateFps();
             FxUpdate(dt);
-            if (inGame && G != null) { Tick(dt * slow); Render(); BindMaterials(); }
+            if (inGame && G != null) { CutsceneUpdate(dt); Tick(dt * slow); Render(); BindMaterials(); }
             UpdateToast(dt);
             DemoUpdate(dt);
         }
@@ -504,7 +510,7 @@ namespace GC26.ScienceSnake
         readonly List<Text> floatPool = new List<Text>();
         readonly Dictionary<Vector2Int, PressButton> padKeys = new Dictionary<Vector2Int, PressButton>();
         float toastTimer;
-        const float TopH = 54, FactsH = 150, PadH = 140;
+        const float TopH = 64, FactsH = 150, PadH = 140;
 
         void BuildUI()
         {
@@ -596,38 +602,46 @@ namespace GC26.ScienceSnake
             menuVer.gameObject.AddComponent<Button>().onClick.AddListener(VersionTap);
         }
 
+        /// <summary>Places r across x0..x1 of its parent (with left/right insets) and from top0 to top1 pixels below the parent's top edge.</summary>
+        static void Band(RectTransform r, float x0, float x1, float left, float right, float top0, float top1)
+        {
+            r.anchorMin = new Vector2(x0, 1); r.anchorMax = new Vector2(x1, 1);
+            r.offsetMin = new Vector2(left, -top1); r.offsetMax = new Vector2(-right, -top0);
+        }
+
         void BuildGameScreen()
         {
             gameGO = UiKit.Rect(column, "Game").gameObject;
             UiKit.Stretch((RectTransform)gameGO.transform);
 
-            // top bar: counters on the left, lives and phase in the middle, pause on the right
+            // top bar (approved mock-up v1): big number + small caps line on the left, hearts with the mode name in the middle,
+            // the gear (game menu) on the right; the same 16 px inset on both sides
+            // the three blocks never share space: left 0–32 %, middle 32–68 %, gear in the last 76 px; FitWidth shrinks long texts
+            const float Pad = 16, Gear = 44, Gap = 4;
             var top = UiKit.Image(gameGO.transform, "Top bar", UiKit.G1); UiKit.Top(top.rectTransform, 0, TopH);
-            hud1 = UiKit.Text(top.transform, "Hud1", 17, Color.white, TextAnchor.MiddleLeft, FontStyle.Bold, serif: true);
-            hud1.rectTransform.anchorMin = new Vector2(0, 1); hud1.rectTransform.anchorMax = new Vector2(.42f, 1); hud1.rectTransform.offsetMin = new Vector2(14, -29); hud1.rectTransform.offsetMax = new Vector2(0, -5);
-            hud2 = UiKit.Text(top.transform, "Hud2", 13, new Color(1, 1, 1, .9f), TextAnchor.MiddleLeft);
-            hud2.rectTransform.anchorMin = new Vector2(0, 0); hud2.rectTransform.anchorMax = new Vector2(.45f, 0); hud2.rectTransform.offsetMin = new Vector2(14, 5); hud2.rectTransform.offsetMax = new Vector2(0, 23);
-            hud2.horizontalOverflow = HorizontalWrapMode.Overflow;
-            // lives: a row of drawn hearts (only the lives that are left), above the phase pill
-            livesRow = UiKit.Rect(top.transform, "Lives");
-            livesRow.anchorMin = new Vector2(.4f, .5f); livesRow.anchorMax = new Vector2(.7f, 1); livesRow.offsetMin = new Vector2(0, -2); livesRow.offsetMax = new Vector2(0, -3);
-            UiKit.Row(livesRow.gameObject, 3, TextAnchor.MiddleCenter);
+            hud1 = UiKit.Text(top.transform, "Hud1", 28, Color.white, TextAnchor.MiddleLeft, FontStyle.Bold, serif: true);
+            Band(hud1.rectTransform, 0, .32f, Pad, Gap, 6, 40);
+            hud2 = UiKit.Text(top.transform, "Hud2", 12, new Color(1, 1, 1, .85f), TextAnchor.MiddleLeft, FontStyle.Bold);
+            Band(hud2.rectTransform, 0, .32f, Pad, Gap, 42, 58);
+            // middle block: hearts and the mode name, in the centre of the bar
+            var mid = UiKit.Rect(top.transform, "Lives and mode");
+            mid.anchorMin = new Vector2(.32f, 0); mid.anchorMax = new Vector2(.68f, 1); mid.offsetMin = new Vector2(Gap, 0); mid.offsetMax = new Vector2(-Gap, 0);   // centred on the bar
+            livesRow = UiKit.Rect(mid, "Lives");
+            Band(livesRow, 0, 1, 0, 0, 8, 36);
+            UiKit.Row(livesRow.gameObject, 4, TextAnchor.MiddleCenter);
             for (int i = 0; i < MaxLives; i++)
             {
                 var h = UiKit.Image(livesRow, "Heart " + (i + 1), Color.white, 0, false);
                 h.sprite = Procedural.Heart; h.preserveAspect = true;
-                UiKit.Size(h, 22, 22);
+                UiKit.Size(h, 24, 24);
                 hearts.Add(h);
             }
-            var pill = UiKit.Image(top.transform, "Phase pill", new Color(1, 1, 1, .16f), 12, false);
-            var prt = pill.rectTransform; prt.anchorMin = prt.anchorMax = new Vector2(.55f, .28f);
-            var pl = UiKit.Row(pill.gameObject, 0, TextAnchor.MiddleCenter); pl.padding = new RectOffset(11, 11, 3, 3);
-            var fit = pill.gameObject.AddComponent<ContentSizeFitter>(); fit.horizontalFit = fit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
-            phaseT = UiKit.Text(pill.transform, "Phase", 13, Color.white); phaseT.horizontalOverflow = HorizontalWrapMode.Overflow;
-            var pause = UiKit.Image(top.transform, "Pause", new Color(1, 1, 1, .16f), 12);
-            var pb = pause.gameObject.AddComponent<Button>(); pb.onClick.AddListener(() => { if (!modalOpen) PauseMenu(); });
-            var pzr = pause.rectTransform; pzr.anchorMin = pzr.anchorMax = pzr.pivot = new Vector2(1, .5f); pzr.sizeDelta = new Vector2(44, 44); pzr.anchoredPosition = new Vector2(-10, 0);
-            UiKit.Center(UiKit.Icon(pause.transform, Procedural.PauseIcon, Color.white, 18).rectTransform, new Vector2(18, 18));
+            phaseT = UiKit.Text(mid, "Mode", 12, new Color(1, 1, 1, .85f), TextAnchor.MiddleCenter, FontStyle.Bold);
+            Band(phaseT.rectTransform, 0, 1, 0, 0, 42, 58);
+            var gear = UiKit.Image(top.transform, "Menu (gear)", new Color(1, 1, 1, .16f), 12);
+            var pb = gear.gameObject.AddComponent<Button>(); pb.onClick.AddListener(() => { if (!modalOpen) PauseMenu(); });
+            var pzr = gear.rectTransform; pzr.anchorMin = pzr.anchorMax = pzr.pivot = new Vector2(1, .5f); pzr.sizeDelta = new Vector2(Gear, Gear); pzr.anchoredPosition = new Vector2(-Pad, 0);
+            UiKit.Center(UiKit.Icon(gear.transform, Procedural.GearIcon, Color.white, 24).rectTransform, new Vector2(24, 24));
 
             // fact / text strip: never stops the game
             // text about hunger: a white card under the top bar, clear sans-serif type, centred in the card
@@ -721,7 +735,9 @@ namespace GC26.ScienceSnake
                 cam.orthographicSize = Mathf.Max(half, half / aspect);
             }
             cam.enabled = inGame;
-            cam.transform.position = new Vector3(N / 2f + shakeOffset.x, N / 2f + shakeOffset.y, -10);
+            Vector2 c0 = new Vector2(N / 2f, N / 2f);
+            if (cut != null) { cam.orthographicSize /= cutZoom; c0 = cutCenter; }   // the "care" cutscene comes closer to the snake
+            cam.transform.position = new Vector3(c0.x + shakeOffset.x, c0.y + shakeOffset.y, -10);
         }
 
         /// <summary>One board cell in UI units (for text that sits on the board).</summary>
@@ -1055,6 +1071,7 @@ namespace GC26.ScienceSnake
 
         void NewGame(string mode, string phase = null, Counters c = null)
         {
+            StopCutscene();
             G = new Game { mode = mode, phase = phase ?? (mode == "simple" ? "simple" : "tutorial"), c = c ?? Fresh(), lives = MaxLives };
             FxReset(); ResetSnake(); ShowFact();
             if (G.phase == "simple" || G.phase == "tutorial") { SpawnOne("apple", G.phase == "simple" ? SimpleAppleLife : float.PositiveInfinity); if (G.items.Count > 0) G.items[0].born -= PopSec; G.nextSpawn = G.t + 1.2f; }
@@ -1084,7 +1101,7 @@ namespace GC26.ScienceSnake
             if (G == null) return 1;
             if (G.evil) return G.evilSpeed;
             float b = BaseSpeed();
-            if (G.phase == "simple") return b + Mathf.Min(1.5f, Mathf.Floor(G.score / 5f) * .15f);
+            if (G.phase == "simple") return b + Mathf.Min(1.5f, Mathf.Floor(G.fruits / 5f) * .15f);
             return b;
         }
         string SnakeLook()
@@ -1126,7 +1143,7 @@ namespace GC26.ScienceSnake
             NewGame("story", cp.phase, new Counters { total = cp.total, dist = cp.dist, fact = cp.fact, greedLine = cp.greedLine });
             ShowGame(); Countdown(1.8f);
         }
-        void ToMenu() { Log("back to menu"); SaveCheckpoint(); G = null; FxReset(); CloseModal(); ShowMenu(); }
+        void ToMenu() { StopCutscene(); Log("back to menu"); SaveCheckpoint(); G = null; FxReset(); CloseModal(); ShowMenu(); }
 
         // ================= INPUT =================
         bool swiping, swipeMoved; Vector2 swipeStart;
@@ -1208,7 +1225,7 @@ namespace GC26.ScienceSnake
             if (G == null || G.over) return;
             SaveCheckpoint();
             bool story = G.mode == "story";
-            Modal(title: T("pause"), buttons: WithLobby(
+            Modal(title: T("menuTitle"), buttons: WithLobby(
                 B(T("resume"), Resume, 1),
                 B(story ? T("restartCp") : T("restart"), () => { if (story) RestartPhase(); else ConfirmSimpleRestart(); }),
                 B(T("settings"), () => SettingsModal(PauseMenu)),
@@ -1350,7 +1367,7 @@ namespace GC26.ScienceSnake
             }
             return cands.Count > 0 ? cands[Random.Range(0, cands.Count)] : (Vector2Int?)null;
         }
-        int MaxItems() => G.phase switch { "simple" => 2, "tutorial" => 1, "walk" => 2, "greed" => 3, _ => 0 };
+        int MaxItems() => G.phase switch { "simple" => 3, "tutorial" => 1, "walk" => 2, "greed" => 3, _ => 0 };
         void SpawnOne(string type, float life)
         {
             var p = FreeCell(G.phase == "walk" ? 4 : 3) ?? FreeCell(1);
@@ -1363,7 +1380,10 @@ namespace GC26.ScienceSnake
             switch (G.phase)
             {
                 case "tutorial": SpawnOne("apple", float.PositiveInfinity); break;   // no missed apples before "Мне хватит"
-                case "simple": SpawnOne("apple", SimpleAppleLife); break;        // apples appear and disappear after 6 seconds
+                case "simple":                                                   // the rarer the fruit, the more it is worth and the sooner it goes
+                    float f = Random.value;
+                    if (f < .70f) SpawnOne("apple", SimpleAppleLife); else if (f < .92f) SpawnOne("pear", 5f); else SpawnOne("grapes", 4f);
+                    break;
                 case "walk": SpawnOne("apple", AppleLife); break;
                 case "greed":
                     float r = Random.value;
@@ -1445,7 +1465,11 @@ namespace GC26.ScienceSnake
             var k = G.c;
             switch (G.phase)
             {
-                case "simple": G.score++; break;
+                case "simple":
+                    int add = Points.TryGetValue(it.type, out var fp) ? fp : 1;
+                    G.score += add; G.fruits++;
+                    if (add > 1) floaters.Add(new Floater { p = new Vector2(c.x, c.y - .3f), text = "+" + add, c = col });
+                    break;
                 case "tutorial":
                     k.total++;
                     if (k.total >= TH.tut) { G.items.Clear(); StoryLine("enough", () => { G.phase = "walk"; G.nextSpawn = G.t + .5f; G.factT = 0; SaveCheckpoint(); ShowFact(); }); }
@@ -1547,20 +1571,20 @@ namespace GC26.ScienceSnake
         void EndingThanks()          // Ending 1 (good): stopped at exactly 5 apples
         {
             Log("ending 1: thanks");
-            G.over = true; endings.Add("thanks"); ClearCheckpoint(); Sfx("warm"); G.items.Clear();
-            Modal(kick: T("e1Kick"), title: T("e1Title"), text: T("e1Text"), big: true, buttons: WithLobby(B(T("mainMenu"), ToMenu, 1), B(T("playAgain"), StartStory)));
+            G.over = true; endings.Add("thanks"); ClearCheckpoint(); G.items.Clear(); SaveProgress();
+            PlayCutscene("thanks", () => { Sfx("warm"); Modal(kick: T("e1Kick"), title: T("e1Title"), text: T("e1Text"), big: true, buttons: WithLobby(B(T("mainMenu"), ToMenu, 1), B(T("playAgain"), StartStory))); });
         }
         void EndingChairs()          // Ending 2: ate 6–14, then stopped
         {
             Log("ending 2: two chairs");
-            G.over = true; endings.Add("chairs"); ClearCheckpoint(); Sfx("warm"); G.items.Clear();
-            Modal(kick: T("e2Kick"), title: T("e2Title"), text: T("e2Text"), big: true, buttons: WithLobby(B(T("mainMenu"), ToMenu, 1), B(T("playAgain"), StartStory)));
+            G.over = true; endings.Add("chairs"); ClearCheckpoint(); G.items.Clear(); SaveProgress();
+            PlayCutscene("chairs", () => { Sfx("warm"); Modal(kick: T("e2Kick"), title: T("e2Title"), text: T("e2Text"), big: true, buttons: WithLobby(B(T("mainMenu"), ToMenu, 1), B(T("playAgain"), StartStory))); });
         }
         void EndingCare()            // Ending 4: ate nothing at all
         {
             Log("ending 4: care");
-            G.over = true; endings.Add("care"); ClearCheckpoint(); Sfx("miss");
-            Modal(kick: T("e4Kick"), title: T("e4Title"), text: T("e4Text"), big: true, buttons: WithLobby(B(T("playAgain"), StartStory, 1), B(T("mainMenu"), ToMenu)));
+            G.over = true; endings.Add("care"); ClearCheckpoint(); Sfx("miss"); SaveProgress();
+            PlayCutscene("care", () => Modal(kick: T("e4Kick"), title: T("e4Title"), text: T("e4Text"), big: true, buttons: WithLobby(B(T("playAgain"), StartStory, 1), B(T("mainMenu"), ToMenu))));
         }
         void EndingGreed()           // Ending 3 (bad): 50 points
         {
@@ -1740,12 +1764,12 @@ namespace GC26.ScienceSnake
                 view.icon.enabled = on; view.arc.enabled = false;
                 if (!on) continue;
                 var it = G.items[i];
-                view.icon.sprite = it.type == "kitten" ? Procedural.Kitten : it.type == "farmer" ? Procedural.Farmer : Procedural.Apple;
+                view.icon.sprite = it.type switch { "kitten" => Procedural.Kitten, "farmer" => Procedural.Farmer, "pear" => Procedural.Pear, "grapes" => Procedural.Grapes, _ => Procedural.Apple };
                 float rem = it.born + it.life - G.t, age = G.t - it.born, pop = Mathf.Min(1, age / PopSec);
                 float sc = pop < 1 ? .3f + .7f * (1 - Mathf.Pow(1 - pop, 3)) + Mathf.Sin(pop * Mathf.PI) * .12f : 1;
                 float alpha = !float.IsInfinity(rem) && rem < WarnSec ? .55f + .45f * Mathf.Cos((WarnSec - rem) * Mathf.PI * 2 * (rem < .7f ? 4 : 2)) : 1;
                 view.icon.transform.localPosition = W(it.p.x, it.p.y);
-                view.icon.transform.localScale = Vector3.one * (it.type == "apple" ? 1.15f : 1.08f) * sc;
+                view.icon.transform.localScale = Vector3.one * (it.type == "kitten" || it.type == "farmer" ? 1.08f : 1.15f) * sc;
                 view.icon.color = new Color(1, 1, 1, alpha);
                 if (!float.IsInfinity(it.life))
                 {
@@ -1758,72 +1782,7 @@ namespace GC26.ScienceSnake
                 }
             }
 
-            // snake: one smooth tapering tube with an outline and a diamond pattern on the back; it sways while crawling
-            segUsed = 0; patUsed = 0;
-            var look = Palettes[SnakeLook()];
-            float tt = Mathf.Clamp01(G.acc * Speed());
-            int len = G.snake.Count;
-            var pts = new Vector2[len];
-            for (int i = 0; i < len; i++)
-            {
-                var p = G.snake[i]; var q = i < G.prev.Count ? G.prev[i] : p;
-                float dx = p.x - q.x, dy = p.y - q.y;
-                if (dx > 1) dx -= N; if (dx < -1) dx += N; if (dy > 1) dy -= N; if (dy < -1) dy += N;
-                pts[i] = new Vector2(q.x + dx * tt, q.y + dy * tt);
-            }
-            // unwrap so neighbours are always next to each other (the ghost copies handle the wrapped edges)
-            for (int i = 1; i < len; i++)
-            {
-                var d = pts[i] - pts[i - 1];
-                if (d.x > N / 2f) pts[i].x -= N; if (d.x < -N / 2f) pts[i].x += N;
-                if (d.y > N / 2f) pts[i].y -= N; if (d.y < -N / 2f) pts[i].y += N;
-            }
-            bool moving = !modalOpen && !G.over && G.countdown <= 0 && !(G.respawnIn > 0);
-            if (moving) slither += Time.unscaledDeltaTime * slow;
-            bool white = hitFlash > 0;
-            const int Steps = 5;                       // samples per cell
-            int n = (len - 1) * Steps + 1;
-            if (bodyBuf.Length < n) { bodyBuf = new Vector2[n * 2]; bodyS = new float[n * 2]; swayBuf = new Vector2[n * 2]; }
-            for (int i = 0; i < len - 1; i++)
-                for (int k = 0; k < Steps; k++) { bodyBuf[i * Steps + k] = Vector2.Lerp(pts[i], pts[i + 1], k / (float)Steps); bodyS[i * Steps + k] = i + k / (float)Steps; }
-            bodyBuf[n - 1] = pts[len - 1]; bodyS[n - 1] = len - 1;
-            // side-to-side sway (S-shape), none at the head so steering stays exact
-            for (int j = 0; j < n; j++)
-            {
-                var t0 = bodyBuf[Mathf.Max(0, j - 1)]; var t1 = bodyBuf[Mathf.Min(n - 1, j + 1)];
-                var tan = (t1 - t0); if (tan.sqrMagnitude < 1e-6f) continue;
-                tan.Normalize();
-                float sv = bodyS[j], env = Mathf.Clamp01(sv / 1.6f) * (moving || G.over ? 1 : .6f);
-                swayBuf[j] = new Vector2(-tan.y, tan.x) * (.075f * env * Mathf.Sin(sv * 2.2f - slither * 7f));
-            }
-            for (int pass = 0; pass < 2; pass++)            // pass 0: dark outline, pass 1: body colour
-            {
-                for (int j = n - 1; j >= 0; j--)
-                {
-                    float sv = bodyS[j], w = BodyWidth(sv, len);
-                    Color col = pass == 0 ? (white ? new Color(.85f, .85f, .85f) : look.outline)
-                                          : (white ? Color.white : Color.Lerp(look.a, look.b, sv / Mathf.Max(1, len - 1)));
-                    Disc(bodyBuf[j] + swayBuf[j], pass == 0 ? w + .1f : w, col, pass == 0 ? 3 : 4);
-                }
-            }
-            // diamond scales along the back, every half cell
-            if (!white)
-                for (int j = Steps; j < n - Steps * 2; j += Steps / 2 + (j / Steps % 2))
-                {
-                    float sv = bodyS[j], w = BodyWidth(sv, len);
-                    var a = bodyBuf[Mathf.Max(0, j - 1)] + swayBuf[Mathf.Max(0, j - 1)]; var b = bodyBuf[Mathf.Min(n - 1, j + 1)] + swayBuf[Mathf.Min(n - 1, j + 1)];
-                    float ang = Mathf.Atan2(-(b.y - a.y), b.x - a.x) * Mathf.Rad2Deg;
-                    foreach (var o in Ghosts(bodyBuf[j] + swayBuf[j]))
-                    {
-                        var r = Pat(); r.color = look.pattern;
-                        r.transform.localPosition = W(o.x, o.y);
-                        r.transform.localRotation = Quaternion.Euler(0, 0, ang + 45);
-                        r.transform.localScale = new Vector3(w * .36f, w * .36f, 1);
-                    }
-                }
-            for (int i = segUsed; i < segPool.Count; i++) segPool[i].enabled = false;
-            for (int i = patUsed; i < patPool.Count; i++) patPool[i].enabled = false;
-            DrawHead(pts[0], look, white);
+            if (cut != null) CutsceneDraw(); else { HideFaces(); DrawGameSnake(); }
 
             // fx
             fxUsed = 0;
@@ -1891,6 +1850,76 @@ namespace GC26.ScienceSnake
         }
 
         // body width at position s along the snake (0 = head): slim neck behind the head, full body, tail tapering to a point
+        void DrawGameSnake()
+        {
+            // snake: one smooth tapering tube with an outline and a diamond pattern on the back; it sways while crawling
+            segUsed = 0; patUsed = 0;
+            var look = Palettes[SnakeLook()];
+            float tt = Mathf.Clamp01(G.acc * Speed());
+            int len = G.snake.Count;
+            var pts = new Vector2[len];
+            for (int i = 0; i < len; i++)
+            {
+                var p = G.snake[i]; var q = i < G.prev.Count ? G.prev[i] : p;
+                float dx = p.x - q.x, dy = p.y - q.y;
+                if (dx > 1) dx -= N; if (dx < -1) dx += N; if (dy > 1) dy -= N; if (dy < -1) dy += N;
+                pts[i] = new Vector2(q.x + dx * tt, q.y + dy * tt);
+            }
+            // unwrap so neighbours are always next to each other (the ghost copies handle the wrapped edges)
+            for (int i = 1; i < len; i++)
+            {
+                var d = pts[i] - pts[i - 1];
+                if (d.x > N / 2f) pts[i].x -= N; if (d.x < -N / 2f) pts[i].x += N;
+                if (d.y > N / 2f) pts[i].y -= N; if (d.y < -N / 2f) pts[i].y += N;
+            }
+            bool moving = !modalOpen && !G.over && G.countdown <= 0 && !(G.respawnIn > 0);
+            if (moving) slither += Time.unscaledDeltaTime * slow;
+            bool white = hitFlash > 0;
+            const int Steps = 5;                       // samples per cell
+            int n = (len - 1) * Steps + 1;
+            if (bodyBuf.Length < n) { bodyBuf = new Vector2[n * 2]; bodyS = new float[n * 2]; swayBuf = new Vector2[n * 2]; }
+            for (int i = 0; i < len - 1; i++)
+                for (int k = 0; k < Steps; k++) { bodyBuf[i * Steps + k] = Vector2.Lerp(pts[i], pts[i + 1], k / (float)Steps); bodyS[i * Steps + k] = i + k / (float)Steps; }
+            bodyBuf[n - 1] = pts[len - 1]; bodyS[n - 1] = len - 1;
+            // side-to-side sway (S-shape), none at the head so steering stays exact
+            for (int j = 0; j < n; j++)
+            {
+                var t0 = bodyBuf[Mathf.Max(0, j - 1)]; var t1 = bodyBuf[Mathf.Min(n - 1, j + 1)];
+                var tan = (t1 - t0); if (tan.sqrMagnitude < 1e-6f) continue;
+                tan.Normalize();
+                float sv = bodyS[j], env = Mathf.Clamp01(sv / 1.6f) * (moving || G.over ? 1 : .6f);
+                swayBuf[j] = new Vector2(-tan.y, tan.x) * (.075f * env * Mathf.Sin(sv * 2.2f - slither * 7f));
+            }
+            for (int pass = 0; pass < 2; pass++)            // pass 0: dark outline, pass 1: body colour
+            {
+                for (int j = n - 1; j >= 0; j--)
+                {
+                    float sv = bodyS[j], w = BodyWidth(sv, len);
+                    Color col = pass == 0 ? (white ? new Color(.85f, .85f, .85f) : look.outline)
+                                          : (white ? Color.white : Color.Lerp(look.a, look.b, sv / Mathf.Max(1, len - 1)));
+                    Disc(bodyBuf[j] + swayBuf[j], pass == 0 ? w + .1f : w, col, pass == 0 ? 3 : 4);
+                }
+            }
+            // diamond scales along the back, every half cell
+            if (!white)
+                for (int j = Steps; j < n - Steps * 2; j += Steps / 2 + (j / Steps % 2))
+                {
+                    float sv = bodyS[j], w = BodyWidth(sv, len);
+                    var a = bodyBuf[Mathf.Max(0, j - 1)] + swayBuf[Mathf.Max(0, j - 1)]; var b = bodyBuf[Mathf.Min(n - 1, j + 1)] + swayBuf[Mathf.Min(n - 1, j + 1)];
+                    float ang = Mathf.Atan2(-(b.y - a.y), b.x - a.x) * Mathf.Rad2Deg;
+                    foreach (var o in Ghosts(bodyBuf[j] + swayBuf[j]))
+                    {
+                        var r = Pat(); r.color = look.pattern;
+                        r.transform.localPosition = W(o.x, o.y);
+                        r.transform.localRotation = Quaternion.Euler(0, 0, ang + 45);
+                        r.transform.localScale = new Vector3(w * .36f, w * .36f, 1);
+                    }
+                }
+            for (int i = segUsed; i < segPool.Count; i++) segPool[i].enabled = false;
+            for (int i = patUsed; i < patPool.Count; i++) patPool[i].enabled = false;
+            DrawHead(pts[0], look, white);
+        }
+
         float BodyWidth(float s, int len)
         {
             const float full = .74f;
@@ -1914,6 +1943,7 @@ namespace GC26.ScienceSnake
         static readonly List<Vector2> ghostBuf = new List<Vector2>();
         static List<Vector2> Ghosts(Vector2 p)
         {
+            p = new Vector2(Mathf.Repeat(p.x + .5f, N) - .5f, Mathf.Repeat(p.y + .5f, N) - .5f);   // unwrapped points of a long snake can be a whole board away
             ghostBuf.Clear(); ghostBuf.Add(p);
             float gx = p.x < .5f ? N : p.x > N - 1.5f ? -N : 0, gy = p.y < .5f ? N : p.y > N - 1.5f ? -N : 0;
             if (gx != 0) ghostBuf.Add(new Vector2(p.x + gx, p.y));
@@ -1981,22 +2011,50 @@ namespace GC26.ScienceSnake
             }
         }
 
+        /// <summary>Upper case for the small HUD lines, keeping rich-text tags (the starving warning is coloured).</summary>
+        static string Caps(string s) => s.Contains("<") ? System.Text.RegularExpressions.Regex.Replace(s, @"(?<=^|>)[^<]+", m => m.Value.ToUpperInvariant()) : s.ToUpperInvariant();
+
+        /// <summary>
+        /// Shows s on one line at the largest size from max down to min that fits the text's own width, so neighbouring
+        /// texts never run into each other (Unity's best fit cannot shrink a single word that is too wide).
+        /// Re-measures only when the text or the width changes.
+        /// </summary>
+        readonly Dictionary<Text, (string s, float w)> fitCache = new Dictionary<Text, (string, float)>();
+        static readonly TextGenerator fitGen = new TextGenerator();
+        void FitWidth(Text t, string s, int max, int min)
+        {
+            float w = t.rectTransform.rect.width;
+            if (fitCache.TryGetValue(t, out var last) && last.s == s && Mathf.Approximately(last.w, w)) return;
+            fitCache[t] = (s, w);
+            t.horizontalOverflow = HorizontalWrapMode.Overflow; t.verticalOverflow = VerticalWrapMode.Overflow; t.resizeTextForBestFit = false;
+            t.text = s;
+            int size = max;
+            for (; size > min; size--)
+            {
+                t.fontSize = size;
+                var set = t.GetGenerationSettings(Vector2.zero);
+                if (fitGen.GetPreferredWidth(s, set) / t.pixelsPerUnit <= w) break;
+            }
+            t.fontSize = size;
+        }
+
         void UpdateHud()
         {
             var c = G.c; var th = TH; string a = "", b = "";
             switch (G.phase)
             {
-                case "simple": a = T("hudScore", G.score); b = T("hudBest", Mathf.Max(best, G.score)); break;
+                case "simple": a = G.score.ToString(); b = T("hudBest", Mathf.Max(best, G.score)); break;
                 case "tutorial":
-                    a = T("hudTut", c.total, th.tut);
+                    a = c.total + "/" + th.tut;
                     int left = Mathf.CeilToInt(th.starveSec - G.noEat);
                     b = c.total == 0 && left <= 10 ? "<color=#ffcdd2>" + T("starveWarn", Mathf.Max(0, left)) + "</color>" : T("tutGoal"); break;
-                case "walk": a = T("hudEaten", c.total); b = T("hudWalk", c.dist, th.walkDist); break;
-                case "greed": a = T("hudGreed", c.total, th.greed); b = T("hudGreedSub"); break;
+                case "walk": a = c.total.ToString(); b = T("hudWalk", c.dist, th.walkDist); break;
+                case "greed": a = c.total + "/" + th.greed; b = T("hudGreedSub"); break;
                 case "evil": a = T("hudEvil"); b = "…"; break;
             }
-            hud1.text = a; hud2.text = b;
-            phaseT.text = L.Phase.TryGetValue(G.phase, out var ph) ? ph : "";
+            FitWidth(hud1, a, 28, 12);
+            FitWidth(hud2, Caps(b), 12, 8);
+            FitWidth(phaseT, Caps(G.phase == "simple" ? T("simple") : T("story") + " · " + (L.Phase.TryGetValue(G.phase, out var ph) ? ph : "")), 12, 8);
             for (int i = 0; i < hearts.Count; i++) hearts[i].gameObject.SetActive(!G.evil && i < G.lives);   // only the lives that are left: 3 → 2 → 1
             livesRow.localScale = Vector3.one * (G.hurt > 0 ? 1 + .15f * Mathf.Sin(G.hurt * 30) : 1);
         }

@@ -85,7 +85,7 @@ namespace GC26.ScienceSnake
                 ["evilToast"] = "Змее мало. Ей всегда мало.",
                 ["hudTut"] = "Яблоки {0}/{1}",
                 ["hudEaten"] = "Съедено {0}",
-                ["hudWalk"] = "Проползено {0}/{1}",
+                ["hudWalk"] = "Пройдено {0}/{1}",
                 ["starveWarn"] = "Змея голодает… {0} с",
                 ["hudGreed"] = "Очки {0}/{1}",
                 ["hudGreedSub"] = "🐱 +5 · 🧑‍🌾 +10",
