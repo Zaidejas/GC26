@@ -20,12 +20,16 @@ namespace GC26.Towerdefence.Editor
         const string Scene = "Assets/Microgames/gc26_towerdefence/Scenes/gc26_towerdefence_Main.unity";
         const string ProductName = "Last Bastion";
         const string FileName = "LastBastion"; // no spaces or Cyrillic (exam rule)
+        const string AndroidId = "com.gc26.lastbastion";
 
         [MenuItem("GC26/Tower Defence/Build Windows (EXE)")]
         public static void BuildWindowsMenu() => BuildWindows(development: false);
 
         [MenuItem("GC26/Tower Defence/Build Windows (EXE, development)")]
         public static void BuildWindowsDevMenu() => BuildWindows(development: true);
+
+        [MenuItem("GC26/Tower Defence/Build Android (APK)")]
+        public static void BuildAndroidMenu() => BuildAndroid();
 
         [MenuItem("GC26/Tower Defence/Open builds folder")]
         public static void OpenBuildsFolder()
@@ -39,6 +43,35 @@ namespace GC26.Towerdefence.Editor
         {
             bool ok = BuildWindows(development: false);
             if (Application.isBatchMode) EditorApplication.Exit(ok ? 0 : 1);
+        }
+
+        /// <summary>Command line: -buildTarget Android -executeMethod GC26.Towerdefence.Editor.TowerdefenceBuild.BuildAndroidBatch</summary>
+        public static void BuildAndroidBatch()
+        {
+            bool ok = BuildAndroid();
+            if (Application.isBatchMode) EditorApplication.Exit(ok ? 0 : 1);
+        }
+
+        /// <summary>
+        /// An APK (not an App Bundle) to install on a phone straight from a file: send it by mail or cloud,
+        /// open it on the phone, allow installing from that app. Signed with Unity's debug key.
+        /// </summary>
+        static bool BuildAndroid()
+        {
+            string apk = Path.Combine(BuildsRoot, "Android", FileName + ".apk");
+            string oldId = PlayerSettings.GetApplicationIdentifier(NamedBuildTarget.Android);
+            bool oldBundle = EditorUserBuildSettings.buildAppBundle;
+            try
+            {
+                PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, AndroidId);
+                EditorUserBuildSettings.buildAppBundle = false;
+                return Build(BuildTarget.Android, BuildTargetGroup.Android, apk, development: false);
+            }
+            finally
+            {
+                PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, oldId);
+                EditorUserBuildSettings.buildAppBundle = oldBundle;
+            }
         }
 
         static string BuildsRoot =>
