@@ -75,7 +75,10 @@ namespace GC26.Lines.Haptics
 #endif
 
         // Never called: its mere presence makes Unity add the VIBRATE permission to the Android app.
+        // Handheld exists only on phones, so a Windows or Mac build must not see it (GC26 audit, Dec 9, 2026).
+#if UNITY_ANDROID || UNITY_IOS
         static void NeedsVibratePermission() => Handheld.Vibrate();
+#endif
 
 #if UNITY_ANDROID && !UNITY_EDITOR
         /// <summary>Android's vibrator, with the predefined click effects on Android 10+ and short pulses before.</summary>
