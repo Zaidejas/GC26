@@ -42,6 +42,18 @@ namespace GC26.Towerdefence
         [Tooltip("Screen units per pixel of the frame of text buttons and the hint (how thick the black line is).")]
         [SerializeField, Min(1)] int textButtonScale = 5;
 
+        [Header("Stars (optional; replace the plain stars on the result screen)")]
+        [Tooltip("Two square frames (e.g. Art/Own/32px/Icon_Stars): 0 = not earned, 1 = earned.")]
+        [SerializeField] Texture2D starSheet;
+        [Tooltip("Screen units per pixel of the result stars (32 px drawn at 160).")]
+        [SerializeField, Min(1)] int resultStarScale = 5;
+        [Tooltip("Victory panel with the three empty stars drawn in (e.g. Art/Own/32px/Panel_Stars, 96x32). " +
+                 "The earned stars (starSheet frame 1) are put over them.")]
+        [SerializeField] Texture2D resultStarsPanel;
+        [Tooltip("Where each earned star goes, in pixels of the panel: shift of the 32x32 star from its third " +
+                 "of the panel (right, down).")]
+        [SerializeField] Vector2Int[] resultStarOffsets = { new(2, 3), new(0, 1), new(-2, 3) };
+
         [Header("Start wave button (optional; replaces the green button)")]
         [Tooltip("Button frames side by side, square (e.g. Art/Own/32px/Button_Go). They blink while the wave can be started.")]
         [SerializeField] Texture2D startButtonSheet;
@@ -160,6 +172,7 @@ namespace GC26.Towerdefence
         float _speed = 1f;
         TMP_Text _speedLabel;
         Image _speedImage;
+        bool _starsOnPanel;
         TMP_Text _hint;
         RectTransform _hintBox;
         string _hintShown;
@@ -837,12 +850,37 @@ namespace GC26.Towerdefence
             row.sizeDelta = new Vector2(620f, 180f);
             _starRow = row.gameObject;
             var star = StarSprite();
+            if (resultStarsPanel != null && starSheet != null)
+            {
+                // Own art: the panel with the empty stars, earned stars laid exactly over them.
+                int k = resultStarScale;
+                row.sizeDelta = new Vector2(resultStarsPanel.width, resultStarsPanel.height) * k;
+                var panelImage = row.gameObject.AddComponent<Image>();
+                panelImage.sprite = Sprite.Create(resultStarsPanel, new Rect(0, 0, resultStarsPanel.width, resultStarsPanel.height),
+                    new Vector2(0.5f, 0.5f), UiSkin.FrameSize, 0, SpriteMeshType.FullRect);
+                _owned.Add(panelImage.sprite);
+                panelImage.raycastTarget = false;
+                for (int i = 0; i < 3; i++)
+                {
+                    var off = resultStarOffsets != null && i < resultStarOffsets.Length ? resultStarOffsets[i] : Vector2Int.zero;
+                    var s = NewRect($"Star{i + 1}", row);
+                    s.anchorMin = s.anchorMax = new Vector2(0f, 1f);
+                    s.pivot = new Vector2(0f, 1f);
+                    s.anchoredPosition = new Vector2(i * UiSkin.FrameSize + off.x, -off.y) * k;
+                    s.sizeDelta = Vector2.one * UiSkin.FrameSize * k;
+                    _stars[i] = s.gameObject.AddComponent<Image>();
+                    _stars[i].sprite = UiSkin.Frame(starSheet, 1);
+                    _stars[i].raycastTarget = false;
+                }
+                _starsOnPanel = true;
+            }
+            else
             for (int i = 0; i < 3; i++)
             {
                 var s = NewRect($"Star{i + 1}", row);
                 s.anchorMin = s.anchorMax = new Vector2(0.5f, 0.5f);
                 s.anchoredPosition = new Vector2((i - 1) * 200f, i == 1 ? 14f : 0f); // middle star a bit higher
-                s.sizeDelta = new Vector2(170f, 170f);
+                s.sizeDelta = starSheet != null ? Vector2.one * UiSkin.FrameSize * resultStarScale : new Vector2(170f, 170f);
                 _stars[i] = s.gameObject.AddComponent<Image>();
                 _stars[i].sprite = star;
                 _stars[i].raycastTarget = false;
@@ -868,7 +906,16 @@ namespace GC26.Towerdefence
             _resultTitle.color = won ? new Color(0.6f, 0.9f, 0.48f) : Heart;
             _starRow.SetActive(won);
             for (int i = 0; i < _stars.Length; i++)
-                _stars[i].color = i < level.Stars ? Gold : new Color(0.25f, 0.25f, 0.25f);
+            {
+                if (_starsOnPanel) _stars[i].enabled = i < level.Stars; // the empty ones are drawn on the panel
+                else if (starSheet != null)
+                {
+                    // Own art: the drawn earned and empty stars, no tint.
+                    _stars[i].sprite = UiSkin.Frame(starSheet, i < level.Stars ? 1 : 0);
+                    _stars[i].color = Color.white;
+                }
+                else _stars[i].color = i < level.Stars ? Gold : new Color(0.25f, 0.25f, 0.25f);
+            }
             _resultText.text = won
                 ? $"Lives left: {level.Lives}/{level.StartLives}"
                 : $"You reached wave {level.CurrentWave} of {level.TotalWaves}";

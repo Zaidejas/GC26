@@ -29,6 +29,11 @@ namespace GC26.Towerdefence
         [SerializeField, Min(1)] int textButtonScale = 5;
         [Tooltip("Screen units per pixel of the settings screen buttons (Auto / upright / sideways).")]
         [SerializeField, Min(1)] int settingsIconScale = 5;
+        [Tooltip("Two square frames (e.g. Art/Own/32px/Icon_Stars): 0 = not earned, 1 = earned. " +
+                 "Empty = the plain stars.")]
+        [SerializeField] Texture2D starSheet;
+        [Tooltip("Screen units per pixel of the stars on the level buttons (32 px drawn at 64).")]
+        [SerializeField, Min(1)] int levelStarScale = 2;
         [Tooltip("Screen units per pixel of the back arrow by the title of Settings and How to play.")]
         [SerializeField, Min(1)] int backArrowScale = 2;
 
@@ -130,7 +135,14 @@ namespace GC26.Towerdefence
             {
                 int best = LevelFlow.BestStars(data);
                 for (int s = 0; s < stars.Length; s++)
-                    stars[s].color = s < best ? Gold : StarOff;
+                {
+                    if (starSheet != null)
+                    {
+                        stars[s].sprite = UiSkin.Frame(starSheet, s < best ? 1 : 0);
+                        stars[s].color = Color.white;
+                    }
+                    else stars[s].color = s < best ? Gold : StarOff;
+                }
             }
         }
 
@@ -268,7 +280,7 @@ namespace GC26.Towerdefence
                         var star = NewRect($"Star{s + 1}", button.transform);
                         star.anchorMin = star.anchorMax = new Vector2(1f, 0.5f);
                         star.anchoredPosition = new Vector2(-200f + s * 75f, 0f);
-                        star.sizeDelta = new Vector2(70f, 70f);
+                        star.sizeDelta = starSheet != null ? Vector2.one * UiSkin.FrameSize * levelStarScale : new Vector2(70f, 70f);
                         stars[s] = star.gameObject.AddComponent<Image>();
                         stars[s].sprite = art.Star;
                         stars[s].raycastTarget = false;

@@ -505,6 +505,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 614a1be078a44201a0857a33bd9f491d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  resultStarsPanel: {fileID: 2800000, guid: b01ab5f1100148f794ea7e4b5583beed, type: 3}
+  starSheet: {fileID: 2800000, guid: 31e0f7e3f5bc41409d9ad1e59aa95a2d, type: 3}
   buttonSheet: {fileID: 2800000, guid: 217f7522caf9476f8a129e6332beb942, type: 3}
   game: {fileID: 100000013}
   level: {fileID: 100000044}
@@ -690,6 +692,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 820f8632f0b44f4ab55f340c2508c268, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  starSheet: {fileID: 2800000, guid: 31e0f7e3f5bc41409d9ad1e59aa95a2d, type: 3}
   buttonSheet: {fileID: 2800000, guid: 217f7522caf9476f8a129e6332beb942, type: 3}
   game: {fileID: 100000013}
   level: {fileID: 100000044}
