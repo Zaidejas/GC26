@@ -145,8 +145,8 @@ final class GameView extends View {
     // ---------- gems (Gems2048) ----------
 
     private static final int UNDO_PRICE = 1;
-    private static final String[] PAID_THEMES = {"Synthwave", "Darksynth", "Nu Disco"};
-    private static final int[] THEME_PRICES = {5, 10, 15};
+    private static final String[] PAID_THEMES = {"Synthwave", "Darksynth", "Nu Disco", "Sun Runes", "Neon Runes"};
+    private static final int[] THEME_PRICES = {5, 10, 15, 5, 5};
     private static final int GEM_COLOR = 0xFF59E6FF;
     private static final float TOAST_TIME = 2f;
     private String toast;
@@ -184,6 +184,7 @@ final class GameView extends View {
         buffered = null;
 
         applyTheme(savedTheme());
+        RuneThemes.use(savedRuneTheme());
         Model.GameState saved = save.loadGame(0); // with the best score of its own level
         canContinue = saved != null;
         if (saved != null) show(saved);
@@ -486,6 +487,34 @@ final class GameView extends View {
         String name = save.themeName();
         for (Theme t : Theme.ALL) if (t.name.equals(name) && owns(name)) return t;
         return Theme.ALL[0];
+    }
+
+    private void chooseRuneTheme(int index) {
+        String name = RuneThemes.NAMES[index];
+        if (!owns(name)) {
+            int price = themePrice(name), gems = save.gems();
+            if (gems < price) showConfirm("Not enough gems", name + " costs " + price + " gems. You have " + gems + ".", "OK", null);
+            else showConfirm("Buy " + name + "?", "It costs " + price + " gems. You have " + gems + ".", "Buy", () -> buyRuneTheme(index));
+            return;
+        }
+        save.setRuneThemeName(name);
+        RuneThemes.use(index);
+        invalidate();
+    }
+
+    private void buyRuneTheme(int index) {
+        String name = RuneThemes.NAMES[index];
+        int price = themePrice(name);
+        if (save.gems() < price) return;
+        save.setGems(save.gems() - price);
+        save.setOwnsTheme(name);
+        chooseRuneTheme(index);
+    }
+
+    private int savedRuneTheme() {
+        String name = save.runeThemeName();
+        for (int i = 0; i < RuneThemes.NAMES.length; i++) if (RuneThemes.NAMES[i].equals(name) && owns(name)) return i;
+        return 0;
     }
 
     private void applyTheme(Theme t) {
@@ -879,6 +908,7 @@ final class GameView extends View {
             drawFit(c, "X", cx, cy, 110f * cs / 220f * scale, 0xFFFFFFFF, cs * 0.9f * scale);
             return;
         }
+        if (Model.Rune.isRune(value)) { drawRune(c, value, gx, gy, scale); return; }
         int i = theme.styleIndex(value);
         float cx = cellX(gx), cy = cellY(gy), cs = cell(), half = cs * scale / 2;
         float glow = theme.tileGlow[i];
@@ -904,6 +934,33 @@ final class GameView extends View {
         }
         float size = (value < 100 ? 110f : value < 1000 ? 92f : value < 10000 ? 72f : 56f) * cs / 220f * scale;
         drawFit(c, String.valueOf(value), cx, cy, size, theme.tileText[i], cs * 0.9f * scale);
+    }
+
+    /** A rune part or a whole rune: its rune's tile in the rune theme, an ink outline and the strokes it holds. */
+    private void drawRune(Canvas c, int value, float gx, float gy, float scale) {
+        int rune = Model.Rune.which(value), parts = Model.Rune.parts(value);
+        float cx = cellX(gx), cy = cellY(gy), cs = cell(), half = cs * scale / 2, r = cs * 0.1f * scale;
+        int ink = RuneThemes.ink(rune);
+        fill.setColor(parts == 7 ? RuneThemes.full(rune) : RuneThemes.part(rune));
+        tmp.set(cx - half, cy - half, cx + half, cy + half);
+        c.drawRoundRect(tmp, r, r, fill);
+        stroke.setColor((0xCC << 24) | (ink & 0xFFFFFF));
+        stroke.setStrokeWidth(Math.max(1f, 5f * cs / 220f * scale));
+        c.drawRoundRect(tmp, r, r, stroke);
+
+        float side = cs * scale * 0.8f, w = side * 0.09f;
+        fill.setColor(ink);
+        for (int i = 0; i < 3; i++) {
+            if ((parts & (1 << i)) == 0) continue;
+            float[] st = RuneThemes.STROKES[rune][i];
+            c.save();
+            c.translate(cx + st[0] * side, cy - st[1] * side); // y up in the stroke table, down on the canvas
+            c.rotate(-st[3]);
+            float h = side * st[2] / 2;
+            tmp.set(-w / 2, -h, w / 2, h);
+            c.drawRoundRect(tmp, w / 2, w / 2, fill);
+            c.restore();
+        }
     }
 
     private void startAnimation(Model.Board before, Model.Spawn spawn) {
@@ -947,7 +1004,7 @@ final class GameView extends View {
                 }
                 int selected = 0;
                 for (int i = 0; i < Theme.ALL.length; i++) if (Theme.ALL[i] == theme) selected = i;
-                drawScreen(c, "Themes", names, Theme.ALL, actions, selected, () -> showOverlay(Kind.SETTINGS, false));
+                drawThemes(c, names, actions, selected);
                 break;
             }
             case LEVELS: {
@@ -1051,6 +1108,32 @@ final class GameView extends View {
         }
         float icon = 140 * s, pad = 48 * s;
         iconButton(c, "Exit", L + pad, B - 40 * s - icon, L + pad + icon, B - 40 * s, true, back);
+    }
+
+    /** The Themes screen: the game themes, then under "Runes" one button per rune theme in its rune I colours. */
+    private void drawThemes(Canvas c, String[] names, Runnable[] actions, int selected) {
+        float cx = (L + R) / 2;
+        drawFit(c, "Themes", cx, T + (B - T) * 0.14f, 110 * s, theme.hudText, (R - L) * 0.9f);
+        float bw = 760 * s, bh = 112 * s, gap = 26 * s;
+        float y = T + (B - T) * 0.22f;
+        for (int i = 0; i < names.length; i++) {
+            Theme look = Theme.ALL[i];
+            button(c, names[i], cx - bw / 2, y, cx + bw / 2, y + bh, look.menuNewGame, look.menuNewGameText, true, actions[i], i == selected);
+            y += bh + gap;
+        }
+        y += 20 * s;
+        drawFit(c, "Runes", cx, y + 40 * s, 64 * s, theme.hudMuted, bw);
+        y += 100 * s;
+        for (int i = 0; i < RuneThemes.NAMES.length; i++) {
+            final int index = i;
+            String label = RuneThemes.NAMES[i];
+            if (!owns(label)) label += "  ·  " + themePrice(label) + " gems";
+            button(c, label, cx - bw / 2, y, cx + bw / 2, y + bh, RuneThemes.buttonColor(i), RuneThemes.buttonText(i), true,
+                    () -> chooseRuneTheme(index), i == RuneThemes.current);
+            y += bh + gap;
+        }
+        float icon = 140 * s, pad = 48 * s;
+        iconButton(c, "Exit", L + pad, B - 40 * s - icon, L + pad + icon, B - 40 * s, true, () -> showOverlay(Kind.SETTINGS, false));
     }
 
     /** A window over the dimmed screen: title, message and a column of buttons (OverlayPanel in the builder). */

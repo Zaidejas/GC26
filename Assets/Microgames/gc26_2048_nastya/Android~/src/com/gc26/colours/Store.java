@@ -127,6 +127,9 @@ final class Store {
     String themeName() { return prefs.getString("theme", ""); }
     void setThemeName(String v) { prefs.edit().putString("theme", v == null ? "" : v).apply(); }
 
+    String runeThemeName() { return prefs.getString("theme_runes", ""); }
+    void setRuneThemeName(String v) { prefs.edit().putString("theme_runes", v == null ? "" : v).apply(); }
+
     /** Gems: earned by winning and by a new best score, spent on themes and undos. */
     int gems() { return Math.max(0, prefs.getInt("gems", 0)); }
     void setGems(int v) { prefs.edit().putInt("gems", Math.max(0, v)).apply(); }
