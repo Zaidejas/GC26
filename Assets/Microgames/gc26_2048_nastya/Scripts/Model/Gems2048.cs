@@ -6,9 +6,9 @@ namespace GC26._2048Nastya
         public const int UndoPrice = 1;
         public const int NewBestReward = 1;
 
-        /// <summary>Themes that cost gems, by display name; any other theme is free.</summary>
-        public static readonly string[] PaidThemes = { "Synthwave", "Darksynth", "Nu Disco" };
-        static readonly int[] Prices = { 30, 50, 70 };
+        /// <summary>Game and rune themes that cost gems, by display name; any other theme is free.</summary>
+        public static readonly string[] PaidThemes = { "Synthwave", "Darksynth", "Nu Disco", "Sun Runes", "Neon Runes" };
+        static readonly int[] Prices = { 5, 10, 15, 5, 5 };
 
         public static int ThemePrice(string name)
         {

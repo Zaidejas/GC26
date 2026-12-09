@@ -17,7 +17,7 @@ namespace GC26._2048Nastya
         /// Layout version of the entry scene. ColoursBuilder2048 stamps it into the scene; bump it whenever the
         /// builder adds or rewires objects, and the editor rebuilds an older scene by itself.
         /// </summary>
-        public const int SceneVersion = 23;
+        public const int SceneVersion = 24;
 
         /// <summary>Shown in the start menu: major.minor.build, the build being <see cref="SceneVersion"/>.</summary>
         public static readonly string Version = "1.0." + SceneVersion;
@@ -127,6 +127,7 @@ namespace GC26._2048Nastya
             overlays.TutorialClicked += StartTutorial;
             overlays.GoalClosed += FinishTutorial;
             overlays.ThemeClicked += ChooseTheme;
+            overlays.RuneThemeClicked += ChooseRuneTheme;
             overlays.LevelClicked += ChooseLevel;
             overlays.QuitClicked += AskQuit;
             overlays.DebugAlmostWinClicked += DebugAlmostWin;
@@ -188,6 +189,7 @@ namespace GC26._2048Nastya
                 overlays.TutorialClicked -= StartTutorial;
                 overlays.GoalClosed -= FinishTutorial;
                 overlays.ThemeClicked -= ChooseTheme;
+                overlays.RuneThemeClicked -= ChooseRuneTheme;
                 overlays.LevelClicked -= ChooseLevel;
                 overlays.QuitClicked -= AskQuit;
                 overlays.DebugAlmostWinClicked -= DebugAlmostWin;
@@ -214,6 +216,7 @@ namespace GC26._2048Nastya
             hud.CloseConfirm();
             _buffered = null;
 
+            ApplyRuneTheme(SavedRuneTheme());
             ApplyTheme(SavedTheme());
             RefreshGems();
             overlays.SetUnlockedLevels(_save.UnlockedLevels);
@@ -668,6 +671,11 @@ namespace GC26._2048Nastya
                 int price = Gems2048.ThemePrice(name);
                 overlays.SetThemePrice(i, name, IsOwned(name) ? 0 : price);
             }
+            for (int i = 0; i < RuneThemes2048.Names.Length; i++)
+            {
+                string name = RuneThemes2048.Names[i];
+                overlays.SetRuneThemePrice(i, name, IsOwned(name) ? 0 : Gems2048.ThemePrice(name));
+            }
         }
 
         bool IsOwned(string themeName) => Gems2048.ThemePrice(themeName) == 0 || _save.OwnsTheme(themeName);
@@ -844,6 +852,50 @@ namespace GC26._2048Nastya
             _save.SetOwnsTheme(name);
             RefreshGems();
             ChooseTheme(index);
+        }
+
+        /// <summary>A rune theme button in the Themes screen: bought first if it costs gems, then used and saved.</summary>
+        public void ChooseRuneTheme(int index)
+        {
+            if (index < 0 || index >= RuneThemes2048.Names.Length) return;
+            string name = RuneThemes2048.Names[index];
+            if (!IsOwned(name))
+            {
+                int price = Gems2048.ThemePrice(name), gems = _save.Gems;
+                if (gems < price)
+                    hud.ShowConfirm("Not enough gems", $"{name} costs {price} gems. You have {gems}.", "OK", null);
+                else
+                    hud.ShowConfirm($"Buy {name}?", $"It costs {price} gems. You have {gems}.", "Buy", () => BuyRuneTheme(index));
+                return;
+            }
+            _save.RuneThemeName = name;
+            ApplyRuneTheme(index);
+            overlays.BackToMenu();
+        }
+
+        void BuyRuneTheme(int index)
+        {
+            string name = RuneThemes2048.Names[index];
+            int price = Gems2048.ThemePrice(name);
+            if (_save.Gems < price) return;
+            _save.Gems -= price;
+            _save.SetOwnsTheme(name);
+            RefreshGems();
+            ChooseRuneTheme(index);
+        }
+
+        int SavedRuneTheme()
+        {
+            int i = Array.IndexOf(RuneThemes2048.Names, _save.RuneThemeName);
+            return i >= 0 && IsOwned(RuneThemes2048.Names[i]) ? i : 0;
+        }
+
+        /// <summary>Rune tiles on the board take the rune theme's colours at once.</summary>
+        void ApplyRuneTheme(int index)
+        {
+            RuneThemes2048.Use(index);
+            if (theme != null) boardView.Retheme(theme);
+            overlays.SetSelectedRuneTheme(RuneThemes2048.Current);
         }
 
         Theme2048 SavedTheme()

@@ -145,7 +145,7 @@ final class GameView extends View {
 
     private static final int UNDO_PRICE = 1;
     private static final String[] PAID_THEMES = {"Synthwave", "Darksynth", "Nu Disco"};
-    private static final int[] THEME_PRICES = {30, 50, 70};
+    private static final int[] THEME_PRICES = {5, 10, 15};
     private static final int GEM_COLOR = 0xFF59E6FF;
     private static final float TOAST_TIME = 2f;
     private String toast;

@@ -47,6 +47,8 @@ namespace GC26._2048Nastya
         [Header("Themes: one button per theme, in the order of Game2048Nastya's themes")]
         [SerializeField] CanvasGroup themesPanel;
         [SerializeField] Button[] themeButtons;
+        [Tooltip("One button per rune theme, in the order of RuneThemes2048.Names")]
+        [SerializeField] Button[] runeThemeButtons;
         [Tooltip("The door icon in the bottom-left corner")]
         [SerializeField] Button themesBackButton;
 
@@ -109,6 +111,8 @@ namespace GC26._2048Nastya
         public event Action DebugResetClicked;
         /// <summary>A theme button in the Themes screen, by its index.</summary>
         public event Action<int> ThemeClicked;
+        /// <summary>A rune theme button in the Themes screen, by its index in <see cref="RuneThemes2048.Names"/>.</summary>
+        public event Action<int> RuneThemeClicked;
         /// <summary>A board size button in the Levels screen, by its index in <see cref="Levels2048.Sizes"/>.</summary>
         public event Action<int> LevelClicked;
         /// <summary>"Let's Go" on the "Make 2048!" window at the end of the tutorial.</summary>
@@ -147,6 +151,11 @@ namespace GC26._2048Nastya
             {
                 int index = i;
                 themeButtons[i].onClick.AddListener(() => ThemeClicked?.Invoke(index));
+            }
+            for (int i = 0; i < runeThemeButtons.Length; i++)
+            {
+                int index = i;
+                runeThemeButtons[i].onClick.AddListener(() => RuneThemeClicked?.Invoke(index));
             }
             levelsButton.onClick.AddListener(ShowLevels);
             levelsBackButton.onClick.AddListener(BackToMenu);
@@ -209,10 +218,13 @@ namespace GC26._2048Nastya
         public string GemsLabel => gemsText != null ? gemsText.text : null;
 
         /// <summary>A paid theme shows its price until it is bought.</summary>
-        public void SetThemePrice(int index, string name, int price)
+        public void SetThemePrice(int index, string name, int price) => SetPrice(themeButtons, index, name, price);
+        public void SetRuneThemePrice(int index, string name, int price) => SetPrice(runeThemeButtons, index, name, price);
+
+        static void SetPrice(Button[] buttons, int index, string name, int price)
         {
-            if (index < 0 || index >= themeButtons.Length) return;
-            var label = themeButtons[index].GetComponentInChildren<TMP_Text>();
+            if (index < 0 || index >= buttons.Length) return;
+            var label = buttons[index].GetComponentInChildren<TMP_Text>();
             if (label != null) label.SetText(price > 0 ? $"{name}  ·  {price} gems" : name);
         }
 
@@ -248,10 +260,13 @@ namespace GC26._2048Nastya
         }
 
         /// <summary>Marks the chosen theme's button with a light frame.</summary>
-        public void SetSelectedTheme(int index)
+        public void SetSelectedTheme(int index) => Select(themeButtons, index);
+        public void SetSelectedRuneTheme(int index) => Select(runeThemeButtons, index);
+
+        static void Select(Button[] buttons, int index)
         {
-            for (int i = 0; i < themeButtons.Length; i++)
-                if (themeButtons[i].TryGetComponent<Outline>(out var frame)) frame.enabled = i == index;
+            for (int i = 0; i < buttons.Length; i++)
+                if (buttons[i].TryGetComponent<Outline>(out var frame)) frame.enabled = i == index;
         }
 
         /// <summary>Marks the current level's button with a light frame, like the chosen theme.</summary>

@@ -30,12 +30,7 @@ namespace GC26._2048Nastya
         public float Glow { get; private set; }
         public bool IsPulsing => enabled && Glow > 0f && (Value >= GameState2048.WinValue || Rune2048.IsRune(Value));
 
-        // Rune tiles have their own colours in every theme, so they stand out from the numbers.
-        // Index 0: rune I, completion (violet, cyan strokes); 1: rune II, transformation (deep teal, gold strokes);
-        // 2: rune III, movement (dark brown, orange strokes).
-        public static readonly Color[] RunePartColor = { Theme2048.Hex(0x2E1A5C), Theme2048.Hex(0x0E3B37), Theme2048.Hex(0x3A1E0A) };
-        public static readonly Color[] RuneFullColor = { Theme2048.Hex(0x5A2FB8), Theme2048.Hex(0x1C7A6C), Theme2048.Hex(0x8A4A16) };
-        public static readonly Color[] RuneInk = { Theme2048.Hex(0x8FF7FF), Theme2048.Hex(0xFFD36B), Theme2048.Hex(0xFF9A4D) };
+        // Rune tiles take their colours from the rune theme (RuneThemes2048), not the game theme.
         static readonly Color ClashColor = Theme2048.Hex(0x8E1B2B);
 
         Color _glowColor;
@@ -85,8 +80,8 @@ namespace GC26._2048Nastya
             bool clash = value == Rune2048.Clash;
             int rune = clash ? 0 : Rune2048.Which(value);
             bool full = !clash && Rune2048.Parts(value) == 7;
-            var ink = clash ? Color.white : RuneInk[rune];
-            background.color = clash ? ClashColor : full ? RuneFullColor[rune] : RunePartColor[rune];
+            var ink = clash ? Color.white : RuneThemes2048.Ink(rune);
+            background.color = clash ? ClashColor : full ? RuneThemes2048.Full(rune) : RuneThemes2048.Part(rune);
             label.color = Color.white;
             label.fontSize = ClashFontSize * tileSize / Theme2048.ReferenceTileSize;
             label.SetText(clash ? "X" : "");
@@ -95,7 +90,7 @@ namespace GC26._2048Nastya
             if (glow != null)
             {
                 glow.enabled = true;
-                _glowColor = clash ? ClashColor : ink;
+                _glowColor = clash ? ClashColor : RuneThemes2048.Glow(rune);
                 _glowColor.a = Glow * glowAlpha;
                 glow.color = _glowColor;
             }
@@ -133,7 +128,7 @@ namespace GC26._2048Nastya
                 bool on = (parts & (1 << i)) != 0;
                 _strokes[i].gameObject.SetActive(on);
                 if (!on) continue;
-                _strokes[i].color = RuneInk[rune];
+                _strokes[i].color = RuneThemes2048.Ink(rune);
                 PlaceStroke(_strokes[i].rectTransform, rune, i, tileSize * 0.8f);
             }
         }

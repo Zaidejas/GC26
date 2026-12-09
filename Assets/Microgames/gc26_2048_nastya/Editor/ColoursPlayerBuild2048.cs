@@ -53,6 +53,20 @@ namespace GC26._2048Nastya.EditorTools
             if (!ok) EditorApplication.Exit(1);
         }
 
+        /// <summary>Batch mode, EXE + APK: ... -executeMethod GC26._2048Nastya.EditorTools.ColoursPlayerBuild2048.BuildAllBatch</summary>
+        public static void BuildAllBatch()
+        {
+            var report = new StringBuilder();
+            var sizes = new StringBuilder();
+            var ok = Build(BuildTarget.StandaloneWindows64, BuildTargetGroup.Standalone,
+                    $"Builds/RunesOf2048_v{Game2048Nastya.Version}_Windows/RunesOf2048.exe", report, sizes)
+                & Build(BuildTarget.Android, BuildTargetGroup.Android,
+                    $"Builds/RunesOf2048_v{Game2048Nastya.Version}.apk", report, sizes);
+            File.WriteAllText(ReportPath, report + "\n" + sizes);
+            Debug.Log("[gc26_2048_nastya] " + report);
+            if (!ok) EditorApplication.Exit(1);
+        }
+
         static bool Build(BuildTarget target, BuildTargetGroup group, string path, StringBuilder report,
             StringBuilder sizes)
         {
@@ -66,6 +80,11 @@ namespace GC26._2048Nastya.EditorTools
             var stripping = PlayerSettings.GetManagedStrippingLevel(named);
             var defaultApis = PlayerSettings.GetUseDefaultGraphicsAPIs(target);
             var apis = PlayerSettings.GetGraphicsAPIs(target);
+            var fullScreen = PlayerSettings.fullScreenMode;
+            var nativeRes = PlayerSettings.defaultIsNativeResolution;
+            var width = PlayerSettings.defaultScreenWidth;
+            var height = PlayerSettings.defaultScreenHeight;
+            var resizable = PlayerSettings.resizableWindow;
             try
             {
                 PlayerSettings.productName = ProductName;
@@ -83,6 +102,12 @@ namespace GC26._2048Nastya.EditorTools
                     // A flat 2D UI game needs nothing from DirectX 12: D3D11 alone leaves out the D3D12 folder.
                     PlayerSettings.SetUseDefaultGraphicsAPIs(target, false);
                     PlayerSettings.SetGraphicsAPIs(target, new[] { GraphicsDeviceType.Direct3D11 });
+                    // The EXE looks like the phone version: a portrait window (PortraitWindow2048 sizes it at launch).
+                    PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
+                    PlayerSettings.defaultIsNativeResolution = false;
+                    PlayerSettings.defaultScreenWidth = 540;
+                    PlayerSettings.defaultScreenHeight = 960;
+                    PlayerSettings.resizableWindow = false;
                 }
 
                 // Unity only adds to an old build folder, so files a setting above left out would stay behind.
@@ -96,6 +121,8 @@ namespace GC26._2048Nastya.EditorTools
                     target = target,
                     targetGroup = group,
                     options = BuildOptions.None,
+                    extraScriptingDefines = target == BuildTarget.StandaloneWindows64
+                        ? new[] { "GC26_2048_PORTRAIT_WINDOW" } : null,
                 });
                 var summary = result.summary;
                 var mb = target == BuildTarget.Android ? new FileInfo(path).Length : FolderSize(Path.GetDirectoryName(path));
@@ -118,6 +145,11 @@ namespace GC26._2048Nastya.EditorTools
                 PlayerSettings.SetManagedStrippingLevel(named, stripping);
                 PlayerSettings.SetUseDefaultGraphicsAPIs(target, defaultApis);
                 if (!defaultApis) PlayerSettings.SetGraphicsAPIs(target, apis);
+                PlayerSettings.fullScreenMode = fullScreen;
+                PlayerSettings.defaultIsNativeResolution = nativeRes;
+                PlayerSettings.defaultScreenWidth = width;
+                PlayerSettings.defaultScreenHeight = height;
+                PlayerSettings.resizableWindow = resizable;
                 AssetDatabase.SaveAssets(); // the build saved the temporary values to ProjectSettings.asset
                 if (EditorUserBuildSettings.activeBuildTarget != activeTarget)
                     EditorUserBuildSettings.SwitchActiveBuildTarget(activeGroup, activeTarget);

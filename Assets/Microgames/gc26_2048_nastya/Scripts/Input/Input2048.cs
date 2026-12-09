@@ -1,9 +1,6 @@
 using System;
-using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
-using UnityEngine.UI;
 
 namespace GC26._2048Nastya
 {
@@ -11,8 +8,10 @@ namespace GC26._2048Nastya
     /// Turns the gc26_2048_nastya_Gameplay action map into game events (TDD 7).
     /// Keys are separate button actions, so rolling from one arrow to the next never drops a move.
     /// The gamepad stick has a 0.5 deadzone and must return to center before the next move.
-    /// Swipe / mouse drag (TDD 7.2): on release, a drag longer than 5% of the short screen side is a move
-    /// along its dominant axis. A press that starts on a button or another control is not a swipe.
+    /// Swipe / mouse drag (TDD 7.2): once a drag gets longer than 5% of the short screen side it is a move
+    /// along its dominant axis (one move per press). A press that starts on a button or another control is not a swipe.
+    /// Drags come from the UI EventSystem through <see cref="SwipeArea2048"/> on the game canvas, the same touch path
+    /// the buttons use: the PointerPress / PointerPosition actions gave no swipes at all on the phone.
     /// The map is enabled in OnEnable and disabled in OnDisable, so nothing stays active after the scene unloads.
     /// </summary>
     public sealed class Input2048 : MonoBehaviour
@@ -29,13 +28,8 @@ namespace GC26._2048Nastya
         public event Action UndoPressed;
 
         InputActionMap _map;
-        InputAction _up, _down, _left, _right, _stick, _pause, _newGame, _undo, _press, _position;
+        InputAction _up, _down, _left, _right, _stick, _pause, _newGame, _undo;
         bool _stickArmed = true;
-        bool _swiping;
-        Vector2 _swipeStart;
-        PointerEventData _pointerData;
-        EventSystem _pointerDataOwner;
-        readonly List<RaycastResult> _hits = new List<RaycastResult>(8);
 
         /// <summary>False while a menu or dialog is open: moves are ignored, Pause still works.</summary>
         public bool GameplayEnabled { get; set; } = true;
@@ -51,8 +45,13 @@ namespace GC26._2048Nastya
             _pause = _map.FindAction("Pause", true);
             _newGame = _map.FindAction("NewGame", true);
             _undo = _map.FindAction("Undo", true);
-            _press = _map.FindAction("PointerPress", true);
-            _position = _map.FindAction("PointerPosition", true);
+            var canvas = GetComponentInChildren<Canvas>(true);
+            if (canvas != null)
+            {
+                var area = canvas.GetComponent<SwipeArea2048>();
+                if (area == null) area = canvas.gameObject.AddComponent<SwipeArea2048>();
+                area.Owner = this;
+            }
         }
 
         void OnEnable()
@@ -65,7 +64,6 @@ namespace GC26._2048Nastya
             _newGame.performed += OnNewGame;
             _undo.performed += OnUndo;
             _stickArmed = true;
-            _swiping = false;
             _map.Enable();
         }
 
@@ -83,22 +81,16 @@ namespace GC26._2048Nastya
 
         void Update()
         {
-            UpdateSwipe();
             UpdateStick();
         }
 
-        void UpdateSwipe()
+        /// <summary>Called by <see cref="SwipeArea2048"/> while dragging; true once the drag made a move.</summary>
+        public bool TrySwipe(Vector2 delta)
         {
-            if (_press.WasPressedThisFrame())
-            {
-                _swipeStart = _position.ReadValue<Vector2>();
-                _swiping = !IsOverControl(_swipeStart);
-            }
-            if (!_press.WasReleasedThisFrame() || !_swiping) return;
-            _swiping = false;
-            var delta = _position.ReadValue<Vector2>() - _swipeStart;
-            if (TrySwipeDirection(delta, Mathf.Min(Screen.width, Screen.height) * swipeThreshold, out var dir))
-                Emit(dir);
+            if (!TrySwipeDirection(delta, Mathf.Min(Screen.width, Screen.height) * swipeThreshold, out var dir))
+                return false;
+            Emit(dir);
+            return true;
         }
 
         /// <summary>
@@ -111,24 +103,6 @@ namespace GC26._2048Nastya
             if (delta.sqrMagnitude < minLength * minLength || delta == Vector2.zero) return false;
             dir = DominantDirection(delta);
             return true;
-        }
-
-        /// <summary>True when the screen point is over a button or another control (not the board background).</summary>
-        bool IsOverControl(Vector2 screenPoint)
-        {
-            var es = EventSystem.current;
-            if (es == null) return false;
-            if (_pointerData == null || _pointerDataOwner != es)
-            {
-                _pointerData = new PointerEventData(es);
-                _pointerDataOwner = es;
-            }
-            _pointerData.position = screenPoint;
-            _hits.Clear();
-            es.RaycastAll(_pointerData, _hits);
-            foreach (var hit in _hits)
-                if (hit.gameObject != null && hit.gameObject.GetComponentInParent<Selectable>() != null) return true;
-            return false;
         }
 
         void UpdateStick()

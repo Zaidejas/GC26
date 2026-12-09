@@ -64,7 +64,7 @@ namespace GC26._2048Nastya
             Stop();
             _onDone = onDone;
             _which = rune;
-            _ink = TileView2048.RuneInk[rune];
+            _ink = RuneThemes2048.Glow(rune);
             gameObject.SetActive(true);
             transform.SetAsLastSibling();
             _play = StartCoroutine(PlayRoutine());

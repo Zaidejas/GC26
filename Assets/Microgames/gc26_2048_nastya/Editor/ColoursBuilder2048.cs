@@ -642,7 +642,7 @@ namespace GC26._2048Nastya.EditorTools
             themesTitleRect.offsetMax = new Vector2(-40f, 0f);
             var themesButtons = Node("Buttons", themes.transform);
             var themesButtonsRect = (RectTransform)themesButtons.transform;
-            themesButtonsRect.anchorMin = themesButtonsRect.anchorMax = new Vector2(0.5f, 0.42f);
+            themesButtonsRect.anchorMin = themesButtonsRect.anchorMax = new Vector2(0.5f, 0.55f);
             themesButtonsRect.sizeDelta = new Vector2(DialogButtonWidth, ButtonsHeight(_themes.Length));
             var themeButtons = new Object[_themes.Length];
             for (int i = 0; i < _themes.Length; i++)
@@ -662,6 +662,39 @@ namespace GC26._2048Nastya.EditorTools
                 themeButtons[i] = button;
             }
             WireArray(overlays, "themeButtons", themeButtons);
+
+            // Below them, "Runes": one button per rune theme, in its rune I colours (RuneThemes2048).
+            float gameHalf = ButtonsHeight(_themes.Length) / 2f;
+            const float runesCaptionHeight = 100f;
+            var runesCaption = Text(Node("RunesCaption", themes.transform), "Runes", 64f, ThemeColor2048.MutedText,
+                TextAlignmentOptions.Center, true);
+            var runesCaptionRect = runesCaption.rectTransform;
+            runesCaptionRect.anchorMin = runesCaptionRect.anchorMax = new Vector2(0.5f, 0.55f);
+            runesCaptionRect.sizeDelta = new Vector2(DialogButtonWidth, runesCaptionHeight);
+            runesCaptionRect.anchoredPosition = new Vector2(0f, -gameHalf - DialogButtonGap - runesCaptionHeight / 2f);
+            int runeCount = RuneThemes2048.Names.Length;
+            var runeButtonsGo = Node("RuneButtons", themes.transform);
+            var runeButtonsRect = (RectTransform)runeButtonsGo.transform;
+            runeButtonsRect.anchorMin = runeButtonsRect.anchorMax = new Vector2(0.5f, 0.55f);
+            runeButtonsRect.sizeDelta = new Vector2(DialogButtonWidth, ButtonsHeight(runeCount));
+            runeButtonsRect.anchoredPosition = new Vector2(0f,
+                -gameHalf - 2f * DialogButtonGap - runesCaptionHeight - ButtonsHeight(runeCount) / 2f);
+            var runeButtons = new Object[runeCount];
+            for (int i = 0; i < runeCount; i++)
+            {
+                string runeName = RuneThemes2048.Names[i];
+                var button = DialogButton(runeButtonsGo.transform, i, runeCount,
+                    "Theme" + runeName.Replace(" ", "") + "Button", runeName);
+                foreach (var tag in button.GetComponentsInChildren<ThemeColorTag2048>(true)) Object.DestroyImmediate(tag);
+                button.targetGraphic.color = RuneThemes2048.ButtonColor(i);
+                button.GetComponentInChildren<TMP_Text>().color = RuneThemes2048.ButtonText(i);
+                var frame = button.gameObject.AddComponent<Outline>();
+                frame.effectColor = new Color(1f, 1f, 1f, 0.9f);
+                frame.effectDistance = new Vector2(6f, -6f);
+                frame.enabled = i == 0;
+                runeButtons[i] = button;
+            }
+            WireArray(overlays, "runeThemeButtons", runeButtons);
             Wire(overlays, "themesBackButton", CornerIconButton(PanelSafeArea(themes.transform), "BackButton", ExitIconPath, Vector2.zero));
             themes.SetActive(false);
 

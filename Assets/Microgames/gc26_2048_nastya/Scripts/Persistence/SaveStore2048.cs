@@ -258,6 +258,13 @@ namespace GC26._2048Nastya
             set { PlayerPrefs.SetString(_themeKey, value ?? ""); PlayerPrefs.Save(); }
         }
 
+        /// <summary>The rune theme chosen in the Themes screen, by its name; empty until the player picks one.</summary>
+        public string RuneThemeName
+        {
+            get => PlayerPrefs.GetString(_themeKey + "_runes", "");
+            set { PlayerPrefs.SetString(_themeKey + "_runes", value ?? ""); PlayerPrefs.Save(); }
+        }
+
         /// <summary>Gems: earned by winning and by a new best score, spent on themes and undos.</summary>
         public int Gems
         {
@@ -287,6 +294,7 @@ namespace GC26._2048Nastya
             PlayerPrefs.DeleteKey(_tutorialKey);
             PlayerPrefs.DeleteKey(_soundKey);
             PlayerPrefs.DeleteKey(_themeKey);
+            PlayerPrefs.DeleteKey(_themeKey + "_runes");
             PlayerPrefs.DeleteKey(_gemsKey);
             foreach (string name in Gems2048.PaidThemes) PlayerPrefs.DeleteKey(_ownedKey + name);
         }
