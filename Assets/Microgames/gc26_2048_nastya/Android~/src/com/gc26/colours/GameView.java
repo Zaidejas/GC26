@@ -723,7 +723,9 @@ final class GameView extends View {
     // ---------- debug menu ----------
 
     private void debugAlmostWin() {
-        debugSetBoard(new int[]{1024, 1024, 0, 0, 512, 256, 128, 64, 0, 0, 0, 0, 2, 0, 0, 0}, false);
+        // Left makes 2048 and joins the last rune parts: the rune glows, then the level is passed (as DebugAlmostWin)
+        debugSetBoard(new int[]{1024, 1024, 0, 0, 512, 256, 128, 64,
+                Model.Rune.PART12, Model.Rune.PART3, 0, 0, 2, 0, 0, 0}, false);
     }
 
     private void debugAlmostGameOver() {
@@ -734,7 +736,10 @@ final class GameView extends View {
     private void debugSetBoard(int[] values, boolean wonShown) {
         if (state == null) return;
         finishAnimation();
-        show(new Model.GameState(Model.Board.fromValues(Model.Board.DEFAULT_SIZE, values), state.score, state.best, state.moves, wonShown));
+        int size = (int) Math.round(Math.sqrt(values.length));
+        Model.GameState s = new Model.GameState(Model.Board.fromValues(size, values), state.score, state.best, state.moves, wonShown);
+        s.runeStep = Model.Rune.steps(size); // every rune step done: no more parts come, and the runes are not whole yet
+        show(s);
         save.saveGame(state);
     }
 
