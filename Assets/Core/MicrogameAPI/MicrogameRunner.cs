@@ -23,12 +23,17 @@ namespace GC26.Core
 
         void OnDestroy() => IsRunning = false;
 
-        /// <summary>Plays a game until it exits; onDone receives the score (null if the game failed to start).</summary>
-        public IEnumerator Play(MicrogameManifest game, Action<int?> onDone)
+        /// <summary>
+        /// Plays a game until it exits; onDone receives the score (null if the game failed to start or was closed).
+        /// onLoaded runs right after the scene is loaded, before Begin (the shell uses it to put the game in a window).
+        /// close lets the shell end the game without waiting for exit (the window's close button).
+        /// </summary>
+        public IEnumerator Play(MicrogameManifest game, Action<int?> onDone, Action<Scene> onLoaded = null, Func<bool> close = null)
         {
             yield return SceneManager.LoadSceneAsync(game.entry_scene, LoadSceneMode.Additive);
             var scene = SceneManager.GetSceneByName(game.entry_scene);
             SceneManager.SetActiveScene(scene);
+            onLoaded?.Invoke(scene);
 
             IMicrogame microgame = null;
             foreach (var root in scene.GetRootGameObjects())
@@ -49,7 +54,7 @@ namespace GC26.Core
                 microgame.Begin(s => { if (!done) { score = s; done = true; } });
             }
 
-            while (!done)
+            while (!done && (close == null || !close()))
                 yield return null;
 
             yield return SceneManager.UnloadSceneAsync(scene);

@@ -1,0 +1,16 @@
+{
+    "items": [
+        {
+            "id": "gc26_bomber",
+            "display": "fullscreen"
+        },
+        {
+            "id": "gc26_lines",
+            "display": "fullscreen"
+        },
+        {
+            "id": "gc26_towerdefence",
+            "display": "landscape"
+        }
+    ]
+}
