@@ -747,6 +747,10 @@ namespace GC26.Minesweeper
             if (IsOver || OverlayOpen) return;
 
             MinesweeperCell c = board.GetCell(x, y);
+            // During the tutorial only the first tap opens cells. After it (steps 2–4) a tap that would open
+            // a cell (or open a number's neighbours) moves the tutorial to its next message instead.
+            // Yellow flags (Flag mode, long press, right-click) are allowed as often as the player likes.
+            if (tutorialStep >= 2 && (c.IsRevealed || !asFlag)) { OnTutorialButton(); return; }
             if (c.IsRevealed)                                         // tap a number = chord
             {
                 var opened = board.Chord(x, y);
@@ -950,11 +954,10 @@ namespace GC26.Minesweeper
             else FinishTutorial();
         }
 
-        // × on the tutorial bubble: stop the tutorial now (it won't come back this time Manosweeper is open).
-        void CloseTutorial()
+        // A tap on the bubble (not its button). Step 1 waits for the first tap on a cell, so it does nothing there.
+        void OnTutorialBubbleTapped()
         {
-            tutorialSeen = true;
-            FinishTutorial();
+            if (tutorialStep >= 2) OnTutorialButton();
         }
 
         // The tutorial is done; on Expert the zoom hint comes next (the first time only).
@@ -1390,7 +1393,13 @@ namespace GC26.Minesweeper
             tut.anchoredPosition = Vector2.zero;
             tut.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
             tutorialBox = tut.gameObject;
-            AddImage(tut, PanelColor, sprites.Rounded);
+            Image bubbleImage = AddImage(tut, PanelColor, sprites.Rounded);
+            // A tap on the bubble itself moves to the next message, like its button (from step 2 on).
+            var bubbleTap = tut.gameObject.AddComponent<Button>();
+            bubbleTap.transition = Selectable.Transition.None;
+            bubbleTap.navigation = new Navigation { mode = Navigation.Mode.None };
+            bubbleTap.targetGraphic = bubbleImage;
+            bubbleTap.onClick.AddListener(OnTutorialBubbleTapped);
             tut.gameObject.AddComponent<Shadow>().effectDistance = new Vector2(0, -10);
             var outline = tut.gameObject.AddComponent<Outline>();
             outline.effectColor = YellowColor;
@@ -1408,8 +1417,7 @@ namespace GC26.Minesweeper
             Layout(tutTextRt, fw: 1);
             Button ok = MakeButton(tut, "TutorialButton", "Got it", 46, YellowColor, DarkText, OnTutorialButton, out tutorialOkLabel);
             Layout(ok, w: 340, h: 110);
-            AddCloseButton(tut, CloseTutorial, 90f, 20f);   // × ends the tutorial
-            tutorialOkButton = ok.gameObject;
+            tutorialOkButton = ok.gameObject;          // no ×: a tap anywhere moves the tutorial on instead
             tutorialBox.SetActive(false);
 
             // ---- board area (takes all remaining height)
@@ -1873,10 +1881,32 @@ namespace GC26.Minesweeper
             tutorialTarget = realTarget;
 
             // Step 3: mark the obvious red flag. Step 4: good luck.
-            OnTutorialButton();                                  // "Got it"
+            // Step 2: a tap on a hidden cell doesn't open it (only one opening tap in the tutorial), it moves on.
+            log.Add($"tutorial bubble has no ×: {tutorialRect.Find("Close") == null}");
+            int openedBefore = board.RevealedCount;
+            Vector2Int? closed = null;
+            for (int y = 0; y < board.Height && closed == null; y++)
+                for (int x = 0; x < board.Width && closed == null; x++)
+                    if (!board.GetCell(x, y).IsRevealed && !board.GetCell(x, y).IsFlagged) closed = new Vector2Int(x, y);
+            if (closed.HasValue) OnTap(closed.Value.x, closed.Value.y); else OnTutorialButton();
             yield return null; yield return null;
             MinesweeperCellView markTarget = tutorialTarget;
+            log.Add($"tap on a hidden cell during the tutorial: nothing opened {board.RevealedCount == openedBefore}, tutorial moved on to step 3 {tutorialStep == 3}");
             log.Add($"tutorial step 3 shown: {tutorialStep == 3} ('{tutorialText.text}', button '{tutorialOkLabel.text}')");
+            // Yellow flags are allowed as often as the player likes: a flag somewhere else keeps step 3.
+            Vector2Int? other = null;
+            for (int y = 0; y < board.Height && other == null; y++)
+                for (int x = 0; x < board.Width && other == null; x++)
+                {
+                    MinesweeperCell oc = board.GetCell(x, y);
+                    if (!oc.IsRevealed && !oc.IsFlagged && (markTarget == null || markTarget.X != x || markTarget.Y != y)) other = new Vector2Int(x, y);
+                }
+            if (other.HasValue && markTarget != null)
+            {
+                OnSecondaryClick(other.Value.x, other.Value.y);
+                OnSecondaryClick(other.Value.x, other.Value.y);
+                log.Add($"yellow flags on another cell during step 3: allowed, still step 3 {tutorialStep == 3}");
+            }
             if (markTarget != null)
             {
                 log.Add($"step 3 highlights a real red flag: {board.GetCell(markTarget.X, markTarget.Y).IsMine}, bubble covers it {TutorialBubbleCoversTarget()} (expected False)");
@@ -1890,8 +1920,8 @@ namespace GC26.Minesweeper
             }
             log.Add($"tutorial step 4 shown: {tutorialStep == 4 && tutorialBox.activeSelf} ('{tutorialText.text}', button '{tutorialOkLabel.text}')");
             yield return Screenshot(folder, "3d_tutorial_good_luck");
-            OnTutorialButton();                                  // "Let's go!"
-            log.Add($"tutorial closed after 'Let's go!': {!tutorialBox.activeSelf && tutorialStep == 0}");
+            tutorialRect.GetComponent<Button>().onClick.Invoke();   // a tap on the bubble itself
+            log.Add($"tutorial closed after a tap on the bubble: {!tutorialBox.activeSelf && tutorialStep == 0}");
             float clockAfter = elapsed;
             yield return new WaitForSecondsRealtime(0.4f);
             log.Add($"timer runs again after the tutorial: {elapsed > clockAfter}");
