@@ -196,7 +196,7 @@ namespace GC26.Lines.EditorTools
             if (shot.ResetDialog)
                 hud.Dialog.Show(GC26.Lines.Game.GameBootstrap.ResetTitle, GC26.Lines.Game.GameBootstrap.ResetMessage, GC26.Lines.UI.Texts.Get("yes"), null);
             if (shot.Settings)
-                hud.Settings.Show(new GameSettings { sounds = false });
+                hud.Settings.Show(new GameSettings { sounds = false }, withLobby: true); // over the game: also Classic's pause, with Lobby
             if (shot.Debug)
             {
                 hud.DebugTools.Open();

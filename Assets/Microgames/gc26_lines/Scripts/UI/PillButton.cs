@@ -57,6 +57,18 @@ namespace GC26.Lines.UI
         }
 
         /// <summary>A round button showing <paramref name="iconSprite"/> instead of text (e.g. the back arrow).</summary>
+        /// <summary>
+        /// Lobby (team rule 9, GDD → Lobby): back to the shared GC26 menu. An ordinary silver-lilac button with the
+        /// tiles icon; the word is "Lobby" in every language.
+        /// </summary>
+        public static PillButton CreateLobby(RectTransform parent)
+        {
+            var b = Create(parent, Texts.Get("lobby"));
+            b.SetLeadingIcon(SpriteFactory.LobbyIcon());
+            b.gameObject.name = "Lobby";
+            return b;
+        }
+
         public static PillButton CreateIcon(RectTransform parent, Sprite iconSprite, string name)
         {
             var b = Create(parent, "");

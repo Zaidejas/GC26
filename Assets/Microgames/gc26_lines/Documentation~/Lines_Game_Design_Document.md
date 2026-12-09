@@ -150,7 +150,7 @@ A second, faster way to play next to the normal game (called **Classic** from no
 | End | When the clock reaches 0:00 ("Time's up!"), or as usual when the board is full |
 | What counts | Only the player's thinking time: a new game's 3:00 starts once the witch has flown (see Art → The witch); the clock stops while a mushroom moves, lines clear, new mushrooms appear or a puffball bursts, while a tutorial is showing on the board, and whenever the game screen isn't in front (menu, Settings, Pause, the Reset question, How to play) or the app is in the background |
 | Undo | None (it would give free thinking time). **Pause** takes Undo's place in the bottom row: Pause, the puffball, Reset |
-| Pause (task L18) | Stops the clock and opens a "Paused" card ("The clock is stopped and the board is hidden.") with Resume. While paused, the board and NEXT are hidden, so a pause gives no free thinking time. Settings hides them the same way in Timed mode, and coming back from another app the game is paused |
+| Pause (task L18) | Stops the clock and opens a "Paused" card ("The clock is stopped and the board is hidden.") with Resume, and Lobby under it (see Lobby). While paused, the board and NEXT are hidden, so a pause gives no free thinking time. Settings hides them the same way in Timed mode, and coming back from another app the game is paused |
 | Points | The same table as Classic |
 
 **Choosing the mode.** Two round badges sit on the main menu right above Continue: a mushroom (**Classic**) and a stopwatch (**Timed**), each with its name under it; the chosen one is lilac with a soft glow. The choice is remembered. Continue, New game and Leaderboard all follow the chosen mode.
@@ -264,13 +264,13 @@ The game has four screens and four pop-ups (Pause, only in Timed mode, is the fo
 
 | Screen | Contents | Opens from |
 | :---- | :---- | :---- |
-| Main menu | Game title, the Classic / Timed badges, Continue (with the saved game's score; only when there's a game to continue), New game, How to play, Leaderboard; a gear icon (Settings) in the top-right corner; the game's version (e.g. "v0.2.0") small and faint at the very bottom | App launch; back buttons |
+| Main menu | Game title, the Classic / Timed badges, Continue (with the saved game's score; only when there's a game to continue), New game, How to play, Leaderboard; a gear icon (Settings) in the top-right corner and a small Lobby button in the top-left (see Lobby); the game's version (e.g. "v0.2.0") small and faint at the very bottom | App launch; back buttons |
 | Game | House button (main menu) top-left and gear (Settings) top-right, score, preview of the next 3 balls, board, and the bottom row: Undo (Pause in Timed), the round puffball button, Reset. In Timed the clock sits above the SCORE / NEXT row, centred. The SCORE and NEXT labels share one line, and the score number sits on the same line as the 3 next mushrooms (the middle of its digits level with their middle) | Continue or New game |
 | How to play | House button (a back arrow when opened from the game, see below) and the title "How to play", then 7 short cards with a small board picture each: move a ball along a free path; make lines of five; the next balls, game over and Undo; the rainbow mushroom; frozen mushrooms; the puffball bomb; race the clock (Timed). Back / Next, and "Got it" on the last card; a swipe left or right also changes the card (the card follows the finger, slides out and the next one slides in; a short swipe springs back; the first and last card only stretch a little, and a swipe never closes How to play). The buttons use the same slide. The picture and title stay in the same place on every card | Main menu |
 | Leaderboard | House button and the title "Leaderboard", the Classic / Timed tabs under it, then the local top 10 finished games, each with rank, name, date and score; the game just finished is highlighted in gold, with a result line above the list and a Play again button (with Reset's icon) below it. Shows a short explanation while it's empty | Main menu; Save on the game-over pop-up |
 | New game confirmation | "Start a new game?" with Yes and Cancel; the current game is lost | Reset button, or New game on the menu while a game is unfinished |
-| Settings | A pop-up card with on/off switches for Music, Sounds and Vibration, the Language (English / Русский), and a How to play button. Closes with ✕ or a tap outside the card | The gear on the main menu or the game screen |
-| Game over | Final score and a name field with Save, nothing else (no label above the field; it's still named for screen readers). When the game ended because the free cells are walled in by ice, the line above the score says "No moves left. Final score". Save adds the score to the leaderboard and opens the Leaderboard screen | Game, when no ball can move (or Time's up) |
+| Settings | A pop-up card with on/off switches for Music, Sounds and Vibration, the Language (English / Русский), a How to play button and, when opened from a game, a Lobby button under it. Closes with ✕ or a tap outside the card | The gear on the main menu or the game screen |
+| Game over | Final score and a name field with Save, and Lobby under them (no label above the field; it's still named for screen readers). When the game ended because the free cells are walled in by ice, the line above the score says "No moves left. Final score". Save adds the score to the leaderboard and opens the Leaderboard screen | Game, when no ball can move (or Time's up) |
 
 **Main menu**
 
@@ -298,7 +298,14 @@ The game has four screens and four pop-ups (Pause, only in Timed mode, is the fo
 - **Music, Sounds, Vibration:** on/off switches (lilac when on), all on by default, remembered on the device. Music and Sounds switch the game's sounds and music (see Sounds and music) on and off at once; Vibration switches the vibration (see Controls and feedback).
 - **Language:** English or Русский. Everything changes at once (menu, game screen, pop-ups, How to play, leaderboard messages and dates); the game's name changes too: Glowcaps in English, Грибочки in Russian. The name under the app icon and on the splash screen is always Glowcaps. The first time, the game uses Russian on a phone set to Russian, English otherwise; the choice is remembered.
 - **How to play** closes Settings and opens the How to play cards; their back button and "Got it" return to where Settings was opened (the game or the menu). How to play also stays on the main menu.
-- Later, in the shared GC26 app, this pop-up can also be the game's pause, with a "Back to games" button.
+- Opened from a game, Settings is also Classic's pause (Timed has its own Pause): it shows Lobby under How to play.
+
+**Lobby** (team rule 9; agreed Dec 9, 2026)
+
+- Every GC26 game has a button back to the shared GC26 menu (the "lobby", where the player picks a game). Ours is in four places: the main menu (top-left, on the gear's line, opposite it), Settings opened from a game, Pause (under Resume) and the game-over pop-up (under everything else, in all its versions).
+- The word is **"Lobby"** in every language (the rule asks for the same word in all games), with an icon of four tiles like the menu's grid of games, so it isn't taken for our house (our own main menu). It is an ordinary silver-lilac button, since gold is kept for each screen's main action. It is at least 12 units tall (the rule: 120 px on a 1080-wide screen) and inside the safe area.
+- It saves the game, then hands the current game's score (0 with no game) to the shared menu, which closes our game. A game in progress stays for Continue; a score waiting on game over goes to the leaderboard at the next launch, as when the app is closed.
+- Our phone builds (and the prototype) run without the shared menu: there Lobby stays visible but does nothing except write a line to the log (agreed with the user).
 
 **Player name on game over**
 
@@ -393,6 +400,6 @@ The game logic is plain C\# kept separate from Unity, so it can be unit-tested. 
 | Testing | EditMode unit tests for all game logic and the views, and play-mode tests in the real scene (including a robot that plays whole games and checks the screen against the board after every turn and that every-frame code makes no garbage), all run from the command line. Layout screenshots at 16:9, 20:9 and real iPhone sizes. Then the iOS Simulator, the Android Emulator and real phones (an iPhone 14 Pro and an Android phone, both at 60 FPS) |
 | Builds | iOS: Unity → Xcode project → iOS Simulator, and your own iPhone with a free Apple account (the app must be reinstalled every 7 days). Android: APK installed directly on the emulator and your phone |
 | Targets | Portrait 16:9 and 20:9 screens. 60 FPS on older phones. iOS 15+, Android 8.0+ |
-| Team project | Lines is one of the GC26 microgames (RULES.md in the repository root): everything lives in `Assets/Microgames/gc26_lines/`, namespaces `GC26.Lines.*`, scene `gc26_lines_Main`. It is built alone as a phone app for now; the link to the shared GC26 menu (`LinesMicrogame`, `microgame.json`) is in place but the "Back to games" button and pause come when all games are merged |
+| Team project | Lines is one of the GC26 microgames (RULES.md in the repository root): everything lives in `Assets/Microgames/gc26_lines/`, namespaces `GC26.Lines.*`, scene `gc26_lines_Main`. It is built alone as a phone app for now; the link to the shared GC26 menu (`LinesMicrogame`, `microgame.json`) and the Lobby button (see Lobby) are in place |
 
 The week-by-week schedule is in the separate 8-week development plan (`Lines_Plan_EN_RU.md`).

@@ -52,7 +52,7 @@ python3 tools/check_names.py gc26_lines
 ```
 
 - **Merge `main` into our branch** about once a week: `git fetch && git merge origin/main`.
-- **The shared menu** (later): it loads `gc26_lines_Main`, finds the one `IMicrogame` component (`LinesMicrogame`) and calls `Begin(exit)`. The game starts by itself without the menu, so phone builds work alone. Still to do when the games are merged: a "Back to games" button that calls `LinesMicrogame.ExitToMenu(score)`, and a pause. Our branch follows RULES.md: `game/gc26_lines`.
+- **The shared menu** (later): it loads `gc26_lines_Main`, finds the one `IMicrogame` component (`LinesMicrogame`) and calls `Begin(exit)`. The game starts by itself without the menu, so phone builds work alone. The **Lobby** button (team rule 9, GDD → Lobby: the menu, Settings from a game, Pause, game over; `PillButton.CreateLobby`) calls `GameBootstrap.Lobby`, which saves and calls `LinesMicrogame.ExitToMenu(score)`; without the shared menu it only logs. Still to do: Esc / Android Back, the menu icon `Resources/gc26_lines/gc26_lines_icon.png` (256×256), and a check inside `GC26_Menu`. Our branch follows RULES.md: `game/gc26_lines`.
 
 ## Code-first: no hand-built scenes
 

@@ -8,8 +8,8 @@ namespace GC26.Lines.Game
     /// The link between Lines and the shared GC26 menu (RULES.md → "Контракт с оболочкой"): the menu loads
     /// gc26_lines_Main, finds this component and calls <see cref="Begin"/>. The game itself starts on its own
     /// through <see cref="GameBootstrap"/>, so a phone build with only Lines works the same with or without
-    /// the menu. Not wired up yet: the "Back to games" button that calls <see cref="ExitToMenu"/> and a pause
-    /// come when all games are merged into one app.
+    /// the menu. The Lobby button (menu, Settings from a game, Pause, game over) calls <see cref="ExitToMenu"/>
+    /// through <see cref="GameBootstrap.Lobby"/>.
     /// </summary>
     public class LinesMicrogame : MonoBehaviour, IMicrogame
     {

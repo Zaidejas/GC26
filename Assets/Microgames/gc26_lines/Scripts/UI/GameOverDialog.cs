@@ -31,7 +31,11 @@ namespace GC26.Lines.UI
         Image cardImage, cardGlow, fieldBorder, fieldFill;
         TextMeshProUGUI title, note, final, label, placeholder, hint;
         TMP_InputField input;
-        PillButton save, menuButton, againButton;
+        PillButton save, menuButton, againButton, lobby;
+        const float LobbyGap = 4f; // the prototype's margin above Lobby
+        /// <summary>Lobby, under everything else in every version of the pop-up (team rule 9).</summary>
+        public event Action LobbyChosen;
+        public PillButton LobbyButton => lobby;
         bool zero, notTop;
         int tenth;
         float unit = 10f;
@@ -143,6 +147,8 @@ namespace GC26.Lines.UI
             againButton.SetLeadingIcon(SpriteFactory.ResetIcon());
             menuButton.Clicked += () => { if (IsOpen) MenuChosen?.Invoke(); };
             againButton.Clicked += () => { if (IsOpen) PlayAgainChosen?.Invoke(); };
+            lobby = PillButton.CreateLobby(card);
+            lobby.Clicked += () => { if (IsOpen) LobbyChosen?.Invoke(); };
             RefreshTexts();
         }
 
@@ -178,7 +184,8 @@ namespace GC26.Lines.UI
             // Title, 2u, "Final score", the number, 6u, (form pulled up 2u) label, 1.6u, the field row.
             // 0 points: ... the number, 4u, the hint, 3u, Menu and Play again.
             float lower = zero ? hintH + HintGap * u + fieldH : fieldH;
-            float height = PadTop * u + titleH + 2f * u + noteH + finalH + (6f - 2f) * u + lower + PadBottom * u;
+            float bottom = PadBottom * u + (FieldHeight + LobbyGap) * u; // Lobby takes the bottom row
+            float height = PadTop * u + titleH + 2f * u + noteH + finalH + (6f - 2f) * u + lower + bottom;
             card.sizeDelta = new Vector2(width, height);
             cardGlow.rectTransform.sizeDelta = card.sizeDelta + Vector2.one * 2f * GlowSize * u;
             UiShapes.MakeGlow(cardGlow, GlowSize * u);
@@ -190,20 +197,21 @@ namespace GC26.Lines.UI
             Place(note.rectTransform, PadSide * u, y, inner, noteH);
             y -= finalH;
             Place(final.rectTransform, PadSide * u, y, inner, finalH);
+            lobby.Place(new Rect(PadSide * u, PadBottom * u, inner, fieldH), u);
             if (zero)
             {
                 y -= (6f - 2f) * u + hintH;
                 Place(hint.rectTransform, PadSide * u, y, inner, hintH);
                 float half = (inner - ZeroButtonGap * u) / 2f;
-                menuButton.Place(new Rect(PadSide * u, PadBottom * u, half, fieldH), u);
-                againButton.Place(new Rect(PadSide * u + half + ZeroButtonGap * u, PadBottom * u, half, fieldH), u);
+                menuButton.Place(new Rect(PadSide * u, bottom, half, fieldH), u);
+                againButton.Place(new Rect(PadSide * u + half + ZeroButtonGap * u, bottom, half, fieldH), u);
                 return;
             }
 
             // The field takes what Save leaves (Save is as wide as its word plus 5 units each side, e.g. "Сохранить").
             float saveW = Mathf.Max(SaveWidth * u, save.WidthForText(u, 5f));
             float fieldW = inner - RowGap * u - saveW;
-            Place(field, PadSide * u, PadBottom * u, fieldW, fieldH);
+            Place(field, PadSide * u, bottom, fieldW, fieldH);
             UiShapes.MakeRounded(fieldBorder, FieldRadius * u);
             float b = FieldBorder * u;
             fieldFill.rectTransform.offsetMin = new Vector2(b, b);
@@ -212,7 +220,7 @@ namespace GC26.Lines.UI
             var area = input.textViewport;
             area.offsetMin = new Vector2(FieldPad * u, b);
             area.offsetMax = new Vector2(-FieldPad * u, -b);
-            save.Place(new Rect(PadSide * u + fieldW + RowGap * u, PadBottom * u, saveW, fieldH), u);
+            save.Place(new Rect(PadSide * u + fieldW + RowGap * u, bottom, saveW, fieldH), u);
         }
 
         /// <summary>
@@ -246,6 +254,7 @@ namespace GC26.Lines.UI
             hint.text = notTop ? Texts.NotTopHint(tenth) : Texts.Get("zeroHint");
             menuButton.SetText(Texts.Get("menuButton"));
             againButton.SetText(Texts.Get("playAgain"));
+            lobby.SetText(Texts.Get("lobby"));
             if (string.IsNullOrEmpty(input.text)) placeholder.text = Texts.Get("player");
         }
 

@@ -137,6 +137,9 @@ namespace GC26.Lines.Game
             hud.GameOver.Saved += SaveScore;
             hud.GameOver.MenuChosen += () => { hud.GameOver.Close(); ShowMenu(); };
             hud.GameOver.PlayAgainChosen += () => { hud.GameOver.Close(); StartNewGame(); ShowGame(); };
+            hud.GameOver.LobbyChosen += Lobby;
+            hud.Settings.LobbyClicked += Lobby;
+            hud.Dialog.LobbyClicked += Lobby;
             // MVP art: the 7 glowing mushrooms in every game (glossy balls only if the images are missing).
             boardView.SetPieces(PieceSet.Mushrooms());
             // A saved game is loaded but waits behind Continue.
@@ -162,6 +165,7 @@ namespace GC26.Lines.Game
             menu.HowToPlayClicked += ShowHowToPlay;
             howToPlay.Closed += CloseHowToPlay;
             menu.SettingsClicked += OpenSettings;
+            menu.LobbyClicked += Lobby;
             hud.SettingsClicked += OpenSettings;
             menu.DebugRequested += () => { if (!hud.Dialog.IsOpen && !hud.Settings.IsOpen) hud.DebugTools.Open(); };
             hud.DebugTools.ToolChosen += tool => { hud.DebugTools.SetStatus(RunDebug(tool)); hud.Backdrop.Refresh(); }; // e.g. Continue gone behind it
@@ -271,7 +275,7 @@ namespace GC26.Lines.Game
             if (GameScreenShowing && Controller != null && !Controller.AcceptsInput && Controller.State != TurnState.GameOver) return;
             if (coach.IsShowing) return;
             Controller?.CancelAiming();
-            hud.Settings.Show(Settings);
+            hud.Settings.Show(Settings, withLobby: GameScreenShowing); // from a game Settings is also Classic's pause
             // L18: in Timed mode the clock stops behind Settings, so the board and NEXT hide too (no free thinking time).
             if (GameScreenShowing && Controller != null && Controller.Game.Timed && !Controller.Game.IsOver)
             {
@@ -448,6 +452,22 @@ namespace GC26.Lines.Game
             }
             if (hud.CrownShowing != above) hud.SetCrown(above);
         }
+
+        /// <summary>
+        /// Lobby (team rule 9, GDD → Lobby): saves, then leaves to the shared GC26 menu with the current game's score.
+        /// Without that menu (our phone builds, Play in the editor) there is nowhere to go: it only writes a log line.
+        /// </summary>
+        public void Lobby()
+        {
+            SaveGame();
+            int score = Controller != null ? Controller.Game.Score : 0;
+            LobbyCount++;
+            var link = GetComponent<LinesMicrogame>();
+            if (link != null) link.ExitToMenu(score);
+        }
+
+        /// <summary>How many times Lobby was pressed (tests).</summary>
+        public int LobbyCount { get; private set; }
 
         /// <summary>Writes the game in progress to the device.</summary>
         public void SaveGame()

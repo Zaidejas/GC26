@@ -31,14 +31,14 @@ namespace GC26.Lines.UI
         readonly List<Image> deco = new List<Image>();
         TextMeshProUGUI logo, tagline, version;
         Image logoGlow;
-        PillButton continueButton, newGame, howTo, leaderboard, settings;
+        PillButton continueButton, newGame, howTo, leaderboard, settings, lobby;
         int? savedScore;
         float? savedTimeLeft;
         ModeBadges modes;
         BoardLayout layout;
         PieceSet pieces = PieceSet.Balls();
 
-        public event Action ContinueClicked, NewGameClicked, HowToPlayClicked, LeaderboardClicked, SettingsClicked;
+        public event Action ContinueClicked, NewGameClicked, HowToPlayClicked, LeaderboardClicked, SettingsClicked, LobbyClicked;
         /// <summary>5 quick taps on the version: open the Debug panel.</summary>
         public event Action DebugRequested;
         public const int DebugTaps = 5;
@@ -65,6 +65,7 @@ namespace GC26.Lines.UI
         public PillButton HowToPlayButton => howTo;
         public PillButton LeaderboardButton => leaderboard;
         public PillButton SettingsButton => settings;
+        public PillButton LobbyButton => lobby;
         public string Tagline => tagline.text;
         public bool IsShowing => gameObject.activeSelf;
 
@@ -131,11 +132,25 @@ namespace GC26.Lines.UI
             settings = PillButton.CreateIcon(root, SpriteFactory.GearIcon(), "Settings");
             settings.MakeNav(PillButton.GearIconSize); // just the blue-grey gear, like the house on the game screen
             settings.Clicked += () => SettingsClicked?.Invoke();
+            lobby = PillButton.CreateLobby(root);
+            lobby.TextUnits = LobbyText;
+            lobby.Clicked += () => LobbyClicked?.Invoke();
             RefreshTexts();
             continueButton.Clicked += () => ContinueClicked?.Invoke();
             newGame.Clicked += () => NewGameClicked?.Invoke();
             howTo.Clicked += () => HowToPlayClicked?.Invoke();
             leaderboard.Clicked += () => LeaderboardClicked?.Invoke();
+        }
+
+        // Lobby: top left, opposite the gear, 12 units tall (team rule 9: at least 120 px on 1080), 4-unit letters.
+        const float LobbyText = 4f, LobbyPad = 4f, LobbyIconAndGap = 4.6f + 1.6f;
+
+        void PlaceLobby()
+        {
+            float u = layout.Unit;
+            var corner = layout.BackButton; // the house's place on the game screen: same top and side margins
+            float width = lobby.WidthForText(u, LobbyPad) + LobbyIconAndGap * u;
+            lobby.Place(new Rect(corner.x, corner.y, width, corner.height), u);
         }
 
         /// <summary>Places everything for the screen, centred in the safe area as one block.</summary>
@@ -185,6 +200,7 @@ namespace GC26.Lines.UI
                 y -= ButtonGap * u;
             }
             settings.Place(screen.SettingsButton, u);
+            PlaceLobby();
             clockPlaced = false; // Continue's stopwatch follows the new text size
             if (IsShowing) AdvanceFloating(0f);
         }
@@ -211,6 +227,8 @@ namespace GC26.Lines.UI
             modes.RefreshTexts();
             howTo.SetText(Texts.Get("howToPlay"));
             leaderboard.SetText(Texts.Get("leaderboard"));
+            lobby.SetText(Texts.Get("lobby"));
+            if (layout.Unit > 0f) PlaceLobby();
             // L18: the time left gets the game clock's stopwatch icon (an image placed in the gap before it).
             string time = savedTimeLeft.HasValue ? " · <space=0.95em>" + ClockText(savedTimeLeft.Value) : "";
             clockPlaced = false;

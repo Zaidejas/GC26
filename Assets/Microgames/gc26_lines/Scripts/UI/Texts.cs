@@ -42,7 +42,7 @@ namespace GC26.Lines.UI
         static readonly Dictionary<string, string> En = new Dictionary<string, string>
         {
             ["title"] = "Glowcaps", ["tagline"] = "Line up five of a kind", ["continue"] = "Continue", ["scoreShort"] = "score",
-            ["newGame"] = "New game", ["howToPlay"] = "How to play", ["leaderboard"] = "Leaderboard",
+            ["newGame"] = "New game", ["lobby"] = "Lobby", ["howToPlay"] = "How to play", ["leaderboard"] = "Leaderboard",
             ["score"] = "SCORE", ["next"] = "NEXT", ["undo"] = "Undo", ["reset"] = "Reset", ["noPath"] = "No path", ["growing"] = "Still growing", ["growingHint"] = "You can move it once it has grown", ["newBestShort"] = "New best!",
             ["confirmTitle"] = "Start a new game?", ["confirmText"] = "Your current game will be lost.",
             ["cancel"] = "Cancel", ["yes"] = "Yes",
@@ -102,7 +102,7 @@ namespace GC26.Lines.UI
         static readonly Dictionary<string, string> Ru = new Dictionary<string, string>
         {
             ["title"] = "Грибочки", ["tagline"] = "Собери пять в ряд", ["continue"] = "Продолжить", ["scoreShort"] = "счёт",
-            ["newGame"] = "Новая игра", ["howToPlay"] = "Как играть", ["leaderboard"] = "Рекорды",
+            ["newGame"] = "Новая игра", ["lobby"] = "Lobby" /* team rule 9: the same word in every language */, ["howToPlay"] = "Как играть", ["leaderboard"] = "Рекорды",
             ["score"] = "СЧЁТ", ["next"] = "СЛЕДУЮЩИЕ", ["undo"] = "Отменить", ["reset"] = "Заново", ["noPath"] = "Нет пути", ["growing"] = "Ещё растёт", ["growingHint"] = "Его можно будет двигать, когда вырастет", ["newBestShort"] = "Новый рекорд!",
             ["confirmTitle"] = "Начать новую игру?", ["confirmText"] = "Текущая игра будет потеряна.",
             ["cancel"] = "Отмена", ["yes"] = "Да",

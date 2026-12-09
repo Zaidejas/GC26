@@ -25,7 +25,9 @@ namespace GC26.Lines.UI
         RectTransform root, card;
         Image cardImage, cardGlow;
         TextMeshProUGUI title;
-        PillButton close, howTo;
+        PillButton close, howTo, lobby;
+        bool lobbyShown;
+        const float LobbyGap = 3f;
         PopupMotion motion;
         float unit = 10f;
         GameSettings settings = new GameSettings();
@@ -45,6 +47,10 @@ namespace GC26.Lines.UI
         public ToggleSwitch SoundsSwitch => rows[1].Switch;
         public ToggleSwitch VibrationSwitch => rows[2].Switch;
         public PillButton HowToPlayButton => howTo;
+        /// <summary>Lobby under How to play, only when opened from a game (Settings is Classic's pause there).</summary>
+        public PillButton LobbyButton => lobby;
+        public bool LobbyShown => lobbyShown && IsOpen;
+        public event Action LobbyClicked;
         public PillButton CloseButton => close;
         public RectTransform Card => card;
         public Language ChosenLanguage => languages.Chosen;
@@ -108,6 +114,8 @@ namespace GC26.Lines.UI
             motion = new PopupMotion(gameObject, card);
             howTo = PillButton.Create(card, "");
             howTo.Clicked += () => { Close(); HowToPlayClicked?.Invoke(); };
+            lobby = PillButton.CreateLobby(card);
+            lobby.Clicked += () => LobbyClicked?.Invoke();
             close = PillButton.CreateIcon(card, SpriteFactory.CloseIcon(), "Close");
             close.MakePlain();
             close.Clicked += Close;
@@ -157,6 +165,7 @@ namespace GC26.Lines.UI
             float switchRows = 3f * RowHeight * u;
             float languageH = (RowHeight + ChoiceHeight + ChoiceBottom) * u;
             float height = PadTop * u + titleH + TitleGap * u + switchRows + languageH + RowsToButton * u + ButtonHeight * u + PadBottom * u;
+            if (lobbyShown) height += (LobbyGap + ButtonHeight) * u;
             card.sizeDelta = new Vector2(width, height);
             cardGlow.rectTransform.sizeDelta = card.sizeDelta + Vector2.one * 2f * GlowSize * u;
             UiShapes.MakeGlow(cardGlow, GlowSize * u);
@@ -194,11 +203,18 @@ namespace GC26.Lines.UI
             }
             y -= RowsToButton * u;
             howTo.Place(new Rect(PadSide * u, y - ButtonHeight * u, inner, ButtonHeight * u), u);
+            lobby.gameObject.SetActive(lobbyShown);
+            y -= (ButtonHeight + LobbyGap) * u;
+            if (lobbyShown) lobby.Place(new Rect(PadSide * u, y - ButtonHeight * u, inner, ButtonHeight * u), u);
         }
 
-        /// <summary>Opens the pop-up showing <paramref name="current"/> (kept as a copy).</summary>
-        public void Show(GameSettings current)
+        /// <summary>
+        /// Opens the pop-up showing <paramref name="current"/> (kept as a copy). <paramref name="withLobby"/>: opened
+        /// from a game, so it is also Classic's pause and shows Lobby (the menu has its own).
+        /// </summary>
+        public void Show(GameSettings current, bool withLobby = false)
         {
+            lobbyShown = withLobby;
             settings = (current ?? new GameSettings()).Copy();
             foreach (var row in rows)
                 row.Switch?.Set(row.Read(settings), animate: false);
@@ -220,6 +236,7 @@ namespace GC26.Lines.UI
             title.text = Texts.Get("settings");
             foreach (var row in rows) row.Name.text = Texts.Get(row.Key);
             howTo.SetText(Texts.Get("howToPlay"));
+            lobby.SetText(Texts.Get("lobby"));
             languages.Set(Texts.Current);
         }
 

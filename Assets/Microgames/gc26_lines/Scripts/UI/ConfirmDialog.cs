@@ -21,7 +21,11 @@ namespace GC26.Lines.UI
         RectTransform root, card;
         Image cardImage, cardGlow;
         TextMeshProUGUI title, message;
-        PillButton cancel, confirm;
+        PillButton cancel, confirm, lobby;
+        const float LobbyGap = 3f;
+        /// <summary>Lobby under Resume in Pause (team rule 9).</summary>
+        public event Action LobbyClicked;
+        public PillButton LobbyButton => lobby;
         Action onConfirm;
 
         PopupMotion motion;
@@ -68,6 +72,8 @@ namespace GC26.Lines.UI
             motion = new PopupMotion(gameObject, card);
             cancel = PillButton.Create(card, Texts.Get("cancel"));
             confirm = PillButton.Create(card, Texts.Get("yes"), primary: true);
+            lobby = PillButton.CreateLobby(card);
+            lobby.Clicked += () => LobbyClicked?.Invoke();
             cancel.Clicked += Close;
             confirm.Clicked += () =>
             {
@@ -98,6 +104,7 @@ namespace GC26.Lines.UI
             float messageH = string.IsNullOrEmpty(message.text) ? 0f : message.GetPreferredValues(message.text, inner, 0f).y;
             float buttonsH = ButtonHeight * u;
             float height = PadTop * u + titleH + 2f * u + messageH + 6f * u + buttonsH + PadBottom * u;
+            if (single) height += (LobbyGap + ButtonHeight) * u; // Pause: Lobby under Resume
             card.sizeDelta = new Vector2(width, height);
             cardGlow.rectTransform.sizeDelta = card.sizeDelta + Vector2.one * 2f * GlowSize * u;
             UiShapes.MakeGlow(cardGlow, GlowSize * u);
@@ -111,7 +118,13 @@ namespace GC26.Lines.UI
 
             float half = (inner - ButtonGap * u) / 2f;
             cancel.gameObject.SetActive(!single);
-            if (single) { confirm.Place(new Rect(PadSide * u, PadBottom * u, inner, buttonsH), u); return; } // L18: Pause: Resume only
+            lobby.gameObject.SetActive(single);
+            if (single) // L18: Pause: Resume, and Lobby under it
+            {
+                lobby.Place(new Rect(PadSide * u, PadBottom * u, inner, buttonsH), u);
+                confirm.Place(new Rect(PadSide * u, PadBottom * u + buttonsH + LobbyGap * u, inner, buttonsH), u);
+                return;
+            }
             cancel.Place(new Rect(PadSide * u, PadBottom * u, half, buttonsH), u);
             confirm.Place(new Rect(PadSide * u + half + ButtonGap * u, PadBottom * u, half, buttonsH), u);
         }
@@ -151,6 +164,7 @@ namespace GC26.Lines.UI
         public void RefreshTexts()
         {
             cancel.SetText(Texts.Get("cancel"));
+            lobby.SetText(Texts.Get("lobby"));
             if (IsOpen) LayoutCard();
         }
 

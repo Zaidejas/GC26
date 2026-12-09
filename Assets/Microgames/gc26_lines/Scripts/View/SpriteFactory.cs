@@ -349,6 +349,22 @@ namespace GC26.Lines.View
                 Arc(new Vector2(17f, 19f), 1.2f, 90f, 0f),
                 new[] { new Vector2(18.2f, 9.6f) })));
 
+        static Sprite lobbyIcon;
+
+        /// <summary>
+        /// Lobby (team rule 9): four rounded tiles, like the shared menu's grid of games, so it isn't taken for our
+        /// house (our own menu). The prototype's 7×7 squares with 1.6 corners, stroke 2.2.
+        /// </summary>
+        public static Sprite LobbyIcon() => lobbyIcon != null ? lobbyIcon : (lobbyIcon = StrokeIcon("Lobby", 2.2f,
+            RoundedSquare(3.5f, 3.5f), RoundedSquare(13.5f, 3.5f), RoundedSquare(3.5f, 13.5f), RoundedSquare(13.5f, 13.5f)));
+
+        static Vector2[] RoundedSquare(float x, float y, float size = 7f, float r = 1.6f) => Join(
+            Arc(new Vector2(x + size - r, y + r), r, -90f, 0f),
+            Arc(new Vector2(x + size - r, y + size - r), r, 0f, 90f),
+            Arc(new Vector2(x + r, y + size - r), r, 90f, 180f),
+            Arc(new Vector2(x + r, y + r), r, 180f, 270f),
+            new[] { new Vector2(x + size - r, y) });
+
         static Sprite gearIcon, closeIcon, musicIcon, soundIcon, vibrationIcon, globeIcon;
 
         /// <summary>The Settings gear: 8 rounded teeth around a ring with a small hole (stroke 2.2).</summary>
