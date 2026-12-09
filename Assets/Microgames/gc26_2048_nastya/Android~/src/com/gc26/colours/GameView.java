@@ -5,7 +5,9 @@ import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
+import android.graphics.ColorFilter;
 import android.graphics.LinearGradient;
+import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
@@ -18,6 +20,7 @@ import android.os.SystemClock;
 import android.text.Layout;
 import android.text.StaticLayout;
 import android.text.TextPaint;
+import android.util.SparseArray;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
@@ -103,6 +106,7 @@ final class GameView extends View {
     // Input
     private final List<Btn> buttons = new ArrayList<>();
     private Btn pressed;
+    private final Btn pressedCopy = new Btn(); // pooled buttons change every frame: keep what was pressed
     private boolean swiping;
     private float swipeX, swipeY;
 
@@ -113,6 +117,17 @@ final class GameView extends View {
     private final Paint iconPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private final Map<String, Bitmap> icons = new HashMap<>();
     private final RectF tmp = new RectF();
+    // Per-frame caches: the screen redraws every frame while anything moves or glows, and garbage makes the GC stutter
+    private final Paint.FontMetrics fm = new Paint.FontMetrics();
+    private final Map<String, StaticLayout> layouts = new HashMap<>();
+    private final SparseArray<RadialGradient> glows = new SparseArray<>();
+    private final SparseArray<ColorFilter> iconFilters = new SparseArray<>();
+    private final SparseArray<String> numbers = new SparseArray<>();
+    private final Matrix glowMatrix = new Matrix();
+    private final List<Btn> btnPool = new ArrayList<>();
+    private LinearGradient titleShader;
+    private float titleL = Float.NaN, titleW;
+    private int titleColors;
 
     static final class Btn {
         final RectF r = new RectF();
@@ -822,7 +837,13 @@ final class GameView extends View {
                 if (splashBlocking()) { skipSplash(); return true; } // a tap on the splash ends it
                 for (int i = buttons.size() - 1; i >= 0; i--) {
                     Btn b = buttons.get(i);
-                    if (b.enabled && b.r.contains(x, y)) { pressed = b; break; }
+                    if (b.enabled && b.r.contains(x, y)) {
+                        pressedCopy.r.set(b.r);
+                        pressedCopy.action = b.action;
+                        pressedCopy.enabled = true;
+                        pressed = pressedCopy;
+                        break;
+                    }
                 }
                 if (pressed == null && boardOpen()) { swiping = true; swipeX = x; swipeY = y; }
                 invalidate();
@@ -1085,7 +1106,7 @@ final class GameView extends View {
         tmp.set(l, t, r, b);
         c.drawRoundRect(tmp, 24 * s, 24 * s, fill);
         drawFit(c, caption, (l + r) / 2, t + (b - t) * 0.3f, 34 * s, theme.hudMuted, (r - l) * 0.9f);
-        drawFit(c, String.valueOf(value), (l + r) / 2, t + (b - t) * 0.68f, 64 * s, theme.hudText, (r - l) * 0.9f);
+        drawFit(c, number(value), (l + r) / 2, t + (b - t) * 0.68f, 64 * s, theme.hudText, (r - l) * 0.9f);
     }
 
     private float cell() {
@@ -1172,12 +1193,23 @@ final class GameView extends View {
             float a = glow * 0.75f;
             if (value >= Model.GameState.WIN_VALUE) // 2048 and above: the glow breathes
                 a *= 1f - 0.45f * (0.5f + 0.5f * (float) Math.cos(t * 2f * Math.PI / 1.2f));
-            int ga = Math.round(a * 255);
-            fill.setShader(new RadialGradient(cx, cy, half * 1.45f,
-                    new int[]{(ga << 24) | (color & 0xFFFFFF), (ga / 2 << 24) | (color & 0xFFFFFF), color & 0xFFFFFF},
-                    new float[]{0.55f, 0.75f, 1f}, Shader.TileMode.CLAMP));
-            c.drawCircle(cx, cy, half * 1.45f, fill);
+            RadialGradient g = glows.get(color);
+            if (g == null) { // unit circle at full alpha: the paint alpha and a matrix make each tile's glow
+                g = new RadialGradient(0f, 0f, 1f,
+                        new int[]{0xFF000000 | color, 0x80000000 | (color & 0xFFFFFF), color & 0xFFFFFF},
+                        new float[]{0.55f, 0.75f, 1f}, Shader.TileMode.CLAMP);
+                glows.put(color, g);
+            }
+            float radius = half * 1.45f;
+            glowMatrix.setScale(radius, radius);
+            glowMatrix.postTranslate(cx, cy);
+            g.setLocalMatrix(glowMatrix);
+            fill.setShader(g);
+            fill.setColor(0xFF000000);
+            fill.setAlpha(Math.round(a * 255));
+            c.drawCircle(cx, cy, radius, fill);
             fill.setShader(null);
+            fill.setAlpha(255);
         }
         fill.setColor(color);
         tmp.set(cx - half, cy - half, cx + half, cy + half);
@@ -1188,7 +1220,7 @@ final class GameView extends View {
             c.drawRoundRect(tmp, cs * 0.1f * scale, cs * 0.1f * scale, stroke);
         }
         float size = (value < 100 ? 110f : value < 1000 ? 92f : value < 10000 ? 72f : 56f) * cs / 220f * scale;
-        drawFit(c, String.valueOf(value), cx, cy, size, theme.tileText[i], cs * 0.9f * scale);
+        drawFit(c, number(value), cx, cy, size, theme.tileText[i], cs * 0.9f * scale);
     }
 
     /** A rune part or a whole rune: its rune's tile in the rune theme, an ink outline and the strokes it holds. */
@@ -1452,8 +1484,13 @@ final class GameView extends View {
         float w = text.measureText("Runes of");
         if (w > (R - L) * 0.85f) { size *= (R - L) * 0.85f / w; text.setTextSize(size); w = text.measureText("Runes of"); }
         float l = cx - w / 2;
-        text.setShader(new LinearGradient(l, 0, l + w, 0, new int[]{theme.titleStart, theme.titleMiddle, theme.titleEnd},
-                new float[]{0f, 0.5f, 1f}, Shader.TileMode.CLAMP));
+        int colors = theme.titleStart * 31 * 31 + theme.titleMiddle * 31 + theme.titleEnd;
+        if (titleShader == null || l != titleL || w != titleW || colors != titleColors) {
+            titleShader = new LinearGradient(l, 0, l + w, 0, new int[]{theme.titleStart, theme.titleMiddle, theme.titleEnd},
+                    new float[]{0f, 0.5f, 1f}, Shader.TileMode.CLAMP);
+            titleL = l; titleW = w; titleColors = colors;
+        }
+        text.setShader(titleShader);
         c.drawText("Runes of", l, top + size, text);
         c.drawText("2048", l + w - text.measureText("2048"), top + size * 2.05f, text);
         text.setShader(null);
@@ -1463,7 +1500,7 @@ final class GameView extends View {
 
     private void button(Canvas c, String label, float l, float t, float r, float b, int bg, int fg, boolean enabled,
                         Runnable action, boolean frame) {
-        Btn btn = new Btn();
+        Btn btn = obtainBtn();
         btn.r.set(l, t, r, b);
         btn.action = action;
         btn.enabled = enabled;
@@ -1484,7 +1521,7 @@ final class GameView extends View {
     }
 
     private void iconButton(Canvas c, String icon, float l, float t, float r, float b, boolean enabled, Runnable action) {
-        Btn btn = new Btn();
+        Btn btn = obtainBtn();
         btn.r.set(l, t, r, b);
         btn.action = action;
         btn.enabled = enabled;
@@ -1495,10 +1532,28 @@ final class GameView extends View {
         Bitmap bmp = icons.get(icon);
         if (bmp == null) return;
         float side = Math.min(r - l, b - t) * 0.56f, cx = (l + r) / 2, cy = (t + b) / 2;
-        iconPaint.setColorFilter(new PorterDuffColorFilter(theme.hudText, PorterDuff.Mode.SRC_IN));
+        ColorFilter filter = iconFilters.get(theme.hudText);
+        if (filter == null) {
+            filter = new PorterDuffColorFilter(theme.hudText, PorterDuff.Mode.SRC_IN);
+            iconFilters.put(theme.hudText, filter);
+        }
+        iconPaint.setColorFilter(filter);
         iconPaint.setAlpha(enabled ? 255 : 90); // dimmed when there is nothing to undo
         tmp.set(cx - side / 2, cy - side / 2, cx + side / 2, cy + side / 2);
         c.drawBitmap(bmp, null, tmp, iconPaint);
+    }
+
+    /** A Btn from the pool: buttons are rebuilt every frame, the objects are reused. */
+    private Btn obtainBtn() {
+        int i = buttons.size();
+        if (i == btnPool.size()) btnPool.add(new Btn());
+        return btnPool.get(i);
+    }
+
+    private String number(int value) {
+        String str = numbers.get(value);
+        if (str == null) { str = String.valueOf(value); numbers.put(value, str); }
+        return str;
     }
 
     /** One line, centred on (cx, cy), shrunk to fit maxWidth. */
@@ -1508,13 +1563,22 @@ final class GameView extends View {
         if (w > maxWidth && w > 0) text.setTextSize(size * maxWidth / w);
         text.setColor(color);
         text.setTextAlign(Paint.Align.CENTER);
-        Paint.FontMetrics fm = text.getFontMetrics();
+        text.getFontMetrics(fm);
         c.drawText(str, cx, cy - (fm.ascent + fm.descent) / 2, text);
         text.setTextAlign(Paint.Align.LEFT);
     }
 
+    /** Cached: a text layout is costly, and the hint and dialogs are laid out every frame. Draw it at the same text size. */
     private StaticLayout layout(String str, float width, Layout.Alignment align) {
-        return StaticLayout.Builder.obtain(str, 0, str.length(), text, Math.max(1, (int) width))
-                .setAlignment(align).setLineSpacing(0f, 1.1f).build();
+        int w = Math.max(1, (int) width);
+        String key = str + '' + text.getTextSize() + '' + w + '' + align.ordinal();
+        StaticLayout lay = layouts.get(key);
+        if (lay == null) {
+            if (layouts.size() > 64) layouts.clear();
+            lay = StaticLayout.Builder.obtain(str, 0, str.length(), text, w)
+                    .setAlignment(align).setLineSpacing(0f, 1.1f).build();
+            layouts.put(key, lay);
+        }
+        return lay;
     }
 }
