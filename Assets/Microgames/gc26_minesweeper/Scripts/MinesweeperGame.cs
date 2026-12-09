@@ -763,9 +763,8 @@ namespace GC26.Minesweeper
                 bool firstReveal = !board.MinesPlaced;
                 if (firstReveal)
                 {
-                    // The first tap is always safe. About 4% of boards need a guess somewhere; the rest are
-                    // re-rolled until they can be solved from here by logic alone (MinesweeperSolver).
-                    board.PlaceMinesFair(x, y);
+                    // The first tap is always safe. The red flags are placed now, once, for the whole round.
+                    PlaceMinesForLevel(x, y);
                     state = MinesweeperState.Playing;
                     firstTap = new Vector2Int(x, y);
                 }
@@ -783,6 +782,23 @@ namespace GC26.Minesweeper
                 ShowHint($"A cell with a yellow flag doesn't open.\n{how} it to remove the flag.");
             }
             TutorialAfterAction();
+        }
+
+        // How much guessing a board may need (GDD 3.1), decided on the first tap:
+        //   Beginner:               logic only, never a guess
+        //   Intermediate / Expert:  at least one guess, at most 4% of the opening clicks are guesses
+        //   (debug menu can switch Intermediate / Expert back to the older rule: 4% of boards need a guess)
+        void PlaceMinesForLevel(int x, int y)
+        {
+            int tries;
+            if (level == MinesweeperDifficulty.Beginner) tries = board.PlaceMinesNoGuess(x, y);
+            else if (DebugOldGuessRule) tries = board.PlaceMinesFair(x, y);
+            else tries = board.PlaceMinesGuessShare(x, y);
+            if (DebugAllowed)
+            {
+                MinesweeperSolver.Result r = MinesweeperSolver.Analyze(board, x, y);
+                DebugLog($"board placed after {(tries < 0 ? "giving up (closest kept)" : tries + " tries")}: {r.Moves} moves, {r.Guesses} guesses ({(r.Moves > 0 ? 100f * r.Guesses / r.Moves : 0f):F1}%)");
+            }
         }
 
         public void OnLongPress(int x, int y)

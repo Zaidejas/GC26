@@ -64,10 +64,62 @@ namespace GC26.Minesweeper
             MinesPlaced = true;
         }
 
-        // Share of boards that are allowed to need a guess (GDD 3.1). The rest can be solved by logic alone.
+        // ---- Guessing rule used by the game (GDD 3.1): per move.
+        // Every board (except Beginner, which is logic only) needs at least one guess, but at most
+        // GuessShareOfMoves of the opening clicks a careful player makes are guesses (one is always allowed).
+        public const float GuessShareOfMoves = 0.04f;
+
+        public static int MaxGuessesFor(int moves) => System.Math.Max(1, (int)System.Math.Floor(moves * GuessShareOfMoves + 1e-6));
+
+        public static bool FitsGuessShare(MinesweeperSolver.Result r) =>
+            !r.SolverError && r.Guesses >= 1 && r.Guesses <= MaxGuessesFor(r.Moves);
+
+        // Re-rolls the layout until MinesweeperSolver.Analyze says it fits the per-move rule. Returns how many
+        // layouts it tried, or -1 if it gave up (after maxAttempts or maxMilliseconds); then the closest
+        // layout it saw is kept (fewest guesses over the limit, and at least one guess if any had one).
+        public int PlaceMinesGuessShare(int safeX, int safeY, int maxAttempts = 1000, int maxMilliseconds = 1500)
+        {
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            bool[] best = null;
+            int bestScore = int.MaxValue;
+            for (int attempt = 1; attempt <= maxAttempts; attempt++)
+            {
+                ClearMines();
+                PlaceMines(safeX, safeY);
+                MinesweeperSolver.Result r = MinesweeperSolver.Analyze(this, safeX, safeY);
+                if (FitsGuessShare(r)) return attempt;
+                int score = r.Guesses == 0 ? 1000 : r.Guesses - MaxGuessesFor(r.Moves);   // how far from fitting
+                if (score < bestScore) { bestScore = score; best = SaveMines(); }
+                if (clock.ElapsedMilliseconds > maxMilliseconds) break;
+            }
+            if (best != null) RestoreMines(best);
+            return -1;
+        }
+
+        bool[] SaveMines()
+        {
+            var m = new bool[Width * Height];
+            for (int x = 0; x < Width; x++)
+                for (int y = 0; y < Height; y++)
+                    m[y * Width + x] = cells[x, y].IsMine;
+            return m;
+        }
+
+        void RestoreMines(bool[] m)
+        {
+            ClearMines();
+            for (int x = 0; x < Width; x++)
+                for (int y = 0; y < Height; y++)
+                    cells[x, y].IsMine = m[y * Width + x];
+            CalculateNumbers();
+            MinesPlaced = true;
+        }
+
+        // ---- Older rule, kept for the debug menu: a share of whole BOARDS needs a guess (any number of
+        // guesses), the rest can be solved by logic alone.
         public const float GuessChance = 0.04f;
 
-        // What the game uses on the first tap: about GuessChance of the boards need a guess, the rest don't.
+        // Older rule: about GuessChance of the boards need a guess, the rest don't.
         public int PlaceMinesFair(int safeX, int safeY) => PlaceMinesWithGuessChance(safeX, safeY, GuessChance);
 
         // Never needs a guess.

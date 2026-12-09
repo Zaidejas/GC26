@@ -27,6 +27,19 @@ namespace GC26.Minesweeper
         /// <summary>Debug: hidden cells with a red flag show it faintly (MinesweeperCellView.Show).</summary>
         public bool DebugShowMines { get; private set; }
 
+        // Debug: Intermediate / Expert use the older guessing rule (4% of whole boards need a guess, any
+        // number of guesses) instead of "at least one guess, at most 4% of the moves". Beginner stays logic only.
+        // Not saved: every start uses the normal rule. Applies to the next board.
+        bool DebugOldGuessRule { get; set; }
+        Text debugGuessRuleLabel;
+
+        void DebugToggleGuessRule()
+        {
+            DebugOldGuessRule = !DebugOldGuessRule;
+            debugStatus = "Guessing rule changed: starts with the next board";
+            DebugLog($"guessing rule: {(DebugOldGuessRule ? "old (4% of boards)" : "per move (1 guess or more, at most 4% of moves)")}");
+        }
+
         // The number for a new board: the one asked for with "Play board", else a random 6-digit one.
         int TakeNextSeed()
         {
@@ -80,6 +93,7 @@ namespace GC26.Minesweeper
             bool game = InGame && board != null;
             foreach (var b in debugGameButtons) b.interactable = game;
             debugShowMinesLabel.text = $"Show red flags: {(DebugShowMines ? "On" : "Off")}";
+            debugGuessRuleLabel.text = $"Guessing: {(DebugOldGuessRule ? "4% of boards (old)" : "≤4% of moves")}";
 
             string input = Pointer.current is Touchscreen ? "touch" : "mouse";
             string info;
@@ -223,6 +237,7 @@ namespace GC26.Minesweeper
             debugSeedField = MakeNumberField(seedRow, "BoardNumber", "board number");
             debugGameButtons.Add(MakeButton(seedRow, "PlayBoard", "Play board", 46, ButtonColor, TextColor, DebugPlayBoard, out _));
 
+            Layout(MakeButton(dialog, "GuessRule", "", 46, ButtonColor, TextColor, DebugToggleGuessRule, out debugGuessRuleLabel), h: 110);
             Layout(MakeButton(dialog, "ResetSaved", "Reset saved data", 46, ButtonColor, TextColor, DebugResetSavedData, out _), h: 110);
             AddCloseButton(dialog, HideDebug);
             debugOverlay.SetActive(false);

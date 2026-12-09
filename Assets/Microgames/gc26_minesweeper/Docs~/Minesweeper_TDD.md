@@ -1127,6 +1127,7 @@ Device Simulator profiles to check: a 16:9 phone, a tall 20:9 phone with a notch
 - [ ] The safe-area strips (top and bottom) have the background colour; the tutorial bubble is compact; the version number doesn't touch any button
 - [ ] Exit: closes the Windows / Android build; in the Editor it stops Play mode
 - [ ] PC: a right mouse click on a hidden cell places / removes a yellow flag (standalone and inside the GC26 menu); a right-click on a hint, bubble or pop-up never flags the cell behind it
+- [ ] Guessing: Beginner boards never need a guess; Intermediate / Expert boards need at least one guess and at most 4% of their opening clicks are guesses (`GuessShareGenerator…` test); the debug menu switches to the older 4%-of-boards rule
 - [ ] Tutorial: only the first tap opens cells; later taps (board or bubble) only move to the next message; yellow flags any number of times; no × on the bubble
 - [ ] Tutorial step 3: after the yellow flag the bubble hides for 1 s (flag still framed), then "Good luck" appears without covering the flag
 - [ ] The timer stands still during tutorial steps 2–4 and doesn't jump after the app returns from the background

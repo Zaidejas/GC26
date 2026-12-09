@@ -125,7 +125,12 @@ Manosweeper has no characters or story: it's a pure logic puzzle. The only "face
 2. The round starts in the **Ready** state: **every cell is hidden**, the timer shows `000`, and the counter shows the total number of red flags. The game never opens or marks any cell by itself before the player's first action; this is true for every new board (from the menu, the face button or New game).
 3. Mines are **not** placed until the first reveal.
 4. On the first tap that reveals a cell, mines are placed randomly, but **never on the tapped cell or its 8 neighbours**. So the first tap always opens a 0, which opens an area of the board.
-   - **Hardly any guessing:** the layout is also checked by a logic solver. On every level about **4%** of boards (target 3–5%) need a guess somewhere, which keeps a little tension; all other boards are re-rolled until they can be solved from that first tap by logic alone. (Measured on 400 boards per level, purely random layouts needed a guess in 11.5% of Beginner, 33.8% of Intermediate and 89.3% of Expert boards; with this rule it is 3.9% on each level.)
+   - **How much guessing:** the red flags are placed once, at that first tap, and never move afterwards. Before the first cell opens, a logic solver plays the layout from that tap the way a careful player would. It counts the **moves** (opening clicks; a flood fill is one click) and the **guesses** (clicks made while no cell can be proven safe). Layouts that don't fit the level's rule are thrown away and re-rolled, so the player only ever sees a fitting board:
+     - **Beginner:** logic only, never a guess.
+     - **Intermediate and Expert:** **at least one guess**, but **at most 4% of the moves** are guesses (one guess is always allowed). Typically about 60–90 moves on Intermediate (1–3 guesses allowed) and 150–200 on Expert (6–8 allowed).
+     - If no fitting layout is found within 1.5 seconds (1000 tries), the closest one is kept.
+     - The guess count assumes lucky guesses; a wrong guess still loses, as in classic Minesweeper.
+     - The debug menu (6.8) can switch Intermediate and Expert back to the older rule: about 4% of whole boards need a guess (any number of guesses), the rest are logic only. (Measured on 400 boards per level, purely random layouts needed a guess in 11.5% of Beginner, 33.8% of Intermediate and 89.3% of Expert boards; the older rule made that 3.9% on each level.)
 5. The timer starts on that first reveal and the round enters the **Playing** state.
 
 ### 3.2 Opening a cell (tap)
@@ -458,6 +463,7 @@ For testing. It exists only in the Unity Editor and in **development builds**; a
 - **Win now / Lose now:** ends the round at once (taps the middle cell first if nothing is open yet). Win now saves a best time like a real win; use Reset saved data afterwards.
 - **Next safe cell:** opens a safe cell, preferably next to the opened area.
 - **Board number + Play board:** every board has a 6-digit number. The same number, board shape and first tap give exactly the same board, so a bug report can say e.g. "board 482913, 20×24, first tap 4,7". Type the number and press Play board to start that board.
+- **Guessing: ≤4% of moves / 4% of boards (old):** switches the rule for Intermediate and Expert boards (3.1), from the next board on. Not saved: every start uses ≤4% of moves. Beginner is always logic only. The console log shows each new board's moves, guesses and guess share.
 - **Reset saved data:** clears the best times and the zoom hint, and shows the tutorial and the yellow-flag hint again.
 - **Logs:** new boards (number and shape), taps, yellow flags, wins and losses go to the Unity console / player log as `[gc26_minesweeper] …`.
 

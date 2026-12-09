@@ -26,14 +26,25 @@ namespace GC26.Minesweeper
             public bool SolverError;     // a deduction was wrong (must never happen; checked by the tests)
             public int OpenedCells;
             public int SafeCells;
+            public int Moves;            // opening clicks a careful player makes (a flood fill is one click)
+            public int Guesses;          // of those, clicks made while stuck (only with Analyze)
         }
 
         public static bool IsSolvableWithoutGuessing(MinesweeperBoard board, int firstX, int firstY) =>
             Solve(board, firstX, firstY).Solved;
 
+        // Stops at the first point where a guess would be needed.
         public static Result Solve(MinesweeperBoard board, int firstX, int firstY)
         {
-            return new Run(board).Play(firstX, firstY);
+            return new Run(board, keepGoing: false).Play(firstX, firstY);
+        }
+
+        // Plays the whole board: when stuck it counts a guess, opens one safe cell (a lucky guess, next to
+        // the opened area when there is one) and carries on with logic. Moves and Guesses tell how much of
+        // the game was guessing.
+        public static Result Analyze(MinesweeperBoard board, int firstX, int firstY)
+        {
+            return new Run(board, keepGoing: true).Play(firstX, firstY);
         }
 
         // One solving run. Cells are numbered i = y * width + x.
@@ -45,9 +56,11 @@ namespace GC26.Minesweeper
             readonly int[][] neighbours;
             int openedCount, flaggedCount;
             readonly Result result = new Result();
+            readonly bool keepGoing;
 
-            public Run(MinesweeperBoard b)
+            public Run(MinesweeperBoard b, bool keepGoing)
             {
+                this.keepGoing = keepGoing;
                 board = b; w = b.Width; h = b.Height;
                 open = new bool[w * h];
                 flagged = new bool[w * h];
@@ -68,23 +81,44 @@ namespace GC26.Minesweeper
             public Result Play(int firstX, int firstY)
             {
                 OpenCell(firstY * w + firstX);
+                bool guessed = false;
                 while (!result.SolverError && openedCount < result.SafeCells)
                 {
                     if (StepBasicAndSubsets()) continue;
                     if (StepTotalCount()) continue;
                     if (StepEnumerate()) continue;
-                    break;                                   // stuck: a guess would be needed
+                    if (!keepGoing) break;                   // stuck: a guess would be needed
+                    result.Guesses++;                        // stuck: the player guesses (luckily, here)
+                    guessed = true;
+                    OpenCell(PickGuess());
                 }
                 result.OpenedCells = openedCount;
-                result.Solved = !result.SolverError && openedCount == result.SafeCells;
+                result.Solved = !result.SolverError && !guessed && openedCount == result.SafeCells;
                 return result;
             }
 
+            // The cell a lucky guess opens: a hidden safe cell next to the opened area if there is one
+            // (where a player would try), else any hidden safe cell.
+            int PickGuess()
+            {
+                int any = -1;
+                for (int i = 0; i < w * h; i++)
+                {
+                    if (!Hidden(i) || CellAt(i).IsMine) continue;
+                    if (any < 0) any = i;
+                    foreach (int n in neighbours[i])
+                        if (open[n]) return i;
+                }
+                return any;
+            }
+
             // Opens a cell the solver believes is safe; a 0 opens its neighbours too (like the game).
+            // Each call that opens something is one click (a move).
             void OpenCell(int start)
             {
-                if (open[start] || flagged[start]) return;
+                if (start < 0 || open[start] || flagged[start]) return;
                 if (CellAt(start).IsMine) { result.SolverError = true; return; }
+                result.Moves++;
                 var queue = new Queue<int>();
                 queue.Enqueue(start);
                 while (queue.Count > 0)
