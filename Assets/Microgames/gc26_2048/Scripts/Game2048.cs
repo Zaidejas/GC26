@@ -23,7 +23,7 @@ namespace GC26._2048
     {
         public const string Id = "gc26_2048";
 
-        const string Pause = "pause", Settings = "settings", Rules = "rules", Confirm = "confirm", Replay = "replay",
+        const string Pause = "pause", Settings = "settings", Rules = "rules", Confirm = "confirm", Quit = "quit", Replay = "replay",
             Cheats = "cheats";
 
         /// <summary>The debug button and its cheats exist only in the Editor and in development builds.</summary>
@@ -46,6 +46,12 @@ namespace GC26._2048
 
         TextMeshProUGUI scoreText, bestText, movesText, cheeseText, levelTitle;
         Image movesCard;
+        // the cat ability: bar, button with the cat, its glow and the counter of moves it still guards
+        Image catFill, catPicture, catGlow;
+        TextMeshProUGUI catBarText, catCounterText;
+        GameObject catCounter;
+        RectTransform catButton;
+        float catHintUntil;
         RectTransform scoreCard, cheeseCard;
 
         Button continueButton, playButton, soundButton;
@@ -56,6 +62,8 @@ namespace GC26._2048
         string settingsReturn, rulesReturn, confirmReturn;
         /// <summary>What "yes" in the Start over? window does: restart this level or start another one.</summary>
         Action confirmAction;
+        /// <summary>Where "No" in the Quit question goes back to (the pause, or nothing).</summary>
+        string quitReturn;
         bool playing;
         Coroutine resultsLater;
         Direction? queued;
@@ -172,6 +180,7 @@ namespace GC26._2048
             ["rules"] = "rules",
             ["settings"] = "settings",
             ["lobby"] = "exit",
+            ["yes"] = "exit", ["no"] = "close",
             ["main_menu"] = "home",
             ["menu"] = "menu",
             ["close"] = "close", ["cancel"] = "close",
@@ -179,6 +188,18 @@ namespace GC26._2048
         };
 
         Sprite IconFor(string key) => ButtonIcons.TryGetValue(key, out var name) ? art.Icon(name) : null;
+
+        /// <summary>A button with only the icon of <paramref name="key"/>, no text.</summary>
+        Button IconButton(Transform parent, string key, Action onClick)
+        {
+            var b = CheeseUi.Button(parent, key, false, art, onClick);
+            var label = b.GetComponentInChildren<TextMeshProUGUI>();
+            if (label != null) Destroy(label.gameObject);
+            var pic = CheeseUi.Picture(b.transform, "Icon", IconFor(key));
+            pic.preserveAspect = true;
+            pic.rectTransform.Place(0.3f, 0.22f, 0.7f, 0.78f);
+            return b;
+        }
 
         Button LocButton(Transform parent, string key, bool primary, Action onClick, float fontSize = 46f)
         {
@@ -224,13 +245,14 @@ namespace GC26._2048
                 else if (sheets[Settings].gameObject.activeSelf) Show(settingsReturn);
                 else if (sheets[Rules].gameObject.activeSelf) Show(rulesReturn);
                 else if (sheets[Confirm].gameObject.activeSelf) Show(confirmReturn);
+                else if (sheets[Quit].gameObject.activeSelf) Show(quitReturn);
                 else if (sheets[Replay].gameObject.activeSelf) Show(null);
                 else if (sheets.TryGetValue(Cheats, out var cheats) && cheats.gameObject.activeSelf) Show(null);
                 return;
             }
             if (gameScreen.gameObject.activeSelf && playing) Show(Pause);
             else if (mapScreen.gameObject.activeSelf) ShowTitle();
-            else if (titleScreen.gameObject.activeSelf) ExitToMenu(lastScore); // Esc / Back on the start screen = Lobby
+            else if (titleScreen.gameObject.activeSelf) AskQuit(null); // Esc / Back on the start screen = Lobby
         }
 
         void TryMove(Direction dir)
@@ -267,6 +289,11 @@ namespace GC26._2048
                 StartCoroutine(Toast(loc["hole_opened"], art.MouseRun));
             }
             if (r.MouseRan) sound.Play(r.Eaten.Count > 0 ? CheeseSound.Beep : CheeseSound.Rustle);
+            if (r.CatLeft)
+            {
+                sound.Play(CheeseSound.Beep);
+                StartCoroutine(Toast(loc["mouse_returns"], art.MouseRun));
+            }
             if (r.Eaten.Count > 0 && r.Cheeses == 0) StartCoroutine(Bump(cheeseCard)); // the count just dropped
             if (r.Points > 0) StartCoroutine(FloatPoints(r.Points));
             if (session.MovesLeft > 0 && session.MovesLeft <= CheeseRules.WarnMovesLeft) sound.Play(CheeseSound.Beep);
@@ -415,6 +442,13 @@ namespace GC26._2048
             Show(Confirm);
         }
 
+        /// <summary>The Lobby button: asks "Leave the game?" first; "No" goes back to <paramref name="from"/>.</summary>
+        void AskQuit(string from)
+        {
+            quitReturn = from;
+            Show(Quit);
+        }
+
         void RestartLevel() => NewGame(session.Level);
 
         void NewGame(int level)
@@ -441,6 +475,7 @@ namespace GC26._2048
             }
             session.Restore(d.cells, d.score, d.moves, d.cheeseShown, d.bestLevel, d.MoveLimit, d.Level);
             session.Mouse.Restore((MouseState)d.mouse, d.mouseCountdown, d.mouseRow, d.mouseCol);
+            session.RestoreCat(d.catUsed, d.catMoves);
             recordAtStart = storage.Best;
             levelBestAtStart = storage.LevelBest(session.Level);
             lastScore = session.Score;
@@ -483,6 +518,104 @@ namespace GC26._2048
             movesText.color = warn ? (Color)CheeseArt.Warn : CheeseArt.Ink;
             movesCard.color = warn ? new Color(1f, 0.86f, 0.82f) : (Color)CheeseArt.Panel;
             cheeseText.text = session.Cheeses.ToString();
+            RenderCat();
+        }
+
+        // ---------------- the cat ----------------
+
+        void RenderCat()
+        {
+            float p = session.CatProgress;
+            catFill.gameObject.SetActive(p > 0.03f);
+            catFill.rectTransform.anchorMax = new Vector2(p, 1f);
+            catBarText.text = session.CatHere ? loc["cat_guard"]
+                : session.CatUsed ? loc["cat_sleeping"]
+                : $"{Math.Min(session.Score, CheeseRules.CatCost)} / {CheeseRules.CatCost}";
+            bool ready = !session.IsOver && session.CatStatus == CatStatus.Ready;
+            catPicture.sprite = session.CatUsed && !session.CatHere ? art.CatSleep : art.Cat;
+            catPicture.color = ready || session.CatUsed ? Color.white : new Color(1f, 1f, 1f, 0.5f);
+            catGlow.gameObject.SetActive(ready);
+            catCounter.SetActive(session.CatHere);
+            catCounterText.text = session.CatMovesLeft.ToString();
+        }
+
+        /// <summary>The cat button: calls the cat when it can come, otherwise says why not.</summary>
+        void TapCat()
+        {
+            if (!playing || session.IsOver || overlay.gameObject.activeSelf || boardView.Busy) return;
+            string hint;
+            Sprite picture = art.Cat;
+            if (session.CatHere) hint = string.Format(loc["cat_guarding"], session.CatMovesLeft);
+            else
+            {
+                var status = session.CallCat();
+                if (status == CatStatus.Ready)
+                {
+                    sound.Play(CheeseSound.Fanfare);
+                    boardView.ShowMouse(session.Mouse); // the hole is gone
+                    StartCoroutine(Bump(catButton));
+                    RenderHud();
+                    storage.SaveGame(session);
+                    catHintUntil = 0f;
+                    StartCoroutine(Toast(loc["cat_called"], art.Cat));
+                    return;
+                }
+                if (status == CatStatus.Sleeping) picture = art.CatSleep;
+                hint = status == CatStatus.Sleeping ? loc["cat_sleeping"]
+                    : status == CatStatus.NeedPoints ? string.Format(loc["cat_need_points"], CheeseRules.CatCost)
+                    : loc["cat_no_mouse"];
+            }
+            if (Time.unscaledTime < catHintUntil) return; // one hint at a time, however fast the taps
+            catHintUntil = Time.unscaledTime + 2.5f;
+            sound.Play(CheeseSound.Rustle);
+            StartCoroutine(Toast(hint, picture));
+        }
+
+        void BuildCat(RectTransform s)
+        {
+            var row = CheeseUi.Rect("Cat", s).Place(0.04f, 0.172f, 0.96f, 0.262f);
+
+            var track = CheeseUi.Box(row, "Bar", art.Box, CheeseArt.Slot);
+            track.rectTransform.Place(0.01f, 0.27f, 0.8f, 0.73f);
+            catFill = CheeseUi.Box(track.transform, "Fill", art.Soft, CheeseArt.Cheese);
+            var fill = catFill.rectTransform;
+            fill.anchorMin = Vector2.zero;
+            fill.anchorMax = Vector2.one;
+            fill.offsetMin = new Vector2(7f, 7f);
+            fill.offsetMax = new Vector2(-7f, -7f);
+            catBarText = CheeseUi.Label(track.transform, "", 34f, CheeseArt.Ink, TextAlignmentOptions.Center, true);
+            catBarText.rectTransform.Place(0.03f, 0.05f, 0.97f, 0.95f);
+            catBarText.enableAutoSizing = true;
+            catBarText.fontSizeMin = 22f;
+            catBarText.fontSizeMax = 34f;
+
+            var at = new Vector2(0.905f, 0.5f);
+            catGlow = CheeseUi.Box(row, "Glow", art.Glow, new Color(1f, 0.93f, 0.45f, 1f));
+            catGlow.rectTransform.anchorMin = catGlow.rectTransform.anchorMax = at;
+            catGlow.rectTransform.sizeDelta = new Vector2(290f, 290f);
+
+            var circle = CheeseUi.Box(row, "CatButton", art.Circle, CheeseArt.Panel, true);
+            catButton = circle.rectTransform;
+            catButton.anchorMin = catButton.anchorMax = at;
+            catButton.sizeDelta = new Vector2(150f, 150f);
+            circle.raycastTarget = true;
+            var button = circle.gameObject.AddComponent<Button>();
+            var colors = button.colors;
+            colors.pressedColor = new Color(0.85f, 0.85f, 0.85f);
+            button.colors = colors;
+            button.onClick.AddListener(TapCat);
+            catPicture = CheeseUi.Picture(circle.transform, "Cat", art.Cat);
+            catPicture.rectTransform.Place(0.1f, 0.1f, 0.9f, 0.9f);
+
+            // moves the cat still guards, under the button
+            var chip = CheeseUi.Box(circle.transform, "Counter", art.Box, CheeseArt.Cheese);
+            var chipRect = chip.rectTransform;
+            chipRect.anchorMin = chipRect.anchorMax = new Vector2(0.5f, 0f);
+            chipRect.sizeDelta = new Vector2(104f, 58f);
+            chipRect.anchoredPosition = new Vector2(0f, -14f);
+            catCounterText = CheeseUi.Label(chip.transform, "", 38f, CheeseArt.Ink, TextAlignmentOptions.Center, true);
+            catCounterText.rectTransform.Fill();
+            catCounter = chip.gameObject;
         }
 
         void Show(string sheet)
@@ -525,6 +658,39 @@ namespace GC26._2048
             Show(null);
             if (!playing || boardView.Busy || !session.CheatLastMove()) return;
             sound.Play(CheeseSound.Beep);
+            RenderHud();
+            storage.SaveGame(session);
+        }
+
+        void CheatFillCat()
+        {
+            Show(null);
+            if (!playing || boardView.Busy) return;
+            if (!session.CheatFillCat())
+            {
+                if (session.CatHere) StartCoroutine(Toast(string.Format(loc["cat_guarding"], session.CatMovesLeft), art.Cat));
+                return;
+            }
+            sound.Play(CheeseSound.Chime, 6);
+            RenderHud();
+            storage.SaveGame(session);
+        }
+
+        void CheatEmptyCat()
+        {
+            Show(null);
+            if (!playing || boardView.Busy || !session.CheatEmptyCat()) return;
+            sound.Play(CheeseSound.Beep);
+            lastScore = session.Score;
+            RenderHud();
+            storage.SaveGame(session);
+        }
+
+        void CheatAddPoints()
+        {
+            Show(null);
+            if (!playing || boardView.Busy || !session.CheatAddPoints(CheeseRules.CatCost)) return;
+            sound.Play(CheeseSound.Chime, 6);
             RenderHud();
             storage.SaveGame(session);
         }
@@ -673,10 +839,11 @@ namespace GC26._2048
 
             // 124 units tall: the Lobby button is at least 120×120 at 1080×1920 (RULES.md, rule 9)
             var row = CheeseUi.Rect("Row", s).Place(0.06f, 0.816f, 0.94f, 0.8806f);
-            CheeseUi.RowGroup(row.gameObject, 24f);
-            LocButton(row, "rules", false, () => OpenRules(null));
-            LocButton(row, "settings", false, () => OpenSettings(null));
-            LocButton(row, "lobby", false, () => ExitToMenu(lastScore));
+            // Rules and Settings show only their icons (no text to squeeze in); Lobby keeps its text, as rule 9 asks
+            CheeseUi.RowGroup(row.gameObject, 24f).childForceExpandWidth = false;
+            IconButton(row, "rules", () => OpenRules(null)).Size(124f, 200f, 0f);
+            IconButton(row, "settings", () => OpenSettings(null)).Size(124f, 200f, 0f);
+            LocButton(row, "lobby", false, () => AskQuit(null)).Size(124f, -1f, 1f);
 
             Bind(CheeseUi.Label(s, "", 36f, CheeseArt.Light, TextAlignmentOptions.Center, true), "facts")
                 .rectTransform.Place(0.05f, 0.905f, 0.95f, 0.945f);
@@ -817,8 +984,8 @@ namespace GC26._2048
             // the map is also the end-of-level screen, so it has Lobby too (RULES.md, rule 9)
             var row = CheeseUi.Rect("Row", s).Place(0.06f, 0.893f, 0.94f, 0.9576f);
             CheeseUi.RowGroup(row.gameObject, 24f);
-            LocButton(row, "main_menu", false, ShowTitle);
-            LocButton(row, "lobby", false, () => ExitToMenu(lastScore));
+            LocButton(row, "main_menu", false, ShowTitle, 40f);
+            LocButton(row, "lobby", false, () => AskQuit(null), 40f);
             s.gameObject.SetActive(false);
             return s;
         }
@@ -858,12 +1025,17 @@ namespace GC26._2048
 
         void LateUpdate()
         {
-            if (mapGlow == null || !mapScreen.gameObject.activeSelf) return;
+            if (mapGlow != null && mapScreen.gameObject.activeSelf) Pulse(mapGlow);
+            if (catGlow != null && catGlow.gameObject.activeSelf && gameScreen.gameObject.activeSelf) Pulse(catGlow);
+        }
+
+        static void Pulse(Image glow)
+        {
             float k = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 3f);
-            mapGlow.rectTransform.localScale = Vector3.one * (0.9f + 0.15f * k);
-            var c = mapGlow.color;
+            glow.rectTransform.localScale = Vector3.one * (0.9f + 0.15f * k);
+            var c = glow.color;
             c.a = 0.55f + 0.35f * k;
-            mapGlow.color = c;
+            glow.color = c;
         }
 
         RectTransform BuildGame()
@@ -890,7 +1062,9 @@ namespace GC26._2048
             cheeseText = Card(hud, "cheese_caps", out cheeseCard, out var cheeseIcon, withIcon: true);
             cheeseIcon.sprite = art.Item(CheeseRules.CheeseLevel);
 
-            var area = CheeseUi.Rect("FieldArea", s).Place(0.04f, 0.18f, 0.96f, 0.875f);
+            BuildCat(s);
+
+            var area = CheeseUi.Rect("FieldArea", s).Place(0.04f, 0.272f, 0.96f, 0.875f);
             var hit = area.gameObject.AddComponent<Image>();
             hit.color = Color.clear; // catches swipes over the whole area
             area.gameObject.AddComponent<CheeseSwipe>().Swiped += TryMove;
@@ -933,7 +1107,7 @@ namespace GC26._2048
             Btn(pause, "rules", false, () => OpenRules(Pause));
             Btn(pause, "settings", false, () => OpenSettings(Pause));
             Btn(pause, "main_menu", false, ShowTitle);
-            Btn(pause, "lobby", false, () => ExitToMenu(lastScore));
+            Btn(pause, "lobby", false, () => AskQuit(Pause));
 
             var settings = Sheet(o, Settings, "settings");
             soundButton = SettingRow(settings, "sound", () => loc[sound.Enabled ? "on" : "off"], ToggleSound, SoundIcon());
@@ -944,27 +1118,27 @@ namespace GC26._2048
                 () => $"{loc["version"]} {CheeseVersion.Display}");
 
             var rules = Sheet(o, Rules, "rules");
-            var text = Bind(CheeseUi.Label(rules, "", 32f, CheeseArt.Ink, TextAlignmentOptions.TopLeft), "rules_text");
+            var text = Bind(CheeseUi.Label(rules, "", 30f, CheeseArt.Ink, TextAlignmentOptions.TopLeft), "rules_text");
             text.lineSpacing = 4f;
             text.paragraphSpacing = 10f;
             var chain = CheeseUi.Rect("Chain", rules);
-            CheeseUi.Column(chain.gameObject, 6f);
+            CheeseUi.Column(chain.gameObject, 4f);
             for (int i = 1; i <= CheeseRules.CheeseLevel; i++)
             {
                 int level = i;
                 var line = CheeseUi.Rect("Item" + level, chain);
                 var lh = CheeseUi.RowGroup(line.gameObject, 18f);
                 lh.childForceExpandWidth = false;
-                line.Size(76f);
-                CheeseUi.Picture(line, "Icon", art.Item(level)).Size(76f, 76f, 0f);
-                Bind(CheeseUi.Label(line, "", 32f, CheeseArt.Ink, TextAlignmentOptions.Left), () =>
+                line.Size(62f);
+                CheeseUi.Picture(line, "Icon", art.Item(level)).Size(62f, 62f, 0f);
+                Bind(CheeseUi.Label(line, "", 30f, CheeseArt.Ink, TextAlignmentOptions.Left), () =>
                 {
                     string from = level == 1 ? loc["chain_first"]
                         : $"2 × {loc.ItemName(level - 1).ToLower()}{(level == CheeseRules.CheeseLevel ? loc["chain_last"] : "")}";
-                    return $"<b>{loc.ItemName(level)}</b>\n<size=24><color=#6e5a45>{from}</color></size>";
-                }).Size(76f, -1f, 1f);
+                    return $"<b>{loc.ItemName(level)}</b>\n<size=22><color=#6e5a45>{from}</color></size>";
+                }).Size(62f, -1f, 1f);
                 CheeseUi.Label(line, level > 1 ? "+" + CheeseRules.PointsForMerge(level - 1) : "", 34f,
-                    CheeseArt.CheeseDeep, TextAlignmentOptions.Right, true).Size(76f, 150f, 0f);
+                    CheeseArt.CheeseDeep, TextAlignmentOptions.Right, true).Size(62f, 150f, 0f);
             }
             Btn(rules, "got_it", true, () => Show(rulesReturn));
 
@@ -972,6 +1146,15 @@ namespace GC26._2048
             Bind(CheeseUi.Label(confirm, "", 40f, CheeseArt.InkDim, TextAlignmentOptions.Left), "confirm_text");
             Btn(confirm, "confirm_yes", true, () => confirmAction?.Invoke());
             Btn(confirm, "cancel", false, () => Show(confirmReturn));
+
+            // asked by every Lobby button before leaving for the GC26 menu
+            var quit = Sheet(o, Quit, "quit_title");
+            Btn(quit, "yes", true, () =>
+            {
+                Show(null);
+                ExitToMenu(lastScore);
+            });
+            Btn(quit, "no", false, () => Show(quitReturn));
 
             var replay = Sheet(o, Replay, null);
             replayTitle = replay.GetChild(0).GetComponent<TextMeshProUGUI>(); // filled in FillReplay
@@ -984,6 +1167,9 @@ namespace GC26._2048
                 var cheats = Sheet(o, Cheats, "debug_title");
                 Btn(cheats, "cheat_cheese", true, CheatAddCheese);
                 Btn(cheats, "cheat_last_move", false, CheatLastMove);
+                Btn(cheats, "cheat_points", false, CheatAddPoints);
+                Btn(cheats, "cheat_fill_cat", false, CheatFillCat);
+                Btn(cheats, "cheat_empty_cat", false, CheatEmptyCat);
                 Btn(cheats, "close", false, () => Show(null));
             }
 

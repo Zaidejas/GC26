@@ -35,12 +35,12 @@ namespace GC26._2048
             ["cheese_caps"] = new[] { "CHEESE", "СЫР" },
             ["restart"] = new[] { "Restart", "Заново" },
             ["resume"] = new[] { "Resume", "Продолжить" },
-            ["main_menu"] = new[] { "Main menu", "В главное меню" },
+            ["main_menu"] = new[] { "Main menu", "Главное меню" },
             ["sound"] = new[] { "Sound", "Звук" },
             ["on"] = new[] { "On", "Вкл" },
             ["off"] = new[] { "Off", "Выкл" },
             ["language"] = new[] { "Language", "Язык" },
-            ["language_name"] = new[] { "English", "Русский" },
+            ["language_name"] = new[] { "EN", "RU" },
             ["version"] = new[] { "Version", "Версия" },
             ["close"] = new[] { "Close", "Закрыть" },
             ["got_it"] = new[] { "Got it", "Понятно" },
@@ -55,7 +55,9 @@ namespace GC26._2048
                 "7. Levels: keep at least 1 cheese on the field until the moves run out, and the next level opens.\n" +
                 "8. Five moves after a cheese is made a mouse hole appears: a darker framed cell at the edge of the field. " +
                 "Every third move a mouse runs out of it across the row or column and eats every cheese on its way. " +
-                "If it got cheese, the hole is gone until the next cheese; if not, the hole moves to another cell.",
+                "If it got cheese, the hole is gone until the next cheese; if not, the hole moves to another cell.\n" +
+                "9. The cat: at 5000 points tap the cat by the bar. It scares the mouse away for 20 moves and costs " +
+                "5000 points. Once per level, only while there is a mouse hole.",
                 "1. Проведите пальцем вверх, вниз, влево или вправо — все предметы на поле сдвинутся.\n" +
                 "2. Два одинаковых предмета объединяются в следующий.\n" +
                 "3. За каждое объединение — очки: чем ценнее предмет, тем больше, от 32 до 2048.\n" +
@@ -65,7 +67,9 @@ namespace GC26._2048
                 "7. Уровни: сохраните хотя бы 1 сыр на поле до конца ходов — и откроется следующий уровень.\n" +
                 "8. Через 5 ходов после появления сыра возникает мышиная норка — тёмная клетка в рамке с краю поля. " +
                 "Каждый третий ход из неё выбегает мышь, перебегает ряд или столбец и съедает весь сыр на пути. " +
-                "Если мышь забрала сыр, норка исчезает до следующего сыра; если нет — переезжает в другую клетку."
+                "Если мышь забрала сыр, норка исчезает до следующего сыра; если нет — переезжает в другую клетку.\n" +
+                "9. Кот: при 5000 очков нажмите на кота у полосы — он прогонит мышь на 20 ходов и заберёт 5000 очков. " +
+                "Один раз за уровень, только когда есть мышиная норка."
             },
             ["chain_first"] = new[] { "appears on the field", "появляется на поле" },
             ["chain_last"] = new[] { " · the last item", " · последний предмет" },
@@ -77,6 +81,9 @@ namespace GC26._2048
             },
             ["confirm_yes"] = new[] { "Start a new game", "Начать новую партию" },
             ["cancel"] = new[] { "Cancel", "Отмена" },
+            ["quit_title"] = new[] { "Do you want to leave the game?", "Хотите выйти из игры?" },
+            ["yes"] = new[] { "Yes", "Да" },
+            ["no"] = new[] { "No", "Нет" },
             ["new_record"] = new[] { "New record!", "Новый рекорд!" },
             ["cheese_ready"] = new[] { "Cheese is ready!\nIt will soon lure the mouse!", "Сыр готов!\nОн скоро привлечёт мышь!" },
             ["hole_opened"] = new[] { "The mouse came for the cheese!\nProtect it!", "Мышка пришла за сыром!\nЗащити его!" },
@@ -98,6 +105,16 @@ namespace GC26._2048
             ["level_best"] = new[] { "Best result: {0}", "Лучший результат: {0}" },
             ["new_level_best"] = new[] { "New best for this level: {0}", "Новый лучший результат уровня: {0}" },
             ["cheat_last_move"] = new[] { "Leave 1 move", "Оставить 1 ход" },
+            ["cheat_points"] = new[] { "+5000 points", "+5000 очков" },
+            ["cheat_fill_cat"] = new[] { "Fill the cat bar", "Заполнить шкалу кота" },
+            ["cheat_empty_cat"] = new[] { "Empty the cat bar", "Опустошить шкалу кота" },
+            ["cat_guard"] = new[] { "The cat guards the cheese", "Кот охраняет сыр" },
+            ["cat_sleeping"] = new[] { "The cat is fast asleep", "Кот крепко спит" },
+            ["cat_called"] = new[] { "The cat is watching over the cheese", "Сыр под присмотром кота" },
+            ["cat_guarding"] = new[] { "The cat guards the cheese:\n{0} more moves", "Кот охраняет сыр:\nещё {0} ходов" },
+            ["cat_need_points"] = new[] { "You need {0} points\nto call the cat", "Нужно {0} очков,\nчтобы позвать кота" },
+            ["cat_no_mouse"] = new[] { "No mouse hole —\nthe cat is not needed yet", "Мышиной норки нет —\nкот пока не нужен" },
+            ["mouse_returns"] = new[] { "The mouse will soon be back for the cheese", "Мышь скоро вернётся за сыром" },
             ["cheat_no_room"] = new[] { "No free cell", "Нет свободной клетки" },
         };
 

@@ -62,6 +62,9 @@ namespace GC26._2048
         public Sprite Dot { get; }
         /// <summary>Padlock in the ink colour of the button icons (a level that is not open yet).</summary>
         public Sprite Lock { get; }
+        /// <summary>The cat ability button: awake (can be called, or guarding) and asleep (used this level).</summary>
+        public Sprite Cat { get; }
+        public Sprite CatSleep { get; }
 
         public CheeseArt(string gameId)
         {
@@ -71,6 +74,8 @@ namespace GC26._2048
             Mouse = LoadSprite($"{gameId}/mouse_hole");
             MouseFace = LoadSprite($"{gameId}/mouse_face");
             MouseRun = LoadSprite($"{gameId}/mouse_run");
+            Cat = LoadSprite($"{gameId}/cat_face");
+            CatSleep = LoadSprite($"{gameId}/cat_sleep");
             Box = MakeRounded(96, 30, 7, true);
             Soft = MakeRounded(96, 30, 0, false);
             Glow = MakeGlow(128);

@@ -71,6 +71,8 @@ namespace GC26._2048
         public bool HoleClosed;
         /// <summary>Where the hole is after this move (when it opened or moved).</summary>
         public int HoleRow, HoleCol;
+        /// <summary>The cat's moves ran out on this move: the mouse will come back for the cheese.</summary>
+        public bool CatLeft;
         /// <summary>Cheeses the mouse ate on its run, in the order it reached them.</summary>
         public readonly List<TileEvent> Eaten = new List<TileEvent>();
     }

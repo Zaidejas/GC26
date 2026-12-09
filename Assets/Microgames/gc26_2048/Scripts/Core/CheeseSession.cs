@@ -2,6 +2,18 @@ using System;
 
 namespace GC26._2048
 {
+    /// <summary>Whether the cat can be called now, and if not, why.</summary>
+    public enum CatStatus
+    {
+        Ready,
+        /// <summary>The cat was already called this level.</summary>
+        Sleeping,
+        /// <summary>Fewer than <see cref="CheeseRules.CatCost"/> points.</summary>
+        NeedPoints,
+        /// <summary>No mouse hole on the field: nothing to scare.</summary>
+        NoMouse
+    }
+
     public enum EndReason
     {
         None,
@@ -33,6 +45,23 @@ namespace GC26._2048
         public int MovesMade => MoveLimit - MovesLeft;
         /// <summary>The mouse that comes after the first cheese and eats cheese on its runs.</summary>
         public CheeseMouse Mouse { get; } = new CheeseMouse();
+        /// <summary>The cat was called this level (once per level: after that it sleeps).</summary>
+        public bool CatUsed { get; private set; }
+        /// <summary>Moves left while the cat keeps the mouse away; 0 when the cat is not here.</summary>
+        public int CatMovesLeft { get; private set; }
+        public bool CatHere => CatMovesLeft > 0;
+
+        /// <summary>
+        /// The cat bar: 0 to 1 as the score grows to <see cref="CheeseRules.CatCost"/>; empty for good once the cat
+        /// was called.
+        /// </summary>
+        public float CatProgress => CatUsed ? 0f : Math.Min(1f, Score / (float)CheeseRules.CatCost);
+
+        public CatStatus CatStatus =>
+            CatUsed ? CatStatus.Sleeping
+            : Score < CheeseRules.CatCost ? CatStatus.NeedPoints
+            : Mouse.State != MouseState.Here ? CatStatus.NoMouse
+            : CatStatus.Ready;
 
         public CheeseSession(int seed)
         {
@@ -50,6 +79,8 @@ namespace GC26._2048
             BestLevel = 0;
             Ended = EndReason.None;
             Mouse.Reset();
+            CatUsed = false;
+            CatMovesLeft = 0;
             Spawn(1);
             Spawn(1);
         }
@@ -66,6 +97,31 @@ namespace GC26._2048
             BestLevel = bestLevel;
             Ended = EndReason.None;
             Mouse.Reset();
+            CatUsed = false;
+            CatMovesLeft = 0;
+        }
+
+        /// <summary>Puts back the cat of a saved game (call after <see cref="Restore"/>).</summary>
+        public void RestoreCat(bool used, int movesLeft)
+        {
+            CatUsed = used;
+            CatMovesLeft = used ? Math.Max(0, Math.Min(movesLeft, CheeseRules.CatMoves)) : 0;
+        }
+
+        /// <summary>
+        /// Calls the cat: takes <see cref="CheeseRules.CatCost"/> points, scares the mouse away (its hole is gone) and
+        /// keeps it away for <see cref="CheeseRules.CatMoves"/> moves. Once per level, only while there is a hole.
+        /// Returns why not when it cannot.
+        /// </summary>
+        public CatStatus CallCat()
+        {
+            var status = IsOver ? CatStatus.Sleeping : CatStatus;
+            if (status != CatStatus.Ready) return status;
+            Score -= CheeseRules.CatCost;
+            CatUsed = true;
+            CatMovesLeft = CheeseRules.CatMoves;
+            Mouse.Reset();
+            return CatStatus.Ready;
         }
 
         /// <summary>Plays one move. A move that changes nothing costs nothing and spawns nothing.</summary>
@@ -85,7 +141,8 @@ namespace GC26._2048
             }
 
             result.Spawned = Spawn(0);
-            Mouse.AfterMove(Board, rng, result); // may eat cheese, so before the end check
+            if (CatHere) CatMove(result);
+            else Mouse.AfterMove(Board, rng, result); // may eat cheese, so before the end check
             if (MovesLeft <= 0) Ended = EndReason.OutOfMoves;
             else if (!Board.HasMoves()) Ended = EndReason.BoardFull;
             return result;
@@ -101,9 +158,21 @@ namespace GC26._2048
             if (IsOver) return null;
             var e = Board.SpawnRandom(rng, CheeseRules.CheeseLevel);
             if (!e.HasValue) return null;
-            Mouse.CheeseAppeared();
+            if (!CatHere) Mouse.CheeseAppeared(); // while the cat is here the mouse stays away
             if (!Board.HasMoves()) Ended = EndReason.BoardFull;
             return e;
+        }
+
+        /// <summary>
+        /// One move while the cat is here: the mouse stays away. When the cat's moves run out, the mouse comes back
+        /// <see cref="CheeseRules.MouseDelayMoves"/> moves later if there is cheese on the field (or after the next
+        /// cheese, as usual).
+        /// </summary>
+        void CatMove(MoveResult result)
+        {
+            if (--CatMovesLeft > 0) return;
+            result.CatLeft = true;
+            if (Cheeses > 0) Mouse.CheeseAppeared();
         }
 
         /// <summary>Debug cheat: only one move is left, so the end of the level can be checked quickly.</summary>
@@ -111,6 +180,37 @@ namespace GC26._2048
         {
             if (IsOver) return false;
             MovesLeft = 1;
+            return true;
+        }
+
+        /// <summary>
+        /// Debug cheat: fills the cat bar: the score goes up to <see cref="CheeseRules.CatCost"/> if it is lower, and a
+        /// cat that already came and left this level is awake again. Not while the cat is guarding.
+        /// </summary>
+        public bool CheatFillCat()
+        {
+            if (IsOver || CatHere) return false;
+            if (Score < CheeseRules.CatCost) Score = CheeseRules.CatCost;
+            CatUsed = false;
+            return true;
+        }
+
+        /// <summary>
+        /// Debug cheat: empties the cat bar. The bar shows the score, so the score goes to 0 (records are not changed);
+        /// it fills again as new points come. The cat itself stays as it was (guarding or asleep).
+        /// </summary>
+        public bool CheatEmptyCat()
+        {
+            if (IsOver) return false;
+            Score = 0;
+            return true;
+        }
+
+        /// <summary>Debug cheat: adds points (enough for the cat). Records are not changed.</summary>
+        public bool CheatAddPoints(int points)
+        {
+            if (IsOver) return false;
+            Score += points;
             return true;
         }
 

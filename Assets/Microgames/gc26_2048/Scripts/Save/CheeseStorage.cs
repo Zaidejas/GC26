@@ -22,6 +22,9 @@ namespace GC26._2048
         public int mouseCountdown;
         public int mouseRow;
         public int mouseCol;
+        /// <summary>The cat was called this level, and the moves it still keeps the mouse away (0 in older saves).</summary>
+        public bool catUsed;
+        public int catMoves;
         /// <summary>Level on the map; 0 in saves made before there were levels (played as level 1).</summary>
         public int level;
 
@@ -130,7 +133,9 @@ namespace GC26._2048
                 mouseCountdown = s.Mouse.Countdown,
                 mouseRow = s.Mouse.Row,
                 mouseCol = s.Mouse.Col,
-                level = s.Level
+                level = s.Level,
+                catUsed = s.CatUsed,
+                catMoves = s.CatMovesLeft
             };
             try
             {

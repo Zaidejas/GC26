@@ -14,6 +14,10 @@ namespace GC26._2048
         public const int MouseDelayMoves = 5;
         /// <summary>The mouse runs across its row or column every this many moves.</summary>
         public const int MouseRunEvery = 3;
+        /// <summary>Points the cat costs: the cat bar is full at this score, and calling the cat takes them away.</summary>
+        public const int CatCost = 5000;
+        /// <summary>Moves the cat keeps the mouse away after it is called.</summary>
+        public const int CatMoves = 20;
 
         // Index = level of the two merged items.
         static readonly int[] MergePoints = { 0, 32, 64, 128, 256, 512, 1024, 2048 };
