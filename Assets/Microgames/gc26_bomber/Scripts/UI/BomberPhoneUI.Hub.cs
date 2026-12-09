@@ -59,8 +59,9 @@ namespace GC26.Bomber
             foreach (var id in w.RescuedNow) { var n = BomberMetaData.Npc(id); body += $"\n<color={Hex(n.Color)}>Спасён: {n.Name}</color> — {n.Bonus}"; }
             foreach (var id in w.NewAch) foreach (var a in BomberMetaData.Achs) if (a.Id == id) body += $"\n<color=#ffd65c>Достижение: {a.Name}</color> → {a.Reward}";
             _panelText.supportRichText = true;
+            body += "\n<size=13><color=#8090b4>Станция — твоя база: улучшения, арсенал, персонажи. Lobby — выход из игры в меню GC26.</color></size>";
             ShowPanelEx("end", title, body, 56f, 250f, false,
-                ("В хаб", () => { HidePanel(); w.EnterHub(); }), ("Новый забег", () => { HidePanel(); _ctx.Restart(); }), ("Lobby", () => _ctx.ExitToMenu()));
+                ("Новый забег", () => { HidePanel(); _ctx.Restart(); }), ("На станцию", () => { HidePanel(); w.EnterHub(); }), ("Lobby", () => _ctx.ExitToMenu()));
         }
 
         // ================= hub terminals =================

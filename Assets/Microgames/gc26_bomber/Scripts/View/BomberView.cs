@@ -176,7 +176,7 @@ namespace GC26.Bomber
                 sr.transform.position = U(c.X, c.Y); if (c.Id == "striker") sr.transform.localRotation = Rot(c.St == "dive" && c.Tgt != null ? Mathf.Atan2(c.Tgt.Y - c.Y, c.Tgt.X - c.X) : time * 4f);
                 var g = _pools["light"].Get(); g.sprite = art.Glow; g.color = new Color(0.62f, 0.82f, 1f, 0.25f); g.transform.position = U(c.X, c.Y); g.transform.localScale = Vector3.one * (16f / 32f);
             }
-            if (w.P.Shield > 0f) Ring(w.P.X, w.P.Y, w.P.R + 7f, new Color(0.62f, 0.82f, 1f, 0.7f), "fx");
+            if (w.P.Shield > 0f && !w.Dying) Ring(w.P.X, w.P.Y, w.P.R + 7f, new Color(0.62f, 0.82f, 1f, 0.7f), "fx");
             foreach (var s in w.Shots)
             {
                 var g = _pools["glow"].Get(); g.sprite = art.Glow; var gc = s.Enemy ? new Color(1f, 0.3f, 0.4f, 0.55f) : new Color(0.5f, 0.89f, 1f, 0.35f); if (!s.Enemy && s.Heavy) gc.a = 0.6f; g.color = gc;
@@ -397,6 +397,7 @@ namespace GC26.Bomber
 
         void DrawPlayer(BomberWorld w, BomberArt art, float time)
         {
+            if (w.Dying) return;   // the drone has exploded (BomberWorld.Death)
             var p = w.P; var core = w.Core;
             bool over = core.State == CoreState.Overheated;
             float alpha = p.ITime > 0f && p.DashT <= 0f && Mathf.FloorToInt(time * 20f) % 2 == 1 ? 0.45f : 1f;

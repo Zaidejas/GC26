@@ -89,7 +89,7 @@ namespace GC26.Bomber
         // ================= hub =================
         public void EnterHub()
         {
-            Mode = BomberMode.Hub; Phase = BomberPhase.Play; Reward = null; BenchOpen = false; PendingPanel = null; _later.Clear();
+            Mode = BomberMode.Hub; Phase = BomberPhase.Play; DeathT = 0f; Reward = null; BenchOpen = false; PendingPanel = null; _later.Clear();
             Seed = (uint)UnityEngine.Random.Range(1, int.MaxValue);
             ResetRngs(0);
             Room = new BomberRoomState { Type = "hub", Fade = 0.35f };
@@ -168,7 +168,7 @@ namespace GC26.Bomber
 
         public void EnterTutorial()
         {
-            Mode = BomberMode.Tutorial; Phase = BomberPhase.Play; Reward = null; BenchOpen = false; _later.Clear();
+            Mode = BomberMode.Tutorial; Phase = BomberPhase.Play; DeathT = 0f; Reward = null; BenchOpen = false; _later.Clear();
             Seed = 777u; Sector = 0; Step = 0; ResetRngs(0);
             Score = Kills = Rooms = Combo = MaxCombo = DamageTaken = 0; ComboT = Time = 0f;
             Room = new BomberRoomState { Type = "tutorial", Fade = 0.35f };

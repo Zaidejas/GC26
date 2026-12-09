@@ -85,7 +85,7 @@ namespace GC26.Bomber
         public void StartRun(uint seed)
         {
             Meta.LastSeed = (long)(seed == 0 ? 1u : seed);
-            Mode = BomberMode.Run; _ended = false; Ol = Mathf.Clamp(Meta.Ol, 0, Mathf.Min(5, Meta.OlMax)); NewAch.Clear(); RescuedNow.Clear(); Elites = 0; _bossDamaged = false; PendingPanel = null;
+            Mode = BomberMode.Run; _ended = false; DeathT = 0f; Ol = Mathf.Clamp(Meta.Ol, 0, Mathf.Min(5, Meta.OlMax)); NewAch.Clear(); RescuedNow.Clear(); Elites = 0; _bossDamaged = false; PendingPanel = null;
             Seed = seed == 0 ? 1u : seed;
             Phase = BomberPhase.Play;
             Score = Kills = Rooms = Combo = MaxCombo = DamageTaken = 0; ComboT = Time = 0f;
@@ -325,13 +325,14 @@ namespace GC26.Bomber
         public void Tick(float dt, BomberIntent intent)
         {
             if (Phase != BomberPhase.Play || Reward != null || BenchOpen) return;
+            if (Dying) { dt = TickDeath(dt); if (Phase != BomberPhase.Play) return; }   // slow-motion explosion, then the results
             Time += dt;
             if (Room.Fade > 0f) Room.Fade -= dt;
             if (Flash > 0f) Flash -= dt;
             if (ComboT > 0f) { ComboT -= dt; if (ComboT <= 0f) Combo = 0; }
             Core.Tick(dt, CoolMul);
             if (Mode == BomberMode.Hub) { TickHub(dt, intent); return; }
-            UpdatePlayer(dt, intent);
+            if (!Dying) UpdatePlayer(dt, intent);
             if (Phase != BomberPhase.Play || Mode == BomberMode.Hub) return;
             float eDt = dt * EnemyTimeK;
 
@@ -485,14 +486,14 @@ namespace GC26.Bomber
 
         void Hurt()
         {
-            if (P.ITime > 0f || Phase != BomberPhase.Play || Mode != BomberMode.Run || DevGod) return;
+            if (P.ITime > 0f || Phase != BomberPhase.Play || Mode != BomberMode.Run || DevGod || Dying) return;
             if (Is("bastion") && P.AbT > 0f) return;
             if (P.Shield > 0f) { P.Shield = 0f; P.ShieldT = 6f; P.ITime = 0.5f; AddRing(P.X, P.Y, 30f, new Color32(159, 208, 255, 255), 0.3f); return; }
             Sound("hurt"); P.Hp--; DamageTaken++; RoomDamaged = true; _bossDamaged = true; P.ITime = BomberData.IFrames * (Is("bastion") ? 1.5f : 1f); Shake?.Invoke(1f); Flash = 0.15f;
             if (Combo >= 5) Texts.Add(new BomberText { X = P.X, Y = P.Y - 30, S = "КОМБО ПОТЕРЯНО", T = 0.9f, Color = new Color32(255, 138, 154, 255) });
             Combo = 0; ComboT = 0f;
             for (int i = 0; i < 14; i++) Spark(P.X, P.Y, new Color32(255, 90, 110, 255), 200f);
-            if (P.Hp <= 0) EndRun(false);
+            if (P.Hp <= 0) StartDeath();
         }
 
         // ================= rooms & waves =================

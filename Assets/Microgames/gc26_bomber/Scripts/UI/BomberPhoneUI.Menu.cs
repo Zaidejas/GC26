@@ -20,6 +20,8 @@ namespace GC26.Bomber
         {
             _vibration = PlayerPrefs.GetInt(Pref("vibration"), 1) == 1;
             _closeImg = Img("Close", _panel, CloseSprite(), Color.white); _closeImg.enabled = false;
+            BuildDeath();
+            _toastBg.transform.SetAsLastSibling(); _toast.transform.SetAsLastSibling();   // messages ("Не хватает Данных") above open panels
         }
 
         /// <summary>12×12 pixel-art "X" in a frame, drawn in code like the rest of the game's art.</summary>

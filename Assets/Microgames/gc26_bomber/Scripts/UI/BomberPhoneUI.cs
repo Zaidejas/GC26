@@ -22,7 +22,9 @@ namespace GC26.Bomber
     {
         const float MinW = 544f, MinH = 1086f;            // smallest layout (reference phone)
         const float Top = 150f, PanelH = 220f, Pad = 10f;  // HUD height, control panel height
-        const float RichK = 1.38f;                         // <size=N> in panel texts is scaled by this (bigger, readable text)
+        const float RichK = 1.38f;
+        /// <summary>The joystick can start below this share of the screen height.</summary>
+        const float JoyZone = 0.45f;                         // <size=N> in panel texts is scaled by this (bigger, readable text)
         const float InchPerUnit = 0.0047f;                 // physical size of one UI unit (iPhone 11 = 1 unit per 1.52 px)
 
         BomberContext _ctx;
@@ -110,7 +112,7 @@ namespace GC26.Bomber
             AddBtn("tac", 62, 58, 36, "СБРОС", new Color(1f, 0.6f, 0.87f));
             AddBtn("emp", 150, 52, 30, "ЭМИ", new Color(0.62f, 0.82f, 1f));
             AddBtn("od", 240, 58, 36, "ФОРСАЖ", new Color(1f, 0.7f, 0.28f));
-            AddBtn("dash", 66, 154, 48, "РЫВОК", new Color(0.5f, 0.89f, 1f));
+            AddBtn("dash", 66, 154, 56, "РЫВОК", new Color(0.5f, 0.89f, 1f));
             AddBtn("ab", 172, 166, 36, "РАЗГОН", new Color(0.5f, 0.89f, 1f));
             AddBtn("alt", 266, 166, 32, "ЗАРЯД", new Color(1f, 0.82f, 0.48f));
             AddBtn("pause", -34, 30, 24, "II", new Color(0.51f, 0.58f, 0.74f), atTop: true);
@@ -292,6 +294,7 @@ namespace GC26.Bomber
         /// <summary>Panel with a list of buttons; rich = left-aligned multi-line cards (rewards, workbench). act == null: a header row.</summary>
         void ShowPanelEx(string kind, string title, string body, float btnH, float btnTop, bool rich, params (string label, System.Action act)[] buttons)
         {
+            if (_panelKind == null) ReleaseControls();   // a finger held on the joystick must not keep driving the drone
             if (kind != _panelKind) { _pScroll = 0f; _pVel = 0f; }
             _panelTitle.color = new Color(0.5f, 0.89f, 1f);
             _panelKind = kind; _panel.gameObject.SetActive(true); _panelTitle.text = title; _panelText.text = ScaleRich(body); _btnH = btnH; _btnTop = btnTop; _panelRich = rich; _closeAct = CloseFor(kind); _closeImg.enabled = _closeAct != null;
@@ -350,7 +353,7 @@ namespace GC26.Bomber
                 bool ok = wa.UpSum >= BomberItems.FuseNeed && wb.UpSum >= BomberItems.FuseNeed;
                 var fd = BomberItems.Weapons[f.id];
                 rows.Add(($"<color=#ffd65c><b>СЛИЯНИЕ: {fd.Name}</b></color>  {(ok ? $"<color=#ffd65c>{w.FusePrice} скрапа</color>" : $"<color=#ff8a9a>нужно ▲{BomberItems.FuseNeed} на обоих</color>")}\n<size=13><color=#a9b6d6>{fd.Desc} {BomberItems.Weapons[f.a].Name} ▲{wa.UpSum}, {BomberItems.Weapons[f.b].Name} ▲{wb.UpSum}</color></size>",
-                    ok ? (System.Action)(() => { if (w.Fuse()) HidePanelBench(); else ShowBench(); }) : () => { }));
+                    ok ? (System.Action)(() => { if (w.Fuse()) HidePanelBench(); else { Toast("Не хватает скрапа", 1.2f); ShowBench(); } }) : () => Toast($"Нужно ▲{BomberItems.FuseNeed} на обоих оружиях", 1.4f)));
             }
             for (int wi = 0; wi < p.Weapons.Count; wi++)
             {
@@ -362,7 +365,7 @@ namespace GC26.Bomber
                     string desc = u.id == "spec" ? BomberItems.SpecText[wpn.Def.Spec] : u.desc;
                     int price = w.UpgradePrice(wpn, key); bool can = l < 3 && p.Scrap >= price;
                     rows.Add(($"<b>{u.name}</b> <color=#ffb347>{pips}</color>   {(l >= 3 ? "<color=#6dffb0>максимум</color>" : $"<color={(can ? "#ffd65c" : "#ff8a9a")}>{price} скрапа</color>")}\n<size=13><color=#a9b6d6>{desc} за уровень</color></size>",
-                        () => { w.BuyUpgrade(idx, key); ShowBench(); }));
+                        () => { if (!w.BuyUpgrade(idx, key)) Toast(l >= 3 ? "Уже максимум" : "Не хватает скрапа", 1.2f); ShowBench(); }));
                 }
             }
             rows.Add(("<b>Закрыть</b>", HidePanelBench));
@@ -371,7 +374,10 @@ namespace GC26.Bomber
 
         void HidePanelBench() { _ctx.World.CloseBench(); HidePanel(); }
 
-        void HidePanel() { _panelKind = null; _panel.gameObject.SetActive(false); }
+        void HidePanel() { _panelKind = null; _panel.gameObject.SetActive(false); _pDragId = int.MinValue; _pVel = 0f; }
+
+        /// <summary>Forget every held control (joystick, buttons, aiming): their release goes to the panel and would be lost.</summary>
+        void ReleaseControls() { _joyId = int.MinValue; _held.Clear(); _aimTouch = int.MinValue; _aimBtn = null; _pDragId = int.MinValue; _pDragged = false; }
 
         void SetButtonScale(float v)
         {
@@ -464,7 +470,8 @@ namespace GC26.Bomber
                     }
                     return;
                 }
-                if (_joyId == int.MinValue && p.y > Top) { _joyId = id; _joyStart = _joyNow = p; }
+                // joystick starts only in the lower part of the screen: a stray finger up top does not jerk the drone
+                if (_joyId == int.MinValue && p.y > Mathf.Max(Top, _fh * JoyZone)) { _joyId = id; _joyStart = _joyNow = p; }
                 return;
             }
             if (id == _joyId) _joyNow = p;
@@ -626,6 +633,7 @@ namespace GC26.Bomber
             for (int i = q; i < _propLabels.Count; i++) _propLabels[i].enabled = false;
             SyncTutorialCard(w);
             SyncVibration(w);
+            SyncDeath(w);
             SyncExtras(w, dt);
             // elite affix tags and floor hazard hints
             int g2 = 0;
