@@ -11,7 +11,7 @@ All files in `Art/ThirdParty/` were downloaded on **2026-12-02**; the original r
 |---|---|---|---|---|
 | Spire – Enemy Pack 1 (Flying) | Baldur, distributed by Foozle | https://foozlecc.itch.io/spire-enemy-pack-1 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) — free for any use, attribution not required | Bat (Voidbutterfly), Warlord (Clampbeetle) |
 | Spire – Enemy Pack 2 (Ground) | Baldur, distributed by Foozle | https://foozlecc.itch.io/spire-enemy-pack-2 | CC0 1.0 | Grunt (Scorpion), Runner (Firebug), Brute (Magma Crab), Shaman (Leafbug) |
-| Spire – Tower Pack 1 | Baldur, distributed by Foozle | https://foozlecc.itch.io/spire-tower-pack-1 | CC0 1.0 | Archer (Tower 01 + crossbow), Frost (Tower 02 base) |
+| Spire – Tower Pack 1 | Baldur, distributed by Foozle | https://foozlecc.itch.io/spire-tower-pack-1 | CC0 1.0 | Archer and Frost towers (earlier versions, not used right now) |
 | Spire – Tileset 1 | Baldur, distributed by Foozle | https://foozlecc.itch.io/spire-tileset-1 | CC0 1.0 | Grass and road tiles (alternative, not used right now) |
 | Tiny Town | Kenney (kenney.nl) | https://kenney.nl/assets/tiny-town | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) — free for any use, credit optional | Grass and road tiles (enlarged 4x without smoothing) |
 
@@ -28,5 +28,5 @@ The sprite sheets were cut and repacked (only the frames the game uses, at most 
 ## Made by the team / Сделано нами
 
 Code, game design, levels, waves and all shapes drawn in code (circles, squares, stars, the play triangle).
-Pixel art in `Art/Own/` (sources in `Art/Own/Source~/*.piskel`): grass tiles `Grass_01`, `Grass_02`, `GrassPlain_01..03`; tower foundations `Foundation_01..06`; the base (church) `Church_01`; the lives icon `Icon_Lives`; the crystals icon `Icon_Crystals`; the HUD panel `Panel_Plain`; the hourglass `Icon_Hourglass`; the start wave button `Button_Go`; the build menu buttons and slot ring `Menu_Build`, tower emblems `Menu_Emblems`, the interface buttons `UI_Buttons`, the stars `Icon_Stars` and the victory stars panel `Panel_Stars`; road tiles `Road_01` and the brick road `Road_Brick` (straight, corner and 45 degree tiles; built by `Source~/build_road_brick.py`).
+Pixel art in `Art/Own/` (sources in `Art/Own/Source~/*.piskel`): grass tiles `Grass_01`, `Grass_02`, `GrassPlain_01..03`; tower foundations `Foundation_01..06`; the base (church) `Church_01`; the lives icon `Icon_Lives`; the crystals icon `Icon_Crystals`; the HUD panel `Panel_Plain`; the hourglass `Icon_Hourglass`; the start wave button `Button_Go`; the build menu buttons and slot ring `Menu_Build`, tower emblems `Menu_Emblems`, the interface buttons `UI_Buttons`, the stars `Icon_Stars` and the victory stars panel `Panel_Stars`; the Archer tower `Tower_Archer_Base`, `Tower_Archer_Platform` and `Tower_Archer_Weapon` (8 directions, built by `Source~/build_tower_archer.py`); road tiles `Road_01` and the brick road `Road_Brick` (straight, corner and 45 degree tiles; built by `Source~/build_road_brick.py`).
 Код, геймдизайн, уровни, волны и все фигуры, нарисованные кодом.

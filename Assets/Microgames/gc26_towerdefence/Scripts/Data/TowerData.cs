@@ -74,5 +74,18 @@ namespace GC26.Towerdefence
         public Vector2 weaponOffset = new(0f, 0.75f);
         [Tooltip("The weapon turns towards its target (the sprite points up).")]
         public bool weaponAims = true;
+        [Tooltip("1: the sprite itself turns smoothly. 8 (or 4...): the sheet has one column per direction, " +
+                 "counter-clockwise from up, and the tower shows the nearest one (see weaponFineTurn); " +
+                 "row 0 is the resting pose, the rows below are the shot.")]
+        [Min(1)] public int weaponDirections = 1;
+        [Tooltip("With several directions: how much of the rest of the angle to the target the sprite still turns " +
+                 "(0 = only the drawn directions, 1 = points right at the target).")]
+        [Range(0f, 1f)] public float weaponFineTurn;
+        [Tooltip("With an even number of directions: how many degrees each straight direction (up, left, down, right) " +
+                 "covers; the diagonals share the rest. 0 = all directions cover the same.")]
+        [Range(0f, 90f)] public float weaponStraightDegrees;
+        [Tooltip("Optional: drawn under the weapon at the same spot and size as a weapon frame, never turns " +
+                 "(a platform the weapon stands on).")]
+        public Texture2D weaponPlate;
     }
 }

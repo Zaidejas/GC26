@@ -29,10 +29,16 @@ MonoBehaviour:
   color: {r: 0.247, g: 0.561, b: 0.227, a: 1}
   menuFrame: 2
   menuEmblem: 0
-  baseSheet: {fileID: 0}
-  baseFrameWidth: 64
-  baseFrameHeight: 128
+  baseSheet: {fileID: 2800000, guid: 8c1ed6e113e84026b4c22fb970455975, type: 3}
+  baseFrameWidth: 32
+  baseFrameHeight: 64
+  pixelsPerTile: 32
   baseOffset: {x: 0, y: -0.45}
-  weaponSheets: []
-  weaponOffset: {x: 0, y: 0.8}
+  weaponSheets:
+  - {fileID: 2800000, guid: 703cf3b9dc8f452780286f8b98fef158, type: 3}
+  weaponOffset: {x: 0, y: 0.58125}
   weaponAims: 1
+  weaponDirections: 8
+  weaponFineTurn: 1
+  weaponStraightDegrees: 0
+  weaponPlate: {fileID: 2800000, guid: aa768dae3eac4b7098d42d018de7bffa, type: 3}

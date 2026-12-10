@@ -63,6 +63,7 @@ namespace GC26.Towerdefence
         Sprite[] _baseFrames;
         Sprite[] _weaponFrames;
         float _shotAge = 1f;
+        float _aim; // degrees counter-clockwise from up; turns smoothly even when the sheet shows 8 directions
         const float ShotSeconds = 0.35f;
         // Aiming weapons follow their target all the time and shoot once they point at it.
         const float TurnDegreesPerSecond = 300f;
@@ -107,8 +108,15 @@ namespace GC26.Towerdefence
                 tower._base.transform.localPosition = data.baseOffset;
                 if (data.weaponSheets != null && data.weaponSheets.Length > 0 && data.weaponSheets[0] != null)
                 {
-                    tower._weapon = art.NewShape("Weapon", null, body.transform, position, 1f, Color.white, 6);
+                    tower._weapon = art.NewShape("Weapon", null, body.transform, position, 1f, Color.white, 7);
                     tower._weapon.transform.localPosition = data.weaponOffset;
+                    if (data.weaponPlate != null)
+                    {
+                        var plate = art.Frames(data.weaponPlate, data.weaponPlate.width, data.weaponPlate.height,
+                            new Vector2(0.5f, 0.5f), data.pixelsPerTile)[0];
+                        art.NewShape("Plate", plate, body.transform, position, 1f, Color.white, 6)
+                            .transform.localPosition = data.weaponOffset;
+                    }
                 }
             }
 
@@ -142,19 +150,19 @@ namespace GC26.Towerdefence
                 var sheets = Data.weaponSheets;
                 var sheet = sheets[Mathf.Min(Level, sheets.Length - 1)];
                 if (sheet == null) sheet = sheets[0];
-                _weaponFrames = _art.Frames(sheet, sheet.height, sheet.height, new Vector2(0.5f, 0.5f), Data.pixelsPerTile);
-                _weapon.sprite = _weaponFrames[0];
+                int size = Data.weaponDirections > 1 ? sheet.width / Data.weaponDirections : sheet.height;
+                _weaponFrames = _art.Frames(sheet, size, size, new Vector2(0.5f, 0.5f), Data.pixelsPerTile);
+                ShowWeapon();
             }
         }
 
         void LateUpdate()
         {
             // Weapon shot: play the sheet once, then back to the resting frame.
-            if (_weapon != null && _weaponFrames != null && _shotAge < 1f)
+            if (_weapon != null && _weaponFrames != null)
             {
-                _shotAge = Mathf.Min(1f, _shotAge + Time.deltaTime / ShotSeconds);
-                int frame = _shotAge >= 1f ? 0 : 1 + Mathf.FloorToInt(_shotAge * (_weaponFrames.Length - 1));
-                _weapon.sprite = _weaponFrames[Mathf.Min(frame, _weaponFrames.Length - 1)];
+                if (_shotAge < 1f) _shotAge = Mathf.Min(1f, _shotAge + Time.deltaTime / ShotSeconds);
+                ShowWeapon();
             }
 
             if (_popAge >= 1f) return;
@@ -184,12 +192,35 @@ namespace GC26.Towerdefence
             if (aimed == null) return;
             Vector3 d = aimed.transform.position - _weapon.transform.position;
             float want = Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg - 90f;
-            float now = _weapon.transform.eulerAngles.z;
-            float next = Mathf.MoveTowardsAngle(now, want, TurnDegreesPerSecond * Time.deltaTime);
-            _weapon.transform.rotation = Quaternion.Euler(0f, 0f, next);
-            if (_cooldown > 0f || Mathf.Abs(Mathf.DeltaAngle(next, want)) > AimToleranceDegrees) return;
+            _aim = Mathf.MoveTowardsAngle(_aim, want, TurnDegreesPerSecond * Time.deltaTime);
+            if (_cooldown > 0f || Mathf.Abs(Mathf.DeltaAngle(_aim, want)) > AimToleranceDegrees) return;
             _cooldown = 1f / Data.fireRate;
             Fire(aimed);
+        }
+
+        /// <summary>
+        /// Weapon sprite for the current shot frame and aim. One direction: the sprite turns to the aim.
+        /// More: the sheet's column nearest to the aim, turned by weaponFineTurn of the angle that is left.
+        /// </summary>
+        void ShowWeapon()
+        {
+            int dirs = Mathf.Max(1, Data.weaponDirections);
+            int rows = Mathf.Max(1, _weaponFrames.Length / dirs);
+            int row = _shotAge >= 1f ? 0 : Mathf.Min(rows - 1, 1 + Mathf.FloorToInt(_shotAge * (rows - 1)));
+            float step = 360f / dirs;
+            int dir = dirs == 1 ? 0 : Mathf.RoundToInt(Mathf.Repeat(_aim, 360f) / step) % dirs;
+            if (dirs > 1 && dirs % 2 == 0 && Data.weaponStraightDegrees > 0f)
+            {
+                // Straight columns (even) cover weaponStraightDegrees around their angle, the diagonals the rest.
+                float half = Data.weaponStraightDegrees / 2f;
+                float a = Mathf.Repeat(_aim + half, 360f);
+                int pair = Mathf.FloorToInt(a / (2f * step));
+                dir = (pair * 2 + (a - pair * 2f * step < Data.weaponStraightDegrees ? 0 : 1)) % dirs;
+            }
+            _weapon.sprite = _weaponFrames[Mathf.Min(row * dirs + dir, _weaponFrames.Length - 1)];
+            // The drawn direction, plus a share of what is left to the target (at most half a step).
+            float turn = dirs == 1 ? _aim : Mathf.DeltaAngle(dir * step, _aim) * Data.weaponFineTurn;
+            _weapon.transform.rotation = Quaternion.Euler(0f, 0f, turn);
         }
 
         EnemyUnit PickTarget()
