@@ -25,6 +25,12 @@ namespace GC26.Lines.Game
         HowToPlayView howToPlay;
         LeaderboardView leaderboardView;
         Vector2 lastScreenSize;
+        ScreenOrientation orientationBefore;
+        // Esc / Android Back, read as an event: Android delivers Back's press and release in the same frame, which
+        // a once-per-frame check (wasPressedThisFrame) misses (seen on the emulator, Dec 11, 2026).
+        UnityEngine.InputSystem.InputAction backKey;
+        bool backPressed;
+        bool turnedUpright;
         Rect lastSafeArea;
 
         /// <summary>The running game's turn controller; taps arrive from <see cref="InputHandler"/>.</summary>
@@ -103,6 +109,10 @@ namespace GC26.Lines.Game
         void Awake()
         {
             Application.targetFrameRate = 60;
+            TurnUpright();
+            backKey = new UnityEngine.InputSystem.InputAction("Lines back", UnityEngine.InputSystem.InputActionType.Button, "<Keyboard>/escape");
+            backKey.performed += _ => backPressed = true;
+            backKey.Enable();
             mainCamera = Camera.main;
             // The language first, so every screen is built with the right texts.
             settingsFile = new SettingsService();
@@ -307,7 +317,30 @@ namespace GC26.Lines.Game
             Relayout();
         }
 
-        void OnDestroy() => Texts.Changed -= OnLanguageChanged;
+        void OnDestroy()
+        {
+            Texts.Changed -= OnLanguageChanged;
+            backKey?.Dispose();
+        }
+
+        // The game is portrait (GDD → Screens). The EhuOS desktop turns a phone sideways, so on a phone the game
+        // turns the screen upright while it is open and puts the desktop's orientation back when it closes
+        // (team rule: global settings are put back in OnDisable). The layout follows by itself (Update notices the new screen size).
+        void TurnUpright()
+        {
+            if (!Application.isMobilePlatform || Screen.orientation == ScreenOrientation.Portrait) return;
+            orientationBefore = Screen.orientation;
+            Screen.orientation = ScreenOrientation.Portrait;
+            turnedUpright = true;
+        }
+
+        void OnDisable()
+        {
+            backKey?.Disable();
+            if (!turnedUpright) return;
+            Screen.orientation = orientationBefore;
+            turnedUpright = false;
+        }
 
         /// <summary>
         /// The Leaderboard screen. Right after a game it shows <paramref name="result"/> and Play again;
@@ -592,8 +625,7 @@ namespace GC26.Lines.Game
         {
             TickClock(Mathf.Min(Time.deltaTime, 0.1f));
             // Esc on a computer; Android's Back button arrives as the same key.
-            var keys = UnityEngine.InputSystem.Keyboard.current;
-            if (keys != null && keys.escapeKey.wasPressedThisFrame) Back();
+            if (backPressed) { backPressed = false; Back(); }
             if (hiddenBySettings && !hud.Settings.IsOpen) { hiddenBySettings = false; SetPiecesHidden(false); } // Settings closed
             // The editor's Game view can be resized, and phones can report a new safe area.
             if (new Vector2(Screen.width, Screen.height) != lastScreenSize || Screen.safeArea != lastSafeArea)

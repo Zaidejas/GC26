@@ -42,6 +42,37 @@ namespace GC26.Lines.Tests
         }
 
         [UnityTest]
+        public IEnumerator AndroidBack_PressedAndReleasedInOneFrame_IsNotMissed()
+        {
+            // Android hands the game Back's press and release together (seen on the emulator, Dec 11, 2026).
+            yield return Launch();
+            var game = Object.FindAnyObjectByType<GameBootstrap>();
+            yield return new WaitForSeconds(0.5f);
+            // Test runs have no focused game window, which would make the Input System drop keyboard input.
+            var settings = UnityEngine.InputSystem.InputSystem.settings;
+            var background = settings.backgroundBehavior;
+            var editorInput = settings.editorInputBehaviorInPlayMode;
+            settings.backgroundBehavior = UnityEngine.InputSystem.InputSettings.BackgroundBehavior.IgnoreFocus;
+            settings.editorInputBehaviorInPlayMode = UnityEngine.InputSystem.InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+            var keyboard = UnityEngine.InputSystem.InputSystem.AddDevice<UnityEngine.InputSystem.Keyboard>();
+            try
+            {
+                yield return null;
+                UnityEngine.InputSystem.InputSystem.QueueStateEvent(keyboard, new UnityEngine.InputSystem.LowLevel.KeyboardState(UnityEngine.InputSystem.Key.Escape));
+                UnityEngine.InputSystem.InputSystem.QueueStateEvent(keyboard, new UnityEngine.InputSystem.LowLevel.KeyboardState());
+                yield return null;
+                yield return null;
+                Assert.AreEqual(1, game.LobbyCount, "Back on the menu worked as Lobby");
+            }
+            finally
+            {
+                UnityEngine.InputSystem.InputSystem.RemoveDevice(keyboard);
+                settings.backgroundBehavior = background;
+                settings.editorInputBehaviorInPlayMode = editorInput;
+            }
+        }
+
+        [UnityTest]
         public IEnumerator HowToPlayAndLeaderboard_GoBackToTheMenu()
         {
             yield return Launch();
