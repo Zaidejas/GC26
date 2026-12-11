@@ -115,6 +115,29 @@ namespace GC26.Towerdefence
 
         Sprite[] _baseFrames;
 
+        [Header("Decorations (optional)")]
+        [Tooltip("Decoration frames side by side, standing on the bottom row (Art/Own/32px/Decor). Empty = none.")]
+        [SerializeField] Texture2D decorSheet;
+        [SerializeField, Min(1)] int decorFrameWidth = 32;
+        [SerializeField, Min(1)] int decorFrameHeight = 48;
+        [Tooltip("Tree frames: first frame and how many.")]
+        [SerializeField] Vector2Int treeFrames = new(0, 3);
+        [Tooltip("Lantern post frame (lantern on the left, post on the right); stands right of the road. -1 = none.")]
+        [SerializeField] int lanternFrame = 3;
+        [Tooltip("Stone frame. -1 = none.")]
+        [SerializeField] int stoneFrame = 4;
+        [Tooltip("Share of the free field tiles that get a tree.")]
+        [SerializeField, Range(0f, 1f)] float treeChance = 0.35f;
+        [Tooltip("Share of the free field tiles that get a stone.")]
+        [SerializeField, Range(0f, 1f)] float stoneChance = 0.08f;
+        [Tooltip("Lantern posts along the road per level (at most).")]
+        [SerializeField, Min(0)] int lanterns = 3;
+        [Tooltip("Tiles of grass and thick forest drawn around the field (behind the HUD and the screen edges). " +
+                 "The road comes out of the forest. 0 = none.")]
+        [SerializeField, Min(0)] int forestDepth = 4;
+        [Tooltip("Chance of a second tree on a forest tile.")]
+        [SerializeField, Range(0f, 1f)] float forestSecondTree = 0.6f;
+
         /// <summary>Flashes the castle red for a moment (an enemy got in).</summary>
         public void FlashCastle() => _castleFlash = 1f;
 
@@ -244,6 +267,26 @@ namespace GC26.Towerdefence
                 _grassTiles.Add((tile, frames, phase));
                 _roadView.Add(tile.gameObject);
             }
+
+            // Grass around the field under the forest; its own random, so the field looks as before.
+            var around = new System.Random(seed + 1);
+            for (int y = -forestDepth; y < Rows + forestDepth; y++)
+            for (int x = -forestDepth; x < Columns + forestDepth; x++)
+            {
+                if (x >= 0 && x < Columns && y >= 0 && y < Rows) continue;
+                Sprite[] frames = variants[0].frames;
+                double pick = around.NextDouble() * total;
+                foreach (var v in variants)
+                {
+                    frames = v.frames;
+                    pick -= v.weight;
+                    if (pick <= 0) break;
+                }
+                float phase = (float)around.NextDouble() * frames.Length;
+                var tile = art.NewShape("Grass", frames[0], transform, MapToWorld(new Vector2(x + 0.5f, y + 0.5f)), 1f, grassTint, -10);
+                _grassTiles.Add((tile, frames, phase));
+                _roadView.Add(tile.gameObject);
+            }
             return true;
         }
 
@@ -307,6 +350,14 @@ namespace GC26.Towerdefence
                 }
             }
 
+            // The road comes out of the forest around the field: the first run goes on straight to its edge.
+            if (forestDepth > 0 && runs.Count > 0 && runs[0].Count >= 2 && runs[0][0].frame < 0)
+            {
+                var first = runs[0];
+                var outward = first[0].cell - first[1].cell;
+                for (int k = 0; k < forestDepth + 1; k++) first.Insert(0, new RoadCell(first[0].cell + outward));
+            }
+
             // Same seed idea as the grass, other start number, so the road looks the same every time.
             int seed = 29;
             if (data != null)
@@ -318,7 +369,8 @@ namespace GC26.Towerdefence
             // shows the same picture turned a quarter counter-clockwise, so every tile turns with it.
             float screenTurn = IsVertical ? 0f : 90f;
 
-            static bool InField(Vector2Int cell) => cell.x >= 0 && cell.x < Columns && cell.y >= 0 && cell.y < Rows;
+            int edge = forestDepth;
+            bool InField(Vector2Int cell) => cell.x >= -edge && cell.x < Columns + edge && cell.y >= -edge && cell.y < Rows + edge;
             void Place(Sprite sprite, Vector2Int cell, float angle, bool flip)
             {
                 if (!InField(cell)) return;
@@ -512,11 +564,134 @@ namespace GC26.Towerdefence
             _baseFrames = sheet != null
                 ? art.Frames(sheet, baseFrameSize, baseFrameSize, new Vector2(0.5f, 0.5f), basePixelsPerTile)
                 : null;
-            var castle = _baseFrames != null
-                ? art.NewShape("Base", _baseFrames[0], transform, MapToWorld(mapPoints[^1]), 1f, Color.white, 3)
-                : art.NewShape("Castle", art.Square, transform, MapToWorld(mapPoints[^1]), 1.1f, CastleColor, 3);
-            _castle = castle;
-            _roadView.Add(castle.gameObject);
+            // A road that runs off the field (levels 1 and 2) leads to a base far away: nothing is drawn for it.
+            _castle = null;
+            Vector2 end = mapPoints[^1];
+            if (end.x >= 0f && end.x <= Columns && end.y >= 0f && end.y <= Rows)
+            {
+                var castle = _baseFrames != null
+                    ? art.NewShape("Base", _baseFrames[0], transform, MapToWorld(end), 1f, Color.white, 3)
+                    : art.NewShape("Castle", art.Square, transform, MapToWorld(end), 1.1f, CastleColor, 3);
+                _castle = castle;
+                _roadView.Add(castle.gameObject);
+            }
+            DrawDecor();
+        }
+
+        /// <summary>
+        /// Trees and stones on free field tiles, lantern posts right of the road, thick forest around the field.
+        /// Free = off the road, away from tower slots and the castle; trees also keep off the tile under the road,
+        /// as they grow up into it. Fixed per level (seeded by its name), so a restart looks the same.
+        /// </summary>
+        const int LanternOrder = 15; // ground enemies 10, flying 20 (EnemyUnit)
+
+        void DrawDecor()
+        {
+            if (decorSheet == null || mapPoints == null || mapPoints.Length < 2) return;
+            var frames = art.Frames(decorSheet, decorFrameWidth, decorFrameHeight, new Vector2(0.5f, 0f), grassPixelsPerTile);
+            if (frames.Length == 0) return;
+
+            // The road in world space, with its way in through the forest.
+            var road = new List<Vector3>();
+            Vector3 start = MapToWorld(mapPoints[0]), next = MapToWorld(mapPoints[1]);
+            road.Add(start + (start - next).normalized * (forestDepth + 2));
+            foreach (var p in mapPoints) road.Add(MapToWorld(p));
+            float RoadDistance(Vector3 p)
+            {
+                float best = float.MaxValue;
+                for (int i = 0; i < road.Count - 1; i++)
+                {
+                    Vector3 a = road[i], ab = road[i + 1] - a;
+                    float t = ab.sqrMagnitude > 0f ? Mathf.Clamp01(Vector3.Dot(p - a, ab) / ab.sqrMagnitude) : 0f;
+                    best = Mathf.Min(best, Vector3.Distance(p, a + ab * t));
+                }
+                return best;
+            }
+            var slots = new List<Vector3>();
+            if (level.Data.slots != null) foreach (var s in level.Data.slots) slots.Add(MapToWorld(s));
+            // A tower stands two tiles tall on its slot: nothing on its tile or the one above it,
+            // and no tree on the tile below either (the tree would grow up over the tower's foot).
+            bool UnderTower(Vector3 p, bool tree)
+            {
+                foreach (var s in slots)
+                    if (Mathf.Abs(p.x - s.x) < 0.5f && p.y - s.y > (tree ? -1.5f : -0.5f) && p.y - s.y < 1.5f) return true;
+                return false;
+            }
+            Vector3 castle = MapToWorld(mapPoints[^1]);
+
+            int seed = 41;
+            foreach (char ch in level.Data.name) seed = seed * 31 + ch;
+            var random = new System.Random(seed);
+            float Jitter(float range) => ((float)random.NextDouble() * 2f - 1f) * range;
+            Sprite Tree() => frames[Mathf.Clamp(treeFrames.x + random.Next(Mathf.Max(1, treeFrames.y)), 0, frames.Length - 1)];
+            void Put(Sprite sprite, Vector3 ground, int order = 4, bool flip = false)
+            {
+                // Lower on the screen = in front: same order, nearer to the camera.
+                ground.z = transform.position.z + ground.y * 0.01f;
+                var sr = art.NewShape("Decor", sprite, transform, ground, 1f, grassTint, order);
+                sr.flipX = flip;
+                _roadView.Add(sr.gameObject);
+            }
+
+            // Lantern posts first: a free tile with the road right next to it on the left or the right
+            // (as seen on screen); the lantern hangs over the road, so it is mirrored on the road's left side.
+            var taken = new HashSet<Vector2Int>();
+            if (lanternFrame >= 0 && lanternFrame < frames.Length && lanterns > 0)
+            {
+                var spots = new List<(Vector2Int cell, Vector3 center, bool roadRight)>();
+                for (int y = 0; y < Rows; y++)
+                for (int x = 0; x < Columns; x++)
+                {
+                    var c = CellCenter(new Vector2Int(x, y));
+                    if (RoadDistance(c) < 0.8f || RoadDistance(c + Vector3.up) < 0.8f) continue;
+                    if (UnderTower(c, true) || Vector3.Distance(c, castle) < 1.5f) continue;
+                    if (RoadDistance(c + Vector3.left) < 0.1f) spots.Add((new Vector2Int(x, y), c, false));
+                    else if (RoadDistance(c + Vector3.right) < 0.1f) spots.Add((new Vector2Int(x, y), c, true));
+                }
+                var placed = new List<Vector3>();
+                while (spots.Count > 0 && placed.Count < lanterns)
+                {
+                    int i = random.Next(spots.Count);
+                    var (cell, c, roadRight) = spots[i];
+                    spots.RemoveAt(i);
+                    bool crowded = false;
+                    foreach (var p in placed) crowded |= Vector3.Distance(p, c) < 3.5f;
+                    if (crowded) continue;
+                    placed.Add(c);
+                    taken.Add(cell);
+                    // The post stands near the road's side of the tile, the lantern hangs over the road.
+                    // Above ground enemies (they walk under it), below flying ones.
+                    Put(frames[lanternFrame], c + new Vector3(roadRight ? 0.6f : -0.6f, -0.25f), LanternOrder, roadRight);
+                }
+            }
+
+            for (int y = -forestDepth; y < Rows + forestDepth; y++)
+            for (int x = -forestDepth; x < Columns + forestDepth; x++)
+            {
+                var cell = new Vector2Int(x, y);
+                var c = CellCenter(cell);
+                bool inField = x >= 0 && x < Columns && y >= 0 && y < Rows;
+                double roll = random.NextDouble();
+                if (taken.Contains(cell) || RoadDistance(c) < 0.8f) continue;
+                bool treeFits = RoadDistance(c + Vector3.up) >= 0.8f && !UnderTower(c, true) &&
+                                Vector3.Distance(c, castle) > 1.3f;
+                if (!inField)
+                {
+                    // Thick forest: one or two trees per tile, shifted so they do not stand in rows.
+                    if (!treeFits) continue;
+                    Put(Tree(), c + new Vector3(Jitter(0.3f), -0.3f + Jitter(0.25f)));
+                    if (random.NextDouble() < forestSecondTree)
+                        Put(Tree(), c + new Vector3(Jitter(0.45f), -0.3f + Jitter(0.45f)));
+                    continue;
+                }
+                if (roll < treeChance)
+                {
+                    if (treeFits) Put(Tree(), c + new Vector3(Jitter(0.15f), -0.3f + Jitter(0.1f)));
+                }
+                else if (stoneFrame >= 0 && stoneFrame < frames.Length && roll < treeChance + stoneChance &&
+                         !UnderTower(c, false) && Vector3.Distance(c, castle) > 0.9f)
+                    Put(frames[stoneFrame], c + new Vector3(Jitter(0.2f), -0.3f + Jitter(0.15f)));
+            }
         }
 
         bool WantVertical() => allowVertical && Screen.height > Screen.width;
@@ -529,6 +704,10 @@ namespace GC26.Towerdefence
 
         /// <summary>Castle position in world space.</summary>
         public Vector3 CastlePosition => Ground.End;
+
+        /// <summary>Where a leak shows: the castle, or the last field tile when the road leads off the field.</summary>
+        public Vector3 LeakPosition => mapPoints == null || mapPoints.Length == 0 ? CastlePosition : MapToWorld(new Vector2(
+            Mathf.Clamp(mapPoints[^1].x, 0.5f, Columns - 0.5f), Mathf.Clamp(mapPoints[^1].y, 0.5f, Rows - 0.5f)));
 
         /// <summary>Prototype map coordinates (y down) to world space (y up), relative to this object.</summary>
         public Vector3 MapToWorld(Vector2 map) => transform.position + (IsVertical

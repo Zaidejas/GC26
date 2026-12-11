@@ -16,7 +16,7 @@ MonoBehaviour:
   startGold: 250
   startLives: 20
   path:
-  - {x: -0.5, y: 1.5}
+  - {x: -2.5, y: 1.5}
   - {x: 3.5, y: 1.5}
   - {x: 3.5, y: 6.5}
   - {x: 6.5, y: 6.5}

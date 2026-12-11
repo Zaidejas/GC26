@@ -50,7 +50,7 @@ namespace GC26.Towerdefence
 
         void OnEnemyLeaked(EnemyUnit enemy)
         {
-            Vector3 castle = path != null ? path.CastlePosition : enemy.transform.position;
+            Vector3 castle = path != null ? path.LeakPosition : enemy.transform.position;
             if (TowerdefenceSettings.FloatingNumbers)
                 Float($"-{enemy.Data.livesLost}", LifeColor, castle + Vector3.up * 0.6f);
             if (path != null) path.FlashCastle();
