@@ -64,6 +64,10 @@ namespace GC26.Towerdefence
         Sprite[] _weaponFrames;
         float _shotAge = 1f;
         float _aim; // degrees counter-clockwise from up; turns smoothly even when the sheet shows 8 directions
+        // Base attack animation (TowerData.baseShotFrame): seconds since the charge began, < 0 while resting.
+        float _chargeAge = -1f;
+        bool _chargeFired;
+        bool BaseAnimates => _base != null && Data.baseShotFrame >= 1 && _baseFrames.Length > Data.baseShotFrame;
         const float ShotSeconds = 0.35f;
         // Aiming weapons follow their target all the time and shoot once they point at it.
         const float TurnDegreesPerSecond = 300f;
@@ -144,7 +148,7 @@ namespace GC26.Towerdefence
         void RefreshLabel()
         {
             _label.text = Data.letter + new string('+', Level);
-            if (_base != null) _base.sprite = _baseFrames[Mathf.Min(Level, _baseFrames.Length - 1)];
+            if (_base != null && !BaseAnimates) _base.sprite = _baseFrames[Mathf.Min(Level, _baseFrames.Length - 1)];
             if (_weapon != null)
             {
                 var sheets = Data.weaponSheets;
@@ -175,6 +179,12 @@ namespace GC26.Towerdefence
         void Update()
         {
             if (_cooldown > 0f) _cooldown -= Time.deltaTime;
+
+            if (BaseAnimates)
+            {
+                ChargeAndFire();
+                return;
+            }
 
             bool aims = _weapon != null && Data.weaponAims;
             if (!aims)
@@ -223,6 +233,37 @@ namespace GC26.Towerdefence
             _weapon.transform.rotation = Quaternion.Euler(0f, 0f, turn);
         }
 
+        /// <summary>
+        /// Towers whose base sheet is an attack animation: an enemy in range starts the charge (frames 1..),
+        /// the shot leaves on baseShotFrame at whoever is the target then, the rest of the frames play out.
+        /// </summary>
+        void ChargeAndFire()
+        {
+            if (_chargeAge < 0f)
+            {
+                if (_cooldown > 0f || PickTarget() == null) return;
+                _chargeAge = 0f;
+                _chargeFired = false;
+                // The next charge may start only once this one has played out, however fast the tower shoots.
+                _cooldown = Mathf.Max(1f / Data.fireRate, (_baseFrames.Length - 1) / Data.baseShotFps);
+            }
+            else _chargeAge += Time.deltaTime;
+
+            int frame = 1 + Mathf.FloorToInt(_chargeAge * Data.baseShotFps);
+            if (!_chargeFired && frame >= Data.baseShotFrame)
+            {
+                _chargeFired = true;
+                var target = PickTarget(); // the enemy may have left or died while the tower charged
+                if (target != null) Fire(target);
+            }
+            if (frame >= _baseFrames.Length)
+            {
+                _chargeAge = -1f;
+                frame = 0;
+            }
+            _base.sprite = _baseFrames[frame];
+        }
+
         EnemyUnit PickTarget()
         {
             EnemyUnit best = null;
@@ -254,21 +295,22 @@ namespace GC26.Towerdefence
         void Fire(EnemyUnit target)
         {
             if (_weapon != null) _shotAge = 0f; // aiming weapons already point at the target (Update)
+            var origin = transform.position + (Vector3)Data.shotOrigin;
 
             switch (Data.attack)
             {
                 case TowerAttack.Projectile:
-                    TowerProjectile.Launch(Data, Damage, transform.position, target, _enemies, _art, _effects, _pool);
+                    TowerProjectile.Launch(Data, Damage, origin, target, _enemies, _art, _effects, _pool);
                     break;
 
                 case TowerAttack.Hitscan:
-                    _art.FlashLine(transform.position, target.transform.position, new Color(0.88f, 0.75f, 0.9f), 0.06f, 0.1f, _effects);
+                    _art.FlashLine(origin, target.transform.position, new Color(0.88f, 0.75f, 0.9f), 0.06f, 0.1f, _effects);
                     target.TakeDamage(Damage, Data.ignoresArmor);
                     break;
 
                 case TowerAttack.Chain:
                     var hit = ChainTargets(target);
-                    var from = transform.position;
+                    var from = origin;
                     foreach (var e in hit)
                     {
                         _art.FlashLightning(from, e.transform.position, new Color(1f, 0.95f, 0.46f), 0.06f, 0.14f, _effects);

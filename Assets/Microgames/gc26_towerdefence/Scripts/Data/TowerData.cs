@@ -68,6 +68,14 @@ namespace GC26.Towerdefence
         [Min(1)] public int pixelsPerTile = 64;
         [Tooltip("Where the bottom of the base sits, from the slot center, in tiles.")]
         public Vector2 baseOffset = new(0f, -0.45f);
+        [Tooltip("-1: the base frames are the levels (I, II, III). 1 or more: the base sheet is the attack animation " +
+                 "instead, frame 0 is the rest; when a target comes into range the tower plays frames 1.. (charge) and " +
+                 "shoots on this frame, then plays the rest back to the rest frame.")]
+        public int baseShotFrame = -1;
+        [Tooltip("Frames per second of the base attack animation (baseShotFrame).")]
+        [Min(1f)] public float baseShotFps = 10f;
+        [Tooltip("Where shots and lightning start, from the slot center, in tiles (0,0 = the tower's center).")]
+        public Vector2 shotOrigin;
         [Tooltip("Optional weapon on top, one sheet per level; square frames, frame 0 is the resting pose, the rest is the shot.")]
         public Texture2D[] weaponSheets;
         [Tooltip("Weapon center, from the slot center, in tiles.")]

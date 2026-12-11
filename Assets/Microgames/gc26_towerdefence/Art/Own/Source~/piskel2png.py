@@ -102,7 +102,7 @@ def main():
     fw, fh = p["width"], p["height"]
     layers = [json.loads(s) for s in p["layers"]]
     count = layers[0]["frameCount"]
-    hidden = {int(x) for x in p.get("hiddenFrames", []) if str(x).strip() != ""}
+    hidden = {int(x) for x in p.get("hiddenFrames", []) if x is not None and str(x).strip() != ""}
 
     merged = []
     per_layer = [(layer_frames(l, fw, fh), float(l.get("opacity", 1))) for l in layers]
