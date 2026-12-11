@@ -584,6 +584,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5e80a6f938e247a4a93f52f43c7d3770, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  tapCrossSheet: {fileID: 2800000, guid: fc5f88f0e7f54f8da67f15cb55f92978, type: 3}
   worldCamera: {fileID: 100000003}
   path: {fileID: 100000023}
   level: {fileID: 100000044}

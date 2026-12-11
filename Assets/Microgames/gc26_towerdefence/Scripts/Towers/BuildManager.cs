@@ -34,6 +34,19 @@ namespace GC26.Towerdefence
             [Min(0f)] public float weight = 1f;
         }
 
+        [Header("Empty tap (optional)")]
+        [Tooltip("Shown where the player taps and nothing is there (or taps away an open menu), so it is clear " +
+                 "that only the slots react. Square frames side by side (Art/Own/32px/Tap_Cross). Empty = nothing.")]
+        [SerializeField] Texture2D tapCrossSheet;
+        [SerializeField, Min(1)] int tapCrossFrameSize = 32;
+        [SerializeField, Min(1)] int tapCrossPixelsPerTile = 32;
+        [Tooltip("Frames to play, in order: it pops up, twitches and shrinks away.")]
+        [SerializeField] int[] tapCrossFrames = { 0, 1, 2, 1, 2, 1, 0 };
+        [SerializeField, Min(1f)] float tapCrossFps = 12f;
+        [Tooltip("Size of the cross: 1 = one frame per tile.")]
+        [SerializeField, Min(0.1f)] float tapCrossScale = 3f;
+        Sprite[] _tapCross;
+
         SlotLook[] _slotLookOf; // the look each slot got
         /// <summary>Towers offered in the build menu, in this order (LevelData.towers).</summary>
         TowerData[] towers => level.Data != null && level.Data.towers != null ? level.Data.towers : System.Array.Empty<TowerData>();
@@ -136,7 +149,27 @@ namespace GC26.Towerdefence
 
             int slot = SlotAt(screen);
             if (slot >= 0 && slot != _selected) OpenMenu(slot);
-            else CloseMenu();
+            else
+            {
+                CloseMenu();
+                if (slot < 0) ShowTapCross(screen);
+            }
+        }
+
+        /// <summary>The "nothing here" cross where the player tapped.</summary>
+        void ShowTapCross(Vector2 screen)
+        {
+            if (tapCrossSheet == null || worldCamera == null || tapCrossFrames == null || tapCrossFrames.Length == 0) return;
+            if (_tapCross == null)
+            {
+                var frames = art.Frames(tapCrossSheet, tapCrossFrameSize, tapCrossFrameSize, new Vector2(0.5f, 0.5f), tapCrossPixelsPerTile);
+                _tapCross = new Sprite[tapCrossFrames.Length];
+                for (int i = 0; i < tapCrossFrames.Length; i++)
+                    _tapCross[i] = frames[Mathf.Clamp(tapCrossFrames[i], 0, frames.Length - 1)];
+            }
+            Vector3 at = worldCamera.ScreenToWorldPoint(new Vector3(screen.x, screen.y, -worldCamera.transform.position.z));
+            at.z = 0f;
+            art.PlayOnce(_tapCross, 0, _tapCross.Length, tapCrossFps, at, tapCrossScale, false, 45, _effectRoot);
         }
 
         void BuildOn(int slot, TowerData tower)
