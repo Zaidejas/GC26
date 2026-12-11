@@ -41,7 +41,7 @@ A global git ignore rule `*~` (on this Mac in `~/.gitignore_global`, common for 
 ## Team rules (RULES.md) in short
 
 - **Only the game folder.** Our branch changes only `Assets/Microgames/gc26_lines/` and `Assets/Microgames/gc26_lines.meta`. Never commit `ProjectSettings/`, `Packages/`, `Assets/Settings/`, `Assets/Core/`, `Assets/Shared/`, Build Settings, `.gitignore`, `GC26.slnx` or other root files: Unity often changes them by itself, so stage only the game folder (`git add Assets/Microgames/gc26_lines Assets/Microgames/gc26_lines.meta`, never `git add .`) and undo stray changes (`git checkout -- GC26.slnx`). Anything project-wide (a package, a setting, a layer) is a request to the organiser.
-- **Names.** Namespaces `GC26.Lines.*`; code packages `GC26.Lines` (the game folder root) and `GC26.Lines.<Something>`; the scene name starts with `gc26_lines_`; Resources only under `Resources/gc26_lines/` and loaded as `Resources.Load("gc26_lines/...")`; no generic file names such as `GameController`, `Game`, `Menu`, `Settings`, `Player` (prefix them with `Lines`).
+- **Names.** Namespaces `GC26.Lines.*`; one code package `GC26.Lines` (the game folder root) for the game, plus only `Editor` and `Tests` packages (`check_names.py` warns about any other; the audit counted it); the scene name starts with `gc26_lines_`; Resources only under `Resources/gc26_lines/` and loaded as `Resources.Load("gc26_lines/...")`; no generic file names such as `GameController`, `Game`, `Menu`, `Settings`, `Player` (prefix them with `Lines`).
 - **Saves** only in `MicrogameSave.Folder(LinesMicrogame.Id)` (persistentDataPath/gc26_lines); PlayerPrefs keys start with `gc26_lines_`.
 - **No global state:** no `DontDestroyOnLoad`, no session-long static singletons, `Time.timeScale` and `Physics.gravity` put back in `OnDisable`. Everything the game makes lives in its scene.
 - **Checks** before pushing (both must show no ERROR; the pre-push hook from `setup.sh` runs them on every push, and they can be run by hand):
@@ -72,7 +72,7 @@ python3 tools/check_names.py gc26_lines
 
 ```
 GC26.Lines.asmdef          GC26.Lines            code package for everything below that has no own asmdef
-Scripts/Core/              GC26.Lines.Core       pure C# game rules, no UnityEngine (unit-tested)
+Scripts/Core/              GC26.Lines            pure C# game rules, no UnityEngine (unit-tested; CoreStaysPureTests checks it)
 Scripts/Game/              GC26.Lines            GameBootstrap, LinesGameController, input, LinesMicrogame (link to the shared menu)
 Scripts/View/              GC26.Lines            board/ball views, sprite generation, animation helper
 Scripts/UI/                GC26.Lines            screens (menu, game HUD, how to play, leaderboard), pop-ups incl. Settings, texts in both languages (uGUI + TextMeshPro, built from code)
