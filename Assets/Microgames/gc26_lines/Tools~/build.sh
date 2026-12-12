@@ -103,7 +103,7 @@ case "${1:-}" in
     # Unity's debug symbols for crash reports are not part of the game ("DoNotShip").
     rm -rf Builds/Windows/*_DoNotShip
     rm -f Builds/Glowcaps-Windows.zip
-    (cd Builds && ditto -c -k --keepParent Windows Glowcaps-Windows.zip)
+    (cd Builds && ditto -c -k --norsrc --noextattr --keepParent Windows Glowcaps-Windows.zip)
     echo "EXE ready: Builds/Windows/Glowcaps.exe"
     echo "Size: folder $(du -sh Builds/Windows | cut -f1), zip $(du -sh Builds/Glowcaps-Windows.zip | cut -f1)"
     ;;
