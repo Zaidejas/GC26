@@ -308,6 +308,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   textFont: {fileID: 12800000, guid: 9c569cb99b6949158bda92067235f0be, type: 3}
+  digitSheet: {fileID: 2800000, guid: 4810d0403de244bd88ebe2de7db3219a, type: 3}
 --- !u!1 &100000021
 GameObject:
   m_ObjectHideFlags: 0
@@ -352,6 +353,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7c92b65dc7e84b049163cd82d7448c02, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  routeSheet: {fileID: 2800000, guid: 84dc0043e0d24948853122af3e27c49e, type: 3}
   decorSheet: {fileID: 2800000, guid: aa2f264fd6f049b8ac7ec0b32261e84d, type: 3}
   level: {fileID: 100000044}
   allowVertical: 1
@@ -615,6 +617,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6b85b6c1d09f40be9026878d3ac97722, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  towerSheet: {fileID: 2800000, guid: 550262722e2d4ab49e71ae5ba448cdf6, type: 3}
+  pricePlate: {fileID: 2800000, guid: d13dc94e63944420b0c06277cd91277f, type: 3}
   art: {fileID: 100000053}
   menuSheet: {fileID: 2800000, guid: 4bef744058594cd2b0eae600b0ed7df8, type: 3}
   emblemSheet: {fileID: 2800000, guid: 63bfaf35a1dd41f19b4f33bf5062ba54, type: 3}

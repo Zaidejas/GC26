@@ -34,6 +34,7 @@ namespace GC26.Towerdefence
             text.GetComponent<MeshRenderer>().sortingOrder = 50;
             var ft = go.AddComponent<FloatingText>();
             ft._text = text;
+            PixelLabel.Attach(text); // "+5" and "-1" in the drawn digits
             return ft;
         }
 

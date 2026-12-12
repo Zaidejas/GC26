@@ -1114,6 +1114,7 @@ namespace GC26.Towerdefence
             text.richText = true;
             text.textWrappingMode = TextWrappingModes.NoWrap;
             text.raycastTarget = false;
+            PixelLabel.Attach(text); // numbers in the drawn digits
             return text;
         }
 

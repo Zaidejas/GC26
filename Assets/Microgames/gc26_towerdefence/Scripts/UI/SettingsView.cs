@@ -330,6 +330,7 @@ namespace GC26.Towerdefence
             text.color = color;
             text.textWrappingMode = TextWrappingModes.NoWrap;
             text.raycastTarget = false;
+            PixelLabel.Attach(text); // numbers in the drawn digits
             return text;
         }
 

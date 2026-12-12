@@ -138,11 +138,30 @@ namespace GC26.Towerdefence
         [Tooltip("Chance of a second tree on a forest tile.")]
         [SerializeField, Range(0f, 1f)] float forestSecondTree = 0.6f;
 
+        [Header("Route hint (optional)")]
+        [Tooltip("Dots that march along the road to show where enemies will walk: frame 0 big, frame 1 small " +
+                 "(Art/Own/16px/Route_Dots). Shown when the player has waited Route Delay seconds between waves " +
+                 "without calling the next one. Empty = never.")]
+        [SerializeField] Texture2D routeSheet;
+        [SerializeField, Min(1)] int routeFrameSize = 16;
+        [SerializeField, Min(0f)] float routeDelay = 10f;
+        [Tooltip("Tiles between dots; every Big Every-th dot is the big one.")]
+        [SerializeField, Min(0.1f)] float routeSpacing = 0.5f;
+        [SerializeField, Min(1)] int routeBigEvery = 4;
+        [Tooltip("Tiles per second the dots move towards the base.")]
+        [SerializeField, Min(0f)] float routeSpeed = 1.2f;
+        [Tooltip("Tiles before the end of the road where the dots fade away (so they never cover the base).")]
+        [SerializeField, Min(0f)] float routeEndFade = 1.5f;
+        readonly List<SpriteRenderer> _routeDots = new();
+        Sprite[] _routeFrames;
+        float _buildTime, _routeShow, _routeTime;
+
         /// <summary>Flashes the castle red for a moment (an enemy got in).</summary>
         public void FlashCastle() => _castleFlash = 1f;
 
         void LateUpdate()
         {
+            UpdateRouteHint();
             // Own grass: each tile steps its frames at grassFps, shifted by its own phase,
             // so flowers do not all move at the same moment.
             foreach (var (renderer, frames, phase) in _grassTiles)
@@ -192,6 +211,53 @@ namespace GC26.Towerdefence
             DrawRoad();
             LayoutChanged?.Invoke();
         }
+
+        /// <summary>
+        /// Between waves, after Route Delay seconds without the next wave called, dots march along the road
+        /// (big, small, small...) and fade in; they go as soon as the wave starts.
+        /// </summary>
+        void UpdateRouteHint()
+        {
+            bool can = routeSheet != null && art != null && level != null && mapPoints != null && mapPoints.Length >= 2;
+            bool waiting = can && level.State == LevelState.Build;
+            if (waiting) _buildTime += Time.deltaTime;
+            // Half a second in after the wait, half a second out when the wave starts (the dots keep moving).
+            float target = waiting && _buildTime >= routeDelay ? 1f : 0f;
+            _routeShow = Mathf.MoveTowards(_routeShow, target, Time.deltaTime / 0.5f);
+            if (_routeShow <= 0f)
+            {
+                if (!waiting) _buildTime = 0f;
+                foreach (var dot in _routeDots) dot.gameObject.SetActive(false);
+                return;
+            }
+            if (!can) return;
+
+            _routeFrames ??= art.Frames(routeSheet, routeFrameSize, routeFrameSize, new Vector2(0.5f, 0.5f), grassPixelsPerTile);
+            var line = Ground;
+            int count = Mathf.FloorToInt(line.Length / routeSpacing) + 1;
+            while (_routeDots.Count < count)
+                _routeDots.Add(art.NewShape("Route", null, transform, transform.position, 1f, Color.white, RouteOrder));
+            _routeTime += Time.deltaTime;
+            float travelled = _routeTime * routeSpeed / routeSpacing; // in dots
+            int shift = Mathf.FloorToInt(travelled);
+            float part = (travelled - shift) * routeSpacing;
+            for (int k = 0; k < _routeDots.Count; k++)
+            {
+                var dot = _routeDots[k];
+                float d = k * routeSpacing + part;
+                // Fade out over the last tiles of the road, so the dots do not run over the base.
+                float end = routeEndFade > 0f ? Mathf.Clamp01((line.Length - d) / routeEndFade) : 1f;
+                bool on = k < count && d <= line.Length && end > 0f;
+                dot.gameObject.SetActive(on);
+                if (!on) continue;
+                bool big = ((k - shift) % routeBigEvery + routeBigEvery) % routeBigEvery == 0;
+                dot.sprite = _routeFrames[Mathf.Min(big ? 0 : 1, _routeFrames.Length - 1)];
+                dot.transform.position = line.PositionAt(d);
+                dot.color = new Color(1f, 1f, 1f, _routeShow * end * end);
+            }
+        }
+
+        const int RouteOrder = 9; // over the road and trees, under ground enemies and lanterns
 
         /// <summary>The base frame for the lives left: a damage stage (animated if it has several frames), or the ruin.</summary>
         int BaseFrame()

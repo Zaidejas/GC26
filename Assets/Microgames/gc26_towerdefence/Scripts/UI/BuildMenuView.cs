@@ -65,6 +65,22 @@ namespace GC26.Towerdefence
         [Tooltip("Ring size compared with one tile on screen.")]
         [SerializeField, Min(0.5f)] float ringTiles = 1.42f;
 
+        [Header("Tower buttons and prices (optional)")]
+        [Tooltip("Square frames side by side (Art/Own/32px/Menu_Towers): grey tower icons (TowerData.menuEmblem " +
+                 "picks the frame) and the grey plate under them. A tower the player cannot pay for shows these " +
+                 "instead of its colored button and white emblem. Same pixel size as the tower buttons.")]
+        [SerializeField] Texture2D towerSheet;
+        [SerializeField] int towerPlateFrame = 5;
+        [Tooltip("Plate behind the price under each tower button (e.g. Art/Own/32px/Panel_Plain): the top-left " +
+                 "Plate Frame Size square, stretched with its 1-pixel frame kept. Empty = no plate.")]
+        [SerializeField] Texture2D pricePlate;
+        [SerializeField, Min(1)] int pricePlateFrameSize = 24;
+        [Tooltip("Canvas units per pixel of the price digits (PixelFont) and of the plate frame.")]
+        [SerializeField, Min(1)] int pricePixelScale = 3;
+        [SerializeField] Color priceColor = Color.white;
+        [Tooltip("Not enough gold: the price turns this color.")]
+        [SerializeField] Color shortPriceColor = new(1f, 0.3f, 0.26f);
+
         public int SellFrame => sellFrame;
         public int UpgradeFrame => upgradeFrame;
         public int TargetFrame => targetFrame;
@@ -77,8 +93,11 @@ namespace GC26.Towerdefence
         RectTransform _canvasRect;
         CanvasScaler _scaler;
         RectTransform _ring;
-        readonly List<(Button button, TMP_Text sub, RadialItem item, Image emblem)> _buttons = new();
+        // Each button with what redraws it every frame (price text, greyed or red look).
+        readonly List<(Button button, RadialItem item, Action<bool> refresh)> _buttons = new();
         Sprite[] _emblems;
+        Sprite[] _towerFrames;
+        Sprite _plate;
         Action<float> _preview;
 
         public bool IsOpen => _ring != null && _ring.gameObject.activeSelf;
@@ -105,6 +124,11 @@ namespace GC26.Towerdefence
                 _menuFrames = art.Frames(menuSheet, menuFrameSize, menuFrameSize, new Vector2(0.5f, 0.5f), menuFrameSize);
             if (emblemSheet != null && art != null)
                 _emblems = art.Frames(emblemSheet, emblemFrameSize, emblemFrameSize, new Vector2(0.5f, 0.5f), emblemFrameSize);
+            if (towerSheet != null && art != null)
+                _towerFrames = art.Frames(towerSheet, menuFrameSize, menuFrameSize, new Vector2(0.5f, 0.5f), menuFrameSize);
+            if (pricePlate != null)
+                _plate = Sprite.Create(pricePlate, new Rect(0, pricePlate.height - pricePlateFrameSize, pricePlateFrameSize, pricePlateFrameSize),
+                    new Vector2(0.5f, 0.5f), 100f / pricePixelScale, 0, SpriteMeshType.FullRect, Vector4.one);
             if (MenuFrame(ringFrame) is { } ring)
             {
                 // Behind the buttons, and not moved with them when the ring of buttons is pushed off the edge.
@@ -125,12 +149,10 @@ namespace GC26.Towerdefence
         void Update()
         {
             if (!IsOpen) return;
-            foreach (var (button, sub, item, emblem) in _buttons)
+            foreach (var (button, item, refresh) in _buttons)
             {
                 button.interactable = item.CanUse();
-                // The emblem greys out with its button.
-                if (emblem != null) emblem.color = button.interactable ? Color.white : new Color(0.5f, 0.5f, 0.5f, 0.9f);
-                sub.text = item.Sub != null ? item.Sub() : "";
+                refresh(button.interactable);
             }
         }
 
@@ -161,6 +183,7 @@ namespace GC26.Towerdefence
             RectTransformUtility.ScreenPointToLocalPointInRectangle(_canvasRect, safe.min, null, out var lo);
             RectTransformUtility.ScreenPointToLocalPointInRectangle(_canvasRect, safe.max, null, out var hi);
             float edge = radius + Mathf.Max(ButtonSize, menuFrameSize * Mathf.Max(towerPixelScale, actionPixelScale)) / 2f + 12f;
+            if (PixelFont.Ready) edge += PriceHeight + 8f; // prices under the tower buttons
             local.x = lo.x + edge <= hi.x - edge ? Mathf.Clamp(local.x, lo.x + edge, hi.x - edge) : (lo.x + hi.x) / 2f;
             local.y = lo.y + edge <= hi.y - edge ? Mathf.Clamp(local.y, lo.y + edge, hi.y - edge) : (lo.y + hi.y) / 2f;
             _ring.anchoredPosition = local;
@@ -176,7 +199,7 @@ namespace GC26.Towerdefence
 
         void RebuildButtons(IReadOnlyList<RadialItem> items)
         {
-            foreach (var (button, _, _, _) in _buttons) Destroy(button.gameObject);
+            foreach (var (button, _, _) in _buttons) Destroy(button.gameObject);
             _buttons.Clear();
 
             for (int i = 0; i < items.Count; i++)
@@ -189,10 +212,16 @@ namespace GC26.Towerdefence
                 rect.anchoredPosition = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius;
 
                 var image = rect.gameObject.AddComponent<Image>();
+                bool action = item.Frame == sellFrame || item.Frame == upgradeFrame || item.Frame == targetFrame;
                 var drawn = MenuFrame(item.Frame);
+                // A tower with its grey look in the tower sheet: colored button + white emblem while affordable,
+                // grey plate + grey icon when not; the price on a plate below.
+                Sprite greyIcon = !action && drawn != null ? Frame(_towerFrames, item.Emblem) : null;
+                Sprite greyPlate = Frame(_towerFrames, towerPlateFrame);
+                Sprite whiteEmblem = Frame(_emblems, item.Emblem);
+                bool tower = greyIcon != null && greyPlate != null && whiteEmblem != null;
                 image.sprite = drawn != null ? drawn : art.Circle;
                 image.color = Color.white;
-                bool action = item.Frame == sellFrame || item.Frame == upgradeFrame || item.Frame == targetFrame;
                 int scale = action ? actionPixelScale : towerPixelScale;
                 if (drawn != null)
                 {
@@ -207,7 +236,8 @@ namespace GC26.Towerdefence
                 colors.highlightedColor = drawn != null ? new Color(0.9f, 0.9f, 0.9f) : Color.Lerp(normal, Color.white, 0.2f);
                 colors.pressedColor = Color.Lerp(normal, Color.black, 0.3f);
                 colors.selectedColor = normal;
-                colors.disabledColor = drawn != null ? new Color(0.4f, 0.4f, 0.4f, 0.9f) : new Color(0.35f, 0.35f, 0.35f, 0.85f);
+                colors.disabledColor = tower ? Color.white // the grey art says it, no extra darkening
+                    : drawn != null ? new Color(0.4f, 0.4f, 0.4f, 0.9f) : new Color(0.35f, 0.35f, 0.35f, 0.85f);
                 button.colors = colors;
                 button.onClick.AddListener(() =>
                 {
@@ -225,6 +255,28 @@ namespace GC26.Towerdefence
                 float textWidth = drawn != null
                     ? (menuFrameSize - 2 * (action ? actionTextInset : towerTextInset)) * scale
                     : ButtonSize;
+                if (tower)
+                {
+                    var iconImage = Picture(rect, whiteEmblem, emblemFrameSize * scale);
+                    var price = PixelFont.Ready
+                        ? new PixelNumber(rect, _plate, pricePixelScale, -rect.sizeDelta.y / 2f - 8f) : null;
+                    var priceLabel = price == null ? PriceLabel(rect, scale) : null;
+                    _buttons.Add((button, item, can =>
+                    {
+                        image.sprite = can ? drawn : greyPlate;
+                        iconImage.sprite = can ? whiteEmblem : greyIcon;
+                        iconImage.rectTransform.sizeDelta = Vector2.one * ((can ? emblemFrameSize : menuFrameSize) * scale);
+                        string text = item.Sub != null ? item.Sub() : "";
+                        price?.Show(text, can ? priceColor : shortPriceColor);
+                        if (priceLabel != null)
+                        {
+                            priceLabel.text = text;
+                            priceLabel.color = can ? priceColor : shortPriceColor;
+                        }
+                    }));
+                    continue;
+                }
+
                 Image emblem = null;
                 Sprite emblemSprite = drawn != null && _emblems != null && item.Emblem >= 0 && item.Emblem < _emblems.Length
                     ? _emblems[item.Emblem] : null;
@@ -248,7 +300,100 @@ namespace GC26.Towerdefence
                     sub.rectTransform.anchoredPosition = new Vector2(0f, -26f);
                 }
 
-                _buttons.Add((button, sub, item, emblem));
+                var subLabel = sub;
+                var emblemImage = emblem;
+                _buttons.Add((button, item, can =>
+                {
+                    // The emblem greys out with its button.
+                    if (emblemImage != null) emblemImage.color = can ? Color.white : new Color(0.5f, 0.5f, 0.5f, 0.9f);
+                    subLabel.text = item.Sub != null ? item.Sub() : "";
+                }));
+            }
+        }
+
+        /// <summary>Height of the price under a tower button with its plate (canvas units).</summary>
+        float PriceHeight => (PixelFont.Height + 6) * pricePixelScale;
+
+        /// <summary>Without the digit sheet: the price under the button in the font.</summary>
+        TMP_Text PriceLabel(RectTransform rect, int scale)
+        {
+            var label = Label(rect, "", towerPriceSize, priceColor, rect.sizeDelta.x);
+            label.rectTransform.anchoredPosition = new Vector2(0f, -rect.sizeDelta.y / 2f - 24f);
+            return label;
+        }
+
+        static Sprite Frame(Sprite[] frames, int index) =>
+            frames != null && index >= 0 && index < frames.Length ? frames[index] : null;
+
+        static Image Picture(Transform parent, Sprite sprite, float size)
+        {
+            var image = new GameObject("Icon", typeof(RectTransform)).AddComponent<Image>();
+            image.rectTransform.SetParent(parent, false);
+            image.rectTransform.sizeDelta = Vector2.one * size;
+            image.sprite = sprite;
+            image.raycastTarget = false;
+            return image;
+        }
+
+        /// <summary>
+        /// A price drawn with PixelFont (outlined glyphs) on a small plate, hanging under a point; one image per glyph.
+        /// </summary>
+        class PixelNumber
+        {
+            readonly RectTransform _root;
+            readonly Image _plate;
+            readonly int _scale;
+            readonly List<Image> _images = new();
+            string _shown;
+
+            public PixelNumber(Transform parent, Sprite plate, int scale, float top)
+            {
+                _root = new GameObject("Price", typeof(RectTransform)).GetComponent<RectTransform>();
+                _root.SetParent(parent, false);
+                _root.anchoredPosition = new Vector2(0f, top);
+                _root.sizeDelta = Vector2.zero;
+                _scale = scale;
+                if (plate != null)
+                {
+                    _plate = Picture(_root, plate, 0f);
+                    _plate.type = Image.Type.Sliced;
+                    _plate.rectTransform.pivot = new Vector2(0.5f, 1f);
+                }
+            }
+
+            public void Show(string text, Color color)
+            {
+                if (text != _shown)
+                {
+                    _shown = text;
+                    int width = -1; // in glyph pixels, no gap after the last one
+                    foreach (char c in text) width += PixelFont.Advance(c);
+                    width = Mathf.Max(0, width);
+                    // Plate: its 1-pixel frame, then the glyph outline and room around the digits
+                    // (4 pixels on each side, 3 above and below).
+                    var plateSize = new Vector2((width + 8) * _scale, (PixelFont.Height + 6) * _scale);
+                    if (_plate != null)
+                    {
+                        _plate.gameObject.SetActive(text.Length > 0);
+                        _plate.rectTransform.sizeDelta = plateSize;
+                    }
+                    while (_images.Count < text.Length) _images.Add(Picture(_root, null, 0f));
+                    float x = -width * _scale / 2f - _scale; // left edge of the first cell (glyph starts 1 pixel in)
+                    float y = -plateSize.y / 2f - PixelFont.Rows * _scale / 2f;
+                    for (int i = 0; i < _images.Count; i++)
+                    {
+                        bool used = i < text.Length && PixelFont.Glyph(text[i], true) != null;
+                        _images[i].gameObject.SetActive(used);
+                        if (!used) continue;
+                        var image = _images[i];
+                        image.sprite = PixelFont.Glyph(text[i], true);
+                        image.rectTransform.pivot = Vector2.zero;
+                        image.rectTransform.sizeDelta = new Vector2(PixelFont.Cell, PixelFont.Rows) * _scale;
+                        image.rectTransform.anchoredPosition = new Vector2(x, y);
+                        x += PixelFont.Advance(text[i]) * _scale;
+                    }
+                }
+                foreach (var image in _images) image.color = color;
             }
         }
 
@@ -278,6 +423,7 @@ namespace GC26.Towerdefence
             label.outlineColor = new Color32(0, 0, 0, 255);
             label.textWrappingMode = TextWrappingModes.NoWrap;
             label.raycastTarget = false;
+            PixelLabel.Attach(label); // "+75" and the upgrade price in the drawn digits
             return label;
         }
     }

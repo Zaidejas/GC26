@@ -24,6 +24,10 @@ namespace GC26.Towerdefence
         [Tooltip("Font for every text of the game (e.g. Fonts/PixelifySans). Empty = the TextMesh Pro default.")]
         [SerializeField] Font textFont;
         public Font TextFont => textFont;
+        [Tooltip("Drawn digits and signs for every number of the game (Art/Own/16px/Digits, see PixelFont). " +
+                 "Empty = numbers stay in the font.")]
+        [SerializeField] Texture2D digitSheet;
+        public Texture2D DigitSheet => digitSheet;
 
         Action<int> _exit;
         bool _started;
