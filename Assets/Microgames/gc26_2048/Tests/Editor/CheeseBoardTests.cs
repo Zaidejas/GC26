@@ -178,7 +178,7 @@ namespace GC26._2048.Tests
         public void CheatAddsOneCheeseToAnEmptyCellAndNothingElse()
         {
             var s = new CheeseSession(1);
-            s.Restore(new[] { 1, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, 100, 50, false, 2, CheeseRules.MoveLimit, 2); // a level with the mouse
+            s.Restore(new[] { 1, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, 100, 50, false, 2, CheeseRules.MoveLimit, 4); // a level with the mouse
             var e = s.CheatAddCheese();
             Assert.IsTrue(e.HasValue);
             Assert.AreEqual(CheeseRules.CheeseLevel, e.Value.Level);
@@ -230,9 +230,9 @@ namespace GC26._2048.Tests
         }
 
         [Test]
-        public void NewGameStartsWithTwoGrassAnd200Moves()
+        public void NewGameStartsWithTwoGrassAnd180Moves()
         {
-            Assert.AreEqual(200, CheeseRules.MoveLimit);
+            Assert.AreEqual(180, CheeseRules.MoveLimit);
             var s = new CheeseSession(7);
             s.StartNew();
             var cells = s.Board.ToArray();

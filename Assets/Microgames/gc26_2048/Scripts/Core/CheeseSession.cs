@@ -84,15 +84,18 @@ namespace GC26._2048
             Mouse.Reset();
             CatUsed = false;
             CatMovesLeft = 0;
+            if (CheeseLevels.HasStone(Level)) Board.PlaceStoneRandom(rng); // before the items, so it gets a free cell
             Spawn(1);
             Spawn(1);
         }
 
         public void Restore(int[] cells, int score, int movesLeft, bool cheeseShown, int bestLevel,
-            int moveLimit = CheeseRules.MoveLimit, int level = 1)
+            int moveLimit = CheeseRules.MoveLimit, int level = 1, int stone = -1)
         {
             Board.Load(cells);
             Level = CheeseLevels.Clamp(level);
+            // a saved stone only on a level with a stone; a save made before stones has none, so one is placed
+            if (CheeseLevels.HasStone(Level) && (stone < 0 || !Board.PlaceStone(stone))) Board.PlaceStoneRandom(rng);
             MoveLimit = Math.Max(moveLimit, movesLeft);
             Score = score;
             MovesLeft = movesLeft;

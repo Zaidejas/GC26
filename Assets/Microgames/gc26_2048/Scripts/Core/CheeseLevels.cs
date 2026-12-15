@@ -13,13 +13,20 @@ namespace GC26._2048
         /// <summary>Cheese that must be on the field after the last move.</summary>
         public const int CheeseGoal = 1;
 
-        /// <summary>First level with the mouse (and so with the cat that scares it away).</summary>
-        public const int FirstMouseLevel = 2;
+        /// <summary>The only level with the mouse (and so with the cat that scares it away) for now.</summary>
+        public const int MouseLevel = 4;
+        /// <summary>The only level with a stone on the field for now.</summary>
+        public const int StoneLevel = 2;
 
         public static bool IsValid(int level) => level >= 1 && level <= Count;
 
-        /// <summary>Level 1 is only about making cheese: no mouse comes.</summary>
-        public static bool HasMouse(int level) => level >= FirstMouseLevel;
+        /// <summary>A stone lies in an inner cell of the field from the start of the level.</summary>
+        public static bool HasStone(int level) => level == StoneLevel;
+
+        /// <summary>
+        /// Only level 4 has the mouse. Levels 1, 3 and 5 are only about making cheese; level 2 adds the stone.
+        /// </summary>
+        public static bool HasMouse(int level) => level == MouseLevel;
 
         /// <summary>The cat only scares the mouse, so a level without the mouse has no cat (no bar, no button).</summary>
         public static bool HasCat(int level) => HasMouse(level);

@@ -16,7 +16,7 @@ namespace GC26._2048.Tests
         static CheeseSession Game(int score, bool hole = true)
         {
             var s = new CheeseSession(1);
-            s.Restore(Cells(true), score, 150, true, CheeseRules.CheeseLevel, CheeseRules.MoveLimit, 2); // level 1 has no cat
+            s.Restore(Cells(true), score, 150, true, CheeseRules.CheeseLevel, CheeseRules.MoveLimit, 4); // only level 4 has the cat
             if (hole) s.Mouse.Restore(MouseState.Here, CheeseRules.MouseRunEvery, 3, 3);
             return s;
         }
@@ -147,8 +147,14 @@ namespace GC26._2048.Tests
         {
             Assert.IsFalse(CheeseLevels.HasMouse(1));
             Assert.IsFalse(CheeseLevels.HasCat(1));
-            Assert.IsTrue(CheeseLevels.HasMouse(2));
-            Assert.IsTrue(CheeseLevels.HasCat(CheeseLevels.Count));
+            Assert.IsFalse(CheeseLevels.HasMouse(2), "level 2 has the stone, not the mouse");
+            Assert.IsFalse(CheeseLevels.HasCat(2));
+            Assert.IsFalse(CheeseLevels.HasMouse(3), "level 3 has neither");
+            Assert.IsFalse(CheeseLevels.HasCat(3));
+            Assert.IsTrue(CheeseLevels.HasMouse(4));
+            Assert.IsTrue(CheeseLevels.HasCat(4));
+            Assert.IsFalse(CheeseLevels.HasMouse(5), "level 5 is like level 1");
+            Assert.IsFalse(CheeseLevels.HasCat(5));
 
             var s = new CheeseSession(1);
             s.Restore(Cells(true), 9000, 150, true, CheeseRules.CheeseLevel, CheeseRules.MoveLimit, 1);

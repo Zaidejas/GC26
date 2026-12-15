@@ -8,10 +8,10 @@ namespace GC26._2048
     public static class CheeseVersion
     {
         /// <summary>MAJOR.MINOR.PATCH of the latest release.</summary>
-        public const string Current = "0.0.4";
+        public const string Current = "0.0.5";
 
         /// <summary>Build number: +1 on every build made from the menu, release or development.</summary>
-        public const int Build = 5;
+        public const int Build = 6;
 
         /// <summary>Shown to the player: "0.0.1" in a release build, "0.0.1-dev.7" in a development build or the editor.</summary>
         public static string Display => UnityEngine.Debug.isDebugBuild ? $"{Current}-dev.{Build}" : Current;

@@ -239,7 +239,7 @@ namespace GC26._2048.Tests
         public void RunInsideAMoveEatsCheeseBeforeTheEndCheck()
         {
             var s = new CheeseSession(5);
-            s.Restore(new[] { 8, 8, 8, 8, 1, 2, 1, 2, 2, 3, 2, 1, 1, 1, 2, 3 }, 0, 100, true, 8, CheeseRules.MoveLimit, 2); // a level with the mouse
+            s.Restore(new[] { 8, 8, 8, 8, 1, 2, 1, 2, 2, 3, 2, 1, 1, 1, 2, 3 }, 0, 100, true, 8, CheeseRules.MoveLimit, 4); // a level with the mouse
             s.Mouse.Restore(MouseState.Here, 1, 0, 0);
             var r = s.Move(Direction.Left);
             Assert.IsTrue(r.Changed);

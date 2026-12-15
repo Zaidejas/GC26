@@ -67,6 +67,8 @@ namespace GC26._2048
         public Sprite CatSleep { get; }
         /// <summary>Rules page 1: a small field with grass and hay and arrows to the four sides.</summary>
         public Sprite RulesSwipe { get; }
+        /// <summary>The stone that lies in a cell of the field and never moves (level 2).</summary>
+        public Sprite Stone { get; }
 
         public CheeseArt(string gameId)
         {
@@ -79,6 +81,7 @@ namespace GC26._2048
             Cat = LoadSprite($"{gameId}/cat_face");
             CatSleep = LoadSprite($"{gameId}/cat_sleep");
             RulesSwipe = LoadSprite($"{gameId}/rules_swipe");
+            Stone = LoadSprite($"{gameId}/stone");
             Box = MakeRounded(96, 30, 7, true);
             Soft = MakeRounded(96, 30, 0, false);
             Glow = MakeGlow(128);

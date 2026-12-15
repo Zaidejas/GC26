@@ -28,7 +28,7 @@ namespace GC26._2048
             ["settings"] = new[] { "Settings", "Настройки" },
             // RULES.md, rule 9: the button back to the GC26 menu says exactly "Lobby" in every language
             ["lobby"] = new[] { "Lobby", "Lobby" },
-            ["facts"] = new[] { "5 levels · 4×4 field · 200 moves", "5 уровней · поле 4×4 · 200 ходов" },
+            ["facts"] = new[] { "5 levels · 4×4 field · 180 moves", "5 уровней · поле 4×4 · 180 ходов" },
             ["menu"] = new[] { "Menu", "Меню" },
             ["score_caps"] = new[] { "SCORE", "ОЧКИ" },
             ["moves_caps"] = new[] { "MOVES", "ХОДЫ" },
@@ -70,18 +70,26 @@ namespace GC26._2048
                 "8. Для успешного прохождения уровня сохраните хотя бы 1 сыр на поле до конца ходов.\n" +
                 "9. Успешное прохождение уровня открывает следующий."
             },
-            // page 3 of the rules (under the mouse and the cat): the mouse hole and the cat
+            // page 3 of the rules (under the stone)
             ["rules_text_3"] = new[]
             {
-                "10. From level 2 on, five moves after a cheese is made a mouse hole appears: a darker framed cell at the edge of the field. " +
-                "Every third move a mouse runs out of it across the row or column and eats every cheese on its way. " +
+                "10. A stone may lie on the field. It never moves: items stop in front of it and merge only with items " +
+                "on their side of the stone.",
+                "10. На поле может лежать камень. Он не двигается: предметы останавливаются перед ним и объединяются " +
+                "только с предметами по свою сторону от камня."
+            },
+            // page 4 of the rules (under the mouse and the cat): the mouse hole and the cat
+            ["rules_text_4"] = new[]
+            {
+                "11. When there is cheese on the field, a mouse hole may appear: a darker framed cell at the edge of the field. " +
+                "A mouse runs out of it across the row or column and eats every cheese on its way. " +
                 "If it got cheese, the hole is gone until the next cheese; if not, the hole moves to another cell.\n" +
-                "11. The cat: at 3000 points tap the cat by the bar. It scares the mouse away for 20 moves and costs " +
-                "3000 points. Once per level, only while there is a mouse hole.",
-                "10. Со 2-го уровня через 5 ходов после появления сыра возникает мышиная норка — тёмная клетка в рамке с краю поля. " +
-                "Каждый третий ход из неё выбегает мышь, перебегает ряд или столбец и съедает весь сыр на пути. " +
+                "12. The cat scares the mouse away for a while. Tap the cat when its bar is full; calling it costs points. " +
+                "Once per level, only while there is a mouse hole.",
+                "11. Когда на поле есть сыр, может появиться мышиная норка — тёмная клетка в рамке с краю поля. " +
+                "Из неё выбегает мышь, перебегает ряд или столбец и съедает весь сыр на пути. " +
                 "Если мышь забрала сыр, норка исчезает до следующего сыра; если нет — переезжает в другую клетку.\n" +
-                "11. Кот: при 3000 очков нажмите на кота у полосы — он прогонит мышь на 20 ходов и заберёт 3000 очков. " +
+                "12. Кот на время прогоняет мышь. Нажмите на кота, когда заполнится шкала; призыв кота стоит очков. " +
                 "Один раз за уровень, только когда есть мышиная норка."
             },
             ["rules_next"] = new[] { "Next", "Далее" },
@@ -101,6 +109,11 @@ namespace GC26._2048
             ["no"] = new[] { "No", "Нет" },
             ["new_record"] = new[] { "New record!", "Новый рекорд!" },
             ["cheese_ready"] = new[] { "Cheese is ready!\nIt will soon lure the mouse!", "Сыр готов!\nОн скоро привлечёт мышь!" },
+            // hints at the start of the first level with the mouse, one per page
+            ["mouse_intro_1"] = new[] { "Cheese on the field will lure the mouse.", "Появление на поле сыра приманит мышь." },
+            ["mouse_intro_2"] = new[] { "To scare the mouse away, you can call the cat.", "Чтобы спугнуть мышь, можно позвать кота." },
+            ["mouse_intro_3"] = new[] { "You can call the cat once its bar is full.", "Позвать кота можно будет, когда заполнится шкала." },
+            ["stone_hint"] = new[] { "The stone keeps\nthe items from sliding", "Камень мешает\nпредметам сдвинуться" },
             ["cheese_ready_safe"] = new[] { "Cheese is ready!\nKeep it until the last move!", "Сыр готов!\nСохраните его до конца ходов!" },
             ["hole_opened"] = new[] { "The mouse came for the cheese!\nProtect it!", "Мышка пришла за сыром!\nЗащити его!" },
             ["debug"] = new[] { "Debug", "Отладка" },
@@ -128,6 +141,8 @@ namespace GC26._2048
             ["cheat_points"] = new[] { "+3000 points", "+3000 очков" },
             ["cheat_fill_cat"] = new[] { "Fill the cat bar", "Заполнить шкалу кота" },
             ["cheat_empty_cat"] = new[] { "Empty the cat bar", "Опустошить шкалу кота" },
+            ["cheat_level_hints"] = new[] { "Level hints", "Подсказки уровня" },
+            ["no_level_hints"] = new[] { "This level has no hints", "На этом уровне нет подсказок" },
             ["cat_guard"] = new[] { "The cat guards the cheese", "Кот охраняет сыр" },
             ["cat_sleeping"] = new[] { "The cat is fast asleep", "Кот крепко спит" },
             ["cat_called"] = new[] { "The cat is watching over the cheese", "Сыр под присмотром кота" },

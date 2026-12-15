@@ -24,6 +24,7 @@ namespace GC26._2048
         RectTransform pan;
         RectTransform mouse;
         Image hole, holeFrame;
+        RectTransform stone;
         Coroutine holeFade;
         readonly Dictionary<int, TileView> tiles = new Dictionary<int, TileView>();
         readonly Stack<TileView> pool = new Stack<TileView>();
@@ -48,6 +49,11 @@ namespace GC26._2048
                 srt.anchorMax = min + TileView.CellSize;
                 srt.offsetMin = srt.offsetMax = Vector2.zero;
             }
+            // the stone lies in its cell under the items (they never enter its cell)
+            var stoneImage = CheeseUi.Picture(pan, "Stone", art.Stone);
+            CheeseUi.AddShadow(stoneImage.gameObject, 4f);
+            stone = stoneImage.rectTransform;
+            stone.gameObject.SetActive(false);
             for (int i = 0; i < 20; i++)
                 Release(TileView.Create(pan, art));
 
@@ -227,6 +233,7 @@ namespace GC26._2048
             tiles.Clear();
             foreach (var t in vanishing) Release(t); // eaten cheese caught mid-animation
             vanishing.Clear();
+            ShowStone(board);
             for (int r = 0; r < board.Size; r++)
             for (int c = 0; c < board.Size; c++)
             {
@@ -236,6 +243,18 @@ namespace GC26._2048
                 view.SetCell(r, c);
                 tiles[board.IdAt(r, c)] = view;
             }
+        }
+
+        void ShowStone(Board board)
+        {
+            stone.gameObject.SetActive(board.HasStone);
+            if (!board.HasStone) return;
+            // a little inset inside its cell, like an item on its tile
+            var min = TileView.CellMin(board.Stone / board.Size, board.Stone % board.Size);
+            var inset = TileView.CellSize * 0.06f;
+            stone.anchorMin = min + inset;
+            stone.anchorMax = min + TileView.CellSize - inset;
+            stone.offsetMin = stone.offsetMax = Vector2.zero;
         }
 
         public void Play(MoveResult result, Action onDone) => StartCoroutine(Animate(result, onDone));

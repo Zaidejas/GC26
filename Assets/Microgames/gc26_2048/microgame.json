@@ -1,8 +1,8 @@
 {
   "id": "gc26_2048",
   "title": "Mousey's Cheese",
-  "description": "Merge puzzle: from grass to cheese in 200 moves",
+  "description": "Merge puzzle: from grass to cheese in 180 moves",
   "entry_scene": "gc26_2048_Main",
   "authors": [],
-  "version": "0.0.4"
+  "version": "0.0.5"
 }

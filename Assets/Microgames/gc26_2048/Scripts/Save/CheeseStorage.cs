@@ -18,6 +18,8 @@ namespace GC26._2048
         /// <summary>Move limit the game started with; 0 in saves made before it was stored.</summary>
         public int limit;
         /// <summary>Mouse: 0 none yet, 1 coming, 2 on the field (<see cref="MouseState"/>); 0 in older saves.</summary>
+        /// <summary>Cell of the stone + 1 (0 = no stone, as in saves made before stones).</summary>
+        public int stone;
         public int mouse;
         public int mouseCountdown;
         public int mouseRow;
@@ -79,6 +81,20 @@ namespace GC26._2048
             PlayerPrefs.Save();
         }
 
+        /// <summary>The hint about the stone was shown: it pops up only the first time the player meets a stone.</summary>
+        public bool StoneHintShown
+        {
+            get => PlayerPrefs.GetInt(MicrogameSave.Key(gameId, "stone_hint"), 0) == 1;
+            set { PlayerPrefs.SetInt(MicrogameSave.Key(gameId, "stone_hint"), value ? 1 : 0); PlayerPrefs.Save(); }
+        }
+
+        /// <summary>The three hints about the mouse and the cat were closed with "Got it": they show only once.</summary>
+        public bool MouseIntroShown
+        {
+            get => PlayerPrefs.GetInt(MicrogameSave.Key(gameId, "mouse_intro"), 0) == 1;
+            set { PlayerPrefs.SetInt(MicrogameSave.Key(gameId, "mouse_intro"), value ? 1 : 0); PlayerPrefs.Save(); }
+        }
+
         public bool Sound
         {
             get => PlayerPrefs.GetInt(MicrogameSave.Key(gameId, "sound"), 1) == 1;
@@ -129,6 +145,7 @@ namespace GC26._2048
                 cheeseShown = s.CheeseShown,
                 bestLevel = s.BestLevel,
                 limit = s.MoveLimit,
+                stone = s.Board.Stone + 1,
                 mouse = (int)s.Mouse.State,
                 mouseCountdown = s.Mouse.Countdown,
                 mouseRow = s.Mouse.Row,

@@ -24,7 +24,7 @@ namespace GC26._2048
         public const string Id = "gc26_2048";
 
         const string Pause = "pause", Settings = "settings", Rules = "rules", Confirm = "confirm", Quit = "quit", Win = "win", Replay = "replay",
-            Cheats = "cheats";
+            Cheats = "cheats", MouseIntro = "mouse_intro";
 
         /// <summary>The debug button and its cheats exist only in the Editor and in development builds.</summary>
         static bool DebugTools => Debug.isDebugBuild;
@@ -60,7 +60,7 @@ namespace GC26._2048
 
 
         string settingsReturn, rulesReturn, confirmReturn;
-        readonly RectTransform[] rulesPages = new RectTransform[3];
+        readonly RectTransform[] rulesPages = new RectTransform[4];
         /// <summary>What "yes" in the Start over? window does: restart this level or start another one.</summary>
         Action confirmAction;
         /// <summary>Where "No" in the Quit question goes back to (the pause, or nothing).</summary>
@@ -76,6 +76,12 @@ namespace GC26._2048
         TextMeshProUGUI replayTitle, replayText;
         // the "Congratulations! Level complete" window, and what the map offers after it
         TextMeshProUGUI winText;
+        // the three hints before the first level with the mouse: picture, text, "1 / 3", Next or Got it
+        static readonly string[] MouseIntroKeys = { "mouse_intro_1", "mouse_intro_2", "mouse_intro_3" };
+        int mouseIntroPage;
+        Image mouseIntroPicture;
+        TextMeshProUGUI mouseIntroText, mouseIntroCount;
+        Button mouseIntroNext, mouseIntroDone;
         int winUnlocked;
         bool winAllDone;
         int lastScore;
@@ -255,6 +261,11 @@ namespace GC26._2048
                 else if (sheets[Quit].gameObject.activeSelf) Show(quitReturn);
                 else if (sheets[Win].gameObject.activeSelf) ContinueAfterWin();
                 else if (sheets[Replay].gameObject.activeSelf) Show(null);
+                else if (sheets[MouseIntro].gameObject.activeSelf) // back = next hint, the last one closes them
+                {
+                    if (mouseIntroPage < MouseIntroKeys.Length - 1) ShowMouseIntro(mouseIntroPage + 1);
+                    else CloseMouseIntro();
+                }
                 else if (sheets.TryGetValue(Cheats, out var cheats) && cheats.gameObject.activeSelf) Show(null);
                 return;
             }
@@ -478,6 +489,45 @@ namespace GC26._2048
             queued = null;
             storage.SaveGame(session);
             ShowGame();
+            LevelHints();
+        }
+
+        /// <summary>Hints shown once for good when the player first meets a stone or the mouse.</summary>
+        void LevelHints()
+        {
+            StoneHint();
+            if (CheeseLevels.HasMouse(session.Level) && !storage.MouseIntroShown) ShowMouseIntro(0);
+        }
+
+        /// <summary>
+        /// Page <paramref name="page"/> (0–2) of the hints at the start of the first level with the mouse: the cheese
+        /// lures the mouse, the cat scares it away, the cat comes when its bar is full. "Got it" on the last page closes
+        /// them and the level can be played; moves wait while the window is open.
+        /// </summary>
+        void ShowMouseIntro(int page)
+        {
+            mouseIntroPage = page;
+            mouseIntroText.text = loc[MouseIntroKeys[page]];
+            mouseIntroPicture.sprite = page == 0 ? art.MouseRun : art.Cat;
+            mouseIntroCount.text = $"{page + 1} / {MouseIntroKeys.Length}";
+            bool last = page == MouseIntroKeys.Length - 1;
+            mouseIntroNext.gameObject.SetActive(!last);
+            mouseIntroDone.gameObject.SetActive(last);
+            Show(MouseIntro);
+        }
+
+        void CloseMouseIntro()
+        {
+            storage.MouseIntroShown = true;
+            Show(null);
+        }
+
+        /// <summary>The first time the player sees a stone on the field: a hint with its picture, once for good.</summary>
+        void StoneHint()
+        {
+            if (!session.Board.HasStone || storage.StoneHintShown) return;
+            storage.StoneHintShown = true;
+            StartCoroutine(Toast(loc["stone_hint"], art.Stone, null, 5f));
         }
 
         void ContinueGame()
@@ -488,7 +538,7 @@ namespace GC26._2048
                 ShowMap();
                 return;
             }
-            session.Restore(d.cells, d.score, d.moves, d.cheeseShown, d.bestLevel, d.MoveLimit, d.Level);
+            session.Restore(d.cells, d.score, d.moves, d.cheeseShown, d.bestLevel, d.MoveLimit, d.Level, d.stone - 1);
             if (CheeseLevels.HasMouse(session.Level)) // a level without the mouse ignores a hole in an older save
                 session.Mouse.Restore((MouseState)d.mouse, d.mouseCountdown, d.mouseRow, d.mouseCol);
             session.RestoreCat(d.catUsed, d.catMoves);
@@ -498,6 +548,7 @@ namespace GC26._2048
             playing = true;
             queued = null;
             ShowGame();
+            LevelHints(); // a saved game of a level whose hints were not shown yet
         }
 
 
@@ -699,7 +750,7 @@ namespace GC26._2048
             ShowRulesPage(0);
         }
 
-        /// <summary>Opens the rules on page <paramref name="page"/> (0, 1 or 2).</summary>
+        /// <summary>Opens the rules on page <paramref name="page"/> (0 to 3).</summary>
         void ShowRulesPage(int page)
         {
             Show(Rules);
@@ -735,6 +786,22 @@ namespace GC26._2048
         }
 
         /// <summary>The bottom row of a rules page: a button, "page / 3", a button.</summary>
+        /// <summary>A rules page with a row of pictures on top and its text under them.</summary>
+        RectTransform PicturePage(RectTransform rules, int index, string key, params Sprite[] sprites)
+        {
+            var page = rulesPages[index] = CheeseUi.Rect("Page" + (index + 1), rules);
+            CheeseUi.Column(page.gameObject, 22f);
+            page.gameObject.AddComponent<LayoutElement>(); // its min height is set in ShowRulesPage
+            var pictures = CheeseUi.Rect("Pictures", page);
+            CheeseUi.RowGroup(pictures.gameObject, 40f);
+            pictures.Size(200f);
+            foreach (var sprite in sprites) CheeseUi.Picture(pictures, sprite.name, sprite);
+            var text = Bind(CheeseUi.Label(page, "", 34f, CheeseArt.Ink, TextAlignmentOptions.TopLeft), key);
+            text.lineSpacing = 4f;
+            text.paragraphSpacing = 16f;
+            return page;
+        }
+
         void RulesButtons(RectTransform page, int number, (string key, bool primary, Action click) left,
             (string key, bool primary, Action click) right)
         {
@@ -775,6 +842,16 @@ namespace GC26._2048
             sound.Play(CheeseSound.Beep);
             RenderHud();
             storage.SaveGame(session);
+        }
+
+        /// <summary>Shows this level's hints again, even if they were already shown (the "shown" marks stay as they are).</summary>
+        void CheatLevelHints()
+        {
+            Show(null);
+            if (!playing) return;
+            if (CheeseLevels.HasMouse(session.Level)) ShowMouseIntro(0);
+            else if (session.Board.HasStone) StartCoroutine(Toast(loc["stone_hint"], art.Stone, null, 5f));
+            else StartCoroutine(Toast(loc["no_level_hints"]));
         }
 
         void CheatFillCat()
@@ -1232,7 +1309,7 @@ namespace GC26._2048
             Bind(CheeseUi.Label(settings, "", 30f, CheeseArt.InkDim, TextAlignmentOptions.Center),
                 () => $"{loc["version"]} {CheeseVersion.Display}");
 
-            // three pages: 1 — rules 1–4 and the swipe picture; 2 — rules 5–7 and the items with their points; 3 — the mouse and the cat
+            // four pages: 1 — rules 1–5 and the swipe picture; 2 — rules 6–9 and the items with their points; 3 — the stone; 4 — the mouse and the cat
             var rules = Sheet(o, Rules, "rules");
             var page1 = RulesPage(rules, 0, "rules_text", 36f);
             // how items slide: a small field with grass and hay, arrows left / right / up / down
@@ -1261,18 +1338,11 @@ namespace GC26._2048
             }
             RulesButtons(page2, 2, ("rules_back", false, () => ShowRulesPage(0)), ("rules_next", true, () => ShowRulesPage(2)));
 
-            var page3 = rulesPages[2] = CheeseUi.Rect("Page3", rules);
-            CheeseUi.Column(page3.gameObject, 22f);
-            page3.gameObject.AddComponent<LayoutElement>(); // its min height is set in ShowRulesPage
-            var pictures = CheeseUi.Rect("Pictures", page3);
-            CheeseUi.RowGroup(pictures.gameObject, 40f);
-            pictures.Size(200f);
-            CheeseUi.Picture(pictures, "Mouse", art.MouseRun);
-            CheeseUi.Picture(pictures, "Cat", art.Cat);
-            var text3 = Bind(CheeseUi.Label(page3, "", 34f, CheeseArt.Ink, TextAlignmentOptions.TopLeft), "rules_text_3");
-            text3.lineSpacing = 4f;
-            text3.paragraphSpacing = 16f;
-            RulesButtons(page3, 3, ("rules_back", false, () => ShowRulesPage(1)), ("got_it", true, () => Show(rulesReturn)));
+            var page3 = PicturePage(rules, 2, "rules_text_3", art.Stone);
+            RulesButtons(page3, 3, ("rules_back", false, () => ShowRulesPage(1)), ("rules_next", true, () => ShowRulesPage(3)));
+            var page4 = PicturePage(rules, 3, "rules_text_4", art.MouseRun, art.Cat);
+            RulesButtons(page4, 4, ("rules_back", false, () => ShowRulesPage(2)), ("got_it", true, () => Show(rulesReturn)));
+
             var confirm = Sheet(o, Confirm, "confirm_title");
             Bind(CheeseUi.Label(confirm, "", 40f, CheeseArt.InkDim, TextAlignmentOptions.Left), "confirm_text");
             Btn(confirm, "confirm_yes", true, () => confirmAction?.Invoke());
@@ -1301,6 +1371,18 @@ namespace GC26._2048
             Btn(win, "continue", true, ContinueAfterWin);
             Btn(win, "to_menu", false, ShowTitle);
 
+            // hints at the start of the first level with the mouse (ShowMouseIntro fills them)
+            var intro = Sheet(o, MouseIntro, null);
+            intro.GetChild(0).gameObject.SetActive(false); // no title: the hint itself is the message
+            mouseIntroPicture = CheeseUi.Picture(intro, "Picture", art.MouseRun);
+            mouseIntroPicture.Size(220f);
+            mouseIntroText = CheeseUi.Label(intro, "", 52f, CheeseArt.Ink, TextAlignmentOptions.Center);
+            mouseIntroCount = CheeseUi.Label(intro, "", 34f, CheeseArt.InkDim, TextAlignmentOptions.Center, true);
+            mouseIntroNext = LocButton(intro, "rules_next", true, () => ShowMouseIntro(mouseIntroPage + 1));
+            mouseIntroNext.Size(124f);
+            mouseIntroDone = LocButton(intro, "got_it", true, CloseMouseIntro);
+            mouseIntroDone.Size(124f);
+
             if (DebugTools)
             {
                 var cheats = Sheet(o, Cheats, "debug_title");
@@ -1309,6 +1391,7 @@ namespace GC26._2048
                 Btn(cheats, "cheat_points", false, CheatAddPoints);
                 Btn(cheats, "cheat_fill_cat", false, CheatFillCat);
                 Btn(cheats, "cheat_empty_cat", false, CheatEmptyCat);
+                Btn(cheats, "cheat_level_hints", false, CheatLevelHints);
                 Btn(cheats, "close", false, () => Show(null));
             }
 

@@ -5,6 +5,7 @@ namespace GC26._2048
 {
     /// <summary>
     /// The field: item levels 0–8 per cell (0 = empty, 8 = cheese) and a stable id per item for the animations.
+    /// It may also hold one stone: a cell that never moves, takes no item and stops items sliding into it.
     /// Plain C#, no Unity types, covered by edit-mode tests.
     /// </summary>
     public class Board
@@ -12,8 +13,16 @@ namespace GC26._2048
         readonly int[] levels;
         readonly int[] ids;
         int nextId = 1;
+        int stone = -1;
 
         public int Size { get; }
+
+        /// <summary>Cell index of the stone (row × Size + col), or -1 when the field has none.</summary>
+        public int Stone => stone;
+        public bool HasStone => stone >= 0;
+        public bool IsStone(int row, int col) => stone == row * Size + col;
+        /// <summary>A cell away from the edge: the stone always lies there.</summary>
+        public bool IsInner(int row, int col) => row > 0 && col > 0 && row < Size - 1 && col < Size - 1;
 
         public Board(int size = CheeseRules.Size)
         {
@@ -29,6 +38,25 @@ namespace GC26._2048
         {
             Array.Clear(levels, 0, levels.Length);
             Array.Clear(ids, 0, ids.Length);
+            stone = -1;
+        }
+
+        /// <summary>Puts the stone into an empty inner cell (-1 takes it away); false when that cell cannot hold it.</summary>
+        public bool PlaceStone(int cell)
+        {
+            if (cell < 0) { stone = -1; return true; }
+            if (cell >= levels.Length || !IsInner(cell / Size, cell % Size) || levels[cell] != 0) return false;
+            stone = cell;
+            return true;
+        }
+
+        /// <summary>The stone goes into a random empty cell that is not at the edge of the field.</summary>
+        public void PlaceStoneRandom(Random rng)
+        {
+            var inner = new List<int>();
+            for (int i = 0; i < levels.Length; i++)
+                if (levels[i] == 0 && IsInner(i / Size, i % Size)) inner.Add(i);
+            if (inner.Count > 0) stone = inner[rng.Next(inner.Count)];
         }
 
         /// <summary>Puts an item of <paramref name="level"/> into a cell and returns its new id (0 for an empty cell).</summary>
@@ -64,6 +92,7 @@ namespace GC26._2048
             for (int r = 0; r < Size; r++)
             for (int c = 0; c < Size; c++)
             {
+                if (IsStone(r, c)) continue; // neighbours are compared directly, so nothing merges across the stone
                 int level = LevelAt(r, c);
                 if (level == 0) return true;
                 if (level == CheeseRules.CheeseLevel) continue; // cheese never merges
@@ -93,12 +122,20 @@ namespace GC26._2048
                 for (int k = 0; k < Size; k++)
                     line[k] = Cell(dir, l, k);
 
-                int p = 0, lastId = 0, lastLevel = 0;
+                // the stone splits the line: items behind it slide up to it and merge only among themselves
+                int p = 0, lastId = 0, lastLevel = 0, start = 0;
                 bool canMerge = false;
                 for (int k = 0; k < Size; k++)
                 {
                     var (r, c) = line[k];
                     int i = r * Size + c, level = levels[i], id = ids[i];
+                    if (i == stone)
+                    {
+                        Bumps(result, slots, start, p, false);
+                        p = start = k + 1;
+                        canMerge = false;
+                        continue;
+                    }
                     if (level == 0) continue;
 
                     if (canMerge && lastLevel == level && level < CheeseRules.CheeseLevel)
@@ -135,16 +172,7 @@ namespace GC26._2048
                     }
                 }
 
-                // an item that slid and closed a gap to the one ahead of it hits it: both bump. Items that were
-                // already touching slide together and only bump when the one ahead of them hit something.
-                bool aheadHit = false;
-                for (int j = 1; j < p; j++)
-                {
-                    aheadHit = slots[j].moved && (slots[j].front - slots[j - 1].back > 1 || aheadHit);
-                    if (!aheadHit) continue;
-                    if (!slots[j].merged) AddBump(result, slots[j].id);
-                    if (!slots[j - 1].merged) AddBump(result, slots[j - 1].id);
-                }
+                Bumps(result, slots, start, p, start > 0);
             }
 
             if (result.Changed)
@@ -160,7 +188,7 @@ namespace GC26._2048
         {
             var empty = new List<int>();
             for (int i = 0; i < levels.Length; i++)
-                if (levels[i] == 0) empty.Add(i);
+                if (levels[i] == 0 && i != stone) empty.Add(i);
             if (empty.Count == 0) return null;
 
             int cell = empty[rng.Next(empty.Count)];
@@ -168,6 +196,30 @@ namespace GC26._2048
             int row = cell / Size, col = cell % Size;
             int id = Place(row, col, level);
             return TileEvent.Spawned(id, row, col, level);
+        }
+
+        /// <summary>
+        /// Bumps of one stretch of a line (slots <paramref name="from"/>..<paramref name="to"/>-1, from the move side).
+        /// An item that slid and closed a gap to the one ahead of it hits it: both bump. Items that were already
+        /// touching slide together and only bump when the one ahead of them hit something. With
+        /// <paramref name="afterStone"/> the stretch starts at the stone, and the first item bumps when it slid into it.
+        /// </summary>
+        static void Bumps(MoveResult result, (int id, int front, int back, bool moved, bool merged)[] slots, int from, int to,
+            bool afterStone)
+        {
+            bool aheadHit = false;
+            if (afterStone && to > from && slots[from].moved)
+            {
+                aheadHit = true;
+                if (!slots[from].merged) AddBump(result, slots[from].id);
+            }
+            for (int j = from + 1; j < to; j++)
+            {
+                aheadHit = slots[j].moved && (slots[j].front - slots[j - 1].back > 1 || aheadHit);
+                if (!aheadHit) continue;
+                if (!slots[j].merged) AddBump(result, slots[j].id);
+                if (!slots[j - 1].merged) AddBump(result, slots[j - 1].id);
+            }
         }
 
         static void AddBump(MoveResult result, int id)
