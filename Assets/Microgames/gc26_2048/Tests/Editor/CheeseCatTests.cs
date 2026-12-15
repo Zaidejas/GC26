@@ -16,7 +16,7 @@ namespace GC26._2048.Tests
         static CheeseSession Game(int score, bool hole = true)
         {
             var s = new CheeseSession(1);
-            s.Restore(Cells(true), score, 150, true, CheeseRules.CheeseLevel);
+            s.Restore(Cells(true), score, 150, true, CheeseRules.CheeseLevel, CheeseRules.MoveLimit, 2); // level 1 has no cat
             if (hole) s.Mouse.Restore(MouseState.Here, CheeseRules.MouseRunEvery, 3, 3);
             return s;
         }
@@ -140,6 +140,24 @@ namespace GC26._2048.Tests
             Assert.AreEqual(0f, s.CatProgress, 1e-4);
             Assert.AreEqual(CatStatus.NeedPoints, s.CatStatus);
             Assert.IsFalse(s.CatUsed, "the cat can still come once the bar fills again");
+        }
+
+        [Test]
+        public void LevelOneHasNoMouseAndNoCat()
+        {
+            Assert.IsFalse(CheeseLevels.HasMouse(1));
+            Assert.IsFalse(CheeseLevels.HasCat(1));
+            Assert.IsTrue(CheeseLevels.HasMouse(2));
+            Assert.IsTrue(CheeseLevels.HasCat(CheeseLevels.Count));
+
+            var s = new CheeseSession(1);
+            s.Restore(Cells(true), 9000, 150, true, CheeseRules.CheeseLevel, CheeseRules.MoveLimit, 1);
+            Assert.AreEqual(CatStatus.NotOnThisLevel, s.CatStatus);
+            Assert.AreEqual(CatStatus.NotOnThisLevel, s.CallCat());
+            Assert.AreEqual(9000, s.Score, "nothing is taken");
+            Assert.IsTrue(s.CheatAddCheese().HasValue);
+            Moves(s, CheeseRules.MouseDelayMoves + CheeseRules.MouseRunEvery * 3);
+            Assert.AreEqual(MouseState.None, s.Mouse.State, "no hole on level 1, however long the cheese stays");
         }
 
         [Test]

@@ -50,7 +50,7 @@ namespace GC26._2048
         Image catFill, catPicture, catGlow;
         TextMeshProUGUI catBarText, catCounterText;
         GameObject catCounter;
-        RectTransform catButton;
+        RectTransform catButton, catRow, fieldArea;
         float catHintUntil;
         RectTransform scoreCard, cheeseCard;
 
@@ -290,7 +290,8 @@ namespace GC26._2048
             else if (r.TopLevel == 3) sound.Play(CheeseSound.Moo);
             else if (r.TopLevel > 0) sound.Play(CheeseSound.Chime, r.TopLevel);
 
-            if (r.FirstCheese) StartCoroutine(Toast(loc["cheese_ready"]));
+            if (r.FirstCheese) // on a level without the mouse there is no mouse to warn about
+                StartCoroutine(Toast(loc[CheeseLevels.HasMouse(session.Level) ? "cheese_ready" : "cheese_ready_safe"]));
             if (r.HoleOpened)
             {
                 sound.Play(CheeseSound.Chime, CheeseRules.CheeseLevel);
@@ -488,7 +489,8 @@ namespace GC26._2048
                 return;
             }
             session.Restore(d.cells, d.score, d.moves, d.cheeseShown, d.bestLevel, d.MoveLimit, d.Level);
-            session.Mouse.Restore((MouseState)d.mouse, d.mouseCountdown, d.mouseRow, d.mouseCol);
+            if (CheeseLevels.HasMouse(session.Level)) // a level without the mouse ignores a hole in an older save
+                session.Mouse.Restore((MouseState)d.mouse, d.mouseCountdown, d.mouseRow, d.mouseCol);
             session.RestoreCat(d.catUsed, d.catMoves);
             recordAtStart = storage.Best;
             levelBestAtStart = storage.LevelBest(session.Level);
@@ -568,8 +570,18 @@ namespace GC26._2048
 
         // ---------------- the cat ----------------
 
+        // where the field area starts: under the cat bar, or right under the HUD on a level without the cat
+        const float FieldTopWithCat = 0.272f, FieldTopNoCat = 0.18f;
+
         void RenderCat()
         {
+            bool hasCat = CheeseLevels.HasCat(session.Level);
+            if (catRow.gameObject.activeSelf != hasCat)
+            {
+                catRow.gameObject.SetActive(hasCat); // level 1 has no mouse, so no cat bar either
+                fieldArea.Place(0.04f, hasCat ? FieldTopWithCat : FieldTopNoCat, 0.96f, 0.875f);
+            }
+            if (!hasCat) return;
             float p = session.CatProgress;
             catFill.gameObject.SetActive(p > 0.03f);
             catFill.rectTransform.anchorMax = new Vector2(p, 1f);
@@ -588,6 +600,7 @@ namespace GC26._2048
         void TapCat()
         {
             if (!playing || session.IsOver || overlay.gameObject.activeSelf || boardView.Busy) return;
+            if (!CheeseLevels.HasCat(session.Level)) return; // the button is hidden there anyway
             string hint;
             Sprite picture = art.Cat;
             if (session.CatHere) hint = string.Format(loc["cat_guarding"], session.CatMovesLeft);
@@ -618,7 +631,7 @@ namespace GC26._2048
 
         void BuildCat(RectTransform s)
         {
-            var row = CheeseUi.Rect("Cat", s).Place(0.04f, 0.172f, 0.96f, 0.262f);
+            var row = catRow = CheeseUi.Rect("Cat", s).Place(0.04f, 0.172f, 0.96f, 0.262f);
 
             var track = CheeseUi.Box(row, "Bar", art.Box, CheeseArt.Slot);
             track.rectTransform.Place(0.01f, 0.27f, 0.8f, 0.73f);
@@ -1166,7 +1179,7 @@ namespace GC26._2048
 
             BuildCat(s);
 
-            var area = CheeseUi.Rect("FieldArea", s).Place(0.04f, 0.272f, 0.96f, 0.875f);
+            var area = fieldArea = CheeseUi.Rect("FieldArea", s).Place(0.04f, FieldTopWithCat, 0.96f, 0.875f);
             var hit = area.gameObject.AddComponent<Image>();
             hit.color = Color.clear; // catches swipes over the whole area
             area.gameObject.AddComponent<CheeseSwipe>().Swiped += TryMove;

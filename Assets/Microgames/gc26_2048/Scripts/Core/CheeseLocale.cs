@@ -73,12 +73,12 @@ namespace GC26._2048
             // page 3 of the rules (under the mouse and the cat): the mouse hole and the cat
             ["rules_text_3"] = new[]
             {
-                "10. Five moves after a cheese is made a mouse hole appears: a darker framed cell at the edge of the field. " +
+                "10. From level 2 on, five moves after a cheese is made a mouse hole appears: a darker framed cell at the edge of the field. " +
                 "Every third move a mouse runs out of it across the row or column and eats every cheese on its way. " +
                 "If it got cheese, the hole is gone until the next cheese; if not, the hole moves to another cell.\n" +
                 "11. The cat: at 3000 points tap the cat by the bar. It scares the mouse away for 20 moves and costs " +
                 "3000 points. Once per level, only while there is a mouse hole.",
-                "10. Через 5 ходов после появления сыра возникает мышиная норка — тёмная клетка в рамке с краю поля. " +
+                "10. Со 2-го уровня через 5 ходов после появления сыра возникает мышиная норка — тёмная клетка в рамке с краю поля. " +
                 "Каждый третий ход из неё выбегает мышь, перебегает ряд или столбец и съедает весь сыр на пути. " +
                 "Если мышь забрала сыр, норка исчезает до следующего сыра; если нет — переезжает в другую клетку.\n" +
                 "11. Кот: при 3000 очков нажмите на кота у полосы — он прогонит мышь на 20 ходов и заберёт 3000 очков. " +
@@ -101,6 +101,7 @@ namespace GC26._2048
             ["no"] = new[] { "No", "Нет" },
             ["new_record"] = new[] { "New record!", "Новый рекорд!" },
             ["cheese_ready"] = new[] { "Cheese is ready!\nIt will soon lure the mouse!", "Сыр готов!\nОн скоро привлечёт мышь!" },
+            ["cheese_ready_safe"] = new[] { "Cheese is ready!\nKeep it until the last move!", "Сыр готов!\nСохраните его до конца ходов!" },
             ["hole_opened"] = new[] { "The mouse came for the cheese!\nProtect it!", "Мышка пришла за сыром!\nЗащити его!" },
             ["debug"] = new[] { "Debug", "Отладка" },
             ["debug_title"] = new[] { "Cheats", "Читы" },

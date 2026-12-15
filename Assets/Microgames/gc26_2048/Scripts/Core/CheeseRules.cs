@@ -8,7 +8,7 @@ namespace GC26._2048
         public const int CheeseLevel = 8;
         public const int MoveLimit = 200;
         /// <summary>Chance that a new item is hay (level 2) instead of grass (level 1).</summary>
-        public const double HayChance = 0.1;
+        public const double HayChance = 0.3;
         public const int WarnMovesLeft = 10;
         /// <summary>Moves after the first cheese of the game until the mouse comes.</summary>
         public const int MouseDelayMoves = 5;

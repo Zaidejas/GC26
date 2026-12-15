@@ -155,7 +155,7 @@ namespace GC26._2048
             return result;
         }
 
-        /// <summary>Puts grass (90%) or hay (10%) into a random empty cell; null when the field is full.</summary>
+        /// <summary>Puts grass (70%) or hay (30%, <see cref="CheeseRules.HayChance"/>) into a random empty cell; null when the field is full.</summary>
         public TileEvent? SpawnRandom(Random rng, int levelOverride = 0)
         {
             var empty = new List<int>();

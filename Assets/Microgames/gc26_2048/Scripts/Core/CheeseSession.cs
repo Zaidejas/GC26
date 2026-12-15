@@ -11,7 +11,9 @@ namespace GC26._2048
         /// <summary>Fewer than <see cref="CheeseRules.CatCost"/> points.</summary>
         NeedPoints,
         /// <summary>No mouse hole on the field: nothing to scare.</summary>
-        NoMouse
+        NoMouse,
+        /// <summary>This level has no mouse, so it has no cat either (<see cref="CheeseLevels.HasCat"/>).</summary>
+        NotOnThisLevel
     }
 
     public enum EndReason
@@ -58,7 +60,8 @@ namespace GC26._2048
         public float CatProgress => CatUsed ? 0f : Math.Min(1f, Score / (float)CheeseRules.CatCost);
 
         public CatStatus CatStatus =>
-            CatUsed ? CatStatus.Sleeping
+            !CheeseLevels.HasCat(Level) ? CatStatus.NotOnThisLevel
+            : CatUsed ? CatStatus.Sleeping
             : Score < CheeseRules.CatCost ? CatStatus.NeedPoints
             : Mouse.State != MouseState.Here ? CatStatus.NoMouse
             : CatStatus.Ready;
@@ -115,7 +118,7 @@ namespace GC26._2048
         /// </summary>
         public CatStatus CallCat()
         {
-            var status = IsOver ? CatStatus.Sleeping : CatStatus;
+            var status = IsOver && CheeseLevels.HasCat(Level) ? CatStatus.Sleeping : CatStatus;
             if (status != CatStatus.Ready) return status;
             Score -= CheeseRules.CatCost;
             CatUsed = true;
@@ -142,7 +145,7 @@ namespace GC26._2048
 
             result.Spawned = Spawn(0);
             if (CatHere) CatMove(result);
-            else Mouse.AfterMove(Board, rng, result); // may eat cheese, so before the end check
+            else if (CheeseLevels.HasMouse(Level)) Mouse.AfterMove(Board, rng, result); // may eat cheese, so before the end check
             if (MovesLeft <= 0) Ended = EndReason.OutOfMoves;
             else if (!Board.HasMoves()) Ended = EndReason.BoardFull;
             return result;
@@ -158,7 +161,7 @@ namespace GC26._2048
             if (IsOver) return null;
             var e = Board.SpawnRandom(rng, CheeseRules.CheeseLevel);
             if (!e.HasValue) return null;
-            if (!CatHere) Mouse.CheeseAppeared(); // while the cat is here the mouse stays away
+            if (!CatHere && CheeseLevels.HasMouse(Level)) Mouse.CheeseAppeared(); // while the cat is here the mouse stays away
             if (!Board.HasMoves()) Ended = EndReason.BoardFull;
             return e;
         }
