@@ -18,7 +18,8 @@ namespace GC26._2048.Tests
             foreach (var language in new[] { CheeseLanguage.English, CheeseLanguage.Russian })
             {
                 StringAssert.Contains(limit, CheeseLocale.Get("facts", language), $"facts, {language}");
-                StringAssert.Contains(limit, CheeseLocale.Get("rules_text", language), $"rules, {language}");
+                // the rules only say the moves are limited (no number to get out of date)
+                StringAssert.DoesNotContain("150", CheeseLocale.Get("rules_text", language), $"rules, {language}");
             }
         }
 

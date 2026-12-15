@@ -36,20 +36,20 @@ namespace GC26._2048.Tests
         }
 
         [Test]
-        public void TheBarFillsWithTheScoreUpTo5000()
+        public void TheBarFillsWithTheScoreUpTo3000()
         {
-            Assert.AreEqual(5000, CheeseRules.CatCost);
-            Assert.AreEqual(0.5f, Game(2500).CatProgress, 1e-4);
+            Assert.AreEqual(3000, CheeseRules.CatCost);
+            Assert.AreEqual(0.5f, Game(1500).CatProgress, 1e-4);
             Assert.AreEqual(1f, Game(9000).CatProgress, 1e-4);
         }
 
         [Test]
-        public void CallingTheCatCosts5000AndScaresTheMouseAway()
+        public void CallingTheCatCosts3000AndScaresTheMouseAway()
         {
             var s = Game(7000);
             Assert.AreEqual(CatStatus.Ready, s.CatStatus);
             Assert.AreEqual(CatStatus.Ready, s.CallCat());
-            Assert.AreEqual(2000, s.Score);
+            Assert.AreEqual(4000, s.Score);
             Assert.AreEqual(MouseState.None, s.Mouse.State, "the hole is gone");
             Assert.AreEqual(CheeseRules.CatMoves, s.CatMovesLeft);
             Assert.AreEqual(0f, s.CatProgress, "the bar is reset and stays empty");
@@ -58,7 +58,7 @@ namespace GC26._2048.Tests
         [Test]
         public void TheCatNeedsPointsAndAHole()
         {
-            Assert.AreEqual(CatStatus.NeedPoints, Game(4999).CallCat());
+            Assert.AreEqual(CatStatus.NeedPoints, Game(2999).CallCat());
             var s = Game(6000, hole: false);
             Assert.AreEqual(CatStatus.NoMouse, s.CallCat());
             Assert.AreEqual(6000, s.Score, "nothing is taken when the cat does not come");
@@ -71,7 +71,7 @@ namespace GC26._2048.Tests
             s.CallCat();
             s.Mouse.Restore(MouseState.Here, CheeseRules.MouseRunEvery, 3, 3);
             Assert.AreEqual(CatStatus.Sleeping, s.CallCat());
-            Assert.AreEqual(7000, s.Score);
+            Assert.AreEqual(9000, s.Score);
             s.StartNew(2);
             Assert.IsFalse(s.CatUsed, "a new game has its cat again");
         }

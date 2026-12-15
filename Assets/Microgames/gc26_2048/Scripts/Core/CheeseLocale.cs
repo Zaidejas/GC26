@@ -44,33 +44,48 @@ namespace GC26._2048
             ["version"] = new[] { "Version", "Версия" },
             ["close"] = new[] { "Close", "Закрыть" },
             ["got_it"] = new[] { "Got it", "Понятно" },
+            // page 1 of the rules (with the swipe picture under it): moves, merges, new items, the end of the game
             ["rules_text"] = new[]
             {
-                "1. Swipe up, down, left or right — every item on the field slides.\n" +
+                "1. Swipe up, down, right or left to slide the items on the field.\n" +
                 "2. Two identical items merge into the next one.\n" +
-                "3. Every merge scores points: the more valuable the item, the more points — from 32 to 2048.\n" +
-                "4. Cheese is the last item: it stays on the field and does not merge any further.\n" +
-                "5. After every move, new grass or hay appears on the field.\n" +
-                "6. You have 200 moves. The game ends when you run out of moves or the field is full.\n" +
-                "7. Levels: keep at least 1 cheese on the field until the moves run out, and the next level opens.\n" +
-                "8. Five moves after a cheese is made a mouse hole appears: a darker framed cell at the edge of the field. " +
+                "3. After every move a new item appears on the field.\n" +
+                "4. The number of moves is limited.\n" +
+                "5. The game ends when the moves run out, or when the field is full and nothing can merge.",
+                "1. Проведите пальцем вверх, вниз, вправо или влево, чтобы сдвинуть предметы на поле.\n" +
+                "2. Два одинаковых предмета объединятся в следующий.\n" +
+                "3. После каждого хода на поле появляется новый предмет.\n" +
+                "4. Количество ходов ограничено.\n" +
+                "5. Игра заканчивается, когда истекают ходы или заполняется поле и объединение невозможно."
+            },
+            // page 2 of the rules (with the item chain under it): points, cheese, levels
+            ["rules_text_2"] = new[]
+            {
+                "6. Every merge scores points. The more valuable the item, the more points you get.\n" +
+                "7. Cheese is the last item. It stays on the field and does not merge any further.\n" +
+                "8. To complete a level, keep at least 1 cheese on the field until the moves run out.\n" +
+                "9. Completing a level opens the next one.",
+                "6. За каждое объединение вы получаете очки. Чем ценнее предмет, тем больше очков вы получите.\n" +
+                "7. Сыр — последний предмет. Он остаётся на поле и дальше не объединяется.\n" +
+                "8. Для успешного прохождения уровня сохраните хотя бы 1 сыр на поле до конца ходов.\n" +
+                "9. Успешное прохождение уровня открывает следующий."
+            },
+            // page 3 of the rules (under the mouse and the cat): the mouse hole and the cat
+            ["rules_text_3"] = new[]
+            {
+                "10. Five moves after a cheese is made a mouse hole appears: a darker framed cell at the edge of the field. " +
                 "Every third move a mouse runs out of it across the row or column and eats every cheese on its way. " +
                 "If it got cheese, the hole is gone until the next cheese; if not, the hole moves to another cell.\n" +
-                "9. The cat: at 5000 points tap the cat by the bar. It scares the mouse away for 20 moves and costs " +
-                "5000 points. Once per level, only while there is a mouse hole.",
-                "1. Проведите пальцем вверх, вниз, влево или вправо — все предметы на поле сдвинутся.\n" +
-                "2. Два одинаковых предмета объединяются в следующий.\n" +
-                "3. За каждое объединение — очки: чем ценнее предмет, тем больше, от 32 до 2048.\n" +
-                "4. Сыр — последний предмет: он остаётся на поле и дальше не объединяется.\n" +
-                "5. После каждого хода на поле появляется новая трава или сено.\n" +
-                "6. У вас 200 ходов. Игра заканчивается, когда ходы кончатся или поле заполнится.\n" +
-                "7. Уровни: сохраните хотя бы 1 сыр на поле до конца ходов — и откроется следующий уровень.\n" +
-                "8. Через 5 ходов после появления сыра возникает мышиная норка — тёмная клетка в рамке с краю поля. " +
+                "11. The cat: at 3000 points tap the cat by the bar. It scares the mouse away for 20 moves and costs " +
+                "3000 points. Once per level, only while there is a mouse hole.",
+                "10. Через 5 ходов после появления сыра возникает мышиная норка — тёмная клетка в рамке с краю поля. " +
                 "Каждый третий ход из неё выбегает мышь, перебегает ряд или столбец и съедает весь сыр на пути. " +
                 "Если мышь забрала сыр, норка исчезает до следующего сыра; если нет — переезжает в другую клетку.\n" +
-                "9. Кот: при 5000 очков нажмите на кота у полосы — он прогонит мышь на 20 ходов и заберёт 5000 очков. " +
+                "11. Кот: при 3000 очков нажмите на кота у полосы — он прогонит мышь на 20 ходов и заберёт 3000 очков. " +
                 "Один раз за уровень, только когда есть мышиная норка."
             },
+            ["rules_next"] = new[] { "Next", "Далее" },
+            ["rules_back"] = new[] { "Back", "Назад" },
             ["chain_first"] = new[] { "appears on the field", "появляется на поле" },
             ["chain_last"] = new[] { " · the last item", " · последний предмет" },
             ["confirm_title"] = new[] { "Start over?", "Начать заново?" },
@@ -109,7 +124,7 @@ namespace GC26._2048
             ["level_best"] = new[] { "Best result: {0}", "Лучший результат: {0}" },
             ["new_level_best"] = new[] { "New best for this level: {0}", "Новый лучший результат уровня: {0}" },
             ["cheat_last_move"] = new[] { "Leave 1 move", "Оставить 1 ход" },
-            ["cheat_points"] = new[] { "+5000 points", "+5000 очков" },
+            ["cheat_points"] = new[] { "+3000 points", "+3000 очков" },
             ["cheat_fill_cat"] = new[] { "Fill the cat bar", "Заполнить шкалу кота" },
             ["cheat_empty_cat"] = new[] { "Empty the cat bar", "Опустошить шкалу кота" },
             ["cat_guard"] = new[] { "The cat guards the cheese", "Кот охраняет сыр" },

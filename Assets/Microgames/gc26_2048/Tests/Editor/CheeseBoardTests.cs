@@ -22,7 +22,7 @@ namespace GC26._2048.Tests
             var b = Row(1, 1, 1, 1);
             var r = b.Move(Direction.Left);
             Assert.AreEqual(new[] { 2, 2, 0, 0 }, FirstRow(b));
-            Assert.AreEqual(64, r.Points);
+            Assert.AreEqual(32, r.Points);
         }
 
         [Test]
@@ -31,7 +31,7 @@ namespace GC26._2048.Tests
             var b = Row(1, 1, 2, 0);
             var r = b.Move(Direction.Left);
             Assert.AreEqual(new[] { 2, 2, 0, 0 }, FirstRow(b));
-            Assert.AreEqual(32, r.Points);
+            Assert.AreEqual(16, r.Points);
         }
 
         [Test]
@@ -48,7 +48,7 @@ namespace GC26._2048.Tests
             var b = Row(3, 0, 3, 0);
             var r = b.Move(Direction.Left);
             Assert.AreEqual(new[] { 4, 0, 0, 0 }, FirstRow(b));
-            Assert.AreEqual(128, r.Points);
+            Assert.AreEqual(64, r.Points);
         }
 
         [Test]
@@ -57,7 +57,7 @@ namespace GC26._2048.Tests
             var b = Row(7, 7, 1, 0);
             var r = b.Move(Direction.Left);
             Assert.AreEqual(new[] { 8, 1, 0, 0 }, FirstRow(b));
-            Assert.AreEqual(2048, r.Points);
+            Assert.AreEqual(1024, r.Points);
             Assert.AreEqual(1, r.Cheeses);
             Assert.IsTrue(r.Events.Any(e => e.Kind == TileEventKind.Merged && e.Level == CheeseRules.CheeseLevel));
         }
@@ -104,13 +104,13 @@ namespace GC26._2048.Tests
             Assert.AreEqual(new[] { 8, 3, 0, 0 }, FirstRow(Row(8, 3, 0, 0)));
         }
 
-        [TestCase(1, 32)]
-        [TestCase(2, 64)]
-        [TestCase(3, 128)]
-        [TestCase(4, 256)]
-        [TestCase(5, 512)]
-        [TestCase(6, 1024)]
-        [TestCase(7, 2048)]
+        [TestCase(1, 16)]
+        [TestCase(2, 32)]
+        [TestCase(3, 64)]
+        [TestCase(4, 128)]
+        [TestCase(5, 256)]
+        [TestCase(6, 512)]
+        [TestCase(7, 1024)]
         public void PointsForEachOfTheSevenMerges(int level, int points)
         {
             var r = Row(level, level, 0, 0).Move(Direction.Left);
@@ -161,7 +161,7 @@ namespace GC26._2048.Tests
             s.Restore(new[] { 7, 7, 0, 0, 7, 7, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, 0, 150, false, 7);
             var r = s.Move(Direction.Left);
             Assert.AreEqual(2, s.Cheeses);
-            Assert.AreEqual(4096, s.Score);
+            Assert.AreEqual(2048, s.Score);
             Assert.IsTrue(r.FirstCheese);
             Assert.AreEqual(CheeseRules.CheeseLevel, s.BestLevel);
         }

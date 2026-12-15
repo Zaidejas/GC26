@@ -65,6 +65,8 @@ namespace GC26._2048
         /// <summary>The cat ability button: awake (can be called, or guarding) and asleep (used this level).</summary>
         public Sprite Cat { get; }
         public Sprite CatSleep { get; }
+        /// <summary>Rules page 1: a small field with grass and hay and arrows to the four sides.</summary>
+        public Sprite RulesSwipe { get; }
 
         public CheeseArt(string gameId)
         {
@@ -76,6 +78,7 @@ namespace GC26._2048
             MouseRun = LoadSprite($"{gameId}/mouse_run");
             Cat = LoadSprite($"{gameId}/cat_face");
             CatSleep = LoadSprite($"{gameId}/cat_sleep");
+            RulesSwipe = LoadSprite($"{gameId}/rules_swipe");
             Box = MakeRounded(96, 30, 7, true);
             Soft = MakeRounded(96, 30, 0, false);
             Glow = MakeGlow(128);

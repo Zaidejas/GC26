@@ -4,5 +4,5 @@
   "description": "Merge puzzle: from grass to cheese in 200 moves",
   "entry_scene": "gc26_2048_Main",
   "authors": [],
-  "version": "0.0.1"
+  "version": "0.0.4"
 }

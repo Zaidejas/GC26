@@ -60,6 +60,7 @@ namespace GC26._2048
 
 
         string settingsReturn, rulesReturn, confirmReturn;
+        readonly RectTransform[] rulesPages = new RectTransform[3];
         /// <summary>What "yes" in the Start over? window does: restart this level or start another one.</summary>
         Action confirmAction;
         /// <summary>Where "No" in the Quit question goes back to (the pause, or nothing).</summary>
@@ -190,6 +191,7 @@ namespace GC26._2048
             ["menu"] = "menu",
             ["close"] = "close", ["cancel"] = "close",
             ["got_it"] = "check",
+            ["rules_next"] = "play",
         };
 
         Sprite IconFor(string key) => ButtonIcons.TryGetValue(key, out var name) ? art.Icon(name) : null;
@@ -681,7 +683,64 @@ namespace GC26._2048
         void OpenRules(string from)
         {
             rulesReturn = from;
+            ShowRulesPage(0);
+        }
+
+        /// <summary>Opens the rules on page <paramref name="page"/> (0, 1 or 2).</summary>
+        void ShowRulesPage(int page)
+        {
             Show(Rules);
+            // every page is as tall as the fullest one (measured now: the texts depend on the language), so the
+            // window keeps its size and the buttons their place when the page changes
+            float tallest = 0f;
+            for (int i = 0; i < rulesPages.Length; i++)
+            {
+                var p = rulesPages[i];
+                p.GetComponent<LayoutElement>().minHeight = -1f;
+                for (int j = 0; j < rulesPages.Length; j++) rulesPages[j].gameObject.SetActive(j == i);
+                LayoutRebuilder.ForceRebuildLayoutImmediate(p);
+                tallest = Mathf.Max(tallest, LayoutUtility.GetPreferredHeight(p));
+            }
+            for (int i = 0; i < rulesPages.Length; i++)
+            {
+                rulesPages[i].GetComponent<LayoutElement>().minHeight = tallest;
+                rulesPages[i].gameObject.SetActive(i == page);
+            }
+            LayoutRebuilder.ForceRebuildLayoutImmediate(sheets[Rules]);
+        }
+
+        /// <summary>A rules page that starts with the text of <paramref name="key"/>.</summary>
+        RectTransform RulesPage(RectTransform rules, int index, string key, float fontSize)
+        {
+            var page = rulesPages[index] = CheeseUi.Rect("Page" + (index + 1), rules);
+            CheeseUi.Column(page.gameObject, 22f);
+            page.gameObject.AddComponent<LayoutElement>(); // its min height is set in ShowRulesPage
+            var text = Bind(CheeseUi.Label(page, "", fontSize, CheeseArt.Ink, TextAlignmentOptions.TopLeft), key);
+            text.lineSpacing = 4f;
+            text.paragraphSpacing = 12f;
+            return page;
+        }
+
+        /// <summary>The bottom row of a rules page: a button, "page / 3", a button.</summary>
+        void RulesButtons(RectTransform page, int number, (string key, bool primary, Action click) left,
+            (string key, bool primary, Action click) right)
+        {
+            // the free space of a shorter page goes above the buttons, so they stay at the bottom: everything else on
+            // the page keeps its own height
+            foreach (RectTransform child in page)
+            {
+                var le = child.GetComponent<LayoutElement>();
+                if (le == null) le = child.gameObject.AddComponent<LayoutElement>();
+                le.flexibleHeight = 0f;
+            }
+            CheeseUi.Rect("Space", page).gameObject.AddComponent<LayoutElement>().flexibleHeight = 1f;
+            var row = CheeseUi.Rect("Buttons", page);
+            CheeseUi.RowGroup(row.gameObject, 20f).childForceExpandWidth = false;
+            row.Size(124f).flexibleHeight = 0f;
+            LocButton(row, left.key, left.primary, left.click).Size(124f, 0f, 1f);
+            CheeseUi.Label(row, $"{number} / {rulesPages.Length}", 34f, CheeseArt.InkDim, TextAlignmentOptions.Center, true)
+                .Size(124f, 110f, 0f);
+            LocButton(row, right.key, right.primary, right.click).Size(124f, 0f, 1f);
         }
 
         void ToggleSound()
@@ -1160,11 +1219,15 @@ namespace GC26._2048
             Bind(CheeseUi.Label(settings, "", 30f, CheeseArt.InkDim, TextAlignmentOptions.Center),
                 () => $"{loc["version"]} {CheeseVersion.Display}");
 
+            // three pages: 1 — rules 1–4 and the swipe picture; 2 — rules 5–7 and the items with their points; 3 — the mouse and the cat
             var rules = Sheet(o, Rules, "rules");
-            var text = Bind(CheeseUi.Label(rules, "", 30f, CheeseArt.Ink, TextAlignmentOptions.TopLeft), "rules_text");
-            text.lineSpacing = 4f;
-            text.paragraphSpacing = 10f;
-            var chain = CheeseUi.Rect("Chain", rules);
+            var page1 = RulesPage(rules, 0, "rules_text", 36f);
+            // how items slide: a small field with grass and hay, arrows left / right / up / down
+            CheeseUi.Picture(page1, "Swipe", art.RulesSwipe).Size(600f);
+            RulesButtons(page1, 1, ("got_it", false, () => Show(rulesReturn)), ("rules_next", true, () => ShowRulesPage(1)));
+
+            var page2 = RulesPage(rules, 1, "rules_text_2", 34f);
+            var chain = CheeseUi.Rect("Chain", page2);
             CheeseUi.Column(chain.gameObject, 4f);
             for (int i = 1; i <= CheeseRules.CheeseLevel; i++)
             {
@@ -1172,19 +1235,31 @@ namespace GC26._2048
                 var line = CheeseUi.Rect("Item" + level, chain);
                 var lh = CheeseUi.RowGroup(line.gameObject, 18f);
                 lh.childForceExpandWidth = false;
-                line.Size(62f);
-                CheeseUi.Picture(line, "Icon", art.Item(level)).Size(62f, 62f, 0f);
-                Bind(CheeseUi.Label(line, "", 30f, CheeseArt.Ink, TextAlignmentOptions.Left), () =>
+                line.Size(72f);
+                CheeseUi.Picture(line, "Icon", art.Item(level)).Size(72f, 72f, 0f);
+                Bind(CheeseUi.Label(line, "", 32f, CheeseArt.Ink, TextAlignmentOptions.Left), () =>
                 {
                     string from = level == 1 ? loc["chain_first"]
                         : $"2 × {loc.ItemName(level - 1).ToLower()}{(level == CheeseRules.CheeseLevel ? loc["chain_last"] : "")}";
-                    return $"<b>{loc.ItemName(level)}</b>\n<size=22><color=#6e5a45>{from}</color></size>";
-                }).Size(62f, -1f, 1f);
+                    return $"<b>{loc.ItemName(level)}</b>\n<size=24><color=#6e5a45>{from}</color></size>";
+                }).Size(72f, -1f, 1f);
                 CheeseUi.Label(line, level > 1 ? "+" + CheeseRules.PointsForMerge(level - 1) : "", 34f,
-                    CheeseArt.CheeseDeep, TextAlignmentOptions.Right, true).Size(62f, 150f, 0f);
+                    CheeseArt.CheeseDeep, TextAlignmentOptions.Right, true).Size(72f, 150f, 0f);
             }
-            Btn(rules, "got_it", true, () => Show(rulesReturn));
+            RulesButtons(page2, 2, ("rules_back", false, () => ShowRulesPage(0)), ("rules_next", true, () => ShowRulesPage(2)));
 
+            var page3 = rulesPages[2] = CheeseUi.Rect("Page3", rules);
+            CheeseUi.Column(page3.gameObject, 22f);
+            page3.gameObject.AddComponent<LayoutElement>(); // its min height is set in ShowRulesPage
+            var pictures = CheeseUi.Rect("Pictures", page3);
+            CheeseUi.RowGroup(pictures.gameObject, 40f);
+            pictures.Size(200f);
+            CheeseUi.Picture(pictures, "Mouse", art.MouseRun);
+            CheeseUi.Picture(pictures, "Cat", art.Cat);
+            var text3 = Bind(CheeseUi.Label(page3, "", 34f, CheeseArt.Ink, TextAlignmentOptions.TopLeft), "rules_text_3");
+            text3.lineSpacing = 4f;
+            text3.paragraphSpacing = 16f;
+            RulesButtons(page3, 3, ("rules_back", false, () => ShowRulesPage(1)), ("got_it", true, () => Show(rulesReturn)));
             var confirm = Sheet(o, Confirm, "confirm_title");
             Bind(CheeseUi.Label(confirm, "", 40f, CheeseArt.InkDim, TextAlignmentOptions.Left), "confirm_text");
             Btn(confirm, "confirm_yes", true, () => confirmAction?.Invoke());
