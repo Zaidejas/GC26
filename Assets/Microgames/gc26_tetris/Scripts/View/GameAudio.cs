@@ -5,14 +5,19 @@ using UnityEngine;
 namespace GC26.Tetris.View
 {
     /// <summary>
-    /// Sound effects and a two-layer looping track, all synthesised at start-up. No audio files.
-    /// The second music layer is heavier drums, faded in with the level and with how full the well is.
+    /// Sound effects, synthesised at start-up, and the music.
+    /// The music is the track in Resources/gc26_tetris/gc26_tetris_music when it is there. Without it a
+    /// synthesised two-layer loop plays: the second layer is heavier drums, faded in with the level and
+    /// with how full the well is.
     /// </summary>
     public sealed class GameAudio
     {
         const int Rate = 22050;
         const string MutedKey = "gc26_tetris_Muted";
+        const string MusicTrackPath = "gc26_tetris/gc26_tetris_music";
         const float MusicVolume = 0.2f;
+        // A mastered track is denser than the synthesised loop, so it sits a little lower.
+        const float TrackVolume = 0.16f;
         // Leaves headroom: a hard drop, a clear and the music can all sound at once without clipping.
         const float EffectsVolume = 0.45f;
 
@@ -25,6 +30,9 @@ namespace GC26.Tetris.View
         bool persistMute;
         float musicLevel = 1f;
         float driveLevel;
+        // True when the music is the recorded track: it keeps its own pitch and has no drum layer.
+        readonly bool useTrack;
+        readonly float musicVolume;
 
         public bool Muted { get { return muted; } }
 
@@ -43,10 +51,14 @@ namespace GC26.Tetris.View
                 voices[i] = host.AddComponent<AudioSource>();
                 voices[i].playOnAwake = false;
             }
+            AudioClip track = Resources.Load<AudioClip>(MusicTrackPath);
+            useTrack = track != null;
+            musicVolume = useTrack ? TrackVolume : MusicVolume;
+
             music = host.AddComponent<AudioSource>();
             music.playOnAwake = false;
             music.loop = true;
-            music.clip = clips["music"];
+            music.clip = useTrack ? track : clips["music"];
             drive = host.AddComponent<AudioSource>();
             drive.playOnAwake = false;
             drive.loop = true;
@@ -56,12 +68,13 @@ namespace GC26.Tetris.View
             muted = silent || PlayerPrefs.GetInt(MutedKey, 0) == 1;
             music.mute = muted;
             drive.mute = muted;
-            music.volume = MusicVolume;
+            music.volume = musicVolume;
             drive.volume = 0f;
-            // Same length, started together and always at the same pitch, so the two layers stay in step.
             music.Play();
-            drive.Play();
-            Debug.Log("[BlockDrop] Audio ready, clips: " + clips.Count + ", muted: " + muted);
+            // Same length, started together and always at the same pitch, so the two layers stay in step.
+            if (!useTrack)
+                drive.Play();
+            Debug.Log("[BlockDrop] Audio ready, clips: " + clips.Count + ", music: " + (useTrack ? track.name : "synth") + ", muted: " + muted);
         }
 
         public void Play(string name, float volume = 1f, float pitch = 1f)
@@ -91,7 +104,10 @@ namespace GC26.Tetris.View
         {
             float target = state == GameStateForAudio.Playing ? 1f : state == GameStateForAudio.Paused ? 0.3f : 0f;
             musicLevel = Mathf.MoveTowards(musicLevel, target, deltaTime * 1.5f);
-            music.volume = MusicVolume * musicLevel;
+            music.volume = musicVolume * musicLevel;
+            // Speeding a recorded track up would raise its pitch too, so it only follows the volume.
+            if (useTrack)
+                return;
             float wantedDrive = Mathf.Clamp01(0.45f + Mathf.Min(level - 1, 8) * 0.07f + tension * 0.5f);
             driveLevel = Mathf.MoveTowards(driveLevel, wantedDrive, deltaTime * 0.5f);
             drive.volume = MusicVolume * musicLevel * driveLevel;
