@@ -23,7 +23,7 @@ namespace GC26._2048
     {
         public const string Id = "gc26_2048";
 
-        const string Pause = "pause", Settings = "settings", Rules = "rules", Confirm = "confirm", Quit = "quit", Replay = "replay",
+        const string Pause = "pause", Settings = "settings", Rules = "rules", Confirm = "confirm", Quit = "quit", Win = "win", Replay = "replay",
             Cheats = "cheats";
 
         /// <summary>The debug button and its cheats exist only in the Editor and in development builds.</summary>
@@ -73,6 +73,10 @@ namespace GC26._2048
         /// <summary>Completed level the Play again? window asks about.</summary>
         int replayLevel;
         TextMeshProUGUI replayTitle, replayText;
+        // the "Congratulations! Level complete" window, and what the map offers after it
+        TextMeshProUGUI winText;
+        int winUnlocked;
+        bool winAllDone;
         int lastScore;
 
         // ---------------- lifecycle and shell contract ----------------
@@ -181,6 +185,7 @@ namespace GC26._2048
             ["settings"] = "settings",
             ["lobby"] = "exit",
             ["yes"] = "exit", ["no"] = "close",
+            ["to_menu"] = "home",
             ["main_menu"] = "home",
             ["menu"] = "menu",
             ["close"] = "close", ["cancel"] = "close",
@@ -246,6 +251,7 @@ namespace GC26._2048
                 else if (sheets[Rules].gameObject.activeSelf) Show(rulesReturn);
                 else if (sheets[Confirm].gameObject.activeSelf) Show(confirmReturn);
                 else if (sheets[Quit].gameObject.activeSelf) Show(quitReturn);
+                else if (sheets[Win].gameObject.activeSelf) ContinueAfterWin();
                 else if (sheets[Replay].gameObject.activeSelf) Show(null);
                 else if (sheets.TryGetValue(Cheats, out var cheats) && cheats.gameObject.activeSelf) Show(null);
                 return;
@@ -325,9 +331,15 @@ namespace GC26._2048
         /// <summary>The game is over: a moment later the level map opens and shows how the level went.</summary>
         void EndGame()
         {
+            winUnlocked = 0;
+            winAllDone = false;
             if (session.Won)
             {
-                storage.LevelsDone = CheeseLevels.AfterWin(storage.LevelsDone, session.Level);
+                int before = storage.LevelsDone;
+                storage.LevelsDone = CheeseLevels.AfterWin(before, session.Level);
+                int after = storage.LevelsDone;
+                if (after > before && after < CheeseLevels.Count) winUnlocked = after + 1; // this win opened a level
+                winAllDone = after >= CheeseLevels.Count && before < CheeseLevels.Count;
                 if (CheeseLevels.IsBetter(true, session.Score, storage.LevelBest(session.Level)))
                     storage.SetLevelBest(session.Level, session.Score);
             }
@@ -489,10 +501,41 @@ namespace GC26._2048
         {
             yield return new WaitForSecondsRealtime(0.6f); // the last move is seen before the map opens
             resultsLater = null;
-            ShowMap();
             bool won = session.Won;
+            if (won)
+            {
+                // a win stays on the field under the Congratulations window; the player goes on when ready
+                winText.text = WinText();
+                Show(Win);
+                sound.Play(CheeseSound.Fanfare);
+                yield break;
+            }
+            ShowMap();
             StartCoroutine(Toast(LevelOutcome(), won ? art.Item(CheeseRules.CheeseLevel) : art.MouseRun, mapScreen, 5f));
             sound.Play(won ? CheeseSound.Fanfare : CheeseSound.Beep);
+        }
+
+        /// <summary>The text of the Congratulations window: the level, why it is complete, points and records.</summary>
+        string WinText()
+        {
+            string text = string.Format(loc["level_won"], session.Level) + "\n" + loc["won_reason"] + "\n" +
+                          string.Format(loc["win_points"], session.Score);
+            if (session.Score > recordAtStart && session.Score > 0) text += "\n" + loc["new_record"];
+            else if (levelBestAtStart > 0 && session.Score > levelBestAtStart)
+                text += "\n" + string.Format(loc["new_level_best"], session.Score);
+            return text;
+        }
+
+        /// <summary>"Continue" in the Congratulations window: the map, with the level this win opened offered.</summary>
+        void ContinueAfterWin()
+        {
+            ShowMap();
+            if (winUnlocked > 0)
+                StartCoroutine(Toast(string.Format(loc["level_opened"], winUnlocked), art.Item(CheeseRules.CheeseLevel), mapScreen));
+            else if (winAllDone)
+                StartCoroutine(Toast(loc["all_levels_done"], art.Item(CheeseRules.CheeseLevel), mapScreen));
+            winUnlocked = 0;
+            winAllDone = false;
         }
 
         /// <summary>How the level went, shown on the map: complete or not, why, and a new record.</summary>
@@ -1161,6 +1204,14 @@ namespace GC26._2048
             replayText = CheeseUi.Label(replay, "", 40f, CheeseArt.InkDim, TextAlignmentOptions.Left);
             Btn(replay, "play_again", true, () => StartLevel(replayLevel));
             Btn(replay, "cancel", false, () => Show(null));
+
+            // after a won level, over the finished field
+            var win = Sheet(o, Win, "win_title");
+            win.GetChild(0).GetComponent<TextMeshProUGUI>().alignment = TextAlignmentOptions.Center;
+            CheeseUi.Picture(win, "Cheese", art.Item(CheeseRules.CheeseLevel)).Size(200f);
+            winText = CheeseUi.Label(win, "", 40f, CheeseArt.InkDim, TextAlignmentOptions.Center);
+            Btn(win, "continue", true, ContinueAfterWin);
+            Btn(win, "to_menu", false, ShowTitle);
 
             if (DebugTools)
             {
