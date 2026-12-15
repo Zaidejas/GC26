@@ -123,7 +123,9 @@ namespace GC26.Tetris.View
 
         public static Dictionary<string, float[]> BuildAllSounds()
         {
+            // The effects and the music each have their own seed, so reworking one never changes the other.
             var random = new System.Random(4242);
+            var musicRandom = new System.Random(2424);
             return new Dictionary<string, float[]>
             {
                 { "move", BuildMove(random) },
@@ -131,171 +133,363 @@ namespace GC26.Tetris.View
                 { "hold", BuildHold(random) },
                 { "lock", BuildLock(random) },
                 { "harddrop", BuildHardDrop(random) },
-                { "clear1", BuildClear(new[] { 523f, 784f }, null, 0.65f, random) },
-                { "clear2", BuildClear(new[] { 523f, 659f, 1047f }, null, 0.72f, random) },
-                { "clear3", BuildClear(new[] { 523f, 659f, 784f, 1047f, 1319f }, null, 0.8f, random) },
-                { "clear4", BuildClear(new[] { 523f, 659f, 784f, 1047f, 1319f, 1568f, 2093f }, new[] { 1047f, 1319f, 1568f }, 0.9f, random) },
-                { "levelup", BuildLevelUp() },
+                { "clear1", BuildClear(1, random) },
+                { "clear2", BuildClear(2, random) },
+                { "clear3", BuildClear(3, random) },
+                { "clear4", BuildClear(4, random) },
+                { "levelup", BuildLevelUp(random) },
                 { "gameover", BuildGameOver(random) },
                 { "bomb", BuildBomb(random) },
                 { "zap", BuildZap(random) },
                 { "bothit", BuildBotHit(random) },
                 { "botdown", BuildBotDown(random) },
-                { "coin", Done(Echo(Arp(new[] { 1319f, 1976f }, 0.045f, 0.12f, Wave.Square, 0.05f), 0.11f, 0.35f, 2), 0.42f) },
-                { "music", BuildMusic(false, random) },
-                { "musicdrive", BuildMusic(true, random) },
+                { "coin", BuildCoin() },
+                { "music", BuildMusic(false, musicRandom) },
+                { "musicdrive", BuildMusic(true, musicRandom) },
             };
         }
 
         // --- effects --------------------------------------------------------------------------
+        // All in C major, like the music, and with a sub or a short room where a sound should feel big.
 
-        // A tiny digital tick: a high blip and a breath of bright noise.
+        // A soft, woody tick. It plays on every step, so it stays short and quiet.
         static float[] BuildMove(System.Random random)
         {
-            float[] data = Sweep(0.03f, 2100f, 1700f, Wave.Sine, 0.008f, 0f, 0f, random);
-            Mix(data, HighPass(Sweep(0.02f, 1f, 1f, Wave.Sine, 0.005f, 1f, 0f, random)), 0, 0.35f);
-            return Done(data, 0.28f);
+            float[] data = Envelope(Filter(Noise(0.035f, random), 2400f, 1900f, 6f, Pass.Band), 0.0005f, 0.006f);
+            AddTone(data, 0, 0.035f, 1250f, 0.5f, Wave.Sine, 0.008f, false);
+            return Done(data, 0.22f);
         }
 
-        // A filtered saw "zip" up, crushed a little for a digital edge.
+        // A quick flick: a filtered saw chirping up a fifth over a breath of air.
         static float[] BuildRotate(System.Random random)
         {
-            float[] data = Sweep(0.07f, 380f, 1900f, Wave.Saw, 0.035f, 0f, 0.3f, random);
-            LowPass(data, 4500f);
-            return Done(Crush(data, 2, 24), 0.38f);
+            float[] data = Filter(Sweep(0.065f, 520f, 780f, Wave.Saw, 0.028f, 0f, 0.2f, random), 1200f, 4500f, 2.5f, Pass.Low);
+            Mix(data, Envelope(Filter(Noise(0.065f, random), 2500f, 6000f, 1.5f, Pass.Band), 0.015f, 0.015f), 0, 0.35f);
+            return Done(data, 0.32f);
         }
 
-        // A short noise whoosh rising into a two-note bleep.
+        // A swap, and the click of every menu: a short rising whoosh into two glassy notes in a small room.
         static float[] BuildHold(System.Random random)
         {
-            var data = new float[(int)(0.2f * Rate)];
-            float smooth = 0f;
-            int whoosh = (int)(0.08f * Rate);
-            for (int i = 0; i < whoosh; i++)
+            var data = new float[Samples(0.22f)];
+            float[] whoosh = Filter(Noise(0.07f, random), 700f, 5000f, 2f, Pass.Band);
+            for (int i = 0; i < whoosh.Length; i++)
             {
-                float share = (float)i / whoosh;
-                smooth += Mathf.Lerp(0.05f, 0.7f, share) * (((float)random.NextDouble() * 2f - 1f) - smooth);
-                data[i] += smooth * share * 0.5f;
+                float share = (float)i / whoosh.Length;
+                whoosh[i] *= share * share;
             }
-            AddTone(data, whoosh - (int)(0.01f * Rate), 0.11f, 880f, 0.55f, Wave.Square, 0.04f, false, 0f, 3500f);
-            AddTone(data, whoosh + (int)(0.03f * Rate), 0.09f, 1320f, 0.45f, Wave.Square, 0.035f, false, 0f, 3500f);
-            return Done(data, 0.45f);
+            Mix(data, whoosh, 0, 0.45f);
+            int at = Samples(0.05f);
+            AddBell(data, at, 0.14f, 1319f, 0.5f, 2f, 1.5f, 0.05f);
+            AddBell(data, at + Samples(0.045f), 0.12f, 1976f, 0.4f, 2f, 1.2f, 0.05f);
+            return Done(Reverb(data, 0.25f, 0.2f), 0.42f);
         }
 
-        // A tight 808-style thump.
+        // A tight, satisfying thump: a short kick with a woody knock and a click on top.
         static float[] BuildLock(System.Random random)
         {
-            float[] data = Sweep(0.12f, 260f, 62f, Wave.Sine, 0.045f, 0f, 0.9f, random);
-            Mix(data, HighPass(Sweep(0.015f, 1f, 1f, Wave.Sine, 0.004f, 1f, 0f, random)), 0, 0.4f);
-            return Done(data, 0.6f);
+            float[] data = Sweep(0.11f, 220f, 70f, Wave.Sine, 0.04f, 0f, 0.8f, random);
+            Mix(data, Envelope(Filter(Noise(0.05f, random), 900f, 600f, 3f, Pass.Band), 0.0005f, 0.012f), 0, 0.6f);
+            Mix(data, Envelope(Filter(Noise(0.01f, random), 4000f, 4000f, 0.7f, Pass.High), 0.0002f, 0.002f), 0, 0.3f);
+            return Done(data, 0.55f);
         }
 
-        // A heavy 808 hit with a long sub, a noise impact and a clap on top.
+        // A slam: a heavy driven sub under a noise crack, a clap and a metal clank, the top in a short room.
         static float[] BuildHardDrop(System.Random random)
         {
-            float[] data = Sweep(0.42f, 210f, 40f, Wave.Sine, 0.14f, 0f, 1.3f, random);
-            Mix(data, Sweep(0.2f, 1f, 1f, Wave.Sine, 0.05f, 1f, 0f, random, 0.3f), 0, 0.6f);
-            var clap = new float[(int)(0.15f * Rate)];
-            Clap(clap, 0, 0.5f, random);
-            Mix(data, clap, 0, 1f);
-            return Done(data, 0.95f);
+            var top = new float[Samples(0.3f)];
+            Mix(top, Envelope(Filter(Noise(0.25f, random), 5500f, 500f, 1.2f, Pass.Low), 0.0005f, 0.045f), 0, 0.9f);
+            Clap(top, 0, 0.45f, random);
+            AddBell(top, 0, 0.3f, 420f, 0.2f, 2.76f, 2f, 0.05f);
+            AddBell(top, 0, 0.25f, 1130f, 0.1f, 1.41f, 1.5f, 0.04f);
+            top = Reverb(top, 0.45f, 0.25f);
+            Mix(top, Sweep(0.5f, 170f, 38f, Wave.Sine, 0.16f, 0f, 1.4f, random), 0, 1.2f);
+            return Done(top, 0.95f);
         }
 
-        // A kick for punch, a fast saw-and-square run, and for big clears a shimmer and a held chord.
-        static float[] BuildClear(float[] run, float[] chord, float gain, System.Random random)
+        /// <summary>
+        /// Line clears grow with the lines: a longer run of supersaw plucks with a bell on each, a louder rising
+        /// sweep, and from two lines a held chord. Four lines are a short "drop": a wide chord, a sub and a crash.
+        /// </summary>
+        static float[] BuildClear(int lines, System.Random random)
         {
-            const float Spacing = 0.035f;
-            float tail = chord != null ? 0.55f : 0.22f;
-            var data = new float[(int)((Spacing * run.Length + tail + 0.05f) * Rate)];
-            Mix(data, Sweep(0.15f, 150f, 50f, Wave.Sine, 0.05f, 0f, 0.6f, random), 0, 0.7f);
+            float[][] runs =
+            {
+                new[] { 523f, 784f, 1047f },
+                new[] { 523f, 659f, 784f, 1047f },
+                new[] { 523f, 659f, 784f, 1047f, 1319f, 1568f },
+                new[] { 523f, 659f, 784f, 1047f, 1319f, 1568f, 2093f, 2637f },
+            };
+            float[] run = runs[lines - 1];
+            const float Spacing = 0.038f;
+            int end = Samples(Spacing * run.Length);
+            float tail = lines == 4 ? 1.25f : lines >= 2 ? 0.35f : 0.2f;
+            var top = new float[end + Samples(tail)];
+
+            float[] sweep = Filter(Noise(Spacing * run.Length + 0.05f, random), 900f, 6000f, 1.8f, Pass.Band);
+            for (int i = 0; i < sweep.Length; i++)
+            {
+                float share = (float)i / sweep.Length;
+                sweep[i] *= share * share;
+            }
+            Mix(top, sweep, 0, 0.12f + 0.08f * lines);
             for (int n = 0; n < run.Length; n++)
             {
-                int start = (int)(n * Spacing * Rate);
-                AddTone(data, start, 0.2f, run[n], 0.45f, Wave.Saw, 0.07f, false);
-                AddTone(data, start, 0.2f, run[n] * 2f, 0.15f, Wave.Square, 0.04f, false);
+                int start = Samples(n * Spacing);
+                AddTone(top, start, 0.16f, run[n], 0.35f, Wave.SuperSaw, 0.05f, false, 0f, 4200f);
+                AddBell(top, start, 0.16f, run[n], 0.14f, 3f, 0.8f, 0.04f);
             }
-            if (run.Length >= 5)
-                Mix(data, Sweep(0.45f, 1f, 1f, Wave.Sine, 0.16f, 1f, 0f, random, 0.9f), 0, 0.12f);
-            if (chord != null)
+            if (lines >= 2)
             {
-                int start = (int)(run.Length * Spacing * Rate);
+                float[] chord = lines == 4 ? new[] { 523f, 784f, 1047f, 1319f, 1568f } : new[] { 1047f, 1319f, 1568f };
                 foreach (float note in chord)
-                    AddTone(data, start, tail, note, 0.3f, Wave.Square, 0.22f, false, 0.012f);
+                    AddTone(top, end, tail, note, lines == 4 ? 0.2f : 0.22f, Wave.SuperSaw, Mathf.Min(tail * 0.35f, 0.3f), false, 0.01f, 4500f);
+                AddBell(top, end, tail, 2093f, 0.12f, 2f, 1f, Mathf.Min(tail * 0.3f, 0.25f));
             }
-            return Done(data, gain);
+            if (lines == 4)
+                Crash(top, end, 0.25f, random);
+
+            float[] data = Reverb(top, 0.6f, 0.22f + 0.04f * lines);
+            Mix(data, Sweep(0.18f, 160f, 48f, Wave.Sine, 0.06f, 0f, 0.8f, random), 0, 0.7f);
+            if (lines == 4)
+                Mix(data, Sweep(0.6f, 110f, 40f, Wave.Sine, 0.22f, 0f, 1.2f, random), end, 0.9f);
+            return Done(data, new[] { 0.62f, 0.7f, 0.8f, 0.92f }[lines - 1]);
         }
 
-        static float[] BuildLevelUp()
+        // A climb: a riser under a fast supersaw arpeggio, landing on a wide chord with a kick.
+        static float[] BuildLevelUp(System.Random random)
         {
-            float[] run = { 523f, 659f, 784f, 1047f, 1319f, 1568f };
-            const float Spacing = 0.045f;
-            var data = new float[(int)((Spacing * run.Length + 0.6f) * Rate)];
+            float[] run = { 523f, 659f, 784f, 1047f, 1319f, 1568f, 2093f };
+            const float Spacing = 0.04f;
+            int end = Samples(Spacing * run.Length);
+            var top = new float[end + Samples(0.6f)];
+            float[] riser = Filter(Noise(Spacing * run.Length, random), 800f, 6000f, 1.5f, Pass.Band);
+            for (int i = 0; i < riser.Length; i++)
+            {
+                float share = (float)i / riser.Length;
+                riser[i] *= share * share;
+            }
+            Mix(top, riser, 0, 0.35f);
             for (int n = 0; n < run.Length; n++)
-                AddTone(data, (int)(n * Spacing * Rate), 0.16f, run[n], 0.5f, Wave.Square, 0.05f, false);
-            int end = (int)(run.Length * Spacing * Rate);
-            foreach (float note in new[] { 1047f, 1319f, 1568f })
-                AddTone(data, end, 0.55f, note, 0.32f, Wave.Saw, 0.2f, false, 0.015f);
+            {
+                int start = Samples(n * Spacing);
+                AddTone(top, start, 0.14f, run[n], 0.38f, Wave.SuperSaw, 0.045f, false, 0f, 4000f);
+                AddBell(top, start, 0.12f, run[n], 0.12f, 2f, 0.8f, 0.035f);
+            }
+            foreach (float note in new[] { 1047f, 1319f, 1568f, 2093f })
+                AddTone(top, end, 0.6f, note, 0.2f, Wave.SuperSaw, 0.25f, false, 0.012f, 5000f);
+            float[] data = Reverb(top, 0.6f, 0.3f);
+            Mix(data, Sweep(0.2f, 150f, 45f, Wave.Sine, 0.07f, 0f, 0.8f, random), end, 0.6f);
             return Done(data, 0.75f);
         }
 
+        // A power-down: three falling plucks, then a minor chord slowing to a stop like a tape, over a sub.
         static float[] BuildGameOver(System.Random random)
         {
-            float[] notes = { 392f, 349f, 311f, 262f, 196f };
-            const float Spacing = 0.17f;
-            var data = new float[(int)((Spacing * notes.Length + 0.9f) * Rate)];
-            for (int n = 0; n < notes.Length; n++)
-            {
-                bool last = n == notes.Length - 1;
-                AddTone(data, (int)(n * Spacing * Rate), last ? 0.9f : 0.22f, notes[n], 0.5f, Wave.Saw, last ? 0.35f : 0.09f, false, last ? 0.02f : 0f);
-            }
-            Mix(data, Sweep(0.6f, 120f, 30f, Wave.Sine, 0.2f, 0f, 0.8f, random), (int)((notes.Length - 1) * Spacing * Rate), 0.7f);
+            float[] plucks = { 659f, 523f, 440f };
+            const float Spacing = 0.14f;
+            int dive = Samples(Spacing * plucks.Length);
+            var top = new float[dive + Samples(1.2f)];
+            for (int n = 0; n < plucks.Length; n++)
+                AddTone(top, Samples(n * Spacing), 0.2f, plucks[n], 0.45f, Wave.SuperSaw, 0.07f, false, 0f, 3000f);
+            var chord = new float[Samples(1.1f)];
+            foreach (float note in new[] { 220f, 262f, 330f })
+                Mix(chord, Sweep(1.1f, note, note / 6f, Wave.SuperSaw, 0.5f, 0f, 0.3f, random), 0, 0.4f);
+            Mix(top, Filter(chord, 4000f, 250f, 1.5f, Pass.Low), dive, 1f);
+            float[] data = Reverb(top, 0.7f, 0.3f);
+            Mix(data, Sweep(0.8f, 110f, 30f, Wave.Sine, 0.25f, 0f, 1f, random), dive, 0.8f);
             return Done(data, 0.75f);
         }
 
-        // A drop impact: distorted sub boom, a falling noise sweep and a crash.
+        // An explosion: a sharp crack, crackling debris and a long rumble that darkens, in a room, over a driven sub.
         static float[] BuildBomb(System.Random random)
         {
-            float[] data = Sweep(1f, 95f, 26f, Wave.Sine, 0.32f, 0f, 1.6f, random);
-            int length = data.Length;
-            float smooth = 0f;
-            for (int i = 0; i < length; i++)
-            {
-                float share = (float)i / length;
-                smooth += Mathf.Lerp(0.8f, 0.02f, share) * (((float)random.NextDouble() * 2f - 1f) - smooth);
-                data[i] += smooth * (1f - share) * (1f - share) * 1.1f;
-            }
-            Mix(data, HighPass(Sweep(0.6f, 1f, 1f, Wave.Sine, 0.18f, 1f, 0f, random)), 0, 0.5f);
+            var top = new float[Samples(1.2f)];
+            Mix(top, Envelope(Filter(Noise(0.08f, random), 3000f, 1500f, 0.8f, Pass.High), 0.0003f, 0.012f), 0, 1f);
+            float[] rumble = Envelope(Filter(Noise(1.2f, random), 2500f, 120f, 0.9f, Pass.Low), 0.004f, 0.3f);
+            Mix(top, Saturate(rumble, 3f), 0, 0.9f);
+            Mix(top, Filter(Debris(1f, 0.004f, random), 3000f, 1500f, 1.5f, Pass.Band), Samples(0.03f), 0.6f);
+            float[] data = Reverb(top, 0.8f, 0.25f);
+            Mix(data, Sweep(1f, 110f, 28f, Wave.Sine, 0.3f, 0f, 1.8f, random), 0, 1.3f);
             return Done(data, 1f);
         }
 
-        // A laser shot: a fast falling saw, bit-crushed, with a bright crackle.
+        // Lightning: a gated electric crackle, a falling laser and a short snap of sub.
         static float[] BuildZap(System.Random random)
         {
-            float[] data = Sweep(0.3f, 2600f, 110f, Wave.Saw, 0.09f, 0f, 0.6f, random, 1f, 0.25f);
-            Mix(data, Sweep(0.3f, 5200f, 220f, Wave.Square, 0.05f, 0f, 0f, random), 0, 0.25f);
-            Mix(data, HighPass(Sweep(0.18f, 1f, 1f, Wave.Sine, 0.04f, 1f, 0f, random)), 0, 0.4f);
-            return Done(Crush(data, 3, 16), 0.9f);
+            float[] crackle = Noise(0.3f, random);
+            for (int i = 0, on = 1; i < crackle.Length; on = 1 - on)
+            {
+                int run = random.Next(Samples(0.002f), Samples(0.015f));
+                for (int k = 0; k < run && i < crackle.Length; k++, i++)
+                    crackle[i] *= on == 1 ? 1f : 0.05f;
+            }
+            float[] data = Envelope(Filter(crackle, 2000f, 1200f, 0.8f, Pass.High), 0.001f, 0.08f);
+            Mix(data, Sweep(0.28f, 2800f, 140f, Wave.Saw, 0.08f, 0f, 0.6f, random, 1f, 0.2f), 0, 0.5f);
+            Mix(data, Sweep(0.15f, 100f, 40f, Wave.Sine, 0.05f, 0f, 1f, random), 0, 0.6f);
+            return Done(data, 0.88f);
         }
 
-        // A punchy kick with a clap and a short wobble of bass.
+        // A punch: a kick, a snappy crack and a short metallic ring.
         static float[] BuildBotHit(System.Random random)
         {
-            float[] data = Sweep(0.16f, 240f, 60f, Wave.Sine, 0.05f, 0f, 1f, random);
-            var clap = new float[(int)(0.12f * Rate)];
-            Clap(clap, 0, 0.45f, random);
-            Mix(data, clap, 0, 1f);
-            Mix(data, Sweep(0.12f, 110f, 80f, Wave.Saw, 0.05f, 0f, 0.5f, random), 0, 0.3f);
+            float[] data = Sweep(0.18f, 240f, 60f, Wave.Sine, 0.05f, 0f, 1f, random);
+            Mix(data, Envelope(Filter(Noise(0.12f, random), 1800f, 1200f, 0.8f, Pass.High), 0.0005f, 0.03f), 0, 0.7f);
+            AddBell(data, 0, 0.18f, 620f, 0.25f, 1.41f, 2f, 0.04f);
             return Done(data, 0.8f);
         }
 
-        // A supersaw diving down an octave and more, then a sub impact.
+        // The bot falls: a supersaw chord diving like a tape stop, then the explosion and a crash.
         static float[] BuildBotDown(System.Random random)
         {
-            float[] data = Sweep(0.8f, 880f, 70f, Wave.SuperSaw, 0.28f, 0f, 0.6f, random);
-            LowPass(data, 5000f);
-            Mix(data, Sweep(0.75f, 90f, 28f, Wave.Sine, 0.22f, 0f, 1.4f, random), (int)(0.1f * Rate), 1.1f);
-            Mix(data, Sweep(0.5f, 1f, 1f, Wave.Sine, 0.12f, 1f, 0f, random, 0.15f), (int)(0.1f * Rate), 0.7f);
+            var data = new float[Samples(1.6f)];
+            foreach (float note in new[] { 440f, 523f, 659f })
+                Mix(data, Sweep(0.5f, note, note / 5f, Wave.SuperSaw, 0.25f, 0f, 0.4f, random), 0, 0.35f);
+            Filter(data, 5000f, 400f, 1.5f, Pass.Low);
+            int boom = Samples(0.2f);
+            Mix(data, BuildBomb(random), boom, 1f);
+            Crash(data, boom, 0.18f, random);
             return Done(data, 1f);
+        }
+
+        // A coin: two bright notes, a square with a bell on top, in a small room.
+        static float[] BuildCoin()
+        {
+            var data = new float[Samples(0.3f)];
+            AddTone(data, 0, 0.06f, 1319f, 0.3f, Wave.Square, 0.04f, false);
+            AddBell(data, 0, 0.06f, 1319f, 0.3f, 3f, 1f, 0.03f);
+            int second = Samples(0.055f);
+            AddTone(data, second, 0.24f, 1976f, 0.3f, Wave.Square, 0.07f, false);
+            AddBell(data, second, 0.24f, 1976f, 0.35f, 2f, 1.2f, 0.08f);
+            return Done(Reverb(data, 0.3f, 0.2f), 0.42f);
+        }
+
+        // --- effect building blocks -----------------------------------------------------------
+
+        enum Pass { Low, Band, High }
+
+        static int Samples(float seconds)
+        {
+            return (int)(seconds * Rate);
+        }
+
+        static float[] Noise(float seconds, System.Random random)
+        {
+            var data = new float[Samples(seconds)];
+            for (int i = 0; i < data.Length; i++)
+                data[i] = (float)random.NextDouble() * 2f - 1f;
+            return data;
+        }
+
+        /// <summary>
+        /// A resonant state-variable filter, run twice per sample to stay stable on high cutoffs. The cutoff glides
+        /// exponentially from → to over the sound; a q above 1 rings at the cutoff.
+        /// </summary>
+        static float[] Filter(float[] data, float from, float to, float q, Pass mode)
+        {
+            float low = 0f, band = 0f, high = 0f, damping = 1f / Mathf.Max(0.5f, q);
+            for (int i = 0; i < data.Length; i++)
+            {
+                float cutoff = Mathf.Min(from * Mathf.Pow(to / from, (float)i / data.Length), Rate * 0.3f);
+                float f = 2f * Mathf.Sin(Mathf.PI * cutoff / (2f * Rate));
+                for (int pass = 0; pass < 2; pass++)
+                {
+                    low += f * band;
+                    high = data[i] - low - damping * band;
+                    band += f * high;
+                }
+                data[i] = mode == Pass.Low ? low : mode == Pass.Band ? band : high;
+            }
+            return data;
+        }
+
+        /// <summary>A linear rise over attack seconds, then an exponential fall that reaches silence at the end.</summary>
+        static float[] Envelope(float[] data, float attack, float decay)
+        {
+            for (int i = 0; i < data.Length; i++)
+            {
+                float t = i / (float)Rate;
+                data[i] *= Mathf.Clamp01(t / attack) * Mathf.Exp(-Mathf.Max(0f, t - attack) / decay) * (1f - (float)i / data.Length);
+            }
+            return data;
+        }
+
+        static float[] Saturate(float[] data, float drive)
+        {
+            float norm = (float)Math.Tanh(drive);
+            for (int i = 0; i < data.Length; i++)
+                data[i] = (float)Math.Tanh(data[i] * drive) / norm;
+            return data;
+        }
+
+        /// <summary>Sparse tiny bursts of noise, thinning out over time, like debris landing.</summary>
+        static float[] Debris(float seconds, float chance, System.Random random)
+        {
+            var data = new float[Samples(seconds)];
+            int burst = Samples(0.003f);
+            for (int i = 0; i < data.Length - burst; i++)
+            {
+                float share = (float)i / data.Length;
+                if (random.NextDouble() >= chance * (1f - share) * (1f - share))
+                    continue;
+                float gain = 0.3f + 0.7f * (float)random.NextDouble();
+                for (int k = 0; k < burst; k++)
+                    data[i + k] += gain * ((float)random.NextDouble() * 2f - 1f) * (1f - (float)k / burst);
+            }
+            return data;
+        }
+
+        /// <summary>A bell or glassy pluck by frequency modulation: the brightness fades faster than the note.</summary>
+        static void AddBell(float[] data, int start, float seconds, float frequency, float gain, float ratio, float index, float decay)
+        {
+            int length = Samples(seconds);
+            for (int i = 0; i < length && start + i < data.Length; i++)
+            {
+                float t = i / (float)Rate;
+                float fade = Mathf.Exp(-t / decay);
+                double modulator = index * fade * fade * Math.Sin(2.0 * Math.PI * frequency * ratio * t);
+                float envelope = Mathf.Clamp01(i / (0.001f * Rate)) * fade * (1f - (float)i / length);
+                data[start + i] += gain * envelope * (float)Math.Sin(2.0 * Math.PI * frequency * t + modulator);
+            }
+        }
+
+        /// <summary>
+        /// A small, slightly dark room (four combs, then two all-passes), mixed under the dry sound. The result is
+        /// longer by the tail, which fades to silence.
+        /// </summary>
+        static float[] Reverb(float[] data, float tail, float mix)
+        {
+            var result = new float[data.Length + Samples(tail)];
+            var wet = new float[result.Length];
+            foreach (int delay in new[] { 558, 594, 638, 678 })
+            {
+                var buffer = new float[delay];
+                float feedback = Mathf.Pow(0.001f, delay / (tail * Rate)), store = 0f;
+                for (int i = 0; i < result.Length; i++)
+                {
+                    float output = buffer[i % delay];
+                    store = output * 0.7f + store * 0.3f;
+                    buffer[i % delay] = (i < data.Length ? data[i] : 0f) + store * feedback;
+                    wet[i] += output * 0.25f;
+                }
+            }
+            foreach (int delay in new[] { 278, 220 })
+            {
+                var buffer = new float[delay];
+                for (int i = 0; i < wet.Length; i++)
+                {
+                    float delayed = buffer[i % delay], input = wet[i];
+                    buffer[i % delay] = input + delayed * 0.5f;
+                    wet[i] = delayed - input;
+                }
+            }
+            int fade = Samples(0.03f);
+            for (int i = 0; i < result.Length; i++)
+            {
+                float sample = (i < data.Length ? data[i] : 0f) + wet[i] * mix;
+                result[i] = sample * Mathf.Clamp01((result.Length - i) / (float)fade);
+            }
+            return result;
         }
 
         // --- music ----------------------------------------------------------------------------
@@ -542,14 +736,6 @@ namespace GC26.Tetris.View
             return data;
         }
 
-        static float[] Arp(float[] notes, float spacing, float ring, Wave wave, float decay)
-        {
-            var data = new float[(int)((spacing * notes.Length + ring) * Rate)];
-            for (int n = 0; n < notes.Length; n++)
-                AddTone(data, (int)(n * spacing * Rate), ring, notes[n], 1f, wave, decay, false);
-            return data;
-        }
-
         /// <param name="cutoff">A low-pass filter in hertz that closes as the note fades, for a pluck; 0 leaves the tone bright.</param>
         static void AddTone(float[] data, int start, float seconds, float frequency, float gain, Wave wave, float decay, bool wrap,
             float vibrato = 0f, float cutoff = 0f)
@@ -601,45 +787,6 @@ namespace GC26.Tetris.View
                 state += a * (data[i] - state);
                 data[i] = state;
             }
-        }
-
-        /// <summary>Bit-crusher: holds each sample for a few steps and rounds it to a few levels, for a digital grit.</summary>
-        static float[] Crush(float[] data, int hold, int levels)
-        {
-            float max = 0.0001f;
-            foreach (float sample in data)
-                max = Mathf.Max(max, Mathf.Abs(sample));
-            float held = 0f;
-            for (int i = 0; i < data.Length; i++)
-            {
-                if (i % hold == 0)
-                    held = Mathf.Round(data[i] / max * levels) / levels * max;
-                data[i] = held;
-            }
-            return data;
-        }
-
-        /// <summary>Repeats the sound a few times, each quieter, like a delay pedal.</summary>
-        static float[] Echo(float[] data, float delay, float feedback, int repeats)
-        {
-            int step = (int)(delay * Rate);
-            var result = new float[data.Length + step * repeats];
-            float gain = 1f;
-            for (int r = 0; r <= repeats; r++, gain *= feedback)
-                Mix(result, data, r * step, gain);
-            return result;
-        }
-
-        static float[] HighPass(float[] data)
-        {
-            float previous = 0f;
-            for (int i = 0; i < data.Length; i++)
-            {
-                float current = data[i];
-                data[i] = current - previous;
-                previous = current;
-            }
-            return data;
         }
 
         static float[] Done(float[] data, float peak)
