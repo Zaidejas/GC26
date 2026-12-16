@@ -18,11 +18,15 @@ namespace GC26.Tetris
         const float OverItemWidth = 9f;
         const float OverItemHeight = 1.3f;
 
-        enum OverItem { Again, Menu }
+        enum OverItem { Again, Menu, Lobby }
 
-        static readonly OverItem[] OverItems = { OverItem.Again, OverItem.Menu };
+        static readonly OverItem[] StandaloneOverItems = { OverItem.Again, OverItem.Menu };
+        static readonly OverItem[] ShellOverItems = { OverItem.Again, OverItem.Menu, OverItem.Lobby };
 
-        readonly float[] overGlow = new float[OverItems.Length];
+        /// <summary>Inside the GC26 shell the game-over screen also has Lobby.</summary>
+        OverItem[] OverItems { get { return exitToShell != null ? ShellOverItems : StandaloneOverItems; } }
+
+        readonly float[] overGlow = new float[ShellOverItems.Length];
         int overIndex;
         float gameOverAge;
         Vector2 lastPlayMouse;
@@ -197,14 +201,18 @@ namespace GC26.Tetris
                 return;
 
             Debug.Log("[BlockDrop] Game over: " + OverItems[overIndex]);
-            if (OverItems[overIndex] == OverItem.Again)
+            switch (OverItems[overIndex])
             {
-                StartNewGame();
-                gameAudio.Play("hold");
-            }
-            else
-            {
-                BackToMenu();
+                case OverItem.Again:
+                    StartNewGame();
+                    gameAudio.Play("hold");
+                    break;
+                case OverItem.Lobby:
+                    LeaveToLobby();
+                    break;
+                default:
+                    BackToMenu();
+                    break;
             }
         }
 
@@ -214,7 +222,9 @@ namespace GC26.Tetris
             bool hardcoreMode = game.Mode == GameMode.Hardcore;
             for (int i = 0; i < OverItems.Length; i++)
             {
-                string text = OverItems[i] == OverItem.Again ? (battleMode ? T("Новый бой", "New battle") : hardcoreMode ? T("Ещё раз", "Again") : T("Новая игра", "New game")) : T("В меню", "Menu");
+                OverItem item = OverItems[i];
+                string text = item == OverItem.Again ? (battleMode ? T("Новый бой", "New battle") : hardcoreMode ? T("Ещё раз", "Again") : T("Новая игра", "New game"))
+                            : item == OverItem.Lobby ? LobbyText : T("В меню", "Menu");
                 DrawButton(text, null, OverTopY - i * OverStepY, OverItemWidth, OverItemHeight, overGlow[i], TitleColors[i], unit);
             }
         }

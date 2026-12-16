@@ -11,7 +11,7 @@ namespace GC26.Tetris
     /// </summary>
     public sealed partial class TetrisGame
     {
-        enum GameQuestion { None, Restart, Menu }
+        enum GameQuestion { None, Restart, Menu, Lobby }
 
         GameQuestion gameQuestion;
         bool questionFromPlay;
@@ -46,6 +46,10 @@ namespace GC26.Tetris
             {
                 StartNewGame();
                 gameAudio.Play("hold");
+            }
+            else if (question == GameQuestion.Lobby)
+            {
+                LeaveToLobby();
             }
             else
             {
@@ -93,10 +97,13 @@ namespace GC26.Tetris
 
             bool restart = gameQuestion == GameQuestion.Restart;
             Label(T("Вы уверены?", "Are you sure?"), 0f, cy + 3.2f, unit, 0.85f, TextAnchor.MiddleCenter, accent);
+            bool lobby = gameQuestion == GameQuestion.Lobby;
             Label(restart ? T("Начать заново? Текущая партия пропадёт.", "Restart? This game will be lost.")
+                          : lobby ? T("Выйти в Lobby GC26? Текущая партия пропадёт.", "Leave for the GC26 Lobby? This game will be lost.")
                           : T("Выйти в меню? Текущая партия пропадёт.", "Leave for the menu? This game will be lost."),
                 0f, cy + 2.05f, unit, 0.44f, TextAnchor.MiddleCenter, Bright);
-            DrawButton(restart ? T("Да, заново", "Yes, restart") : T("Да, в меню", "Yes, to the menu"), null, QuestionTopY, 10f, 1.5f, questionGlow[0], 5, unit);
+            string yes = restart ? T("Да, заново", "Yes, restart") : lobby ? T("Да, в Lobby", "Yes, to Lobby") : T("Да, в меню", "Yes, to the menu");
+            DrawButton(yes, null, QuestionTopY, 10f, 1.5f, questionGlow[0], 5, unit);
             DrawButton(T("Нет, продолжить", "No, keep playing"), null, QuestionTopY - 2f, 10f, 1.5f, questionGlow[1], 3, unit);
         }
     }

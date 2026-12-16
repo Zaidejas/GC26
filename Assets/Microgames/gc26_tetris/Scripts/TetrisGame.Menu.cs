@@ -232,18 +232,23 @@ namespace GC26.Tetris
 
         // --- pause ----------------------------------------------------------------------------
 
-        enum PauseItem { Resume, Restart, Sound, Menu }
+        enum PauseItem { Resume, Restart, Sound, Menu, Lobby }
 
-        static readonly PauseItem[] PauseItems = { PauseItem.Resume, PauseItem.Restart, PauseItem.Sound, PauseItem.Menu };
+        static readonly PauseItem[] StandalonePauseItems = { PauseItem.Resume, PauseItem.Restart, PauseItem.Sound, PauseItem.Menu };
+        static readonly PauseItem[] ShellPauseItems = { PauseItem.Resume, PauseItem.Restart, PauseItem.Sound, PauseItem.Menu, PauseItem.Lobby };
+
+        /// <summary>Inside the GC26 shell the pause also has Lobby, the way back to the shell's menu.</summary>
+        PauseItem[] PauseItems { get { return exitToShell != null ? ShellPauseItems : StandalonePauseItems; } }
 
         const float PauseTopY = 2.6f;
 
         static float PauseCenterY { get { return HudLayout.GameCameraY; } }
-        const float PauseStepY = 2.2f;
+        // Five buttons sit a little closer than four, so the panel stays the same size.
+        float PauseStepY { get { return PauseItems.Length > 4 ? 1.95f : 2.2f; } }
         const float PauseItemWidth = 11f;
         const float PauseItemHeight = 1.85f;
 
-        readonly float[] pauseGlow = new float[PauseItems.Length];
+        readonly float[] pauseGlow = new float[ShellPauseItems.Length];
         int pauseIndex;
         bool pauseInputUsed;
 
@@ -286,6 +291,9 @@ namespace GC26.Tetris
                 case PauseItem.Menu:
                     AskInGame(GameQuestion.Menu);
                     break;
+                case PauseItem.Lobby:
+                    AskInGame(GameQuestion.Lobby);
+                    break;
             }
         }
 
@@ -317,6 +325,7 @@ namespace GC26.Tetris
                 case PauseItem.Resume: return T("Продолжить", "Resume");
                 case PauseItem.Restart: return T("Начать заново", "Restart");
                 case PauseItem.Sound: return T("Звук: ", "Sound: ") + OnOff(!gameAudio.Muted);
+                case PauseItem.Lobby: return LobbyText;
                 default: return T("В главное меню", "Main menu");
             }
         }

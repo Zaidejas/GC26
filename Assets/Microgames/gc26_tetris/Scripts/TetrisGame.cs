@@ -188,6 +188,21 @@ namespace GC26.Tetris
             Debug.Log("[BlockDrop] Begin from the GC26 shell");
         }
 
+        /// <summary>The GC26 rule: the button back to the shell reads exactly "Lobby", in every language.</summary>
+        const string LobbyText = "Lobby";
+
+        /// <summary>
+        /// The Lobby button: saves what the game keeps between visits and hands control back to the GC26 shell.
+        /// The game changes no global settings (no timeScale, no gravity), so there is nothing else to put back.
+        /// </summary>
+        void LeaveToLobby()
+        {
+            Debug.Log("[BlockDrop] Lobby");
+            SaveAchievements();
+            SaveStats();
+            ExitToMenu(sessionBest);
+        }
+
         /// <summary>Leaves to the GC26 shell with the best score of this visit. Records are already saved.</summary>
         public void ExitToMenu(int score)
         {
@@ -269,10 +284,13 @@ namespace GC26.Tetris
             if (Pressed(Key.M))
                 gameAudio.ToggleMute();
             HandleLanguageButton();
-            // Escape, or the phone's back key, asks before leaving.
+            // Escape, or the phone's back key: inside the GC26 shell it is Lobby; on its own the game asks before quitting.
             if (Pressed(Key.Escape))
             {
-                AskToExit();
+                if (exitToShell != null)
+                    LeaveToLobby();
+                else
+                    AskToExit();
                 return;
             }
 
@@ -321,7 +339,11 @@ namespace GC26.Tetris
                     OpenHelp();
                     break;
                 case MenuItem.Exit:
-                    AskToExit();
+                    // On the start screen nothing is lost, so Lobby leaves at once; quitting the app asks first.
+                    if (exitToShell != null)
+                        LeaveToLobby();
+                    else
+                        AskToExit();
                     break;
             }
         }
@@ -350,7 +372,7 @@ namespace GC26.Tetris
                 case MenuItem.Settings: return T("Настройки", "Settings");
                 case MenuItem.Help: return T("Как играть", "How to play");
                 case MenuItem.Sound: return T("Звук: ", "Sound: ") + OnOff(!gameAudio.Muted);
-                default: return exitToShell != null ? T("В меню GC26", "Back to GC26") : T("Выход", "Exit");
+                default: return exitToShell != null ? LobbyText : T("Выход", "Exit");
             }
         }
 
@@ -959,8 +981,9 @@ namespace GC26.Tetris
 
         void Overlay(string title, string subtitle, float unit)
         {
-            // Tall enough for the result lines and the two buttons under them.
-            Vector2 min = WorldToGui(BoardView.BoardLeft, -5.85f);
+            // Tall enough for the result lines and the buttons under them (three inside the GC26 shell).
+            float bottom = OverTopY - (OverItems.Length - 1) * OverStepY - 1.25f;
+            Vector2 min = WorldToGui(BoardView.BoardLeft, bottom);
             Vector2 max = WorldToGui(-BoardView.BoardLeft, 3.6f);
             GUI.color = new Color(0.07f, 0.05f, 0.11f, 0.92f);
             GUI.DrawTexture(new Rect(min.x, max.y, max.x - min.x, min.y - max.y), Texture2D.whiteTexture);
