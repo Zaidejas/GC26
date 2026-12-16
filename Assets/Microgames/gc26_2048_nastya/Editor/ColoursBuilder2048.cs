@@ -596,14 +596,17 @@ namespace GC26._2048Nastya.EditorTools
             Stretch(box, Vector2.zero, Vector2.one);
             Img(box, ThemeColor2048.Board).raycastTarget = false;
 
-            var text = Text(Node("Text", go.transform), "", 30f, ThemeColor2048.Text, TextAlignmentOptions.TopLeft, false);
+            // The text fills the box: auto size picks the biggest font that fits inside the margins, so a short fact
+            // reads large and a long one still fits. Centred vertically, so any slack is shared top and bottom.
+            var text = Text(Node("Text", go.transform), "", 40f, ThemeColor2048.Text, TextAlignmentOptions.Left, false);
             Stretch(text.gameObject, Vector2.zero, Vector2.one);
-            text.margin = new Vector4(28f, 20f, 28f, 20f);
+            text.margin = new Vector4(44f, 34f, 44f, 34f);
             text.textWrappingMode = TextWrappingModes.Normal;
             text.enableAutoSizing = true;
-            text.fontSizeMin = 16f;
-            text.fontSizeMax = 30f;
-            text.lineSpacing = -4f;
+            text.fontSizeMin = 18f;
+            text.fontSizeMax = 64f;
+            text.lineSpacing = 0f;
+            text.paragraphSpacing = 14f; // a breath between the title and the body
 
             var panel = go.AddComponent<FactPanel2048>();
             Wire(panel, "text", text);
@@ -785,7 +788,8 @@ namespace GC26._2048Nastya.EditorTools
             Wire(overlays, "winPanel", win);
             var winMessage = winDialog.Find("Message").GetComponent<TMP_Text>();
             winMessage.fontSizeMin = 20f;
-            winMessage.fontSizeMax = 34f;
+            winMessage.fontSizeMax = 48f; // auto size fills the message area
+            winMessage.paragraphSpacing = 14f;
             Wire(overlays, "winMessageText", winMessage);
             Wire(overlays, "winTitleText", winDialog.Find("Title").GetComponent<TMP_Text>());
             Wire(overlays, "keepGoingButton", DialogButton(winDialog, 0, 2, "KeepGoingButton", "Keep Going"));
