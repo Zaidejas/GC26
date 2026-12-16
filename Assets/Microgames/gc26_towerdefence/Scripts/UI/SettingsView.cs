@@ -66,7 +66,8 @@ namespace GC26.Towerdefence
         /// <summary>Frame the screen was closed on, so the same Esc press does not also toggle the pause.</summary>
         public int ClosedFrame { get; private set; } = -1;
 
-        ScreenChoice _appliedChoice = ScreenChoice.Auto;
+        ScreenChoice? _appliedChoice; // null: the orientation is left alone
+        RectTransform _box, _screenRow, _switches;
         int _frames;
 
         void Start()
@@ -78,7 +79,7 @@ namespace GC26.Towerdefence
 
         void OnDisable()
         {
-            _appliedChoice = ScreenChoice.Auto;
+            _appliedChoice = null;
             _frames = 0;
             // Rule 6: give the shell its orientation back.
             if (_orientationChanged)
@@ -108,7 +109,7 @@ namespace GC26.Towerdefence
             if (_frames < 3) _frames++;
             else
             {
-                var choice = GameView.InWindow ? ScreenChoice.Auto : TowerdefenceSettings.Screen;
+                ScreenChoice? choice = GameView.InWindow ? null : TowerdefenceSettings.Screen;
                 if (choice != _appliedChoice)
                 {
                     _appliedChoice = choice;
@@ -121,7 +122,7 @@ namespace GC26.Towerdefence
             if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame) Close();
         }
 
-        void ApplyScreenChoice(ScreenChoice choice)
+        void ApplyScreenChoice(ScreenChoice? choice)
         {
             switch (choice)
             {
@@ -131,6 +132,10 @@ namespace GC26.Towerdefence
                     break;
                 case ScreenChoice.Landscape:
                     UnityEngine.Screen.orientation = ScreenOrientation.LandscapeLeft;
+                    _orientationChanged = true;
+                    break;
+                case ScreenChoice.Auto: // turns with the phone, also when the shell keeps its desktop sideways
+                    UnityEngine.Screen.orientation = ScreenOrientation.AutoRotation;
                     _orientationChanged = true;
                     break;
                 default:
@@ -152,7 +157,11 @@ namespace GC26.Towerdefence
         void Refresh()
         {
             var screen = TowerdefenceSettings.Screen;
-            _auto.interactable = _portrait.interactable = _landscape.interactable = !GameView.InWindow;
+            // A desktop window has the shape the shell gives it: no screen choice there, the rest moves up.
+            bool window = GameView.InWindow;
+            _screenRow.gameObject.SetActive(!window);
+            _switches.offsetMin = _switches.offsetMax = new Vector2(0f, window ? ScreenRowHeight : 0f);
+            _box.sizeDelta = new Vector2(720f, 900f - (window ? ScreenRowHeight : 0f));
             Choice(_auto, screen == ScreenChoice.Auto);
             Choice(_portrait, screen == ScreenChoice.Portrait);
             Choice(_landscape, screen == ScreenChoice.Landscape);
@@ -191,6 +200,8 @@ namespace GC26.Towerdefence
 
         // ---------- layout (reference pixels, short side = 1080) ----------
 
+        const float ScreenRowHeight = 250f;
+
         void Build()
         {
             var canvasGo = new GameObject("SettingsCanvas", typeof(RectTransform));
@@ -211,6 +222,11 @@ namespace GC26.Towerdefence
             var box = Rect("Box", SafeAreaFitter.Create(dim));
             box.anchorMin = box.anchorMax = box.pivot = new Vector2(0.5f, 0.5f);
             box.sizeDelta = new Vector2(720f, 900f);
+            _box = box;
+            _screenRow = Rect("ScreenRow", box);
+            Stretch(_screenRow);
+            _switches = Rect("Switches", box);
+            Stretch(_switches);
             box.gameObject.AddComponent<Image>().color = new Color(0.12f, 0.14f, 0.12f, 0.97f);
 
             var title = Label("Title", box, 72f, Gold);
@@ -220,14 +236,14 @@ namespace GC26.Towerdefence
 
             // Screen: Auto and two phone pictures.
             float d = _sheet != null ? -60f : 0f; // rows lower when the back arrow sits up by the title
-            RowLabel(box, "Screen", -150f + d);
+            RowLabel(_screenRow, "Screen", -150f + d);
             // With the drawings the three are square pictures; without them plain buttons.
             bool drawn = _sheet != null;
             var screenSize = drawn ? Vector2.one * UiSkin.FrameSize * _iconScale : new Vector2(170f, 140f);
             float step = drawn ? screenSize.x + 30f : 200f;
-            _auto = NewButton("Auto", box, new Vector2(-step, -210f + d), screenSize, () => ChooseScreen(ScreenChoice.Auto));
-            _portrait = NewButton("Portrait", box, new Vector2(0f, -210f + d), screenSize, () => ChooseScreen(ScreenChoice.Portrait));
-            _landscape = NewButton("Landscape", box, new Vector2(step, -210f + d), screenSize, () => ChooseScreen(ScreenChoice.Landscape));
+            _auto = NewButton("Auto", _screenRow, new Vector2(-step, -210f + d), screenSize, () => ChooseScreen(ScreenChoice.Auto));
+            _portrait = NewButton("Portrait", _screenRow, new Vector2(0f, -210f + d), screenSize, () => ChooseScreen(ScreenChoice.Portrait));
+            _landscape = NewButton("Landscape", _screenRow, new Vector2(step, -210f + d), screenSize, () => ChooseScreen(ScreenChoice.Landscape));
             if (drawn)
             {
                 UiSkin.Apply(_auto, _sheet, UiSkin.ScreenAuto, 1, sliced: false);
@@ -244,8 +260,8 @@ namespace GC26.Towerdefence
             }
 
             // On / Off switches.
-            RowLabel(box, "Camera shake", -400f + d);
-            _shake = NewButton("Shake", box, new Vector2(0f, -460f + d), new Vector2(300f, 100f), () =>
+            RowLabel(_switches, "Camera shake", -400f + d);
+            _shake = NewButton("Shake", _switches, new Vector2(0f, -460f + d), new Vector2(300f, 100f), () =>
             {
                 TowerdefenceSettings.CameraShake = !TowerdefenceSettings.CameraShake;
                 Refresh();
@@ -253,8 +269,8 @@ namespace GC26.Towerdefence
             _shakeLabel = Label("Label", _shake.transform, 48f, Color.white);
             Stretch(_shakeLabel.rectTransform);
 
-            RowLabel(box, "Floating numbers", -580f + d);
-            _numbers = NewButton("Numbers", box, new Vector2(0f, -640f + d), new Vector2(300f, 100f), () =>
+            RowLabel(_switches, "Floating numbers", -580f + d);
+            _numbers = NewButton("Numbers", _switches, new Vector2(0f, -640f + d), new Vector2(300f, 100f), () =>
             {
                 TowerdefenceSettings.FloatingNumbers = !TowerdefenceSettings.FloatingNumbers;
                 Refresh();
@@ -265,7 +281,7 @@ namespace GC26.Towerdefence
             // With the drawings: the arrow left of the title (the rows above are moved down to fill the space).
             if (BackArrow(box, _sheet, _backScale, -70f, Close) == null)
             {
-                var back = NewButton("Back", box, new Vector2(0f, -770f), new Vector2(420f, 100f), Close);
+                var back = NewButton("Back", _switches, new Vector2(0f, -770f), new Vector2(420f, 100f), Close);
                 var backLabel = Label("Label", back.transform, 52f, Color.white);
                 backLabel.text = "Back";
                 Stretch(backLabel.rectTransform);
