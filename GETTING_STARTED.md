@@ -2,6 +2,14 @@
 
 Короткая пошаговая инструкция. Полные правила — [RULES.md](RULES.md), описание скриптов — [tools/README.md](tools/README.md).
 
+## Перед стартом: придумать игру (VICKY)
+
+Если идеи ещё нет, проведите с командой часовой брейншторм по методу VICKY:
+**V**alue → **I**nterests → **C**razy 8s → **K**eepers → **Y**es, and. Страница ведёт сессию по шагам с таймером,
+собирает идеи и голоса (у каждого 3 голоса) и выдаёт итог в Markdown — его удобно вставить в `README.md` своей игры.
+
+👉 **https://zaidejas.github.io/GC26/vicky/** — откройте на одном экране для всей команды, RU / EN.
+
 ## 0. Что нужно установить
 
 - [ ] **Unity 6000.5.6f1** (точно эта версия — см. `ProjectSettings/ProjectVersion.txt`), через Unity Hub
@@ -44,7 +52,7 @@ python tools/new_microgame.py gc26_tetris
 5. Заполнить в `microgame.json`: `title`, `description`, `authors`.
 6. В `README.md` своей папки — состав команды и «как играть».
 
-## 4. Как писать код — 8 правил коротко
+## 4. Как писать код — 9 правил коротко
 
 | ✅ Можно | ❌ Нельзя |
 | --- | --- |
@@ -56,6 +64,7 @@ python tools/new_microgame.py gc26_tetris
 | `PlayerPrefs` с ключом `<id>_best` или `MicrogameSave.Key(Id, "best")` | `PlayerPrefs.SetInt("best", ...)` |
 | Уникальные имена: `TetrisBoard`, `TetrisPiece` | Общие имена: `GameManager`, `Player`, `Enemy`, `UI`, `Menu`, `Settings`… |
 | Всё внутри своей сцены | `DontDestroyOnLoad`, статические синглтоны, `Time.timeScale` / `Physics.gravity` без возврата |
+| Кнопка `Lobby` → `ExitToMenu(score)` — назад в меню GC26 | `Application.Quit()`, `SceneManager.LoadScene` для выхода в меню |
 
 Нужен новый слой, тег, пакет или правка в `Core` — **попросите организатора**, сами не добавляйте.
 
@@ -64,8 +73,9 @@ python tools/new_microgame.py gc26_tetris
 ## 5. Связь с меню (обязательно)
 
 - Стартовая сцена содержит **ровно один** компонент с `IMicrogame` (его создал скрипт из шага 2).
-- В игре должны быть своя **пауза** и кнопка **«В меню»**.
-- Кнопка «В меню» и экран «Game Over» вызывают `ExitToMenu(score)` — перед этим сохраните прогресс.
+- В игре должны быть своя **пауза** и кнопка **`Lobby`** — она возвращает в главное меню GC26.
+- Кнопка Lobby есть **на стартовом экране игры, в паузе и на экране Game Over**. Esc / Back во время игры открывает паузу.
+- Lobby вызывает `ExitToMenu(score)` — перед этим сохраните прогресс. Подробно — RULES.md, «Кнопка Lobby».
 
 ## 6. Каждый день: коммит и пуш
 

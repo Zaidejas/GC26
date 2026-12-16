@@ -37,13 +37,14 @@ Assets/
             microgame.json     паспорт игры (обязательно)
             GC26.Tetris.asmdef своя сборка (обязательно)
             README.md
+            Resources/gc26_tetris/gc26_tetris_icon.png   иконка в меню, PNG 256×256
             Scenes/gc26_tetris_Main.unity
             Scripts/  Prefabs/  Art/  Audio/
 ProjectSettings/  Packages/    только через main
 tools/                         скрипты проверки
 ```
 
-## 8 правил
+## 9 правил
 
 1. **Только своя папка.** Ветка `game/<id>` меняет только `Assets/Microgames/<id>/` и `Assets/Microgames/<id>.meta`.
    Всё остальное — отдельный PR в `main`.
@@ -61,6 +62,8 @@ tools/                         скрипты проверки
    `Time.timeScale` / `Physics.gravity` без возврата обратно в `OnDisable`.
 7. **Раз в неделю — `main` в свою ветку.** `git fetch && git merge origin/main`. Конфликты маленькие и по одному.
 8. **Перед пушем — проверка.** Хук `pre-push` и CI запускают `tools/check_scope.py` и `tools/check_names.py`.
+9. **Кнопка Lobby в каждой игре.** На стартовом экране игры, в паузе и на экране game over — кнопка `Lobby`,
+   которая возвращает в главное меню GC26 через `exit(score)`. Никаких `Application.Quit()`. Подробно — «Кнопка Lobby».
 
 Не копируйте ассеты из чужой ветки вместе с `.meta` — получите два файла с одним GUID и сломанные ссылки.
 Нужен чужой ассет — дублируйте его в Unity (Ctrl+D), чтобы появился новый GUID.
@@ -87,6 +90,25 @@ tools/                         скрипты проверки
 | `entry_scene` | Имя стартовой сцены в `Scenes/`, начинается с ID |
 | `authors` | Имена для титров |
 
+## Иконка игры в меню
+
+Главное меню (`Assets/Core/Scenes/GC26_Menu.unity`) — рабочий стол EhuOS: иконка и `title` из паспорта.
+Двойной клик открывает игру в окне, после `exit` окно закрывается. Подробно и как добавить игру — [EHUOS.md](EHUOS.md).
+
+- **Куда:** папка `Assets/Microgames/<id>/Resources/<id>/` (создайте её, если нет).
+- **Имя файла:** `<id>_icon.png` — ID игры + `_icon`. Строчными буквами, ровно так.
+- **Формат:** PNG, ровно **256×256 px**, квадрат. Прозрачный фон можно.
+- Тип импорта в Unity — любой (`Default` или `Sprite`), меню загружает её как `Resources.Load("<id>/<id>_icon")`.
+
+| Игра | Путь к иконке |
+| --- | --- |
+| `gc26_tetris` | `Assets/Microgames/gc26_tetris/Resources/gc26_tetris/gc26_tetris_icon.png` |
+| `gc26_2048` | `Assets/Microgames/gc26_2048/Resources/gc26_2048/gc26_2048_icon.png` |
+| `gc26_science_snake` | `Assets/Microgames/gc26_science_snake/Resources/gc26_science_snake/gc26_science_snake_icon.png` |
+
+- Нет иконки — в меню цветная плитка с инициалами названия (`check_names.py` выдаёт WARN).
+  Неверный размер или не PNG — ошибка `check_names.py`.
+
 ## Общие скрипты (`Assets/Core`)
 
 Лежат в `main`, все игры используют их через ссылку на сборку `GC26.Core`. Команды их **не меняют** —
@@ -99,6 +121,8 @@ tools/                         скрипты проверки
 | `MicrogameSave` | Где хранить сохранения: `Folder(Id)` и `Key(Id, "...")`. Формат и логика — свои у каждой игры |
 | `MicrogameManifest` | Чтение `microgame.json` и реестра игр |
 | `Editor/MicrogameSync` | Меню **GC26 → Sync Microgames**: Build Settings + реестр |
+| `Menu/MicrogameMenu` | Главное меню: заголовок и плитки игр, строится из реестра при запуске |
+| `Editor/MicrogameMenuSetup` | Меню **GC26 → Create Menu Scene**: пересоздаёт сцену меню и запускает Sync |
 
 ## Контракт с оболочкой
 
@@ -113,10 +137,65 @@ public interface IMicrogame
 ```
 
 - Оболочка грузит сцену аддитивно, находит `IMicrogame`, вызывает `Begin`. Сколько длится игра — решает игра.
-- Пауза и кнопка **«В меню»** — в каждой игре свои. По кнопке игра сохраняется и вызывает `exit(score)`.
+- Пауза и кнопка **Lobby** — в каждой игре свои. По кнопке игра сохраняется и вызывает `exit(score)`
+  (подробно — раздел «Кнопка Lobby» ниже).
 - После `exit` оболочка выгружает сцену и возвращает `Time.timeScale = 1`. Всё, что игра создала, должно быть в
   этой сцене.
 - Для отладки сцену можно запустить отдельно: игра стартует сама, если оболочки нет (это уже есть в шаблоне).
+
+## Кнопка Lobby — возврат в меню GC26
+
+Каждая игра обязана иметь кнопку **Lobby**, которая возвращает игрока в главное меню GC26 (экран **GAMES**).
+
+**Как выглядит**
+
+- Надпись — ровно **`Lobby`** (по-английски, на всех языках игры одинаково). Рядом можно иконку домика.
+- Кнопка заметная, размер для пальца — не меньше 120×120 px при эталонном разрешении 1080×1920.
+- Кнопка внутри безопасной зоны экрана (`Screen.safeArea`), не под вырезом и не у самого края.
+
+**Где должна быть**
+
+| Экран игры | Кнопка Lobby |
+| --- | --- |
+| Стартовый экран / меню самой игры | обязательно |
+| Пауза | обязательно |
+| Экран победы / проигрыша (game over) | обязательно |
+| Во время игры | через паузу: не больше 2 нажатий до выхода |
+
+- **Esc** (на ПК) и **Back** (на Android) во время игры открывают паузу, где есть Lobby.
+  На стартовом экране игры Esc/Back работают как Lobby.
+- Если выход посреди партии теряет прогресс — можно спросить подтверждение («Leave the game?» — Yes / No).
+
+**Что делает**
+
+1. Сохраняет то, что нужно сохранить (рекорд, прогресс), — через `MicrogameSave`.
+2. Возвращает всё, что игра меняла глобально (`Time.timeScale`, `Physics.gravity`, звук), — правило 6.
+3. Вызывает `exit(score)` **один раз** — в шаблоне это метод `ExitToMenu(score)` вашего компонента `IMicrogame`.
+   Счёта нет — `exit(0)`.
+
+После этого оболочка сама выгрузит сцену игры и покажет меню.
+
+**Запрещено**
+
+- `Application.Quit()` — закроет всё приложение, а не игру. Если нужен выход при запуске сцены отдельно,
+  только под проверкой `if (!MicrogameRunner.IsRunning)`.
+- `SceneManager.LoadScene(...)` для «возврата в меню» — меню не ваша сцена, вы его не грузите.
+- Своя кнопка `Exit` / `Quit`, которая закрывает приложение, вместо Lobby.
+
+**Пример** (компонент из шаблона `new_microgame.py`):
+
+```csharp
+// повесить на OnClick кнопки Lobby
+public void OnLobbyClicked()
+{
+    SaveProgress();          // своё сохранение в MicrogameSave.Folder(Id) / MicrogameSave.Key(Id, "...")
+    Time.timeScale = 1f;     // если игра ставила паузу через timeScale
+    ExitToMenu(score);       // вызывает exit(score) оболочки ровно один раз
+}
+```
+
+При запуске сцены отдельно (без меню) кнопка Lobby просто пишет в Console `exit, score = …` — это нормально,
+прятать её не нужно.
 
 ## Скрипты (`tools/`, Python 3.8+, без библиотек)
 
@@ -126,7 +205,7 @@ public interface IMicrogame
 | --- | --- |
 | `python tools/new_microgame.py gc26_tetris` | Создаёт папку игры: паспорт, asmdef, README, стартовый скрипт |
 | `python tools/check_scope.py` | Ветка `game/<id>` меняет только свою папку |
-| `python tools/check_names.py` | ID, паспорта, asmdef, неймспейсы, имена сцен, Resources, ключи PlayerPrefs, общие имена |
+| `python tools/check_names.py` | ID, паспорта, asmdef, неймспейсы, имена сцен, Resources, ключи PlayerPrefs, общие имена, иконка 256×256 |
 | `git config core.hooksPath tools/hooks` | Включает проверку перед каждым `git push` (один раз на клон) |
 
 На GitHub то же запускает `.github/workflows/microgames.yml` на каждый PR в `main`.
@@ -146,6 +225,36 @@ git push -u origin game/gc26_tetris
 Сцену создайте в Unity: `Scenes/gc26_tetris_Main.unity`, повесьте на объект компонент из `Scripts/`.
 Нужно что-то в `Core`, `Shared` или настройках — ветка `core/<что>` от `main`, маленький PR организатору.
 
+## Как проверить свою игру в главном меню
+
+Перед пушем убедитесь, что игра запускается из меню и возвращается в него.
+
+1. Подтяните свежий `main` в свою ветку: `git fetch && git merge origin/main`.
+   Так у вас появится сцена меню `Assets/Core/Scenes/GC26_Menu.unity`.
+2. В Unity: **GC26 → Sync Microgames**. Ваша стартовая сцена попадёт в Build Settings, игра — в реестр меню.
+3. Откройте `Assets/Core/Scenes/GC26_Menu.unity` и нажмите **Play**.
+4. Проверьте:
+   - плитка вашей игры есть, на ней ваша иконка `<id>_icon.png` и `title` из `microgame.json`
+     (вместо иконки цветной квадрат с буквами — значит, иконка не на месте или имя файла неверное);
+   - нажатие на плитку запускает игру;
+   - кнопка **Lobby** есть на стартовом экране игры, в паузе и на экране game over,
+     и каждая возвращает в меню, без ошибок в Console;
+   - Esc / Back во время игры открывает паузу;
+   - после возврата в Hierarchy не осталось объектов вашей игры, игра запускается повторно.
+5. **Не коммитьте то, что изменил Sync**, — эти файлы вне вашей папки, `check_scope.py` и CI их не пропустят.
+   Верните их перед коммитом:
+
+   ```bash
+   git checkout -- ProjectSettings/EditorBuildSettings.asset Assets/Core/Resources/gc26_registry.json
+   ```
+
+   Если Unity изменил и другие файлы вне вашей папки (`ProjectSettings/*`, `Assets/Settings/*`, `*.slnx`),
+   верните их так же.
+6. `python tools/check_names.py <id>` — проверит паспорт, имена и иконку (PNG 256×256).
+
+Для быстрой отладки без меню можно открыть свою сцену `Scenes/<id>_Main.unity` и нажать **Play** —
+игра стартует сама, если оболочки нет.
+
 ## Настройка репозитория (один раз, организатор)
 
 1. Unity: Project Settings → Editor → Asset Serialization **Force Text**, Version Control **Visible Meta Files**.
@@ -164,5 +273,6 @@ git push -u origin game/gc26_tetris
 
 1. Все ветки подтягивают свежий `main` и проходят обе проверки.
 2. Организатор мержит по одной ветке в `main`.
-3. В Unity: **GC26 → Sync Microgames** — добавляет все стартовые сцены в Build Settings и пишет реестр игр.
+3. В Unity: **GC26 → Sync Microgames** — добавляет меню и все стартовые сцены в Build Settings и пишет реестр игр.
+   Эти изменения организатор коммитит в `main`.
 4. Запуск из меню, проверка игры и выхода в меню, следующая ветка.
