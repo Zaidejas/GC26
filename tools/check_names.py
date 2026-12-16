@@ -112,6 +112,10 @@ for folder in folders:
             for key in PREFS_RE.findall(code):
                 if not key.startswith(gid + "_"):
                     r.error(f"{rel}: PlayerPrefs key '{key}' must start with '{gid}_' (or use MicrogameSave.Key)")
+            if "Application.Quit" in code and "Tests" not in f.parts and "Editor" not in f.parts \
+                    and "MicrogameRunner.IsRunning" not in code:
+                r.warn(f"{rel}: Application.Quit closes the whole app; use the Lobby button -> exit(score) "
+                       f"(or guard with !MicrogameRunner.IsRunning)")
             if "Application.persistentDataPath" in code:
                 r.warn(f"{rel}: use MicrogameSave.Folder(Id) instead of Application.persistentDataPath")
             spaces = NS_RE.findall(code)
