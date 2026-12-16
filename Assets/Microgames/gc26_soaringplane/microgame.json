@@ -1,0 +1,8 @@
+{
+  "id": "gc26_soaringplane",
+  "title": "Soaring Plane",
+  "description": "Fly a biplane through the gaps, collect coins and buy new planes",
+  "entry_scene": "gc26_soaringplane_Main",
+  "authors": ["Nikita Zhdankin"],
+  "display": "fullscreen"
+}

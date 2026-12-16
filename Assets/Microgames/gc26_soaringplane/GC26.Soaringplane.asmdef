@@ -1,0 +1,9 @@
+{
+  "name": "GC26.Soaringplane",
+  "rootNamespace": "GC26.Soaringplane",
+  "references": ["GC26.Core", "Unity.InputSystem"],
+  "autoReferenced": false,
+  "versionDefines": [
+    { "name": "Unity", "expression": "6000.0", "define": "GC26_MICROGAME" }
+  ]
+}

@@ -1,0 +1,218 @@
+/* Soaring Plane: shared styles. Sizes are in canvas units (480 × 960 stage). */
+.stage { position: absolute; width: 480px; height: 960px; overflow: hidden; background-color: rgb(20, 24, 18); }
+.game-view { position: absolute; left: 0; top: 0; width: 480px; height: 960px; }
+
+.hud-text {
+    position: absolute; margin: 0; padding: 0;
+    color: rgb(242, 234, 210);
+    -unity-font-style: bold;
+    -unity-text-outline-width: 1.2px; -unity-text-outline-color: rgba(25, 20, 12, 0.85);
+    text-shadow: 0 2px 2px rgba(0, 0, 0, 0.35);
+    white-space: nowrap;
+}
+.hud-pop { color: rgb(255, 224, 138); }
+.hud-pop-big { color: rgb(255, 216, 74); }
+.hud-fps { color: rgb(160, 255, 160); }
+.hud-krak { -unity-text-align: middle-center; font-size: 34px; color: rgb(255, 255, 255); -unity-text-outline-width: 2px; -unity-text-outline-color: rgb(21, 21, 21); }
+
+.boot-start {
+    position: absolute; left: 140px; top: 560px; width: 200px; height: 64px;
+    font-size: 28px; -unity-font-style: bold; color: rgb(242, 234, 210);
+    background-color: rgb(142, 42, 30); border-width: 3px; border-color: rgb(74, 50, 32); border-radius: 8px;
+}
+
+/* ---------- screens (port of the HTML's CSS; gradients become their middle colour) ---------- */
+.screen { position: absolute; left: 0; top: 0; width: 480px; height: 960px; flex-direction: column; align-items: center; display: none; }
+.screen.on { display: flex; }
+.dark-bg { background-color: rgb(36, 42, 29); background-image: resource("gc26_soaringplane/UI/Tex/g_screen"); -unity-background-scale-mode: stretch-to-fill; }
+Label { margin: 0; padding: 0; white-space: normal; }
+
+.btn {
+    width: 260px; height: 54px; margin: 0; padding: 0; font-size: 28px; letter-spacing: 3px; color: rgb(233, 220, 182);
+    background-color: rgb(59, 74, 44); border-width: 2px; border-color: rgb(176, 141, 72); border-radius: 6px;
+    -unity-text-align: middle-center;
+    text-shadow: 1px 1px 0 rgb(0, 0, 0); border-bottom-width: 5px; border-bottom-color: rgb(27, 34, 18);
+    white-space: nowrap; background-image: resource("gc26_soaringplane/UI/Tex/g_olive"); -unity-background-scale-mode: stretch-to-fill;
+}
+.btn:active { translate: 0 3px; border-bottom-width: 2px; }
+.btn:disabled { opacity: 1; background-image: resource("gc26_soaringplane/UI/Tex/g_olive_dis"); }
+.btn.big:disabled { background-image: resource("gc26_soaringplane/UI/Tex/g_red_dis"); }
+.btn.big { width: 290px; height: 64px; font-size: 36px; background-color: rgb(142, 42, 30); border-bottom-color: rgb(59, 15, 9); background-image: resource("gc26_soaringplane/UI/Tex/g_red"); }
+.btn.yes { background-color: rgb(163, 41, 27); border-bottom-color: rgb(59, 15, 9); background-image: resource("gc26_soaringplane/UI/Tex/g_yes"); }
+.btn.no { background-color: rgb(63, 128, 48); border-bottom-color: rgb(23, 58, 16); background-image: resource("gc26_soaringplane/UI/Tex/g_no"); }
+
+/* main menu */
+#menu { justify-content: space-between; padding-top: 40px; padding-bottom: 34px; }
+.poster {
+    width: 392px; padding: 20px 22px 18px 22px; align-items: center; background-color: rgb(233, 220, 182);
+    border-width: 1px; border-color: rgb(58, 42, 24);
+}
+.poster-frame { rotate: -1.2deg; }
+.ring { position: absolute; }
+.dbl { position: absolute; left: 1px; top: 1px; right: 1px; bottom: 1px; border-width: 1px; border-color: rgb(58, 42, 24); }
+.poster > .ring { left: -10px; top: -10px; right: -10px; bottom: -10px; border-width: 3px; border-color: rgb(107, 82, 50); background-color: rgb(233, 220, 182); }
+.poster .top { font-size: 12px; letter-spacing: 3px; color: rgb(107, 82, 50); -unity-text-align: middle-center; }
+.poster .h1a { font-size: 64px; letter-spacing: 4px; color: rgb(142, 42, 30); -unity-text-align: middle-center; text-shadow: 2px 2px 0 rgb(58, 42, 24); margin-top: 2px; height: 62px; }
+.poster .h1b { font-size: 54px; letter-spacing: 10px; color: rgb(58, 42, 24); -unity-text-align: middle-center; text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.25); height: 56px; }
+.poster .rule { flex-direction: row; align-items: center; margin: 8px 0 4px 0; width: 100%; }
+.poster .rule .line { flex-grow: 1; height: 4px; border-top-width: 2px; border-bottom-width: 1px; border-color: rgb(58, 42, 24); }
+.poster .rule Label { font-size: 14px; color: rgb(58, 42, 24); margin: 0 8px; }
+.poster .sub { font-size: 13px; letter-spacing: 2px; color: rgb(107, 82, 50); -unity-text-align: middle-center; }
+.menu-buttons { margin-top: 150px; align-items: center; }
+.menu-buttons .btn { margin-bottom: 14px; }
+.menu-stats { flex-direction: row; background-color: rgba(20, 24, 18, 0.55); padding: 6px 14px; border-radius: 4px; border-width: 1px; border-color: rgba(176, 141, 72, 0.6); }
+.stat { flex-direction: row; align-items: center; margin: 0 11px; }
+.stat Label, .light { font-size: 16px; color: rgb(233, 220, 182); text-shadow: 1px 1px 2px rgb(0, 0, 0); -unity-font-style: bold; }
+.coin-ic { width: 22px; height: 22px; margin-right: 5px; }
+.ver { position: absolute; right: 10px; bottom: 10px; font-size: 15px; color: rgb(242, 234, 210); letter-spacing: 1px; padding: 2px 8px 2px 8px; background-color: rgba(36, 42, 29, 0.72); border-radius: 4px; text-shadow: 1px 1px 0 rgb(0, 0, 0); }   /* a dark plate, so it reads over the sand */
+
+/* panels (crash, quit, tutorial) */
+.panel { width: 330px; padding: 20px 22px 24px 22px; background-color: rgb(233, 220, 182); border-width: 1px; border-color: rgb(58, 42, 24); align-items: stretch; }
+.panel > .ring { left: -9px; top: -9px; right: -9px; bottom: -9px; border-width: 2px; border-color: rgb(107, 82, 50); background-color: rgb(233, 220, 182); }
+.panel .h2 { font-size: 40px; color: rgb(142, 42, 30); letter-spacing: 3px; -unity-text-align: middle-center; margin-bottom: 6px; white-space: normal; }
+.panel .region { font-size: 14px; letter-spacing: 2px; color: rgb(107, 82, 50); margin-bottom: 4px; -unity-text-align: middle-center; }
+.panel .line { flex-direction: row; justify-content: space-between; align-items: center; padding: 6px 2px; background-image: resource("gc26_soaringplane/UI/Tex/dash"); background-repeat: repeat no-repeat; background-size: 6px 1px; background-position-y: bottom; }
+.panel .line Label { font-size: 18px; color: rgb(58, 42, 24); }
+.panel .line .val { -unity-font-style: bold; }
+.panel .newbest { color: rgb(142, 42, 30); font-size: 15px; margin-top: 6px; min-height: 18px; letter-spacing: 1px; -unity-text-align: middle-center; }
+.panel .btn { width: auto; margin-top: 10px; font-size: 26px; }
+.pair { flex-direction: row; }
+.pair .btn { flex-grow: 1; flex-basis: 0; font-size: 21px; letter-spacing: 1px; margin: 10px 5px 0 5px; }
+.pair { margin: 0 -5px; }
+#over { justify-content: center; background-color: rgba(15, 18, 20, 0.35); }
+
+/* list screens */
+.store-head { width: 100%; height: 62px; flex-direction: row; align-items: center; justify-content: space-between; padding: 0 14px; background-color: rgb(49, 61, 37); background-image: resource("gc26_soaringplane/UI/Tex/g_head"); -unity-background-scale-mode: stretch-to-fill; border-bottom-width: 3px; border-color: rgb(176, 141, 72); flex-shrink: 0; }
+.store-head .h2 { flex-grow: 1; flex-shrink: 1; font-size: 30px; color: rgb(233, 220, 182); letter-spacing: 2px; text-shadow: 1px 1px 0 rgb(0, 0, 0); -unity-text-align: middle-center; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; margin: 0 8px; }
+.back { height: 34px; font-size: 16px; padding: 0 10px; margin: 0; background-color: rgb(233, 220, 182); color: rgb(58, 42, 24); border-width: 2px; border-color: rgb(176, 141, 72); border-radius: 4px; }
+.wallet { flex-direction: row; align-items: center; min-width: 60px; justify-content: flex-end; }
+.wallet Label { font-size: 20px; color: rgb(233, 220, 182); text-shadow: 1px 1px 0 rgb(0, 0, 0); }
+.store-list { flex-grow: 1; width: 100%; }
+.store-list .unity-scroll-view__content-container { padding: 14px 14px 30px 14px; }
+.store-list .unity-scroller--vertical { width: 8px; }
+.store-list .unity-scroller__slider .unity-base-slider__dragger { background-color: rgb(176, 141, 72); border-width: 0; border-radius: 4px; }
+.store-list .unity-scroller__low-button, .store-list .unity-scroller__high-button { display: none; }
+.store-list .unity-scroller--vertical .unity-base-slider__tracker { background-color: rgba(0, 0, 0, 0.2); border-width: 0; }
+
+.card { background-color: rgb(233, 220, 182); border-width: 2px; border-color: rgb(107, 82, 50); margin: 5px 5px 23px 5px; flex-shrink: 0; }
+.card > .ring, .sect > .ring { left: -7px; top: -7px; right: -7px; bottom: -7px; border-width: 1px; border-color: rgb(107, 82, 50); background-color: rgb(233, 220, 182); }
+.card.selected > .ring { left: -8px; top: -8px; right: -8px; bottom: -8px; border-width: 2px; border-color: rgb(142, 42, 30); }
+.card.locked { background-color: rgb(179, 160, 122); border-color: rgb(74, 58, 36); }
+.card.locked > .ring { background-color: rgb(179, 160, 122); border-color: rgb(74, 58, 36); }
+.card.locked .history { color: rgb(51, 39, 26); }
+.card.locked .spec .dt, .card.locked .h3 .num, .card.locked .cost .small { color: rgb(74, 55, 34); }
+.preview { height: 150px; border-bottom-width: 2px; border-color: rgb(107, 82, 50); overflow: hidden; }
+.preview.tall { height: 190px; }
+.card.locked .preview { opacity: 0.85; }   /* the CSS dims it with filter: saturate(.4) brightness(.62); Art draws the dark veil */
+.info { padding: 8px 12px 12px 12px; }
+.card .h3 { flex-direction: row; flex-wrap: wrap; align-items: center; margin-bottom: 4px; }
+.card .h3 .name { font-size: 26px; color: rgb(58, 42, 24); margin-right: 8px; white-space: normal; }
+.card .h3 .num { font-size: 14px; color: rgb(107, 82, 50); }
+.flag { width: 30px; height: 20px; margin-right: 8px; border-width: 1px; border-color: rgba(0, 0, 0, 0.5); }
+.history { font-size: 13px; color: rgb(74, 58, 38); margin-bottom: 8px; white-space: normal; }
+.specs { }
+.spec { flex-direction: row; margin-bottom: 3px; }
+.spec .dt { width: 118px; font-size: 13px; color: rgb(107, 82, 50); flex-shrink: 0; }
+.spec .dd { flex-grow: 1; flex-shrink: 1; font-size: 13px; color: rgb(58, 42, 24); flex-direction: row; align-items: center; white-space: normal; }
+.foot { flex-direction: row; align-items: center; justify-content: space-between; margin-top: 10px; padding-top: 8px; background-image: resource("gc26_soaringplane/UI/Tex/dash"); background-repeat: repeat no-repeat; background-size: 6px 1px; background-position-y: top; }
+.cost { flex-direction: row; align-items: center; }
+.cost Label { font-size: 22px; color: rgb(58, 42, 24); }
+.cost .small { font-size: 15px; color: rgb(107, 82, 50); }
+.buy { min-width: 130px; height: 38px; font-size: 22px; letter-spacing: 2px; margin: 0; padding: 0 12px; color: rgb(233, 220, 182); background-color: rgb(142, 42, 30); border-width: 2px; border-color: rgb(176, 141, 72); border-radius: 5px; text-shadow: 1px 1px 0 rgb(0, 0, 0); white-space: nowrap; background-image: resource("gc26_soaringplane/UI/Tex/g_red60"); -unity-background-scale-mode: stretch-to-fill; }
+.buy.select { background-color: rgb(59, 74, 44); background-image: resource("gc26_soaringplane/UI/Tex/g_olive"); }
+.buy:disabled { opacity: 1; background-image: resource("gc26_soaringplane/UI/Tex/g_buyred_dis"); }
+.buy.select:disabled { background-image: resource("gc26_soaringplane/UI/Tex/g_buy_dis"); }
+.need { font-size: 12px; color: rgb(142, 42, 30); -unity-text-align: middle-right; margin-top: 3px; }
+.note { font-size: 13px; color: rgb(205, 185, 138); -unity-text-align: middle-center; margin: 4px 0; white-space: normal; }
+.group-head { margin-top: 10px; font-size: 24px; letter-spacing: 2px; color: rgb(233, 220, 182); -unity-text-align: middle-center; border-bottom-width: 2px; border-color: rgb(176, 141, 72); padding-bottom: 2px; margin-bottom: 8px; }
+.nation-head { flex-direction: row; align-items: center; margin-bottom: 4px; }
+.nation-head Label { color: rgb(220, 192, 130); font-size: 15px; }
+.filter { flex-direction: row; flex-wrap: wrap; justify-content: center; margin-bottom: 12px; flex-shrink: 0; }
+.chip { min-width: 42px; height: 32px; padding: 0 6px; margin: 3px; font-size: 14px; color: rgb(58, 42, 24); background-color: rgb(205, 185, 138); border-width: 2px; border-color: rgba(0, 0, 0, 0); border-radius: 4px; }
+.chip.on { border-color: rgb(142, 42, 30); background-color: rgb(233, 220, 182); }
+.chip .flag { margin-right: 0; width: 27px; height: 18px; }
+.tabs { width: 100%; flex-direction: row; background-color: rgb(32, 39, 26); flex-shrink: 0; }
+.tab { flex-grow: 1; flex-basis: 0; height: 40px; margin: 0; font-size: 19px; letter-spacing: 1px; color: rgb(205, 185, 138); background-color: rgb(47, 56, 38); border-width: 0; border-bottom-width: 3px; border-color: rgba(0, 0, 0, 0); border-radius: 0; }
+.tab.on { color: rgb(233, 220, 182); background-color: rgb(59, 74, 44); border-bottom-color: rgb(220, 192, 130); }
+
+/* maps */
+.map { width: 480px; flex-shrink: 0; }
+.map-hint { color: rgb(233, 220, 182); font-size: 15px; letter-spacing: 2px; margin: 10px 0 6px 0; text-shadow: 1px 1px 0 rgb(0, 0, 0); }
+.cont-btns { flex-direction: row; flex-wrap: wrap; justify-content: center; margin-top: 8px; }
+.cont-btns .btn { width: 148px; height: 46px; font-size: 16px; letter-spacing: 0; margin: 4px 5px; }
+.map-label { position: absolute; -unity-text-align: middle-center; white-space: nowrap; text-shadow: 0 0 3px rgb(240, 230, 200); }
+.badge-num { position: absolute; -unity-text-align: middle-center; -unity-font-style: bold; width: 30px; height: 20px; }
+.stamp { position: absolute; font-size: 14px; color: rgba(142, 42, 30, 0.95); background-color: rgba(244, 234, 208, 0.75); border-width: 2px; border-color: rgba(142, 42, 30, 0.9); padding: 1px 6px; }
+
+/* settings and debug */
+.sect { background-color: rgb(233, 220, 182); border-width: 2px; border-color: rgb(107, 82, 50); margin: 5px 5px 18px 5px; padding: 10px 14px 14px 14px; flex-shrink: 0; }
+.sect .h3 { font-size: 26px; color: rgb(58, 42, 24); padding-bottom: 4px; margin-bottom: 10px; background-image: resource("gc26_soaringplane/UI/Tex/dash"); background-repeat: repeat no-repeat; background-size: 6px 1px; background-position-y: bottom; }
+.langs { flex-direction: row; flex-wrap: wrap; justify-content: space-between; }
+.lang { width: 48.5%; height: 40px; flex-direction: row; align-items: center; justify-content: flex-start; padding: 0 10px; margin: 0 0 8px 0; font-size: 18px; color: rgb(58, 42, 24); background-color: rgb(205, 185, 138); border-width: 2px; border-color: rgba(0, 0, 0, 0); border-radius: 5px; }
+.lang.on { background-color: rgb(246, 238, 214); border-color: rgb(142, 42, 30); }   /* + inset 1px red ring in the CSS */
+.lang Label { font-size: 18px; color: rgb(58, 42, 24); }
+.row { flex-direction: row; align-items: center; justify-content: space-between; padding: 9px 0; background-image: resource("gc26_soaringplane/UI/Tex/dash_soft"); background-repeat: repeat no-repeat; background-size: 6px 1px; background-position-y: bottom; }
+.row > Label { font-size: 18px; color: rgb(58, 42, 24); flex-shrink: 1; white-space: normal; }
+.row .val { width: 44px; font-size: 15px; color: rgb(107, 82, 50); -unity-text-align: middle-right; }
+.row Slider { flex-grow: 1; max-width: 210px; margin: 0 8px; }
+.row Slider .unity-base-slider__tracker { background-color: rgb(239, 239, 239); border-color: rgb(118, 118, 118); border-radius: 3px; height: 6px; margin-top: -3px; }
+.slider-fill { position: absolute; left: 0; top: 0; bottom: 0; background-color: rgb(142, 42, 30); border-radius: 3px; }
+.row Slider .unity-base-slider__dragger { background-color: rgb(142, 42, 30); border-color: rgb(58, 42, 24); width: 18px; height: 18px; border-radius: 9px; margin-top: -8px; }
+.toggle { min-width: 120px; height: 34px; font-size: 20px; margin: 0; padding: 0 12px; color: rgb(233, 220, 182); border-width: 2px; border-color: rgb(176, 141, 72); border-radius: 5px; background-color: rgb(59, 74, 44); text-shadow: 1px 1px 0 rgb(0, 0, 0); background-image: resource("gc26_soaringplane/UI/Tex/g_olive"); -unity-background-scale-mode: stretch-to-fill; }
+.toggle.off { background-color: rgb(142, 42, 30); background-image: resource("gc26_soaringplane/UI/Tex/g_red60"); }
+
+/* tutorial */
+#tutorial { justify-content: center; background-color: rgba(15, 18, 20, 0.6); }
+.tut { width: 380px; }
+.tut .step { font-size: 14px; letter-spacing: 2px; color: rgb(107, 82, 50); -unity-text-align: middle-center; }
+.tut .h3 { font-size: 30px; color: rgb(58, 42, 24); -unity-text-align: middle-center; }
+.tut-cv { height: 170px; margin: 6px 0 10px 0; border-width: 2px; border-color: rgb(107, 82, 50); overflow: hidden; }
+.tut .p { margin: 6px 0 4px 0; min-height: 92px; font-size: 16px; color: rgb(58, 42, 24); white-space: normal; }
+.dots { flex-direction: row; justify-content: center; margin: 6px 0 2px 0; }
+.dot { width: 10px; height: 10px; border-radius: 5px; background-color: rgb(205, 185, 138); border-width: 1px; border-color: rgb(107, 82, 50); margin: 0 4px; }
+.dot.on { background-color: rgb(142, 42, 30); }
+.skip { margin-top: 10px; background-color: rgba(0, 0, 0, 0); border-width: 0; font-size: 15px; color: rgb(107, 82, 50); align-self: center; }
+
+/* quit box and sound button */
+.overlay { position: absolute; left: 0; top: 0; width: 480px; height: 960px; align-items: center; justify-content: center; background-color: rgba(15, 18, 20, 0.62); display: none; }
+.overlay.on { display: flex; }
+.overlay .h2 { font-size: 32px; }
+.sound-btn { position: absolute; left: 12px; top: 12px; width: 38px; height: 38px; font-size: 22px; padding: 0; margin: 0; color: rgb(242, 234, 210); background-color: rgba(20, 24, 18, 0.5); border-width: 1px; border-color: rgba(176, 141, 72, 0.7); border-radius: 6px; -unity-text-align: middle-center; }
+.sound-btn.menu-pos { top: 876px; }
+.sound-btn.off { opacity: 0.55; }
+
+/* splash */
+.splash { position: absolute; left: 0; top: 0; width: 480px; height: 960px; align-items: center; justify-content: center; background-color: rgb(38, 48, 25); background-image: resource("gc26_soaringplane/UI/Tex/splash_bg"); -unity-background-scale-mode: stretch-to-fill; transition-property: opacity; transition-duration: 0.6s; overflow: hidden; }
+.splash .rays { position: absolute; left: -1008px; top: -845px; width: 2496px; height: 2496px; opacity: 0.22; background-image: resource("gc26_soaringplane/UI/Tex/rays"); -unity-background-scale-mode: stretch-to-fill; }
+.splash .card2 { width: 420px; padding: 24px 20px 20px 20px; background-color: rgb(233, 220, 182); border-width: 1px; border-color: rgb(58, 42, 24); rotate: -1.2deg; }
+.card2 > .ring { left: -11px; top: -11px; right: -11px; bottom: -11px; border-width: 3px; border-color: rgb(176, 141, 72); background-color: rgb(233, 220, 182); }
+.splash .top { font-size: 12px; letter-spacing: 3px; color: rgb(107, 82, 50); -unity-text-align: middle-center; }
+.splash .h1a { font-size: 66px; color: rgb(142, 42, 30); letter-spacing: 3px; -unity-text-align: middle-center; text-shadow: 2px 2px 0 rgb(58, 42, 24); height: 62px; }
+.splash .h1b { font-size: 54px; color: rgb(58, 42, 24); letter-spacing: 9px; -unity-text-align: middle-center; height: 56px; }
+.splash .cv { height: 190px; margin: 6px 0 4px 0; }
+.splash .bar { height: 12px; margin: 4px 6px 6px 6px; border-width: 2px; border-color: rgb(58, 42, 24); border-radius: 7px; background-color: rgb(205, 185, 138); overflow: hidden; }
+.splash .bar .fill { height: 100%; width: 0; background-color: rgb(142, 42, 30); }   /* + moving stripes in the CSS */
+.splash .msg { font-size: 14px; letter-spacing: 2px; color: rgb(107, 82, 50); -unity-text-align: middle-center; min-height: 18px; }
+.splash .foot { position: absolute; bottom: 18px; font-size: 12px; letter-spacing: 2px; color: rgba(242, 234, 210, 0.6); }
+
+/* hangar (v2.0): big view, papers, nation tabs and a strip of planes along the bottom */
+.hangar-view { width: 480px; height: 327px; flex-shrink: 0; border-bottom-width: 3px; border-color: rgb(176, 141, 72); }
+.hangar-door { position: absolute; overflow: hidden; }
+.hangar-info { flex-grow: 1; width: 100%; }
+.hangar-info .unity-scroll-view__content-container { padding: 10px 14px 6px 14px; }
+.hangar-info .card { margin: 5px; }
+.hangar-tabs { flex-shrink: 0; height: 42px; width: 100%; background-color: rgb(32, 39, 26); border-top-width: 2px; border-color: rgb(176, 141, 72); }
+.hangar-tabs .unity-scroll-view__content-container { flex-direction: row; align-items: center; padding: 0 6px; }
+.htab { height: 32px; margin: 0 3px; padding: 0 10px; font-size: 15px; color: rgb(205, 185, 138); background-color: rgb(47, 56, 38); border-width: 0; border-bottom-width: 3px; border-color: rgba(0, 0, 0, 0); border-radius: 3px; flex-shrink: 0; }
+.htab.on { color: rgb(233, 220, 182); background-color: rgb(59, 74, 44); border-bottom-color: rgb(220, 192, 130); }
+.hangar-strip { flex-shrink: 0; height: 168px; width: 100%; background-color: rgb(20, 24, 18); }
+.hangar-strip .unity-scroll-view__content-container { flex-direction: row; padding: 8px 6px; }
+.hcard { width: 150px; height: 150px; margin: 0 4px; flex-shrink: 0; background-color: rgb(42, 48, 52); border-width: 2px; border-color: rgb(74, 82, 88); border-radius: 3px; overflow: hidden; }
+.hcard:hover { border-color: rgb(176, 141, 72); }
+.hcard.shown { border-color: rgb(220, 192, 130); background-color: rgb(59, 74, 44); }
+.hcard.inuse .hname { color: rgb(255, 216, 120); }
+.hthumb { width: 146px; height: 94px; }
+.hrow { flex-direction: row; align-items: center; padding: 3px 5px; }
+.hrow .flag { margin-right: 5px; flex-shrink: 0; }
+.hname { font-size: 13px; color: rgb(233, 220, 182); white-space: normal; flex-shrink: 1; }
+.htick { position: absolute; right: 4px; top: 4px; width: 16px; height: 16px; -unity-background-image-tint-color: rgb(255, 216, 120); }
