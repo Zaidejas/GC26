@@ -228,5 +228,12 @@ namespace GC26.Spinv
             SaveProgress();
             FindAnyObjectByType<SpinvMicrogame>().ToMenu();
         }
+
+        // Lobby: в общее меню GC26
+        public void ExitToLobby()
+        {
+            SaveProgress();
+            FindAnyObjectByType<SpinvMicrogame>().ExitToMenu(Score);
+        }
     }
 }

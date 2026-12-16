@@ -951,6 +951,7 @@ namespace GC26.Spinv
             // Ползунки громкости под кнопками паузы, под ними - переключатель вибрации
             MakeVolumeSliders(pausePanel.transform, -440f);
             MakeVibrationButton(pausePanel.transform, mid, new Vector2(0f, -800f), 150f);
+            MakeLobbyButton(pausePanel.transform, mid, new Vector2(0f, -980f), menuSize);
             pausePanel.SetActive(false);
 
             BuildDebugMenu(canvas, safeArea, waveManager, abilities);
@@ -1253,9 +1254,10 @@ namespace GC26.Spinv
             menu.versionText.color = PhosphorMid;
             menu.versionText.raycastTarget = true;
             menu.versionText.gameObject.AddComponent<SpinvDebugToggle>().label = menu.versionText;
-            // Домик в левом верхнем углу: возврат на рабочий стол со всеми играми.
-            // Обработчик onPress назначается в сцене снаружи игры
-            MakeRoundButton(canvas, "HomeButton", new Vector2(0f, 1f), new Vector2(100f, -100f), 130f, "icon_home", 0.56f, 0.56f);
+            // Домик с подписью Lobby в левом верхнем углу: возврат на рабочий стол со всеми играми
+            var home = MakeRoundButton(MakeSafeArea(canvas), "HomeButton", new Vector2(0f, 1f), new Vector2(110f, -110f), 150f, "icon_home", 0.56f, 0.56f);
+            MakeText(home.transform, "Caption", "Lobby", 46, TextAlignmentOptions.Center, center, new Vector2(0f, -110f), new Vector2(200f, 60f)).color = TextColor;
+            home.gameObject.AddComponent<LobbyButton>();
             menu.starMap = BuildStarMap(canvas);
             // Шестерёнка в правом верхнем углу: окно настроек (громкость и вибрация)
             BuildSettingsScreen(canvas);
@@ -2208,6 +2210,14 @@ namespace GC26.Spinv
             return input;
         }
 
+        // Кнопка возврата в общее меню GC26. Надпись ровно «Lobby» (RULES.md, правило 9)
+        static PressableButton MakeLobbyButton(Transform parent, Vector2 anchor, Vector2 position, Vector2 size)
+        {
+            var button = MakeArcadeButton(parent, "LobbyButton", "Lobby", false, anchor, position, size);
+            button.gameObject.AddComponent<LobbyButton>();
+            return button;
+        }
+
         static VictoryScreen BuildVictoryScreen(Transform canvas)
         {
             var panel = MakePanel(canvas, "VictoryScreen", ScreenDark);
@@ -2276,7 +2286,8 @@ namespace GC26.Spinv
             screen.initialsOkButton = MakeArcadeButton(initials.transform, "NameOk", "OK", false,
                 new Vector2(0.5f, 1f), new Vector2(330f, -1670f), new Vector2(220f, 130f));
 
-            // Кнопок меню и рестарта нет: после ввода имени - POWER OFF и выход из игры
+            // Можно уйти и без имени: результат уже в таблице. После ввода имени - POWER OFF и выход из игры
+            MakeLobbyButton(initials.transform, new Vector2(0.5f, 1f), new Vector2(0f, -1880f), new Vector2(520f, 150f));
             screen.quitEffect = BuildQuitOverlay();
 
             // Окно «???:» как в сценке с часами: «You are not Gekata.» для попытки ввести имя автора
@@ -2325,7 +2336,7 @@ namespace GC26.Spinv
             var frame = MakeChildImage(root.transform, "Window", windowSprite, Color.white);
             frame.type = Image.Type.Sliced;
             window.window = frame.rectTransform;
-            window.window.sizeDelta = new Vector2(1200f, 1340f);
+            window.window.sizeDelta = new Vector2(1200f, 1510f);
             Transform w = frame.transform;
             var left = TextAlignmentOptions.Left;
             var right = TextAlignmentOptions.Right;
@@ -2353,7 +2364,9 @@ namespace GC26.Spinv
             window.menuButton = MakeArcadeButton(w, "MenuButton", "", false, top, new Vector2(-275f, -1040f), new Vector2(520f, 140f));
             window.restartButton = MakeArcadeButton(w, "RestartButton", "", true, top, new Vector2(275f, -1040f), new Vector2(520f, 140f));
 
-            window.insertCoin = TopText(w, "InsertCoin", "", 36, 0f, -1190f, 800f, mid, PhosphorMid);
+            window.lobbyButton = MakeLobbyButton(w, top, new Vector2(0f, -1210f), new Vector2(640f, 150f));
+
+            window.insertCoin = TopText(w, "InsertCoin", "", 36, 0f, -1360f, 800f, mid, PhosphorMid);
             AddBlink(window.insertCoin);
             window.insertCoin.GetComponent<BlinkGraphic>().enabled = false;
 

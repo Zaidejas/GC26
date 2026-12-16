@@ -18,7 +18,7 @@ namespace GC26.Spinv
         [Tooltip("Шаблон игры: всегда выключен, по PLAY с него делается копия")]
         public GameObject gameTemplate;
 
-        // Выход в общее меню (оболочка GC26 / EhuOS): его вызывает POWER OFF, см. PowerOff
+        // Выход в общее меню (оболочка GC26 / EhuOS): его вызывает ExitToMenu
         Action<int> exit;
         GameObject currentGame;
 
@@ -33,17 +33,31 @@ namespace GC26.Spinv
             exit = exitCallback;
         }
 
-        // POWER OFF (QUIT в меню и выключение после победы). Внутри оболочки закрывает только окно игры:
-        // глобальное возвращается и оболочка получает exit(score) ровно один раз.
+        // Есть ли куда выходить по Lobby. В редакторе без оболочки кнопка видна, но только пишет в Console
+        public static bool HasLobby => MicrogameRunner.IsRunning || Application.isEditor;
+
+        // Выход в общее меню GC26 (Lobby): глобальное возвращается и оболочка получает exit(score) ровно один раз
+        public void ExitToMenu(int score)
+        {
+            if (!MicrogameRunner.IsRunning)
+            {
+                Debug.Log($"[{Id}] exit, score = {score}");
+                return;
+            }
+            if (exit == null) return; // уже выходим
+            var callback = exit;
+            exit = null;
+            RestoreGlobals();
+            callback(score);
+        }
+
+        // POWER OFF (QUIT в меню и выключение после победы). Внутри оболочки закрывает только окно игры.
         // Сцена запущена отдельно (без оболочки) - останавливает Play / закрывает приложение, как раньше
         public void PowerOff(int score = 0)
         {
-            if (MicrogameRunner.IsRunning && exit != null)
+            if (MicrogameRunner.IsRunning)
             {
-                var callback = exit;
-                exit = null;
-                RestoreGlobals();
-                callback(score);
+                ExitToMenu(score);
                 return;
             }
     #if UNITY_EDITOR

@@ -28,6 +28,9 @@ namespace GC26.Spinv
         [Header("Кнопки")]
         public PressableButton menuButton;
         public PressableButton restartButton;
+        [Tooltip("Ряд под MENU и RESTART. Если Lobby нет (отдельное приложение), окно ниже на lobbyRowHeight")]
+        public PressableButton lobbyButton;
+        public float lobbyRowHeight = 170f;
 
         [Header("Скорость")]
         public float titleCharTime = 0.07f;
@@ -64,16 +67,26 @@ namespace GC26.Spinv
                 lines.Add(new Line { text = newHighScore, value = "NEW HIGH SCORE!" });
             lines.Add(new Line { text = menuButton.label, value = "MENU", showFirst = menuButton.gameObject });
             lines.Add(new Line { text = restartButton.label, value = "RESTART", showFirst = restartButton.gameObject });
+            if (SpinvMicrogame.HasLobby)
+            {
+                lines.Add(new Line { text = lobbyButton.label, value = "Lobby", showFirst = lobbyButton.gameObject });
+            }
+            else
+            {
+                window.sizeDelta -= new Vector2(0f, lobbyRowHeight);
+                insertCoin.rectTransform.anchoredPosition += new Vector2(0f, lobbyRowHeight);
+            }
             lines.Add(new Line { text = insertCoin, value = "INSERT COIN" });
 
             foreach (TMP_Text text in new[] { titleTop, titleBottom, scoreLabel, scoreValue, waveLabel, waveValue,
-                         coinsLabel, coinsValue, bestLabel, bestValue, newHighScore, insertCoin, menuButton.label, restartButton.label })
+                         coinsLabel, coinsValue, bestLabel, bestValue, newHighScore, insertCoin, menuButton.label, restartButton.label, lobbyButton.label })
                 text.text = "";
             SetBlink(newHighScore, false);
             SetBlink(insertCoin, false);
             menuButton.gameObject.SetActive(false);
             restartButton.gameObject.SetActive(false);
-            menuButton.interactable = restartButton.interactable = false;
+            lobbyButton.gameObject.SetActive(false);
+            menuButton.interactable = restartButton.interactable = lobbyButton.interactable = false;
             SetDim(0f);
             window.localScale = new Vector3(1f, 0f, 1f);
 
@@ -118,7 +131,7 @@ namespace GC26.Spinv
 
             SetBlink(newHighScore, true);
             SetBlink(insertCoin, true);
-            menuButton.interactable = restartButton.interactable = true;
+            menuButton.interactable = restartButton.interactable = lobbyButton.interactable = true;
         }
 
         // Пружинка: чуть перелетает за 1 и возвращается

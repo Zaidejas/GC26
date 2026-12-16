@@ -113,6 +113,19 @@ namespace GC26.Spinv
     #endif
         }
 
+        // Esc на ПК, Back на Android
+        public static bool BackPressed()
+        {
+    #if ENABLE_LEGACY_INPUT_MANAGER
+            return Input.GetKeyDown(KeyCode.Escape);
+    #elif ENABLE_INPUT_SYSTEM
+            var keyboard = UnityEngine.InputSystem.Keyboard.current;
+            return keyboard != null && keyboard.escapeKey.wasPressedThisFrame;
+    #else
+            return false;
+    #endif
+        }
+
         // Esc или P
         public static bool PausePressed()
         {

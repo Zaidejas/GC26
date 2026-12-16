@@ -116,9 +116,29 @@ namespace GC26.Spinv
             if (toast != null) Achievements.ShowPendingToasts(toast);
         }
 
+        void Update()
+        {
+            if (GameInput.BackPressed()) Back();
+    #if UNITY_EDITOR
+            ResetSavesByKey();
+    #endif
+        }
+
+        // Esc / Back: закрывает открытое окно меню, а если окон нет - работает как Lobby.
+        // В отдельном приложении общего меню нет: спрашиваем про выход, как QUIT
+        void Back()
+        {
+            var settings = GetComponent<SpinvSettingsScreen>();
+            if (quitConfirm != null && quitConfirm.activeSelf) quitConfirm.SetActive(false);
+            else if (starMap.root.activeSelf) starMap.root.SetActive(false);
+            else if (settings != null && settings.root.activeSelf) settings.root.SetActive(false);
+            else if (SpinvMicrogame.HasLobby) flow.ExitToMenu(0);
+            else AskQuit();
+        }
+
     #if UNITY_EDITOR
         // Только в редакторе: F6 - полный сброс сохранений и меню заново, как после первой установки
-        void Update()
+        void ResetSavesByKey()
         {
             var keyboard = UnityEngine.InputSystem.Keyboard.current;
             if (keyboard == null || !keyboard.f6Key.wasPressedThisFrame) return;
