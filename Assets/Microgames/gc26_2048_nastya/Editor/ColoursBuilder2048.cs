@@ -386,6 +386,23 @@ namespace GC26._2048Nastya.EditorTools
         }
 
         /// <summary>
+        /// The door in the bottom-left corner of the start menu, with the word "Lobby" next to it (GC26 rule 9:
+        /// the start screen needs a button labelled exactly "Lobby").
+        /// </summary>
+        static Button LobbyCornerButton(Transform parent, string name)
+        {
+            var button = CornerIconButton(parent, name, ExitIconPath, Vector2.zero);
+            ((RectTransform)button.transform).sizeDelta = new Vector2(CornerButtonSize * 2.6f, CornerButtonSize);
+            var icon = (RectTransform)button.transform.Find("Icon");
+            icon.anchorMin = icon.anchorMax = new Vector2(0f, 0.5f);
+            icon.anchoredPosition = new Vector2(CornerButtonSize * 0.5f, 0f);
+            var label = Text(Node("Label", button.transform), "Lobby", 40f, ThemeColor2048.Text, TextAlignmentOptions.Left, true);
+            Stretch(label.gameObject, Vector2.zero, Vector2.one);
+            label.margin = new Vector4(CornerButtonSize, 0f, 12f, 0f);
+            return button;
+        }
+
+        /// <summary>
         /// A full-screen safe area inside a full-screen panel, for its corner icons: they stay clear of the notch,
         /// rounded corners and the gesture bar.
         /// </summary>
@@ -600,7 +617,7 @@ namespace GC26._2048Nastya.EditorTools
                 ThemeColor2048.MenuTutorial, ThemeColor2048.MenuTutorialText));
             var menuSafe = PanelSafeArea(menu.transform);
             Wire(overlays, "settingsButton", CornerIconButton(menuSafe, "SettingsButton", SettingsIconPath, Vector2.one));
-            Wire(overlays, "quitButton", CornerIconButton(menuSafe, "QuitButton", ExitIconPath, Vector2.zero));
+            Wire(overlays, "quitButton", LobbyCornerButton(menuSafe, "QuitButton"));
             Wire(overlays, "gemsText", BuildGemCounter(menuSafe));
             var version = Text(Node("Version", menu.transform), "v" + Game2048Nastya.Version, 32f, ThemeColor2048.MutedText,
                 TextAlignmentOptions.Bottom, false);
@@ -758,7 +775,7 @@ namespace GC26._2048Nastya.EditorTools
             Wire(overlays, "gameOverPanel", over);
             Wire(overlays, "gameOverScoreText", overDialog.Find("Message").GetComponent<TMP_Text>());
             Wire(overlays, "tryAgainButton", DialogButton(overDialog, 0, 2, "TryAgainButton", "Try Again"));
-            Wire(overlays, "gameOverMenuButton", DialogButton(overDialog, 1, 2, "MenuButton", "To Menu"));
+            Wire(overlays, "gameOverMenuButton", DialogButton(overDialog, 1, 2, "MenuButton", "Lobby"));
 
             // Pause (T42)
             // The sound toggle is not here: it is the headphones in the bottom-right corner of the board.
@@ -766,7 +783,7 @@ namespace GC26._2048Nastya.EditorTools
             Wire(overlays, "pausePanel", pause);
             Wire(overlays, "resumeButton", DialogButton(pauseDialog, 0, 3, "ResumeButton", "Resume"));
             Wire(overlays, "pauseNewGameButton", DialogButton(pauseDialog, 1, 3, "NewGameButton", "New Game"));
-            Wire(overlays, "pauseMenuButton", DialogButton(pauseDialog, 2, 3, "MenuButton", "To Menu"));
+            Wire(overlays, "pauseMenuButton", DialogButton(pauseDialog, 2, 3, "MenuButton", "Lobby"));
 
             // "+N gems": the last child, so it floats over the win and game over windows.
             var toast = Node("GemToast", root.transform);

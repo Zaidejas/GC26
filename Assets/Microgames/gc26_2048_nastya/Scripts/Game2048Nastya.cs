@@ -17,7 +17,7 @@ namespace GC26._2048Nastya
         /// Layout version of the entry scene. ColoursBuilder2048 stamps it into the scene; bump it whenever the
         /// builder adds or rewires objects, and the editor rebuilds an older scene by itself.
         /// </summary>
-        public const int SceneVersion = 24;
+        public const int SceneVersion = 25;
 
         /// <summary>Shown in the start menu: major.minor.build, the build being <see cref="SceneVersion"/>.</summary>
         public static readonly string Version = "1.0." + SceneVersion;
@@ -820,11 +820,11 @@ namespace GC26._2048Nastya
         void AskNewGame() =>
             hud.ShowConfirm("Start a new game?", "The current game will be lost.", "New Game", StartNewGame);
 
-        /// <summary>The door icon in the start menu.</summary>
+        /// <summary>The "Lobby" door in the start menu.</summary>
         public void AskQuit() =>
-            hud.ShowConfirm("Quit the game?", "Are you sure? Your game is saved.", "Quit", Quit);
+            hud.ShowConfirm("Quit the game?", "Are you sure? Your game is saved.", "Lobby", Quit);
 
-        /// <summary>"To Menu" in the pause menu asks first; on game over there is nothing to lose.</summary>
+        /// <summary>"Lobby" in the pause menu asks first; on game over there is nothing to lose.</summary>
         public void OnToMenuClicked()
         {
             if (overlays.Open == Overlays2048.Kind.Pause) ConfirmLeave();
@@ -839,7 +839,7 @@ namespace GC26._2048Nastya
         }
 
         void ConfirmLeave() =>
-            hud.ShowConfirm("Leave the game?", "Are you sure? Your game is saved.", "To Menu", ExitToMenu);
+            hud.ShowConfirm("Leave the game?", "Are you sure? Your game is saved.", "Lobby", ExitToMenu);
 
         /// <summary>Inside the shell: back to the GC26 menu. Standalone build: closes the app.</summary>
         void Quit()
@@ -1119,7 +1119,7 @@ namespace GC26._2048Nastya
             if (canvas != null) canvas.worldCamera = shell;
         }
 
-        /// <summary>T46: "To menu" in the pause menu or on game over. Saves, then calls exit(score) exactly once.</summary>
+        /// <summary>T46: "Lobby" in the pause menu or on game over. Saves, then calls exit(score) exactly once.</summary>
         public void ExitToMenu()
         {
             if (_state == null || _exited) return;
