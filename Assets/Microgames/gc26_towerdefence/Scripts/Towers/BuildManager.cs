@@ -72,6 +72,7 @@ namespace GC26.Towerdefence
 
         public IReadOnlyList<TowerData> Towers => towers;
         public bool CanAfford(TowerData tower) => economy.CanAfford(tower.cost);
+        public bool CanPay(int crystals) => economy.CanAfford(crystals);
 
         /// <summary>The camera that shows the field (HUD effects use it to find screen positions).</summary>
         public Camera WorldCamera => worldCamera;
@@ -101,6 +102,8 @@ namespace GC26.Towerdefence
         /// <summary>The radial menu is open; on a tower (true) or on an empty slot.</summary>
         public bool MenuOpen => _selected >= 0 && menu != null && menu.IsOpen;
         public bool MenuOnTower => MenuOpen && _built != null && _built[_selected] != null;
+        /// <summary>The tower whose menu is open; null when none is.</summary>
+        public TowerUnit MenuTower => MenuOnTower ? _built[_selected] : null;
 
         /// <summary>Where the first tower on the field stands (the tutorial points at it); null without one.</summary>
         public Vector3? FirstTowerPosition
@@ -109,6 +112,17 @@ namespace GC26.Towerdefence
             {
                 if (_built == null) return null;
                 foreach (var t in _built) if (t != null) return t.transform.position;
+                return null;
+            }
+        }
+
+        /// <summary>The first slot without a tower (the tutorial points at it); null when all are taken.</summary>
+        public Vector3? FirstFreeSlotPosition
+        {
+            get
+            {
+                if (_built == null) return null;
+                for (int i = 0; i < _built.Length; i++) if (_built[i] == null) return SlotPosition(i);
                 return null;
             }
         }

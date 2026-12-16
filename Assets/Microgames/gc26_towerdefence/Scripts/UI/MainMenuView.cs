@@ -23,6 +23,9 @@ namespace GC26.Towerdefence
         [SerializeField] PlaceholderArt art;
         [Tooltip("Levels offered in the menu, in this order.")]
         [SerializeField] LevelData[] levels;
+        [Tooltip("Button frame of the tutorial in the level list (Art/Own/32px/Button_Simulation), so it stands apart " +
+                 "from the real levels. Empty = green like them.")]
+        [SerializeField] Texture2D simulationButton;
         [Tooltip("Own button frames (Art/Own/32px/UI_Buttons, see UiSkin), also used by the settings screen.")]
         [SerializeField] Texture2D buttonSheet;
         [Tooltip("Screen units per pixel of the button frame (how thick the black line is).")]
@@ -268,6 +271,7 @@ namespace GC26.Towerdefence
                     if (data == null) continue;
                     var chosen = data;
                     var button = NewButton(data.displayName, page, Green, () => level.StartLevel(chosen));
+                    if (data.isTutorial) UiSkin.Apply(button, simulationButton, 0, _textScale, sliced: true);
                     Row((RectTransform)button.transform, ref y, 130f);
                     var nameLabel = Label("Name", button.transform, 56f, Color.white);
                     nameLabel.text = data.displayName;

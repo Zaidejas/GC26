@@ -34,13 +34,16 @@ namespace GC26.Towerdefence
         [Header("Steps")]
         [Tooltip("Slot the first step points at (index in the level's slots).")]
         [SerializeField, Min(0)] int firstSlot;
-        [Tooltip("Seconds the texts shown during a fight stay (last wave, first enemy in the base).")]
+        [Tooltip("Seconds the text shown over a fight stays (the first enemy in the base).")]
         [SerializeField, Min(1f)] float lookSeconds = 6f;
 
-        enum Step { Off, Base, TapSlot, PickTower, Crystals, Road, PressGo, TowersShoot, TowerMenu, WaitWave, EarlyStart, LastWave, Done }
+        enum Step { Off, Intro, Plan, Base, TapSlot, PickTower, Crystals, Road, PressGo, TowersShoot, TowerMenu, WaitWave,
+            // Lessons between waves, see BetweenWaves.
+            EarlyStart, FreeSquare, TowerTour, BuildOther, ChooseTower, TowerTarget, SellTower, SellWhen, Ready }
 
         Step _step = Step.Off;
         float _stepTime;
+        int _tour;             // tower button the tour is at
         bool _leakShown;       // the "enemy got in" text is shown once per start of the level
         float _leakTime;       // seconds it still stays
         Canvas _canvas;
@@ -95,7 +98,7 @@ namespace GC26.Towerdefence
                 if (hud != null) hud.HideHints = true;
                 _leakShown = false;
                 _leakTime = 0f;
-                Go(Step.Base);
+                Go(Step.Intro);
             }
             else Stop();
         }
@@ -144,9 +147,20 @@ namespace GC26.Towerdefence
             string text = "";
             Rect? target = null;
             var focus = Focus.Corners;
-            bool read = false; // only something to read: NEXT moves on
+            bool read = false; // only something to read: NEXT moves on, the field takes no taps
+            if (_step >= Step.EarlyStart && level.State == LevelState.Wave) Go(Step.WaitWave); // started: the lesson is over
             switch (_step)
             {
+                case Step.Intro:
+                    text = "Welcome to the SIMULATION! This is a training level: try everything here, mistakes cost nothing";
+                    read = true;
+                    if (_nextPressed) Go(Step.Plan);
+                    break;
+                case Step.Plan:
+                    text = "Here is what will happen: enemies come in waves and walk to your base. You build towers to stop them. Survive every wave and you win";
+                    read = true;
+                    if (_nextPressed) Go(Step.Base);
+                    break;
                 case Step.Base:
                     text = "This is your base. Every enemy that gets in takes a life. No lives left and you lose";
                     target = BaseTarget();
@@ -160,9 +174,8 @@ namespace GC26.Towerdefence
                     else if (build.MenuOpen && !build.MenuOnTower) Go(Step.PickTower);
                     break;
                 case Step.PickTower:
-                    text = "Pick a tower. The number under it is its price. Grey tower: not enough crystals";
-                    target = UiTarget(menu.ButtonRect(0));
-                    if (target is { } button) target = Rect.MinMaxRect(button.xMin, button.yMin - 70f, button.xMax, button.yMax); // with the price
+                    text = "Start with the " + Archer + ". The number under a tower is its price. Grey tower: not enough crystals";
+                    target = TowerButton(0);
                     if (build.HasAnyTower) Go(Step.Crystals);
                     else if (!build.MenuOpen) Go(Step.TapSlot);
                     break;
@@ -193,26 +206,111 @@ namespace GC26.Towerdefence
                     focus = Focus.Arrow;
                     if (build.FirstTowerPosition is { } tower) target = WorldTarget(tower, 0.7f);
                     if (build.MenuOnTower) Go(Step.TowerMenu);
-                    else if (level.State == LevelState.Build) Go(Step.EarlyStart);
+                    else if (level.State == LevelState.Build) Go(Step.WaitWave);
                     break;
                 case Step.TowerMenu:
-                    text = "Upgrade makes the tower stronger. Sell gives some crystals back. Tap anywhere else to close";
-                    if (!build.MenuOpen) Go(level.State == LevelState.Build ? Step.EarlyStart : Step.WaitWave);
+                    var open = build.MenuTower;
+                    if (open == null || !open.CanUpgrade || build.CanPay(open.UpgradeCost))
+                        text = "Tap Upgrade to make the tower stronger: more damage, longer range. Tap anywhere else to close";
+                    else if (open.Data.displayName != "Archer")
+                        text = "Towers can be upgraded. You did not start with the " + Archer + ", so you do not have enough crystals for it yet. Tap anywhere else to close";
+                    else
+                        text = "Towers can be upgraded, but you do not have enough crystals for it yet. Tap anywhere else to close";
+                    if (!build.MenuOnTower || level.State == LevelState.Build) Go(Step.WaitWave);
                     break;
-                case Step.WaitWave:
-                    if (level.State == LevelState.Build) Go(Step.EarlyStart);
+                case Step.WaitWave: // nothing to say until the wave is over; the next lesson needs the menu closed
+                    if (level.State != LevelState.Build) break;
+                    if (build.MenuOpen) text = "The wave is over! Tap anywhere else to close the menu";
+                    else Go(BetweenWaves);
                     break;
                 case Step.EarlyStart:
-                    text = "Well done! Build more towers, then press GO. The sooner you press, the more bonus crystals you get";
+                    text = CanBuildAny()
+                        ? "Well done! Build another tower, then press GO. The sooner you press, the more bonus crystals you get"
+                        : "Well done! No crystals for a new tower yet, so press GO. The sooner you press, the more bonus crystals you get";
                     target = UiTarget(hud != null ? hud.StartButtonRect : null);
                     focus = Focus.Arrow;
-                    if (level.State == LevelState.Wave) Go(Step.LastWave);
                     break;
-                case Step.LastWave:
-                    text = "The last wave! Stop the enemies and you win";
-                    if (_stepTime >= lookSeconds) Go(Step.Done);
+
+                // Before wave 3: the other towers.
+                case Step.FreeSquare:
+                    text = "Every tower has its own job. Tap a free square to see them all";
+                    if (build.FirstFreeSlotPosition is { } free) target = WorldTarget(free, 0.6f);
+                    else Go(Step.Ready);
+                    focus = Focus.Arrow;
+                    if (build.MenuOpen && !build.MenuOnTower)
+                    {
+                        _tour = 0;
+                        Go(Step.TowerTour);
+                    }
+                    break;
+                case Step.TowerTour:
+                    if (_nextPressed)
+                    {
+                        _tour++;
+                        Go(Step.TowerTour);
+                    }
+                    if (_tour >= build.Towers.Count || !build.MenuOpen)
+                    {
+                        Go(build.MenuOpen ? Step.BuildOther : Step.FreeSquare);
+                        break;
+                    }
+                    text = TowerJob(build.Towers[_tour]);
+                    target = TowerButton(_tour);
+                    read = true;
+                    break;
+                case Step.BuildOther:
+                    int slowing = SlowingTower();
+                    bool advised = slowing >= 0 && build.CanAfford(build.Towers[slowing]);
+                    text = advised
+                        ? "Build one! Try " + Frost + " next to your other towers: " + Slow("slow") + " enemies stay under fire longer"
+                        : "Build the one you like, or save your crystals for a stronger tower";
+                    if (advised) target = TowerButton(slowing);
+                    focus = Focus.Arrow;
+                    if (!build.MenuOpen) Go(Step.Ready);
+                    break;
+
+                // Before wave 4: who to shoot.
+                case Step.ChooseTower:
+                    text = "A strong enemy is coming! Your towers can choose who to shoot. Tap a tower";
+                    if (build.FirstTowerPosition is { } chooser) target = WorldTarget(chooser, 0.7f);
+                    else Go(Step.Ready);
+                    focus = Focus.Arrow;
+                    if (build.MenuOnTower) Go(Step.TowerTarget);
+                    break;
+                case Step.TowerTarget:
+                    text = "Target: who the tower shoots. You do not have to change it, it depends on the tower. First suits most of them, Strongest suits the " + Sniper + ". Tap anywhere else to close";
+                    target = UiTarget(menu.ButtonRect(2)); // BuildManager: Upgrade, Sell, Target
+                    focus = Focus.Arrow;
+                    if (!build.MenuOnTower) Go(Step.Ready);
+                    break;
+
+                // Before wave 5: when selling pays off.
+                case Step.SellTower:
+                    text = "No free squares, but you want a stronger tower? You can sell an old one to make room. Tap a tower";
+                    if (build.FirstTowerPosition is { } old) target = WorldTarget(old, 0.7f);
+                    else Go(Step.Ready);
+                    focus = Focus.Arrow;
+                    if (build.MenuOnTower) Go(Step.SellWhen);
+                    break;
+                case Step.SellWhen:
+                    text = "Sell returns only half of what you spent. You do not have to sell: if your defense holds, keep your towers. Tap anywhere else to close";
+                    target = UiTarget(menu.ButtonRect(1));
+                    focus = Focus.Arrow;
+                    if (!build.MenuOnTower) Go(Step.Ready);
+                    break;
+
+                case Step.Ready:
+                    text = level.CurrentWave >= level.TotalWaves - 1
+                        ? "The last wave! Press GO, stop the enemies and you win"
+                        : "Press GO when you are ready";
+                    target = UiTarget(hud != null ? hud.StartButtonRect : null);
+                    focus = Focus.Arrow;
                     break;
             }
+            // Between waves GO waits for the lesson to end and the menu to close; the bonus waits with it.
+            if (level.CurrentWave > 0)
+                level.HoldWaves = build.MenuOpen || (_step != Step.EarlyStart && _step != Step.Ready);
+            if (level.State != LevelState.Wave) _leakTime = 0f; // a lesson is not covered by it
             if (_leakTime > 0f)
             {
                 _leakTime -= Time.unscaledDeltaTime;
@@ -223,6 +321,52 @@ namespace GC26.Towerdefence
             }
 
             Show(text, target, focus, read);
+        }
+
+        /// <summary>The lesson after each wave of the tutorial level.</summary>
+        Step BetweenWaves => level.CurrentWave switch
+        {
+            1 => Step.EarlyStart,
+            2 => Step.FreeSquare,
+            3 => Step.ChooseTower,
+            4 => Step.SellTower,
+            _ => Step.Ready,
+        };
+
+        // Colors in the texts: the tower's button in the build menu (Menu_Build), lighter so it reads on the grey box;
+        // an effect has the color of its tower.
+        static string Paint(string word, string hex) => $"<color=#{hex}>{word}</color>";
+        static string Slow(string word) => Paint(word, "3FF5E6");
+        static readonly string Archer = Paint("Archer", "B9F06E");
+        static readonly string Cannon = Paint("Cannon", "FF8A80");
+        static readonly string Frost = Paint("Frost", "3FF5E6");
+        static readonly string Tesla = Paint("Tesla", "E3EB20");
+        static readonly string Sniper = Paint("Sniper", "D9A6FF");
+
+        bool CanBuildAny()
+        {
+            if (!build.HasFreeSlot) return false;
+            foreach (var tower in build.Towers)
+                if (tower != null && build.CanAfford(tower)) return true;
+            return false;
+        }
+
+        static string TowerJob(TowerData tower) => tower == null ? "" : tower.displayName switch
+        {
+            "Archer" => Archer + ": cheap but weak. Good when your defense slips and you must finish an enemy fast",
+            "Cannon" => Cannon + ": hits a whole group, but cannot shoot flying enemies",
+            "Frost" => Frost + ": little damage, but it " + Slow("slows") + " enemies down",
+            "Tesla" => Tesla + ": its " + Paint("lightning", "E3EB20") + " jumps to enemies standing close together",
+            "Sniper" => Sniper + ": shoots far and hard, but slowly. Best against strong enemies",
+            _ => tower.displayName,
+        };
+
+        /// <summary>The tower that slows enemies, by its place in the build menu; -1 = none.</summary>
+        int SlowingTower()
+        {
+            for (int i = 0; i < build.Towers.Count; i++)
+                if (build.Towers[i] != null && build.Towers[i].slowAmount > 0f) return i;
+            return -1;
         }
 
         // --- targets in canvas coordinates ---
@@ -237,6 +381,10 @@ namespace GC26.Towerdefence
             Vector2 b = Local(cam.WorldToScreenPoint(world + new Vector3(halfTiles, halfTiles)));
             return Rect.MinMaxRect(Mathf.Min(a.x, b.x), Mathf.Min(a.y, b.y), Mathf.Max(a.x, b.x), Mathf.Max(a.y, b.y));
         }
+
+        /// <summary>A tower's button in the open build menu, with the price under it.</summary>
+        Rect? TowerButton(int index) => UiTarget(menu.ButtonRect(index)) is { } r
+            ? Rect.MinMaxRect(r.xMin, r.yMin - 70f, r.xMax, r.yMax) : null;
 
         Rect? UiTarget(RectTransform rect)
         {

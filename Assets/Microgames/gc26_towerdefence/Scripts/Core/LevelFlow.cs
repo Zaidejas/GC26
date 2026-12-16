@@ -46,7 +46,11 @@ namespace GC26.Towerdefence
         public event Action<string, int> BonusPaid;
 
         /// <summary>Gold the player gets for starting the next wave right now.</summary>
-        public int EarlyCallBonus => State == LevelState.Build && !FirstTutorialWave ? Mathf.CeilToInt(Countdown) : 0;
+        public int EarlyCallBonus => State == LevelState.Build && !FirstTutorialWave
+            ? Mathf.CeilToInt(Countdown * buildCountdown / Mathf.Max(0.01f, BonusSeconds)) : 0;
+
+        /// <summary>How long the early start bonus lasts: the level's own time, or the build countdown.</summary>
+        float BonusSeconds => levelData != null && levelData.bonusSeconds > 0f ? levelData.bonusSeconds : buildCountdown;
 
         /// <summary>The tutorial's first wave waits for the player to read: nothing to earn by being quick.</summary>
         bool FirstTutorialWave => levelData != null && levelData.isTutorial && CurrentWave == 0;
@@ -226,7 +230,7 @@ namespace GC26.Towerdefence
 
         void Update()
         {
-            if (State == LevelState.Build && Countdown > 0f)
+            if (State == LevelState.Build && Countdown > 0f && !HoldWaves) // reading in the tutorial costs no bonus
                 Countdown = Mathf.Max(0f, Countdown - Time.deltaTime);
         }
 
@@ -293,7 +297,7 @@ namespace GC26.Towerdefence
 
         void EnterBuild()
         {
-            Countdown = buildCountdown;
+            Countdown = BonusSeconds;
             SetState(LevelState.Build);
         }
 

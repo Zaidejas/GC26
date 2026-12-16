@@ -14,8 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   displayName: Tutorial
   isTutorial: 1
-  startGold: 120
+  startGold: 175
   startLives: 20
+  bonusSeconds: 40
   path:
   - {x: 0.5, y: 4.5}
   - {x: 4.5, y: 4.5}
@@ -66,3 +67,6 @@ MonoBehaviour:
   waves:
   - {fileID: 11400000, guid: 3dc1fbe9fce44f3297feca6efa13a8b3, type: 2}
   - {fileID: 11400000, guid: f6e51ff57566483c841714d988b106f2, type: 2}
+  - {fileID: 11400000, guid: 39a139dd88d3452e83b883a120cb2519, type: 2}
+  - {fileID: 11400000, guid: 65d257e911a749aa8da3c961d3476f24, type: 2}
+  - {fileID: 11400000, guid: bc8e665632a144b4904610d277778a89, type: 2}

@@ -19,6 +19,8 @@ namespace GC26.Towerdefence
         [Header("Start")]
         [Min(0)] public int startGold = 250;
         [Min(1)] public int startLives = 20;
+        [Tooltip("Seconds until the early start bonus is gone; the bonus itself stays as big. 0 = LevelFlow's build countdown.")]
+        [Min(0f)] public float bonusSeconds;
 
         [Header("Map")]
         [Tooltip("Ground road, in map coordinates. The last point is the castle. Flyers go straight from the first to the last.")]
