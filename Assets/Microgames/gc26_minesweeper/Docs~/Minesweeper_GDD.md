@@ -215,7 +215,7 @@ Zoomed out, the whole board always fits the screen. On a phone, 16 columns can't
 | Tap **?** button | Top bar (right) | Open the "How to play" pop-up; OK or a tap anywhere closes it |
 | Tap ⛏/🚩 button | Bottom bar | Switch between reveal and flag mode |
 | Tap Menu button / Android **Back** | Game screen | Back to the main menu (asks first during a game in progress, 6.7) |
-| Android **Back** | Main menu | Close the app |
+| Android **Back** | Manosweeper's first menu page | Same as **Lobby** (asks first) |
 
 All buttons are at least 48 dp (about 9 mm) so they're easy to hit with a thumb. The flag-mode button is at the bottom, within thumb reach.
 
@@ -293,7 +293,7 @@ Two pages under the game's name. The menu always opens on the first one.
 │  │      Settings       │  │   │  ┌─────────────────────┐  │
 │  └─────────────────────┘  │   │  │ Intermediate        │  │
 │  ┌─────────────────────┐  │   │  │ 16×16 · 40 red flags│  │
-│  │      Main menu      │  │   │  └─────────────────────┘  │
+│  │        Lobby        │  │   │  └─────────────────────┘  │
 │  └─────────────────────┘  │   │  ┌─────────────────────┐  │
 │                           │   │  │ Expert              │  │
 │                           │   │  │ 16×30 · 99 red flags│  │
@@ -304,21 +304,21 @@ Two pages under the game's name. The menu always opens on the first one.
 └───────────────────────────┘   └───────────────────────────┘
         home page                       levels page
 ```
-- **Home page:** **Play** (big, yellow), **Settings** and **Main menu**, in the middle of the screen. **Play** opens the levels page.
+- **Home page:** **Play** (big, yellow), **Settings** and **Lobby**, in the middle of the screen. **Play** opens the levels page.
 - **Under those buttons:** a small looping animation of the game on a 6×4 demo board: a finger taps a cell and an area opens, long-presses a cell (a yellow ring fills) to place a yellow flag, taps a number open, places a second flag, then the board resets. It's decoration only (taps go through to nothing) and runs only while the home page is shown.
 - **Levels page:** "Choose a level", then the three levels, each showing the board size and the number of red flags, and **Best: N s** once that level has been won. Tapping a level starts a game. **Back** (also Esc / Android Back) returns to the home page.
 - At the top of both pages: the game's name, **Manosweeper**, in red, with the motto "Avoid the red flags" above it. The same name is the tile title in the GC26 main menu, the window title and the file name (`Manosweeper.exe`).
 - The menu has **no instructions text**; new players learn the controls from the first-game tutorial (6.5) and the **?** button in the game (6.6).
 - **Settings** opens the settings panel (6.9): **Sound** on/off and **Vibration** on/off.
-- No Exit button on these pages: **Exit** is in the pause menu (the class rules' way out), and Android Back / Esc on the home page leaves Manosweeper (after "Are you sure?").
-- **Main menu** goes back to the GC26 main menu, with all the games' icons, at once (nothing is lost here and the app stays open, so there's no question). It shows only when there is a GC26 menu to go back to: when Manosweeper was started from it, or, playing the scene on its own in the Editor, when the GC26 menu scene is in Build Settings. The Windows build of Manosweeper alone has no GC26 menu, so the button is hidden there.
+- **Lobby** (RULES.md rule 9) is on this page, in the pause menu and on the win/loss panel: it leaves Manosweeper and returns to the GC26 main menu with all the games' icons (`exit(score)`, once). Android Back / Esc on this page works as Lobby. It always asks first ("Are you sure you want to go to the lobby?"; during a game: "… and lose your progress?").
+- The Lobby button is always shown. When Manosweeper runs on its own (its own Windows / Android build, or Play on its scene), there is no GC26 menu: Lobby then closes the app (only when `MicrogameRunner.IsRunning` is false; in the Unity Editor it stops Play mode). Manosweeper never loads the GC26 menu scene itself.
 - **Menu** in the game (pause, end-of-round panel) returns to the home page.
 - A level shows **Best: N s** only once it has been won; before that its line shows just the size and red flags.
 - Every pop-up (How to play, pause, "Are you sure?", zoom hint, settings) has a **× close button in its top-right corner**. It does the safe thing: pause × = Resume, "Are you sure?" × = Keep playing. The tutorial bubble has no ×: a tap anywhere moves it to its next message (6.5). The end-of-round panel ("You won!" / "You hit a red flag!") has no ×: its only choices are **New game** and **Menu**, and while it shows the Reveal / Flag buttons are hidden. The loss panel is dark red with a red edge, so it doesn't look like the other windows; the win panel keeps the normal colour.
 - The tutorial bubble is compact (760 units wide, centred), not the full width of the screen.
 - The strips outside the safe area (notch at the top, gesture bar at the bottom) have the game's background colour, not black.
 - The version number is a little bigger and sits in its own clear strip under the bottom bar and the Settings button.
-- **Exit** with no GC26 shell closes the app; in the Unity Editor it stops Play mode (Unity can't quit there). It never becomes a dead button.
+- **Lobby** never becomes a dead button: if `exit` was already called, it closes Manosweeper's own app (on its own only).
 
 ### 6.2 Game screen
 ```
@@ -434,15 +434,15 @@ Anything that would throw away a **game in progress** asks first. A game is in p
 |---|---|---|
 | Face button (restart) | Are you sure you want to start a new game and lose your progress? | New game |
 | Pause → Menu | Are you sure you want to go to the menu and lose your progress? | Menu |
-| Pause → Exit (game in progress) | Are you sure you want to exit and lose your progress? | Exit |
-| Pause → Exit (no game in progress), or Back / Esc on the level screen | Are you sure you want to exit? (safe button: **Stay**) | Exit |
+| Pause → Lobby or win/loss panel → Lobby (game in progress) | Are you sure you want to go to the lobby and lose your progress? | Lobby |
+| Lobby with no game in progress, or Back / Esc on the first menu page | Are you sure you want to go to the lobby? (safe button: **Stay**) | Lobby |
 | Android Back / Escape in the game | Are you sure you want to go to the menu and lose your progress? | Menu |
 
 **Button words mean the same everywhere:**
 - **Menu** = Manosweeper's own main menu, the level screen (pause menu, end-of-round panel, Back in the game).
-- **Exit** = leave Manosweeper: close the app, or go back to the GC26 menu when started from there (level screen, pause menu).
+- **Lobby** = leave Manosweeper: back to the GC26 menu (start screen, pause menu, win/loss panel). On its own, it closes the app.
 
-The pause menu (☰ in the top bar) has **Resume**, **Menu** and **Exit**.
+The pause menu (☰ in the top bar) has **Resume**, **Settings**, **Menu** and **Lobby**.
 
 - Two buttons: **Keep playing** (big, yellow, on top: the safe choice) and the red "Yes" button.
 - Only the buttons close it; a tap next to the dialog does nothing, so a stray tap can't decide for the player. Android Back means **Keep playing**.
@@ -531,7 +531,7 @@ No account, internet connection or special permissions are needed. Uninstalling 
 | Finger held on an opened number longer than the long-press time | Nothing happens while holding; lifting the finger still taps it (opens its neighbours if the flags match). Long press only acts on hidden cells |
 | A second finger taps Flag / Reveal while the first holds a cell | The held cell acts in the mode it was pressed in |
 | Enter, Space, arrow keys or WASD on a computer | Do nothing (no button stays selected after a click); Esc works as Back |
-| Exit (pause menu, or Back on the level screen) at any time | Always asks "Are you sure you want to exit?" first |
+| Lobby (start screen, pause, win/loss panel, or Back on the start screen) at any time | Always asks "Are you sure you want to go to the lobby?" first |
 | Android Back while "Are you sure?" is shown | Same as **Keep playing** |
 | Very narrow phone (320 px wide) | The top bar's digits get slightly smaller so all five items (menu, counter, face, timer, ?) fit |
 ## 10. Out of scope

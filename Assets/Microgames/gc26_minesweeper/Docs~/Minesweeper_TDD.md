@@ -1120,12 +1120,12 @@ Device Simulator profiles to check: a 16:9 phone, a tall 20:9 phone with a notch
 - [ ] The zoomed view can't be dragged off the board, there are no scroll bars, and zoomed out the whole board fits; every new board starts zoomed out
 - [ ] Computer: the mouse wheel zooms around the pointer, dragging with the wheel held moves the view
 - [ ] Every pop-up (How to play, pause, "Are you sure?", zoom hint, settings, tutorial) has × in the top-right corner, doing the safe thing (Resume / Keep playing / end tutorial); the end-of-round panel has only New game and Menu, no ×
-- [ ] The level screen has no Exit button and shows "Best" only for levels already won; the end panel says "New game"
+- [ ] The start screen shows "Best" only for levels already won; the end panel says "New game", "Menu" and "Lobby"
 - [ ] Tapping the red flag counter or the timer shows a short hint below the top bar; it stays until the next tap anywhere (tapping the same counter again closes it; tapping the hint itself never opens the cell under it)
 - [ ] The first tap on a yellow flag shows "A cell with a yellow flag doesn't open…" with how to remove it; later taps don't
 - [ ] After a loss or win: Reveal / Flag are hidden, only New game and Menu; the loss panel is dark red with a red edge
 - [ ] The safe-area strips (top and bottom) have the background colour; the tutorial bubble is compact; the version number doesn't touch any button
-- [ ] Exit: closes the Windows / Android build; in the Editor it stops Play mode
+- [ ] Lobby (rule 9): on the start screen, in pause and on the win/loss panel; inside the GC26 menu it returns there (exit once); on its own it closes the build (in the Editor: stops Play mode); no `SceneManager.LoadScene` and no unguarded `Application.Quit`
 - [ ] PC: a right mouse click on a hidden cell places / removes a yellow flag (standalone and inside the GC26 menu); a right-click on a hint, bubble or pop-up never flags the cell behind it
 - [ ] Guessing: Beginner boards never need a guess; Intermediate / Expert boards need at least one guess and at most 4% of their opening clicks are guesses (`GuessShareGenerator…` test); the debug menu switches to the older 4%-of-boards rule
 - [ ] Tutorial: only the first tap opens cells; later taps (board or bubble) only move to the next message; yellow flags any number of times; no × on the bubble
@@ -1136,9 +1136,9 @@ Device Simulator profiles to check: a 16:9 phone, a tall 20:9 phone with a notch
 - [ ] Holding a cell and tapping Flag with another finger: the held cell acts in its original mode
 - [ ] PC: Enter, Space, arrows and WASD never press a button
 - [ ] Under the menu buttons a gameplay animation loops (tap opens an area, long press flags, a number opens)
-- [ ] The menu opens on Play / Settings / Main menu; Play shows the three levels; Back (button, Esc, Android Back) returns; Menu in the game returns to the Play page
-- [ ] From the GC26 main menu: the menu shows **Main menu**, which returns to the GC26 menu with the game icons; the Windows build alone doesn't show it
-- [ ] Leaving Manosweeper always asks first: pause → Exit (with or without a game in progress) and Back / Esc on the level screen; "Stay" / "Keep playing" keeps it open
+- [ ] The menu opens on Play / Settings / Lobby; Play shows the three levels; Back (button, Esc, Android Back) returns; Menu in the game returns to the Play page
+- [ ] From the GC26 main menu: **Lobby** returns to the GC26 menu with the game icons; the button is shown also when Manosweeper runs on its own
+- [ ] Leaving Manosweeper always asks first: Lobby (with or without a game in progress) and Back / Esc on the start screen; "Stay" / "Keep playing" keeps it open
 - [ ] Settings opens from the level screen and from pause; Sound and Vibration switch on/off and are remembered; with Sound on, opening, flood fill, flags, win and loss play their sounds; closing from pause returns to pause
 - [ ] The Windows build folder (without the DoNotShip folder) is under 100 MB
 - [ ] Debug (Editor / development build only): F1 or 5 taps on the version opens it; Show red flags, Win now, Lose now, Next safe cell, Play board (same number + shape + first tap = same board) and Reset saved data work; a normal build has no debug pop-up
@@ -1164,8 +1164,8 @@ Device Simulator profiles to check: a 16:9 phone, a tall 20:9 phone with a notch
 - [ ] The **×** in the top-right corner closes How to play on any page
 - [ ] The timer doesn't count while "How to play" is open
 - [ ] All five top-bar items fit on the narrowest test phone
-- [ ] Button words match what they do: **Menu** always opens Manosweeper's level screen, **Exit** always leaves Manosweeper
-- [ ] During a game: face button, Pause → Menu, Pause → Exit and Back each ask "Are you sure you want to … and lose your progress?"; **Keep playing** returns to the same game with flags and timer intact
+- [ ] Button words match what they do: **Menu** always opens Manosweeper's own menu, **Lobby** always leaves Manosweeper for the GC26 menu
+- [ ] During a game: face button, Pause → Menu, Pause → Lobby and Back each ask "Are you sure you want to … and lose your progress?"; **Keep playing** returns to the same game with flags and timer intact
 - [ ] Before the first tap and after a win or loss, the same actions happen at once without asking
 
 #### Android behaviour

@@ -129,7 +129,6 @@ namespace GC26.Minesweeper
         {
             // Scene opened on its own (no shell): run it, e.g. in the Editor or in the Windows build.
             if (started || MicrogameRunner.IsRunning) return;
-            runningAlone = true;
 #if UNITY_STANDALONE && !UNITY_EDITOR
             // Portrait window that fits the screen.
             int h = Mathf.Min(960, Screen.currentResolution.height - 120);
@@ -138,7 +137,7 @@ namespace GC26.Minesweeper
             Begin(score =>
             {
                 Debug.Log($"[{Id}] exit, score = {score}");
-                QuitApp();                // no shell: "Exit" closes the app (in the Editor: stops Play mode)
+                QuitApp();                // no shell: Lobby closes Manosweeper's own app (in the Editor: stops Play mode)
             });
 
             string testDir = SelfTestFolder();
@@ -150,26 +149,26 @@ namespace GC26.Minesweeper
             if (DemoMode()) StartCoroutine(Demo());   // MinesweeperGameCapture.cs: self-playing round for the video
         }
 
-        /// <summary>Called by "Exit" in the pause menu and by Back on the level screen.</summary>
+        /// <summary>Called by the Lobby buttons (start screen, pause, win/loss panel) and Back on the start
+        /// screen (RULES.md rule 9): calls the shell's exit(score) once, which returns to the GC26 menu.</summary>
         public void ExitToMenu(int score)
         {
             var e = exit;
             exit = null;
             if (e != null) { e(score); return; }
-            // Already used once and still here. Running on our own: leave anyway, never a dead button.
-            // Inside the GC26 menu the shell is unloading this scene: never quit the whole app (exit once, rule).
-            if (runningAlone) QuitApp();
+            QuitApp();                    // already used once and still here: on our own, leave anyway
         }
 
-        bool runningAlone;                // started by our own Start(), not by the GC26 shell
-
-        // Application.Quit does nothing in the Editor, so there Exit stops Play mode instead.
+        // Only when Manosweeper runs on its own (Windows / Android build of this game alone, or Play on its
+        // scene): inside the GC26 menu this would close the whole app, so it does nothing there (rule 9).
+        // Application.Quit does nothing in the Editor, so there it stops Play mode instead.
         static void QuitApp()
         {
+            if (MicrogameRunner.IsRunning) return;
 #if UNITY_EDITOR
             UnityEditor.EditorApplication.isPlaying = false;
 #else
-            Application.Quit();
+            if (!MicrogameRunner.IsRunning) Application.Quit();   // checked again right here, as rule 9 asks
 #endif
         }
 
@@ -608,7 +607,7 @@ namespace GC26.Minesweeper
             if (pauseOverlay.activeSelf) { pauseOverlay.SetActive(false); return; }
             if (InGame) { RequestMenu(); return; }
             if (ShowingLevels) { ShowHome(); return; }                     // levels page: back to Play / Settings
-            RequestExit();                                                 // home page: "Are you sure you want to exit?"
+            RequestLobby();                                                // home page: Back works as Lobby (rule 9)
         }
 
         // =====================================================================
@@ -656,18 +655,18 @@ namespace GC26.Minesweeper
         }
 
         // Button words mean the same everywhere:
-        //   Menu = Manosweeper's own main menu (the level screen)
-        //   Exit = leave Manosweeper (closes the app, or returns to the GC26 menu when started from there)
+        //   Menu  = Manosweeper's own menu (Play / Settings / Lobby)
+        //   Lobby = leave Manosweeper: back to the GC26 menu (RULES.md rule 9); on its own, closes the app
         void RequestNewRound() =>
             ConfirmIfGameInProgress("Are you sure you want to start a new game and lose your progress?", "New game", NewRound);
 
         void RequestMenu() =>
             ConfirmIfGameInProgress("Are you sure you want to go to the menu and lose your progress?", "Menu", ShowMenu);
 
-        // Leaving Manosweeper always asks first; during a game the question mentions the lost progress.
-        void RequestExit() =>
-            Confirm(GameInProgress ? "Are you sure you want to exit and lose your progress?" : "Are you sure you want to exit?",
-                    "Exit", () => ExitToMenu(0));
+        // Lobby: leaving Manosweeper always asks first; during a game the question mentions the lost progress.
+        void RequestLobby() =>
+            Confirm(GameInProgress ? "Are you sure you want to go to the lobby and lose your progress?" : "Are you sure you want to go to the lobby?",
+                    "Lobby", () => ExitToMenu(0));
 
         // =====================================================================
         // Screens
@@ -687,8 +686,7 @@ namespace GC26.Minesweeper
             ClearBoard();
             board = null;
             RefreshLevelLabels();
-            mainMenuButton.SetActive(CanGoToMainMenu);
-            ShowHome();                           // the menu always opens on Play / Settings / Main menu
+            ShowHome();                           // the menu always opens on Play / Settings / Lobby
             menuScreen.SetActive(true);
         }
 
@@ -1280,8 +1278,8 @@ namespace GC26.Minesweeper
             AddText(title, $"<size=60>Avoid the red flags</size>\n<color=#{ColorUtility.ToHtmlStringRGB(RedColor)}>Manosweeper</color>", 120, TextColor, FontStyle.Bold);
             Layout(title, h: 340);
 
-            // ---- home page: Play, Settings, Main menu, in the middle of the free space.
-            // No Exit button here: Exit is in the pause menu, and Back on this page leaves Manosweeper.
+            // ---- home page: Play, Settings, Lobby, in the middle of the free space.
+            // Lobby (RULES.md rule 9) returns to the GC26 menu; Back / Esc on this page does the same.
             RectTransform home = MenuPage(menu, "Home", 60);
             homePage = home.gameObject;
             Layout(NewRect("SpacerTop", home), h: 10, fh: 1);
@@ -1289,9 +1287,9 @@ namespace GC26.Minesweeper
             Layout(play, h: 180);
             playButton = (RectTransform)play.transform;
             Layout(MakeButton(home, "Settings", "Settings", 50, ButtonColor, TextColor, ShowSettings, out _), h: 140);
-            Button mainMenu = MakeButton(home, "MainMenu", "Main menu", 50, ButtonColor, TextColor, GoToMainMenu, out _);
-            Layout(mainMenu, h: 140);
-            mainMenuButton = mainMenu.gameObject;
+            Button lobby = MakeButton(home, "Lobby", "Lobby", 50, ButtonColor, TextColor, RequestLobby, out _);
+            Layout(lobby, h: 140);
+            lobbyButton = lobby.gameObject;
             // Under the buttons: a small looping animation of the game being played.
             RectTransform demo = NewRect("GameplayDemo", home);
             menuDemo = demo.gameObject.AddComponent<MinesweeperMenuDemo>();
@@ -1354,22 +1352,8 @@ namespace GC26.Minesweeper
             levelsPage.SetActive(true);
         }
 
-        // ---- "Main menu": back to the GC26 menu with all the games' icons
-        const string Gc26MenuScene = "GC26_Menu";
-        GameObject mainMenuButton;
-
-        // Started from the GC26 menu: always. On our own (Play on our scene in the Editor): only when the
-        // GC26 menu scene is in Build Settings (after GC26 → Sync Microgames). The Windows build of
-        // Manosweeper alone has no GC26 menu, so the button is hidden there.
-        bool CanGoToMainMenu => !runningAlone || Application.CanStreamedLevelBeLoaded(Gc26MenuScene);
-
-        // Nothing is lost on the level screen and the app stays open, so it goes at once (no question).
-        void GoToMainMenu()
-        {
-            if (!runningAlone) { ExitToMenu(0); return; }                     // the GC26 shell shows its menu again
-            if (Application.CanStreamedLevelBeLoaded(Gc26MenuScene))
-                UnityEngine.SceneManagement.SceneManager.LoadScene(Gc26MenuScene);   // testing on our own: open it
-        }
+        // The start screen's Lobby button: always shown (rule 9), also when Manosweeper runs on its own.
+        GameObject lobbyButton;
 
         // Game screen: top bar, tutorial, board, bottom bar, end-of-round panel.
         void BuildGame(RectTransform app)
@@ -1513,7 +1497,8 @@ namespace GC26.Minesweeper
             rh.childForceExpandWidth = rh.childForceExpandHeight = true;
             MakeButton(row, "NewGame", "New game", 46, YellowColor, DarkText, NewRound, out _);
             MakeButton(row, "Levels", "Menu", 46, ButtonColor, TextColor, ShowMenu, out _);
-            // No ×: after a win or loss the only choices are New game and Menu (Back also goes to Menu).
+            MakeButton(row, "Lobby", "Lobby", 46, ButtonColor, TextColor, RequestLobby, out _);   // rule 9: on game over too
+            // No ×: after a win or loss the choices are New game, Menu and Lobby (Back goes to Menu).
             endPanel = end.gameObject;
             endPanel.SetActive(false);
 
@@ -1667,7 +1652,7 @@ namespace GC26.Minesweeper
             Layout(MakeButton(dialog, "Resume", "Resume", 50, YellowColor, DarkText, () => pauseOverlay.SetActive(false), out _), h: 130);
             Layout(MakeButton(dialog, "Settings", "Settings", 50, ButtonColor, TextColor, ShowSettings, out _), h: 130);
             Layout(MakeButton(dialog, "Menu", "Menu", 50, ButtonColor, TextColor, RequestMenu, out _), h: 130);   // level screen
-            Layout(MakeButton(dialog, "Exit", "Exit", 50, ButtonColor, TextColor, RequestExit, out _), h: 130);   // leave Manosweeper
+            Layout(MakeButton(dialog, "Lobby", "Lobby", 50, ButtonColor, TextColor, RequestLobby, out _), h: 130);   // back to the GC26 menu (rule 9)
             AddCloseButton(dialog, () => pauseOverlay.SetActive(false));                                         // × = Resume
             pauseOverlay.SetActive(false);
         }
@@ -1874,7 +1859,7 @@ namespace GC26.Minesweeper
             yield return Screenshot(folder, "1a_levels");
             OnBack();
             log.Add($"Back on the levels returns to Play / Settings: {homePage.activeSelf && !levelsPage.activeSelf && !confirmOverlay.activeSelf}");
-            log.Add($"Main menu button shown {mainMenuButton.activeSelf} (expected False: this Windows build has no GC26 menu; it shows when started from the GC26 menu)");
+            log.Add($"Lobby button on the start screen shown {lobbyButton.activeSelf} (expected True: always, also on its own), label '{lobbyButton.GetComponentInChildren<Text>().text}'");
             for (int i = 0; i < MinesweeperDifficulty.All.Length; i++)
             {
                 bool hasBest = PlayerPrefs.GetInt(BestKey(MinesweeperDifficulty.All[i]), -1) >= 0;
@@ -2091,27 +2076,28 @@ namespace GC26.Minesweeper
             log.Add($"pause -> Menu asks first: {confirmOverlay.activeSelf} ('{confirmTitle.text}', button '{confirmYesLabel.text}'), pause closed: {!pauseOverlay.activeSelf}");
             ConfirmNo();
             ShowPause();
-            RequestExit();
-            log.Add($"pause -> Exit asks first: {confirmOverlay.activeSelf} ('{confirmTitle.text}', button '{confirmYesLabel.text}')");
+            log.Add($"pause has a Lobby button: {pauseOverlay.transform.Find("Dialog/Lobby") != null}, no Exit button: {pauseOverlay.transform.Find("Dialog/Exit") == null}");
+            RequestLobby();
+            log.Add($"pause -> Lobby asks first: {confirmOverlay.activeSelf} ('{confirmTitle.text}', button '{confirmYesLabel.text}')");
             ConfirmNo();
             log.Add($"still in the same game after both 'Keep playing': {InGame && state == MinesweeperState.Playing}");
             OnTap(mine.Value.x, mine.Value.y);
             yield return null; yield return null;
             log.Add($"after tapping a red flag: state {state}, panel '{endTitle.text}', line '{endLine.text}'");
             yield return Screenshot(folder, "5_loss");
-            log.Add($"end panel buttons: '{endPanel.transform.Find("Buttons/NewGame/Label").GetComponent<Text>().text}' and '{endPanel.transform.Find("Buttons/Levels/Label").GetComponent<Text>().text}', no ×: {endPanel.transform.Find("Close") == null}");
+            log.Add($"end panel buttons: '{endPanel.transform.Find("Buttons/NewGame/Label").GetComponent<Text>().text}' and '{endPanel.transform.Find("Buttons/Levels/Label").GetComponent<Text>().text}' and '{endPanel.transform.Find("Buttons/Lobby/Label").GetComponent<Text>().text}', no ×: {endPanel.transform.Find("Close") == null}");
             log.Add($"loss window: Reveal / Flag hidden {!revealButton.activeSelf && !flagButton.activeSelf}, dark red {endPanelImage.color == LossPanelColor} with a red edge {endOutline.enabled}");
             bool ranAtOnce = false;
             ConfirmIfGameInProgress("test", "Yes", () => ranAtOnce = true);
             log.Add($"after the round is over, leaving doesn't ask: {ranAtOnce && !confirmOverlay.activeSelf}");
-            RequestExit();
-            log.Add($"but Exit after the round still asks: {confirmOverlay.activeSelf} ('{confirmTitle.text}', '{confirmNoLabel.text}' / '{confirmYesLabel.text}')");
+            RequestLobby();
+            log.Add($"but Lobby after the round still asks: {confirmOverlay.activeSelf} ('{confirmTitle.text}', '{confirmNoLabel.text}' / '{confirmYesLabel.text}')");
             ConfirmNo();
             RequestMenu();
             yield return null;
             log.Add($"after the round, pause Menu goes straight to the level screen: {menuScreen.activeSelf && !InGame}");
             OnBack();                                            // Back / Esc on the level screen
-            log.Add($"Back on the level screen asks before exiting: {confirmOverlay.activeSelf} ('{confirmTitle.text}', '{confirmNoLabel.text}' / '{confirmYesLabel.text}')");
+            log.Add($"Back on the start screen works as Lobby (asks first): {confirmOverlay.activeSelf} ('{confirmTitle.text}', '{confirmNoLabel.text}' / '{confirmYesLabel.text}')");
             yield return Screenshot(folder, "1b_exit_question");
             ConfirmNo();
             log.Add($"'Stay' keeps Manosweeper open on the level screen: {menuScreen.activeSelf && !confirmOverlay.activeSelf}");
@@ -2222,7 +2208,7 @@ namespace GC26.Minesweeper
             PlayerPrefs.Save();
 
             File.WriteAllLines(Path.Combine(folder, "selftest.txt"), log);
-            Application.Quit();
+            QuitApp();
         }
 
         // Sends a right mouse click on "cell" through the Input System, as a real mouse would.

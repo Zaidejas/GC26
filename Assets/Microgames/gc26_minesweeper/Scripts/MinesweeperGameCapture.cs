@@ -69,7 +69,7 @@ namespace GC26.Minesweeper
 
             if (hintBefore == 1) PlayerPrefs.SetInt(ZoomHintKey, 1); else PlayerPrefs.DeleteKey(ZoomHintKey);
             PlayerPrefs.Save();
-            Application.Quit();
+            QuitApp();
         }
 
         // ---- Demo for the gameplay video: Manosweeper.exe -minesweeperDemo
@@ -119,7 +119,7 @@ namespace GC26.Minesweeper
             if (bestBefore >= 0) PlayerPrefs.SetInt(bestKey, bestBefore); else PlayerPrefs.DeleteKey(bestKey);
             if (hintBefore == 1) PlayerPrefs.SetInt(ZoomHintKey, 1); else PlayerPrefs.DeleteKey(ZoomHintKey);
             PlayerPrefs.Save();
-            Application.Quit();
+            QuitApp();
         }
 
         // A safe hidden cell next to the opened area (what a player would open next).
@@ -232,7 +232,7 @@ namespace GC26.Minesweeper
             if (bestBefore >= 0) PlayerPrefs.SetInt(bestKey, bestBefore); else PlayerPrefs.DeleteKey(bestKey);
             if (hintBefore == 1) PlayerPrefs.SetInt(ZoomHintKey, 1); else PlayerPrefs.DeleteKey(ZoomHintKey);
             PlayerPrefs.Save();
-            Application.Quit();
+            QuitApp();
         }
 
         IEnumerator GifTutorial()

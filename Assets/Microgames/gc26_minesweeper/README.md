@@ -14,9 +14,9 @@
 - Tap an opened number when all its red flags are marked to open the cells around it.
 - Pinch with two fingers (mouse wheel on a computer) to zoom in and out; drag with two fingers (or with the wheel held) to move around.
 - Open every cell without a red flag to win. Your first tap is always safe.
-- Top bar: ☰ pause (Resume / Menu / Exit), red flag counter, face = restart, timer, ? = How to play. Tap the counter or timer to see what it counts.
+- Top bar: ☰ pause (Resume / Settings / Menu / Lobby), red flag counter, face = restart, timer, ? = How to play. Tap the counter or timer to see what it counts.
 - Every pop-up closes with × in its top-right corner.
-- **Menu** always means Manosweeper's own main menu (the level screen); **Main menu** (on the level screen) means the GC26 menu with all the games; **Exit** always means leaving Manosweeper (closes the app, or back to the GC26 menu).
+- **Menu** always means Manosweeper's own menu (Play / Settings / Lobby); **Lobby** (start screen, pause, win/loss panel; Back on the start screen) leaves Manosweeper for the GC26 menu, as RULES.md rule 9 asks. On its own (the Windows / Android build of this game alone) Lobby closes the app.
 
 ## Structure
 | Folder | What's inside |
@@ -35,6 +35,7 @@ In Unity: **GC26 → Minesweeper → Version → Bump Version...** — describe 
 
 | Version | Changes |
 |---|---|
+| 0.20.0 | RULES.md rule 9: a **Lobby** button on the start screen (always shown), in pause (replaces Exit) and on the win/loss panel; Back / Esc on the start screen works as Lobby. It calls `exit(score)` once; on its own it closes the app, only under `MicrogameRunner.IsRunning == false`. No more `SceneManager.LoadScene` of the GC26 menu |
 | 0.19.0 | Guessing per move: Beginner boards are logic only; Intermediate / Expert boards need at least one guess, and at most 4% of their opening clicks are guesses (`MinesweeperSolver.Analyze` counts moves and guesses, `PlaceMinesGuessShare` re-rolls until a board fits). The older "4% of boards" rule stays as a debug-menu switch |
 | 0.18.0 | Menu: a looping gameplay animation under Play / Settings / Main menu (`MinesweeperMenuDemo`: tap opens an area, long press places yellow flags, a number opens) |
 | 0.17.0 | Tutorial: only the first tap opens cells; after it a tap anywhere (board or the bubble) moves to the next message; yellow flags as often as you like; no × on the tutorial bubble |
