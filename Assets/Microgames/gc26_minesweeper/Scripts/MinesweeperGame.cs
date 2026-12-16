@@ -234,11 +234,22 @@ namespace GC26.Minesweeper
         // Only fingers need the magnifier: a finger hides the cell, a mouse pointer doesn't.
         bool LoupeFor(bool touch) => touch && SmallCells;
 
-        public void BeginPress(MinesweeperCellView cell)
+        // The camera the canvas is drawn with: none on its own (screen overlay); inside the EhuOS menu the
+        // game is put in a window and its canvas is drawn by the window camera. Every screen-point sum uses it.
+        Camera UiCamera => canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay ? canvas.worldCamera : null;
+
+        // The device that started the press. Followed directly, not via Pointer.current: in Unity's Device
+        // Simulator the real mouse is switched off and clicks arrive from a simulated touch screen, and
+        // Pointer.current can then be empty or the switched-off mouse, which used to cancel every tap.
+        Pointer pressPointer;
+
+        public void BeginPress(MinesweeperCellView cell, PointerEventData e = null)
         {
             if (IsOver || OverlayOpen || pinching) return;
             pressing = true;
-            pressIsTouch = Pointer.current is Touchscreen;
+            pressPointer = (e as ExtendedPointerEventData)?.device as Pointer;
+            if (pressPointer == null || !pressPointer.enabled) pressPointer = Pointer.current;
+            pressIsTouch = e is ExtendedPointerEventData ext ? ext.pointerType == UIPointerType.Touch : pressPointer is Touchscreen;
             pressFlagMode = flagMode;
             pressLongDone = false;
             pressTarget = cell;
@@ -248,14 +259,15 @@ namespace GC26.Minesweeper
 
         void UpdatePress()
         {
-            Pointer p = Pointer.current;
-            if (p == null || IsOver || OverlayOpen) { EndPress(false); return; }
+            if (IsOver || OverlayOpen) { EndPress(false); return; }
+            Pointer p = pressPointer != null && pressPointer.added && pressPointer.enabled ? pressPointer : null;
 
-            bool released = p.press.wasReleasedThisFrame || !p.press.isPressed;
-            if (released) { EndPress(!pressLongDone); return; }
+            // No readable device: the UI's pointer-up (EndPressFromUI) ends the press; a long press still works.
+            if (p != null && (p.press.wasReleasedThisFrame || !p.press.isPressed)) { EndPress(!pressLongDone); return; }
 
-            Vector2 pos = p.position.ReadValue();
-            MinesweeperCellView cell = CellAt(pos);
+            Vector2 pos = p != null ? p.position.ReadValue()
+                        : pressTarget != null ? RectTransformUtility.WorldToScreenPoint(UiCamera, pressTarget.Rect.position) : Vector2.zero;
+            MinesweeperCellView cell = p != null ? CellAt(pos) : pressTarget;
             if (cell != pressTarget)
             {
                 // Slid to another cell: aim there instead, and start the long-press wait again.
@@ -304,6 +316,7 @@ namespace GC26.Minesweeper
         void CancelPress()
         {
             pressing = false;
+            pressPointer = null;
             pressTarget = null;
             HideLoupe();
             if (pressedCell != null) SetPressedCell(null);
@@ -358,7 +371,7 @@ namespace GC26.Minesweeper
             if (m == null) return;
             Vector2 pos = m.position.ReadValue();
             float wheel = m.scroll.ReadValue().y;
-            if (wheel != 0f && RectTransformUtility.RectangleContainsScreenPoint(boardArea, pos, null))
+            if (wheel != 0f && RectTransformUtility.RectangleContainsScreenPoint(boardArea, pos, UiCamera))
                 ZoomAround(pos, zoom * (wheel > 0f ? 1.2f : 1f / 1.2f));
             if (m.middleButton.isPressed)
             {
@@ -374,7 +387,7 @@ namespace GC26.Minesweeper
         {
             newZoom = Mathf.Clamp(newZoom, 1f, MaxZoomNow);
             if (Mathf.Approximately(newZoom, zoom)) return;
-            RectTransformUtility.ScreenPointToLocalPointInRectangle(boardArea, screenPos, null, out Vector2 local);
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(boardArea, screenPos, UiCamera, out Vector2 local);
             Vector2 p = local - boardArea.rect.center;
             pan = p - (p - pan) * (newZoom / zoom);
             zoom = newZoom;
@@ -428,9 +441,19 @@ namespace GC26.Minesweeper
 
         void HideZoomHint() => zoomHintOverlay.SetActive(false);
 
+        // The UI's pointer-up for a cell press. Usually UpdatePress has already ended it (then nothing to do).
+        public void EndPressFromUI(Vector2 screenPos)
+        {
+            if (!pressing) return;
+            if (IsOver || OverlayOpen) { EndPress(false); return; }
+            pressTarget = CellAt(screenPos);               // the cell under the release (none: off the board)
+            EndPress(!pressLongDone);
+        }
+
         void EndPress(bool tap)
         {
             pressing = false;
+            pressPointer = null;
             HideLoupe();
             MinesweeperCellView target = pressTarget;
             pressTarget = null;
@@ -442,8 +465,8 @@ namespace GC26.Minesweeper
         MinesweeperCellView CellAt(Vector2 screenPos)
         {
             if (cells == null) return null;
-            if (!RectTransformUtility.RectangleContainsScreenPoint(boardArea, screenPos, null)) return null;   // cut off when zoomed in
-            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(boardRect, screenPos, null, out Vector2 local)) return null;
+            if (!RectTransformUtility.RectangleContainsScreenPoint(boardArea, screenPos, UiCamera)) return null;   // cut off when zoomed in
+            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(boardRect, screenPos, UiCamera, out Vector2 local)) return null;
             float size = grid.cellSize.x;
             Rect r = boardRect.rect;                 // y grows upwards; row 0 is at the top
             int x = Mathf.FloorToInt((local.x - r.xMin) / size);
@@ -474,7 +497,7 @@ namespace GC26.Minesweeper
                 }
 
             var screen = (RectTransform)gameScreen.transform;
-            RectTransformUtility.ScreenPointToLocalPointInRectangle(screen, screenPos, null, out Vector2 local);
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(screen, screenPos, UiCamera, out Vector2 local);
             Vector2 half = loupe.rect.size / 2f;
             Rect area = screen.rect;
             float y0 = local.y + LoupeOffset;
@@ -1961,7 +1984,7 @@ namespace GC26.Minesweeper
             // A right-click on something covering the board (here the counter hint) never flags the cell behind it.
             ShowHint("Red flags left to find:\nall red flags minus your yellow flags");
             yield return null;
-            Vector2 hintSpot = RectTransformUtility.WorldToScreenPoint(null, hintRect.TransformPoint(hintRect.rect.center));
+            Vector2 hintSpot = RectTransformUtility.WorldToScreenPoint(UiCamera, hintRect.TransformPoint(hintRect.rect.center));
             MinesweeperCellView behind = CellAt(hintSpot);
             if (behind != null && !board.GetCell(behind.X, behind.Y).IsRevealed)
             {
@@ -2143,7 +2166,7 @@ namespace GC26.Minesweeper
             foreach (var pr in probes)
             {
                 RectTransform rt = cells[pr.x, pr.y].Rect;
-                Vector2 screen = RectTransformUtility.WorldToScreenPoint(null, rt.TransformPoint(rt.rect.center));
+                Vector2 screen = RectTransformUtility.WorldToScreenPoint(UiCamera, rt.TransformPoint(rt.rect.center));
                 if (CellAt(screen) == cells[pr.x, pr.y]) hits++;
             }
             log.Add($"finger position -> cell is right for {hits}/{probes.Length} cells");
@@ -2152,7 +2175,7 @@ namespace GC26.Minesweeper
             foreach (var pr in new[] { new Vector2Int(8, 15), new Vector2Int(2, 0) })
             {
                 RectTransform rt = cells[pr.x, pr.y].Rect;
-                Vector2 screen = RectTransformUtility.WorldToScreenPoint(null, rt.TransformPoint(rt.rect.center));
+                Vector2 screen = RectTransformUtility.WorldToScreenPoint(UiCamera, rt.TransformPoint(rt.rect.center));
                 ShowLoupe(cells[pr.x, pr.y], screen);
                 yield return null;
                 var lc = new Vector3[4]; loupe.GetWorldCorners(lc);
@@ -2165,10 +2188,10 @@ namespace GC26.Minesweeper
             // Zoom: in around a cell, it stays under the same spot; the view can't leave the board.
             {
                 RectTransform rt = cells[W / 2, H / 2].Rect;
-                Vector2 spot = RectTransformUtility.WorldToScreenPoint(null, rt.TransformPoint(rt.rect.center));
+                Vector2 spot = RectTransformUtility.WorldToScreenPoint(UiCamera, rt.TransformPoint(rt.rect.center));
                 ZoomAround(spot, 100f);                          // asks for far too much: clamped
                 yield return null;
-                Vector2 after = RectTransformUtility.WorldToScreenPoint(null, rt.TransformPoint(rt.rect.center));
+                Vector2 after = RectTransformUtility.WorldToScreenPoint(UiCamera, rt.TransformPoint(rt.rect.center));
                 log.Add($"zoom in: {zoom:F2}× (max {MaxZoomNow:F2}), cells look {grid.cellSize.x * zoom:F0} units, same cell under the spot {CellAt(spot) == cells[W / 2, H / 2]} (moved {(after - spot).magnitude:F1} px), magnifier with a finger now {LoupeFor(true)} (expected False)");
                 yield return Screenshot(folder, "10a_zoomed_in");
                 PanBy(new Vector2(100000f, -100000f));           // try to drag far past the corner
@@ -2179,7 +2202,7 @@ namespace GC26.Minesweeper
                 log.Add($"dragged far past the top-left corner: board edge stops at the screen edge {covers}");
                 yield return Screenshot(folder, "10b_zoomed_corner");
                 RectTransform c0 = cells[0, 0].Rect;
-                Vector2 s0 = RectTransformUtility.WorldToScreenPoint(null, c0.TransformPoint(c0.rect.center));
+                Vector2 s0 = RectTransformUtility.WorldToScreenPoint(UiCamera, c0.TransformPoint(c0.rect.center));
                 log.Add($"zoomed in, cell 0,0 is hit by a tap on it: {CellAt(s0) == cells[0, 0]}");
                 ZoomAround(spot, 0.01f);
                 yield return null;
@@ -2212,10 +2235,10 @@ namespace GC26.Minesweeper
         }
 
         // Sends a right mouse click on "cell" through the Input System, as a real mouse would.
-        static IEnumerator SimulatedRightClick(MinesweeperCellView cell)
+        IEnumerator SimulatedRightClick(MinesweeperCellView cell)
         {
             RectTransform rt = cell.Rect;
-            yield return SimulatedRightClickAt(RectTransformUtility.WorldToScreenPoint(null, rt.TransformPoint(rt.rect.center)));
+            yield return SimulatedRightClickAt(RectTransformUtility.WorldToScreenPoint(UiCamera, rt.TransformPoint(rt.rect.center)));
         }
 
         static IEnumerator SimulatedRightClickAt(Vector2 pos)
