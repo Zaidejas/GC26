@@ -66,16 +66,20 @@ namespace GC26.Towerdefence
         /// <summary>Frame the screen was closed on, so the same Esc press does not also toggle the pause.</summary>
         public int ClosedFrame { get; private set; } = -1;
 
+        ScreenChoice _appliedChoice = ScreenChoice.Auto;
+        int _frames;
+
         void Start()
         {
             _startOrientation = UnityEngine.Screen.orientation;
-            ApplyScreenChoice(TowerdefenceSettings.Screen);
             Build();
             _root.SetActive(false);
         }
 
         void OnDisable()
         {
+            _appliedChoice = ScreenChoice.Auto;
+            _frames = 0;
             // Rule 6: give the shell its orientation back.
             if (_orientationChanged)
             {
@@ -100,6 +104,17 @@ namespace GC26.Towerdefence
 
         void Update()
         {
+            // In a desktop window the shell owns the orientation. It sets the window up a moment after the scene loads.
+            if (_frames < 3) _frames++;
+            else
+            {
+                var choice = GameView.InWindow ? ScreenChoice.Auto : TowerdefenceSettings.Screen;
+                if (choice != _appliedChoice)
+                {
+                    _appliedChoice = choice;
+                    ApplyScreenChoice(choice);
+                }
+            }
             if (!IsOpen) return;
             ApplyScaling();
             var keyboard = Keyboard.current;
@@ -130,14 +145,14 @@ namespace GC26.Towerdefence
 
         void ChooseScreen(ScreenChoice choice)
         {
-            TowerdefenceSettings.Screen = choice;
-            ApplyScreenChoice(choice);
+            TowerdefenceSettings.Screen = choice; // Update applies it
             Refresh();
         }
 
         void Refresh()
         {
             var screen = TowerdefenceSettings.Screen;
+            _auto.interactable = _portrait.interactable = _landscape.interactable = !GameView.InWindow;
             Choice(_auto, screen == ScreenChoice.Auto);
             Choice(_portrait, screen == ScreenChoice.Portrait);
             Choice(_landscape, screen == ScreenChoice.Landscape);
@@ -166,7 +181,7 @@ namespace GC26.Towerdefence
 
         void ApplyScaling()
         {
-            var s = new Vector2Int(UnityEngine.Screen.width, UnityEngine.Screen.height);
+            var s = GameView.Size;
             if (s == _appliedScreen || s.x <= 0 || s.y <= 0) return;
             _appliedScreen = s;
             bool portrait = s.y > s.x;

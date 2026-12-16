@@ -170,7 +170,7 @@ namespace GC26.Towerdefence
 
         void ApplyScreen()
         {
-            var screen = new Vector2Int(Screen.width, Screen.height);
+            var screen = GameView.Size;
             if (screen == _appliedScreen || screen.x <= 0 || screen.y <= 0) return;
             _appliedScreen = screen;
             // Same rule as the HUD: the short side of the screen is 1080 reference pixels.

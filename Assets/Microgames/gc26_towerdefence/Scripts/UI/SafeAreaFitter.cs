@@ -30,8 +30,8 @@ namespace GC26.Towerdefence
         void Apply(bool force)
         {
             if (_rect == null) _rect = (RectTransform)transform;
-            var screen = new Vector2Int(Screen.width, Screen.height);
-            Rect safe = Screen.safeArea;
+            var screen = GameView.Size;
+            Rect safe = GameView.SafeArea;
             if (screen.x <= 0 || screen.y <= 0) return;
             if (!force && safe == _appliedSafe && screen == _appliedScreen) return;
             _appliedSafe = safe;
@@ -47,8 +47,9 @@ namespace GC26.Towerdefence
         {
             get
             {
-                float w = Mathf.Max(1, Screen.width), h = Mathf.Max(1, Screen.height);
-                Rect s = Screen.safeArea;
+                var size = GameView.Size;
+                float w = Mathf.Max(1, size.x), h = Mathf.Max(1, size.y);
+                Rect s = GameView.SafeArea;
                 return new Rect(s.x / w, s.y / h, s.width / w, s.height / h);
             }
         }

@@ -953,7 +953,7 @@ namespace GC26.Towerdefence
             return map != null && y < map.Length && map[y] != null && x < map[y].Length && map[y][x] == '#';
         }
 
-        bool WantVertical() => allowVertical && Screen.height > Screen.width;
+        bool WantVertical() => allowVertical && GameView.IsPortrait;
 
         public PathLine Ground => _ground ??= Build(false);
         public PathLine Air => _air ??= Build(true);

@@ -423,7 +423,7 @@ namespace GC26.Towerdefence
             var cam = _build != null ? _build.WorldCamera : null;
             if (cam == null) return;
             Vector2 screen = cam.WorldToScreenPoint(world);
-            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(_dropLayer, screen, null, out var local)) return;
+            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(_dropLayer, screen, GameView.UiCamera(_dropLayer), out var local)) return;
 
             int index = _drops.FindIndex(d => !d.live);
             if (index < 0)
@@ -989,8 +989,8 @@ namespace GC26.Towerdefence
 
         void ApplyScreen()
         {
-            var screen = new Vector2Int(Screen.width, Screen.height);
-            Rect safe = Screen.safeArea;
+            var screen = GameView.Size;
+            Rect safe = GameView.SafeArea;
             if ((safe == _appliedSafeArea && screen == _appliedScreen) || screen.x <= 0 || screen.y <= 0) return;
             _appliedSafeArea = safe;
             _appliedScreen = screen;

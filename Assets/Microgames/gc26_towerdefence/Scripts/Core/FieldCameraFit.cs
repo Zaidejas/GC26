@@ -35,7 +35,11 @@ namespace GC26.Towerdefence
             _shakeLeft = _shakeTotal = Mathf.Max(0.01f, seconds);
         }
 
-        void OnEnable() => _camera = GetComponent<Camera>();
+        void OnEnable()
+        {
+            _camera = GetComponent<Camera>();
+            if (Application.isPlaying) GameView.Use(_camera);
+        }
 
         void LateUpdate()
         {

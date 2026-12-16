@@ -85,7 +85,9 @@ namespace GC26.Towerdefence
             if (pointer == null || !pointer.press.wasPressedThisFrame) return;
 
             Vector2 p = pointer.position.ReadValue();
-            bool inCorner = p.x > Screen.width * 0.75f && p.y < Screen.height * 0.12f;
+            Rect area = GameView.Area;
+            p -= area.position;
+            bool inCorner = p.x > area.width * 0.75f && p.x <= area.width && p.y >= 0f && p.y < area.height * 0.12f;
             if (!inCorner) { _taps = 0; return; }
 
             if (_taps == 0 || Time.unscaledTime - _firstTap > TapWindow)
@@ -114,7 +116,7 @@ namespace GC26.Towerdefence
 
         void ApplyScreen()
         {
-            var screen = new Vector2Int(Screen.width, Screen.height);
+            var screen = GameView.Size;
             if (screen == _appliedScreen || screen.x <= 0 || screen.y <= 0) return;
             _appliedScreen = screen;
             bool portrait = screen.y > screen.x;

@@ -139,7 +139,7 @@ namespace GC26.Towerdefence
             _canvas.gameObject.SetActive(!hidden);
             if (hidden) return;
             // Same scaling rule as the HUD: the short side of the screen is 1080 reference pixels.
-            bool portrait = Screen.height > Screen.width;
+            bool portrait = GameView.IsPortrait;
             _scaler.referenceResolution = portrait ? new Vector2(1080, 1920) : new Vector2(1920, 1080);
             _scaler.matchWidthOrHeight = portrait ? 0f : 1f;
             _stepTime += Time.unscaledDeltaTime;
@@ -390,14 +390,16 @@ namespace GC26.Towerdefence
         {
             if (rect == null || !rect.gameObject.activeInHierarchy) return null;
             var corners = new Vector3[4];
-            rect.GetWorldCorners(corners); // overlay canvases: world = screen pixels
-            Vector2 a = Local(corners[0]), b = Local(corners[2]);
+            rect.GetWorldCorners(corners);
+            var uiCamera = GameView.UiCamera(rect); // null on an overlay canvas, where world = screen pixels
+            Vector2 a = Local(RectTransformUtility.WorldToScreenPoint(uiCamera, corners[0]));
+            Vector2 b = Local(RectTransformUtility.WorldToScreenPoint(uiCamera, corners[2]));
             return Rect.MinMaxRect(a.x, a.y, b.x, b.y);
         }
 
         Vector2 Local(Vector3 screen)
         {
-            RectTransformUtility.ScreenPointToLocalPointInRectangle(_canvasRect, screen, null, out var local);
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(_canvasRect, screen, GameView.UiCamera(_canvasRect), out var local);
             return local;
         }
 
@@ -407,7 +409,7 @@ namespace GC26.Towerdefence
         {
             bool on = !string.IsNullOrEmpty(text);
             // Under the HUD panels, which keep off the notch (safe area).
-            float notch = (Screen.height - Screen.safeArea.yMax) / Mathf.Max(0.01f, _canvas.scaleFactor);
+            float notch = (GameView.Size.y - GameView.SafeArea.yMax) / Mathf.Max(0.01f, _canvas.scaleFactor);
             _box.anchoredPosition = new Vector2(0f, -300f - notch);
             _box.gameObject.SetActive(on);
             _next.SetActive(read);

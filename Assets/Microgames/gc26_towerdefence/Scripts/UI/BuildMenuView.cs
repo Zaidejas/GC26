@@ -167,25 +167,27 @@ namespace GC26.Towerdefence
         {
             _preview = preview;
             // Same scaling rule as the HUD: the short side of the screen is 1080 reference pixels.
-            bool portrait = Screen.height > Screen.width;
+            bool portrait = GameView.IsPortrait;
             _scaler.referenceResolution = portrait ? new Vector2(1080, 1920) : new Vector2(1920, 1080);
             _scaler.matchWidthOrHeight = portrait ? 0f : 1f;
             Canvas.ForceUpdateCanvases();
 
             RebuildButtons(items);
 
+            var uiCamera = GameView.UiCamera(_canvasRect);
             // Keep the whole ring inside the safe area (no notch or rounded corners).
-            RectTransformUtility.ScreenPointToLocalPointInRectangle(_canvasRect, screenPoint, null, out var local);
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(_canvasRect, screenPoint, uiCamera, out var local);
             if (_slotRing != null && tilePixels > 0f)
             {
-                float units = tilePixels / Mathf.Max(0.0001f, _canvasRect.lossyScale.x) * ringTiles;
+                float units = tilePixels / Mathf.Max(0.0001f, _canvasRect.GetComponent<Canvas>().scaleFactor) * ringTiles;
                 _slotRing.rectTransform.anchoredPosition = local;
                 _slotRing.rectTransform.sizeDelta = new Vector2(units, units);
                 _slotRing.gameObject.SetActive(true);
             }
-            Rect safe = Screen.safeArea;
-            RectTransformUtility.ScreenPointToLocalPointInRectangle(_canvasRect, safe.min, null, out var lo);
-            RectTransformUtility.ScreenPointToLocalPointInRectangle(_canvasRect, safe.max, null, out var hi);
+            Rect safe = GameView.SafeArea;
+            safe.position += GameView.Area.position;
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(_canvasRect, safe.min, uiCamera, out var lo);
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(_canvasRect, safe.max, uiCamera, out var hi);
             float edge = radius + Mathf.Max(ButtonSize, menuFrameSize * Mathf.Max(towerPixelScale, actionPixelScale)) / 2f + 12f;
             if (PixelFont.Ready) edge += PriceHeight + 8f; // prices under the tower buttons
             local.x = lo.x + edge <= hi.x - edge ? Mathf.Clamp(local.x, lo.x + edge, hi.x - edge) : (lo.x + hi.x) / 2f;
