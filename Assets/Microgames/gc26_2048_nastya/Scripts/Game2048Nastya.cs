@@ -17,7 +17,7 @@ namespace GC26._2048Nastya
         /// Layout version of the entry scene. ColoursBuilder2048 stamps it into the scene; bump it whenever the
         /// builder adds or rewires objects, and the editor rebuilds an older scene by itself.
         /// </summary>
-        public const int SceneVersion = 25;
+        public const int SceneVersion = 26;
 
         /// <summary>Shown in the start menu: major.minor.build, the build being <see cref="SceneVersion"/>.</summary>
         public static readonly string Version = "1.0." + SceneVersion;
@@ -58,25 +58,11 @@ namespace GC26._2048Nastya
         Action _onMoveShown;
         int _previousFrameRate;
         bool _frameRateSet;
-        RuneFx2048 _runeFx;
-        float _autoplayWait;
-
-        /// <summary>What a tap on the board does now: a rune waits for the player to pick a tile or a cell; moves wait too.</summary>
-        enum Pick { None, Transform, MoveTile, MoveTarget }
-        Pick _pick;
-        int _moveFromX, _moveFromY;
-        readonly MoveResult2048 _runeResult = new MoveResult2048(); // the raised tile pops like a merge
-
-        /// <summary>Seconds between the moves the rune plays by itself (after each move's animation).</summary>
-        public const float AutoplayPause = 0.1f;
 
         public GameState2048 State => _state;
 
         /// <summary>The game is on screen and accepts moves: no overlay, no dialog, not exited.</summary>
-        public bool CanPlay => _state != null && !_exited && !overlays.IsOpen && !hud.IsConfirmOpen && !IsRunePlaying && _pick == Pick.None;
-
-        /// <summary>The big rune animation is on screen.</summary>
-        public bool IsRunePlaying => _runeFx != null && _runeFx.IsPlaying;
+        public bool CanPlay => _state != null && !_exited && !overlays.IsOpen && !hud.IsConfirmOpen;
 
         // The key that skips the splash must not also play the first-launch tutorial (or skip it with Esc).
         bool SplashBlocking => splash != null && splash.IsBlocking;
@@ -107,7 +93,6 @@ namespace GC26._2048Nastya
             _spawner = new TileSpawner2048(new System.Random()) { Helpful = true }; // the classic 4x4 gets help
             _save = TestSaveStore ?? SaveStore2048.ForGame();
             boardView.Build(_save.Level, theme);
-            _runeFx = RuneFx2048.Create(overlays.transform.parent);
             ApplySound();
 
             hud.PauseClicked += Pause;
@@ -115,7 +100,6 @@ namespace GC26._2048Nastya
             hud.UndoClicked += Undo;
             hud.ExitClicked += AskLeave;
             hud.SoundClicked += ToggleSound;
-            boardView.CellClicked += PickTile;
             overlays.KeepGoingClicked += KeepGoing;
             overlays.TryAgainClicked += StartNewGame;
             overlays.ResumeClicked += Resume;
@@ -127,7 +111,6 @@ namespace GC26._2048Nastya
             overlays.TutorialClicked += StartTutorial;
             overlays.GoalClosed += FinishTutorial;
             overlays.ThemeClicked += ChooseTheme;
-            overlays.RuneThemeClicked += ChooseRuneTheme;
             overlays.LevelClicked += ChooseLevel;
             overlays.QuitClicked += AskQuit;
             overlays.DebugAlmostWinClicked += DebugAlmostWin;
@@ -175,7 +158,6 @@ namespace GC26._2048Nastya
                 hud.ExitClicked -= AskLeave;
                 hud.SoundClicked -= ToggleSound;
             }
-            if (boardView != null) boardView.CellClicked -= PickTile;
             if (overlays != null)
             {
                 overlays.KeepGoingClicked -= KeepGoing;
@@ -189,7 +171,6 @@ namespace GC26._2048Nastya
                 overlays.TutorialClicked -= StartTutorial;
                 overlays.GoalClosed -= FinishTutorial;
                 overlays.ThemeClicked -= ChooseTheme;
-                overlays.RuneThemeClicked -= ChooseRuneTheme;
                 overlays.LevelClicked -= ChooseLevel;
                 overlays.QuitClicked -= AskQuit;
                 overlays.DebugAlmostWinClicked -= DebugAlmostWin;
@@ -216,7 +197,6 @@ namespace GC26._2048Nastya
             hud.CloseConfirm();
             _buffered = null;
 
-            ApplyRuneTheme(SavedRuneTheme());
             ApplyTheme(SavedTheme());
             RefreshGems();
             overlays.SetUnlockedLevels(_save.UnlockedLevels);
@@ -324,8 +304,6 @@ namespace GC26._2048Nastya
             hud.CloseConfirm();
             _buffered = null;
             _state = state;
-            _pick = Pick.None;
-            if (_tutorial == null) hud.ShowHint(false); // an old rune hint
             // The board on screen is the current level (a resumed 6×6 game makes 6×6 the level).
             int size = _state.Board.Size;
             _save.Level = size;
@@ -346,7 +324,7 @@ namespace GC26._2048Nastya
         /// </summary>
         public void OnMoveInput(Direction2048 dir)
         {
-            if (!CanPlay || SplashBlocking || _state.AutoplayDue) return; // the rune plays, the player watches
+            if (!CanPlay || SplashBlocking) return;
             if (boardView.IsAnimating && _buffered.HasValue)
                 boardView.FinishNow(); // plays the buffered move
             if (!CanPlay) return;      // that move may have opened the win or game over overlay
@@ -375,15 +353,11 @@ namespace GC26._2048Nastya
             }
 
             hud.SetScore(_state.Score, _state.Best);
-            hud.SetUndoAvailable(_state.CanUndo && !_state.IsOver && !_state.AutoplayDue);
-            if (spawned is TileSpawn2048 s && Rune2048.IsRune(s.Tile.Value) && _tutorial == null)
-                hud.ShowHint(true, RuneHint(s.Tile.Value, Rune2048.Count(_state.Board.Size)));
-            if (Rune2048.MadeClash(_result) && _tutorial == null)
-                hud.ShowHint(true, $"Different runes froze! Tap the ice to thaw it for {Rune2048.ThawPrice} points.");
+            hud.SetUndoAvailable(_state.CanUndo && !_state.IsOver);
             if (!hadNewBest && _state.NewBest) AddGems(Gems2048.NewBestReward); // once per game, play goes on
             _save.SaveGame(_state); // a finished game removes the save instead
             PlayMoveSound();
-            boardView.Play(_result, spawned, _state.Board, _onMoveShown, _state.ExtraSpawn);
+            boardView.Play(_result, spawned, _state.Board, _onMoveShown);
             return true;
         }
 
@@ -399,12 +373,6 @@ namespace GC26._2048Nastya
         {
             AdvanceTutorial();
             if (overlays.Open == Overlays2048.Kind.Goal) return;
-            if (Rune2048.Made(_result, Rune2048.Full) || Rune2048.Made(_result, Rune2048.Rune2Full) ||
-                Rune2048.Made(_result, Rune2048.Rune3Full))
-            {
-                UseRune();
-                return;
-            }
             if (TryShowWin()) return;
             if (_state.IsOver)
             {
@@ -424,221 +392,17 @@ namespace GC26._2048Nastya
         /// </summary>
         bool TryShowWin()
         {
-            if (!_state.ShouldShowWin()) return false;
+            if (!_state.ShouldShowWin(_result)) return false;
             _state.WonShown = true;
             _buffered = null;
             _save.SaveGame(_state);
             _save.UnlockAfter(_state.Board.Size);
             overlays.SetUnlockedLevels(_save.UnlockedLevels);
-            if (_tutorial == null) hud.ShowHint(false);
             if (sfx != null) sfx.Win();
             overlays.ShowWin(_state.Goal);
             AddGems(Gems2048.WinReward(_state.Board.Size));
             UpdateInput();
             return true;
-        }
-
-        // ---------- the runes (levels 1 and 2, Rune2048) ----------
-
-        /// <summary>The line under the board when rune parts appear; <paramref name="runes"/> is the level's rune count.</summary>
-        static string RuneHint(int part, int runes) => (part, runes) switch
-        {
-            (Rune2048.Part1, 1) => "A rune part! Join the rune parts in the order they appear.",
-            (Rune2048.Part2, 1) => "The second rune part! Join it with the first one.",
-            (Rune2048.Part3, 1) => "The last rune part! Join it to the first two to finish the rune.",
-            (Rune2048.Part1, _) => "A part of the rune of completion! Join rune parts in the order they appear.",
-            (Rune2048.Part2, _) => "The rune of transformation comes too! Join parts only with their own rune: mixed runes freeze.",
-            (Rune2048.Part3, _) => "The last part of the rune of completion, and a new part of the rune of transformation!",
-            (Rune2048.Rune2Part3, 2) => "The last part of the rune of transformation!",
-            (Rune2048.Rune2Part3, _) => "The last part of the rune of transformation, and the rune of movement comes!",
-            (Rune2048.Rune3Part2, _) => "The second part of the rune of movement!",
-            _ => "The last part of the rune of movement!",
-        };
-
-        /// <summary>A rune is whole: it leaves the board and glows over the whole screen (several: one after the other).</summary>
-        void UseRune()
-        {
-            _buffered = null;
-            Action next = AfterRune;
-            for (int rune = 2; rune >= 0; rune--) // the big runes play I, II, III: build the chain from the end
-            {
-                if (!Rune2048.Made(_result, Rune2048.FullOf(rune))) continue;
-                var after = next;
-                int r = rune;
-                next = () => _runeFx.Play(r, after);
-            }
-            _state.RemoveFullRunes();
-            _state.Undo = null; // undo would bring the parts back
-            hud.SetUndoAvailable(false);
-            boardView.Render(_state.Board);
-            _save.SaveGame(_state);
-            hud.ShowHint(false);
-            if (sfx != null) sfx.Win();
-            next();
-            UpdateInput();
-        }
-
-        /// <summary>
-        /// After the big rune: the level may be passed now; level 1 plays itself to the goal (rune I, completion).
-        /// Levels 2 and 3 wait until all their runes are whole, then offer them one by one, each with yes or no:
-        /// III, movement (level 3) → II, transformation → I, completion. So every combination of the rune table can be
-        /// played: for example I + III = move a tile and win, II + III = move and raise a tile.
-        /// </summary>
-        void AfterRune()
-        {
-            UpdateInput();
-            if (TryShowWin()) return;
-            if (_state.AutoplayDue) hud.ShowHint(true, $"The rune of completion plays to {_state.Goal} for you!");
-            else if (_state.RuneMissing) hud.ShowHint(true, "A rune is whole! Now finish the others.");
-            else if (!_state.RuneApplied && _state.Board.MaxValue() < _state.Goal)
-            {
-                if (Rune2048.Count(_state.Board.Size) >= 3) AskMove();
-                else AskTransform();
-            }
-        }
-
-        void AskMove() =>
-            hud.ShowConfirm("Use the rune of movement?", "Tap a tile, then an empty cell: the tile jumps there.",
-                "Use", () => StartPicking(Pick.MoveTile, "Tap the tile to move."), AskTransform);
-
-        void AskTransform() =>
-            hud.ShowConfirm("Use the rune of transformation?", "Tap a tile and it becomes the next number: 8 becomes 16, 32 becomes 64.",
-                "Use", () => StartPicking(Pick.Transform, "Tap a tile to raise it to the next number."), AskCompletion);
-
-        void StartPicking(Pick pick, string hint)
-        {
-            _pick = pick;
-            hud.ShowHint(true, hint);
-        }
-
-        /// <summary>
-        /// A tap on cell (x, y) while a rune waits. Transformation: that number becomes the next one and pops.
-        /// Movement: first the tile (it is lifted; another tile changes the choice), then an empty cell (it slides there).
-        /// Taps that fit nothing are ignored. Public for tests.
-        /// </summary>
-        public void PickTile(int x, int y)
-        {
-            if (_pick == Pick.None)
-            {
-                AskThaw(x, y);
-                return;
-            }
-            if (_exited || overlays.IsOpen || hud.IsConfirmOpen || boardView.IsAnimating) return;
-            bool empty = _state.Board.IsEmpty(x, y);
-            switch (_pick)
-            {
-                case Pick.Transform:
-                    var raised = _state.UseTransformRune(x, y);
-                    if (raised == null) return;
-                    if (sfx != null) sfx.Merge(raised.Value.Value);
-                    _runeResult.Clear();
-                    _runeResult.Merges.Add(new TileMerge2048(0, 0, raised.Value, x, y));
-                    FinishPicking(AfterTransform);
-                    return;
-
-                case Pick.MoveTile:
-                case Pick.MoveTarget when !empty:
-                    if (empty) return;
-                    boardView.Drop();
-                    boardView.Lift(x, y);
-                    _moveFromX = x;
-                    _moveFromY = y;
-                    StartPicking(Pick.MoveTarget, "Now tap an empty cell.");
-                    return;
-
-                case Pick.MoveTarget:
-                    var id = _state.Board.Get(_moveFromX, _moveFromY)?.Id ?? 0;
-                    if (!_state.UseMoveRune(_moveFromX, _moveFromY, x, y)) return;
-                    if (sfx != null) sfx.Slide();
-                    _runeResult.Clear();
-                    _runeResult.Moves.Add(new TileMove2048(id, _moveFromX, _moveFromY, x, y));
-                    FinishPicking(AskTransform);
-                    return;
-            }
-        }
-
-        /// <summary>A tap on a frozen tile (two runes clashed): offers to thaw it for <see cref="Rune2048.ThawPrice"/> points.</summary>
-        void AskThaw(int x, int y)
-        {
-            if (!CanPlay || SplashBlocking || boardView.IsAnimating || _state.AutoplayDue) return;
-            if (!(_state.Board.Get(x, y) is Tile2048 t) || !Rune2048.IsClash(t.Value)) return;
-            if (_state.Score < Rune2048.ThawPrice)
-                hud.ShowConfirm("Not enough points", $"A thaw costs {Rune2048.ThawPrice} points. You have {_state.Score}.", "OK", null);
-            else
-                hud.ShowConfirm("Thaw the runes?", $"It costs {Rune2048.ThawPrice} points. The two parts come back apart from each other.",
-                    "Thaw", () => Thaw(x, y));
-        }
-
-        void Thaw(int x, int y)
-        {
-            if (!_state.Thaw(x, y, _spawner, out var first, out var second))
-            {
-                hud.ShowConfirm("No room", "The parts need two free cells apart from each other. Make some room first.", "OK", null);
-                return;
-            }
-            hud.SetScore(_state.Score, _state.Best);
-            hud.SetUndoAvailable(false);
-            if (_tutorial == null) hud.ShowHint(false);
-            _save.SaveGame(_state);
-            if (sfx != null) sfx.Slide();
-            _runeResult.Clear();
-            _runeResult.Moved = true;
-            boardView.Play(_runeResult, first, _state.Board, () => { if (_state.IsOver) ShowGameOver(); }, second);
-        }
-
-        /// <summary>The rune did its work on the board: save, animate, then <paramref name="next"/>.</summary>
-        void FinishPicking(Action next)
-        {
-            _pick = Pick.None;
-            hud.ShowHint(false);
-            hud.SetUndoAvailable(false);
-            _save.SaveGame(_state);
-            _runeResult.Moved = true;
-            boardView.Play(_runeResult, null, _state.Board, next);
-        }
-
-        /// <summary>Esc / Back while a tile is to be picked: that rune is not used, the next one is offered.</summary>
-        void CancelPicking()
-        {
-            bool moving = _pick != Pick.Transform;
-            _pick = Pick.None;
-            boardView.Drop();
-            hud.ShowHint(false);
-            if (moving) AskTransform();
-            else AskCompletion();
-        }
-
-        void AfterTransform()
-        {
-            if (TryShowWin()) return; // the raised tile may be the goal
-            AskCompletion();
-        }
-
-        void AskCompletion()
-        {
-            if (_state.RuneApplied || _state.Board.MaxValue() >= _state.Goal) return;
-            hud.ShowConfirm("Use the rune of completion?", $"It plays the game to {_state.Goal} for you. Or finish it yourself.",
-                "Use", ApplyRune);
-        }
-
-        /// <summary>"Use" on the rune of completion: from now on the rune plays the moves (<see cref="Update"/>).</summary>
-        void ApplyRune()
-        {
-            _state.RuneApplied = true;
-            _save.SaveGame(_state);
-            hud.SetUndoAvailable(false);
-            hud.ShowHint(true, $"The rune of completion plays to {_state.Goal} for you!");
-        }
-
-        /// <summary>While the rune plays (<see cref="GameState2048.AutoplayDue"/>), one move after another by itself.</summary>
-        void Update()
-        {
-            if (!_started || !CanPlay || SplashBlocking || boardView.IsAnimating || !_state.AutoplayDue) return;
-            _autoplayWait += Time.unscaledDeltaTime;
-            if (_autoplayWait < AutoplayPause) return;
-            _autoplayWait = 0f;
-            var dir = Rune2048.AutoMove(_state.Board);
-            if (dir.HasValue) Move(dir.Value);
         }
 
         void ShowGameOver()
@@ -656,7 +420,7 @@ namespace GC26._2048Nastya
         /// </summary>
         public void Undo()
         {
-            if (!CanPlay || !_state.CanUndo || _state.AutoplayDue) return;
+            if (!CanPlay || !_state.CanUndo) return;
             if (_state.Undos == 0) { DoUndo(); return; }
             int gems = _save.Gems;
             if (gems < Gems2048.UndoPrice)
@@ -707,11 +471,6 @@ namespace GC26._2048Nastya
                 int price = Gems2048.ThemePrice(name);
                 overlays.SetThemePrice(i, name, IsOwned(name) ? 0 : price);
             }
-            for (int i = 0; i < RuneThemes2048.Names.Length; i++)
-            {
-                string name = RuneThemes2048.Names[i];
-                overlays.SetRuneThemePrice(i, name, IsOwned(name) ? 0 : Gems2048.ThemePrice(name));
-            }
         }
 
         bool IsOwned(string themeName) => Gems2048.ThemePrice(themeName) == 0 || _save.OwnsTheme(themeName);
@@ -752,9 +511,8 @@ namespace GC26._2048Nastya
         /// </summary>
         public void Pause()
         {
-            if (_state == null || _exited || SplashBlocking || IsRunePlaying) return;
-            if (hud.IsConfirmOpen) { hud.Decline(); return; }
-            if (_pick != Pick.None) { CancelPicking(); return; }
+            if (_state == null || _exited || SplashBlocking) return;
+            if (hud.IsConfirmOpen) { hud.CloseConfirm(); return; }
             if (overlays.Open == Overlays2048.Kind.Pause) { Resume(); return; }
             // Esc, and the phone's Back button (it arrives as Esc), step back through the screens.
             switch (overlays.Open)
@@ -890,50 +648,6 @@ namespace GC26._2048Nastya
             ChooseTheme(index);
         }
 
-        /// <summary>A rune theme button in the Themes screen: bought first if it costs gems, then used and saved.</summary>
-        public void ChooseRuneTheme(int index)
-        {
-            if (index < 0 || index >= RuneThemes2048.Names.Length) return;
-            string name = RuneThemes2048.Names[index];
-            if (!IsOwned(name))
-            {
-                int price = Gems2048.ThemePrice(name), gems = _save.Gems;
-                if (gems < price)
-                    hud.ShowConfirm("Not enough gems", $"{name} costs {price} gems. You have {gems}.", "OK", null);
-                else
-                    hud.ShowConfirm($"Buy {name}?", $"It costs {price} gems. You have {gems}.", "Buy", () => BuyRuneTheme(index));
-                return;
-            }
-            _save.RuneThemeName = name;
-            ApplyRuneTheme(index);
-            overlays.BackToMenu();
-        }
-
-        void BuyRuneTheme(int index)
-        {
-            string name = RuneThemes2048.Names[index];
-            int price = Gems2048.ThemePrice(name);
-            if (_save.Gems < price) return;
-            _save.Gems -= price;
-            _save.SetOwnsTheme(name);
-            RefreshGems();
-            ChooseRuneTheme(index);
-        }
-
-        int SavedRuneTheme()
-        {
-            int i = Array.IndexOf(RuneThemes2048.Names, _save.RuneThemeName);
-            return i >= 0 && IsOwned(RuneThemes2048.Names[i]) ? i : 0;
-        }
-
-        /// <summary>Rune tiles on the board take the rune theme's colours at once.</summary>
-        void ApplyRuneTheme(int index)
-        {
-            RuneThemes2048.Use(index);
-            if (theme != null) boardView.Retheme(theme);
-            overlays.SetSelectedRuneTheme(RuneThemes2048.Current);
-        }
-
         Theme2048 SavedTheme()
         {
             if (themes == null || themes.Length == 0) return theme;
@@ -1001,70 +715,13 @@ namespace GC26._2048Nastya
 
         // ---------- debug menu (T55; Settings > Debug Menu, or right-click the component in Play mode) ----------
 
-        /// <summary>Left makes 2048 and joins the last rune parts: the rune glows, then the level is passed.</summary>
-        [ContextMenu("Debug: board one move from 2048 and the rune (press Left)")]
+        [ContextMenu("Debug: board one move from 2048 (press Left)")]
         public void DebugAlmostWin() => DebugSetBoard(new[]
         {
             1024, 1024, 0, 0,
             512, 256, 128, 64,
-            Rune2048.Part12, Rune2048.Part3, 0, 0,
+            0, 0, 0, 0,
             2, 0, 0, 0,
-        }, wonShown: false);
-
-        /// <summary>Left joins the last rune parts with no 2048 yet: after the rune, the game plays itself to 2048.</summary>
-        [ContextMenu("Debug: rune one move from whole, no 2048 (press Left)")]
-        public void DebugAlmostRune() => DebugSetBoard(new[]
-        {
-            512, 256, 128, 64,
-            Rune2048.Part12, Rune2048.Part3, 0, 0,
-            8, 4, 2, 0,
-            2, 0, 0, 0,
-        }, wonShown: false);
-
-        /// <summary>6×6, the rune of completion already whole: Left finishes the rune of transformation, then both are offered.</summary>
-        [ContextMenu("Debug: 6x6, second rune one move from whole (press Left)")]
-        public void DebugAlmostSecondRune()
-        {
-            DebugSetBoard(new[]
-            {
-                1024, 512, 256, 128, 64, 32,
-                Rune2048.Rune2Part12, Rune2048.Rune2Part3, 0, 0, 0, 0,
-                16, 8, 4, 2, 0, 0,
-                0, 0, 0, 0, 0, 0,
-                0, 0, 0, 0, 0, 0,
-                2, 0, 0, 0, 0, 0,
-            }, wonShown: false);
-            _state.RuneDone = true;
-            _save.SaveGame(_state);
-        }
-
-        /// <summary>8×8, runes I and II already whole: Left finishes rune III, then III, II and I are offered in turn.</summary>
-        [ContextMenu("Debug: 8x8, rune of movement one move from whole (press Left)")]
-        public void DebugAlmostThirdRune()
-        {
-            var values = new int[64];
-            int[] top = { 2048, 1024, 512, 256, 128, 64, 32, 16 };
-            Array.Copy(top, values, 8);
-            values[8] = Rune2048.Rune3Part12;
-            values[9] = Rune2048.Rune3Part3;
-            values[16] = 8;
-            values[17] = 4;
-            values[56] = 2;
-            DebugSetBoard(values, wonShown: false);
-            _state.RuneDone = _state.Rune2Done = true;
-            _save.SaveGame(_state);
-        }
-
-        /// <summary>6×6: Left joins parts of different runes, which ends the game.</summary>
-        [ContextMenu("Debug: 6x6, runes one move from a clash (press Left)")]
-        public void DebugAlmostClash() => DebugSetBoard(new[]
-        {
-            Rune2048.Part12, Rune2048.Rune2Part1, 0, 0, 0, 0,
-            0, 0, 0, 0, 0, 0,
-            2, 4, 0, 0, 0, 0,
-            0, 0, 0, 0, 0, 0,
-            0, 0, 0, 0, 0, 0,
-            0, 0, 0, 0, 0, 0,
         }, wonShown: false);
 
         [ContextMenu("Debug: open every level")]
@@ -1087,10 +744,7 @@ namespace GC26._2048Nastya
         {
             if (!Application.isPlaying || _state == null) { Debug.LogWarning($"[{Id}] debug boards work in Play mode"); return; }
             FinishAnimation();
-            int size = (int)Math.Round(Math.Sqrt(values.Length));
-            // Every rune step done: no more parts come, and the runes are not whole yet.
-            Show(new GameState2048(Board2048.FromValues(size, values), _state.Score, _state.Best, _state.Moves, wonShown)
-                { RuneStep = Rune2048.Steps(size) });
+            Show(new GameState2048(Board2048.FromValues(BoardSize, values), _state.Score, _state.Best, _state.Moves, wonShown));
             _save.SaveGame(_state);
         }
 

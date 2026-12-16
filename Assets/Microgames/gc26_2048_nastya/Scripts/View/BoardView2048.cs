@@ -2,7 +2,6 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace GC26._2048Nastya
@@ -15,7 +14,7 @@ namespace GC26._2048Nastya
     /// ends by snapping the views to the model board (<see cref="FinishNow"/>).
     /// </summary>
     [RequireComponent(typeof(RectTransform))]
-    public sealed class BoardView2048 : MonoBehaviour, IPointerClickHandler
+    public sealed class BoardView2048 : MonoBehaviour
     {
         [SerializeField] Image boardImage;
         [SerializeField] RectTransform cellsRoot;
@@ -53,16 +52,13 @@ namespace GC26._2048Nastya
         Action _onDone;
         readonly List<Slide> _slides = new List<Slide>(16);
         readonly List<int> _popIds = new List<int>(8);
-        int _spawnId, _spawnId2; // 0 = no spawn; the second one when a move brings two rune parts
+        int _spawnId; // 0 = no spawn
 
         // Invalid-move bump.
         Coroutine _bump;
         Vector2 _bumpBase;
 
         public float CellSize { get; private set; }
-
-        /// <summary>A tap or click on cell (x, y) of the board (the rune of transformation picks a tile with it).</summary>
-        public event Action<int, int> CellClicked;
 
         /// <summary>A move animation is running; the board on screen is not final yet.</summary>
         public bool IsAnimating => _anim != null;
@@ -118,8 +114,7 @@ namespace GC26._2048Nastya
         /// new tile grows, also in parallel. <paramref name="board"/> is the model board after the move and
         /// the spawn. <paramref name="onDone"/> runs when the animation ends, naturally or via FinishNow.
         /// </summary>
-        public void Play(MoveResult2048 result, TileSpawn2048? spawned, Board2048 board, Action onDone,
-            TileSpawn2048? spawned2 = null)
+        public void Play(MoveResult2048 result, TileSpawn2048? spawned, Board2048 board, Action onDone)
         {
             FinishNow(); // the caller should have done it; never run two animations at once
             _board = board;
@@ -139,7 +134,6 @@ namespace GC26._2048Nastya
             _popIds.Clear();
             foreach (var merge in result.Merges) _popIds.Add(merge.NewTile.Id);
             _spawnId = spawned?.Tile.Id ?? 0;
-            _spawnId2 = spawned2?.Tile.Id ?? 0;
 
             if (!isActiveAndEnabled || _theme == null)
             {
@@ -181,39 +175,6 @@ namespace GC26._2048Nastya
             return new Vector2(
                 -side * 0.5f + pad + CellSize * 0.5f + x * step,
                 side * 0.5f - pad - CellSize * 0.5f - y * step);
-        }
-
-        /// <summary>Shows the tile at (x, y) a little bigger: the rune of movement picked it. Any redraw puts it back.</summary>
-        public void Lift(int x, int y)
-        {
-            if (_board == null || !(_board.Get(x, y) is Tile2048 tile) || !_views.TryGetValue(tile.Id, out var view)) return;
-            view.Rect.localScale = new Vector3(1.15f, 1.15f, 1f);
-        }
-
-        /// <summary>Puts every tile back to its normal size (a lifted one, when another is picked).</summary>
-        public void Drop()
-        {
-            foreach (var view in _views.Values) view.Rect.localScale = Vector3.one;
-        }
-
-        /// <summary>Clicks on the tiles and cells bubble up here; the cell is found from the position, not the object hit.</summary>
-        public void OnPointerClick(PointerEventData eventData)
-        {
-            var rect = (RectTransform)transform;
-            if (CellClicked == null || _size == 0 ||
-                !RectTransformUtility.ScreenPointToLocalPointInRectangle(rect, eventData.position, eventData.pressEventCamera, out var local))
-                return;
-            local -= rect.rect.center; // CellPosition is relative to the board center
-            for (int y = 0; y < _size; y++)
-            {
-                for (int x = 0; x < _size; x++)
-                {
-                    var d = local - CellPosition(x, y);
-                    if (Mathf.Abs(d.x) > CellSize * 0.5f || Mathf.Abs(d.y) > CellSize * 0.5f) continue;
-                    CellClicked(x, y);
-                    return;
-                }
-            }
         }
 
         // ---------- animation ----------
@@ -260,11 +221,11 @@ namespace GC26._2048Nastya
             foreach (int id in _popIds)
                 if (_views.TryGetValue(id, out var view)) view.Rect.localScale = new Vector3(pop, pop, 1f);
 
-            float s = Tween2048.EaseOut(Tween2048.Progress(t, _theme.spawn));
             if (_spawnId != 0 && _views.TryGetValue(_spawnId, out var spawn))
+            {
+                float s = Tween2048.EaseOut(Tween2048.Progress(t, _theme.spawn));
                 spawn.Rect.localScale = new Vector3(s, s, 1f);
-            if (_spawnId2 != 0 && _views.TryGetValue(_spawnId2, out var spawn2))
-                spawn2.Rect.localScale = new Vector3(s, s, 1f);
+            }
         }
 
         IEnumerator BumpRoutine(RectTransform target, Vector2 offset, float duration)

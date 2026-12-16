@@ -43,7 +43,7 @@ namespace GC26._2048Nastya
         public event Action ExitClicked;
         public event Action SoundClicked;
 
-        Action _onConfirm, _onDecline;
+        Action _onConfirm;
 
         public bool IsConfirmOpen => confirmPanel != null && confirmPanel.activeSelf;
 
@@ -55,7 +55,7 @@ namespace GC26._2048Nastya
             if (exitButton != null) exitButton.onClick.AddListener(() => ExitClicked?.Invoke());
             if (soundButton != null) soundButton.onClick.AddListener(() => SoundClicked?.Invoke());
             confirmYesButton.onClick.AddListener(Confirm);
-            confirmNoButton.onClick.AddListener(Decline);
+            confirmNoButton.onClick.AddListener(CloseConfirm);
             confirmPanel.SetActive(false);
             ShowHint(false);
         }
@@ -104,10 +104,8 @@ namespace GC26._2048Nastya
         public string HintText => hintText != null ? hintText.text : null;
 
         /// <summary>Asks before something that cannot be taken back; <paramref name="onYes"/> runs only on "yes".</summary>
-        /// <param name="onNo">Runs on "No" (or Esc / Back); a dialog closed any other way calls neither.</param>
-        public void ShowConfirm(string title, string message, string yes, Action onYes, Action onNo = null)
+        public void ShowConfirm(string title, string message, string yes, Action onYes)
         {
-            _onDecline = onNo;
             confirmTitle.SetText(title);
             confirmMessage.SetText(message);
             confirmYesLabel.SetText(yes);
@@ -123,17 +121,8 @@ namespace GC26._2048Nastya
         public void CloseConfirm()
         {
             _onConfirm = null;
-            _onDecline = null;
             confirmPanel.SetActive(false);
             ShowHint(false);
-        }
-
-        /// <summary>The "no" button of the open dialog, also Esc and the phone's Back button.</summary>
-        public void Decline()
-        {
-            var action = _onDecline;
-            CloseConfirm();
-            action?.Invoke();
         }
 
         void Confirm()

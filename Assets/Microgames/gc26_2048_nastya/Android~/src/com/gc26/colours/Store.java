@@ -28,21 +28,13 @@ final class Store {
             o.put("version", VERSION);
             o.put("size", s.board.size);
             JSONArray cells = new JSONArray();
-            // A whole rune is used up at once; it never waits on a saved board.
-            for (int v : s.board.toValues())
-                cells.put(v == Model.Rune.FULL || v == Model.Rune.R2_FULL || v == Model.Rune.R3_FULL ? 0 : v);
+            for (int v : s.board.toValues()) cells.put(v);
             o.put("cells", cells);
             o.put("score", s.score);
             o.put("moves", s.moves);
             o.put("wonShown", s.wonShown);
             o.put("undos", s.undos);
             o.put("newBest", s.newBest);
-            o.put("runeStep", s.runeStep);
-            o.put("runeTimer", s.runeTimer);
-            o.put("runeDone", s.runeDone);
-            o.put("rune2Done", s.rune2Done);
-            o.put("rune3Done", s.rune3Done);
-            o.put("runeApplied", s.runeApplied);
             prefs.edit().putString("game", o.toString()).apply();
         } catch (Exception e) {
             Log.w(TAG, "could not save the game: " + e.getMessage());
@@ -64,18 +56,12 @@ final class Store {
             int[] cells = new int[a.length()];
             for (int i = 0; i < cells.length; i++) {
                 cells[i] = a.getInt(i);
-                if (cells[i] != 0 && !Model.isPowerOfTwo(cells[i]) && !Model.Rune.isRune(cells[i])) throw new IllegalArgumentException("bad tile " + cells[i]);
+                if (cells[i] != 0 && !Model.isPowerOfTwo(cells[i])) throw new IllegalArgumentException("bad tile " + cells[i]);
             }
             Model.GameState s = new Model.GameState(Model.Board.fromValues(size, cells), score, Math.max(best, loadBest(size)), moves,
                     o.optBoolean("wonShown", false));
             s.undos = o.optInt("undos", 0);
             s.newBest = o.optBoolean("newBest", false);
-            s.runeStep = Math.max(0, Math.min(Model.Rune.steps(size), o.optInt("runeStep", 0)));
-            s.runeTimer = Math.max(0, o.optInt("runeTimer", 0));
-            s.runeDone = o.optBoolean("runeDone", false);
-            s.rune2Done = o.optBoolean("rune2Done", false);
-            s.rune3Done = o.optBoolean("rune3Done", false);
-            s.runeApplied = o.optBoolean("runeApplied", false);
             return s.isOver ? null : s;
         } catch (Exception e) {
             Log.w(TAG, "ignoring the saved game: " + e.getMessage());
@@ -126,9 +112,6 @@ final class Store {
 
     String themeName() { return prefs.getString("theme", ""); }
     void setThemeName(String v) { prefs.edit().putString("theme", v == null ? "" : v).apply(); }
-
-    String runeThemeName() { return prefs.getString("theme_runes", ""); }
-    void setRuneThemeName(String v) { prefs.edit().putString("theme_runes", v == null ? "" : v).apply(); }
 
     /** Gems: earned by winning and by a new best score, spent on themes and undos. */
     int gems() { return Math.max(0, prefs.getInt("gems", 0)); }

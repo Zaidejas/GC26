@@ -63,23 +63,7 @@ final class GameView extends View {
     private boolean openFades;
     private boolean confirmOpen;
     private String confirmTitle, confirmMessage, confirmYes;
-    private Runnable onConfirm, onDecline;
-
-    // The runes: a tile to pick for rune II or III, and the pace of rune I playing by itself
-    private enum Pick { NONE, TRANSFORM, MOVE_TILE, MOVE_TARGET }
-    private Pick pick = Pick.NONE;
-    private int moveFromX, moveFromY;
-    private float autoplayAt;
-    private static final float AUTOPLAY_PAUSE = 0.1f;
-
-    // The whole rune over the whole screen (port of RuneFx2048): dim, the strokes fly in, glow, fade
-    private static final float FX_DIM = 0.3f, FX_STROKE = 0.4f, FX_GLOW = 1.4f, FX_FADE = 0.4f;
-    private static final float FX_TOTAL = FX_DIM + 3 * FX_STROKE + FX_GLOW + FX_FADE;
-    private static final float[][] FX_FROM = {{0f, -1.2f}, {-1.2f, 1f}, {1.2f, -1f}}; // each part from its own side, y up
-    private final List<Integer> fxQueue = new ArrayList<>();
-    private float fxStart = -1f;
-    private int fxRune;
-    private Runnable fxDone;
+    private Runnable onConfirm;
 
     // Splash: holds 1.2 s (blocking), then fades out in 0.4 s (the game is already usable)
     private static final float SPLASH_HOLD = 1.2f, SPLASH_FADE = 0.4f, OVERLAY_FADE = 0.4f;
@@ -92,7 +76,6 @@ final class GameView extends View {
     private final List<float[]> slides = new ArrayList<>(); // fromX, fromY, toX, toY, value
     private final List<Integer> popIds = new ArrayList<>();
     private int spawnId;
-    private static final int ICE = 0xFF5FA8D3;
     private static final float MERGE_POP = 1.2f;
 
     // Invalid move bump
@@ -176,8 +159,8 @@ final class GameView extends View {
     // ---------- gems (Gems2048) ----------
 
     private static final int UNDO_PRICE = 1;
-    private static final String[] PAID_THEMES = {"Synthwave", "Darksynth", "Nu Disco", "Sun Runes", "Neon Runes"};
-    private static final int[] THEME_PRICES = {5, 10, 15, 5, 5};
+    private static final String[] PAID_THEMES = {"Synthwave", "Darksynth", "Nu Disco"};
+    private static final int[] THEME_PRICES = {5, 10, 15};
     private static final int GEM_COLOR = 0xFF59E6FF;
     private static final float TOAST_TIME = 2f;
     private String toast;
@@ -202,40 +185,7 @@ final class GameView extends View {
         invalidate();
     }
 
-    private boolean canPlay() { return boardOpen() && pick == Pick.NONE; }
-
-    /** Nothing covers the board: taps on it may pick a tile for a rune or thaw the ice. */
-    private boolean boardOpen() { return state != null && open == Kind.NONE && !confirmOpen && !runePlaying(); }
-
-    private boolean runePlaying() { return fxStart >= 0f; }
-
-    /** Plays the big runes one after the other (0 completion, 1 transformation, 2 movement), then done. */
-    private void playRunes(List<Integer> runes, Runnable done) {
-        fxQueue.clear();
-        fxQueue.addAll(runes);
-        fxDone = done;
-        nextRune();
-    }
-
-    private void nextRune() {
-        if (fxQueue.isEmpty()) {
-            fxStart = -1f;
-            Runnable done = fxDone;
-            fxDone = null;
-            if (done != null) done.run();
-            invalidate();
-            return;
-        }
-        fxRune = fxQueue.remove(0);
-        fxStart = now();
-        invalidate();
-    }
-
-    private void stopRunes() {
-        fxQueue.clear();
-        fxStart = -1f;
-        fxDone = null;
-    }
+    private boolean canPlay() { return state != null && open == Kind.NONE && !confirmOpen; }
 
     private boolean splashBlocking() { return splashOn && now() - splashStart < SPLASH_HOLD; }
 
@@ -248,7 +198,6 @@ final class GameView extends View {
         buffered = null;
 
         applyTheme(savedTheme());
-        RuneThemes.use(savedRuneTheme());
         Model.GameState saved = save.loadGame(0); // with the best score of its own level
         canContinue = saved != null;
         if (saved != null) show(saved);
@@ -322,8 +271,6 @@ final class GameView extends View {
         buffered = null;
         animating = false;
         bumpStart = -1f;
-        pick = Pick.NONE;
-        stopRunes();
         state = s;
         save.setLevel(s.board.size); // the board on screen is the current level
         invalidate();
@@ -331,7 +278,7 @@ final class GameView extends View {
 
     /** Input buffer: one direction waits during an animation; a second one finishes it at once. */
     void onMoveInput(Model.Dir dir) {
-        if (!canPlay() || splashBlocking() || state.autoplayDue()) return; // the rune plays, the player watches
+        if (!canPlay() || splashBlocking()) return;
         if (animating && buffered != null) finishNow();
         if (!canPlay()) return;
         if (animating) buffered = dir;
@@ -352,10 +299,6 @@ final class GameView extends View {
             }
             return false;
         }
-        if (spawned[0] != null && Model.Rune.isRune(spawned[0].tile.value) && tutorial == null)
-            hint = runeHint(spawned[0].tile.value, Model.Rune.count(state.board.size));
-        if (Model.Rune.madeClash(result) && tutorial == null)
-            hint = "Different runes froze! Tap the ice to thaw it for " + Model.Rune.THAW_PRICE + " points.";
         if (!hadNewBest && state.newBest) addGems(1); // once per game, play goes on
         save.saveGame(state); // a finished game removes the save instead
         playMoveSound();
@@ -379,145 +322,20 @@ final class GameView extends View {
     private void onMoveShown() {
         advanceTutorial();
         if (open == Kind.GOAL) return;
-        if (Model.Rune.made(result, Model.Rune.FULL) || Model.Rune.made(result, Model.Rune.R2_FULL)
-                || Model.Rune.made(result, Model.Rune.R3_FULL)) {
-            useRune();
+        if (state.shouldShowWin(result)) {
+            state.wonShown = true;
+            buffered = null;
+            save.saveGame(state);
+            sfx.win();
+            showOverlay(Kind.WIN, true);
+            addGems(winReward(state.board.size));
             return;
         }
-        if (result.moved && tryShowWin()) return;
         if (state.isOver) { showGameOver(); return; }
         if (buffered == null) return;
         Model.Dir next = buffered;
         buffered = null;
         move(next);
-    }
-
-    /** The level is passed the first time: the win window, once per game, and its gems. */
-    private boolean tryShowWin() {
-        if (!state.shouldShowWin()) return false;
-        state.wonShown = true;
-        buffered = null;
-        save.saveGame(state);
-        sfx.win();
-        showOverlay(Kind.WIN, true);
-        addGems(winReward(state.board.size));
-        return true;
-    }
-
-    // ---------- the runes (port of Game2048Nastya) ----------
-
-    /** The line under the board when rune parts appear; runes is the level's rune count. */
-    private static String runeHint(int part, int runes) {
-        if (runes == 1) {
-            if (part == Model.Rune.PART1) return "A rune part! Join the rune parts in the order they appear.";
-            if (part == Model.Rune.PART2) return "The second rune part! Join it with the first one.";
-            return "The last rune part! Join it to the first two to finish the rune.";
-        }
-        if (part == Model.Rune.PART1) return "A part of the rune of completion! Join rune parts in the order they appear.";
-        if (part == Model.Rune.PART2) return "The rune of transformation comes too! Join parts only with their own rune: mixed runes freeze.";
-        if (part == Model.Rune.PART3) return "The last part of the rune of completion, and a new part of the rune of transformation!";
-        if (part == Model.Rune.R2_PART3) return runes == 2 ? "The last part of the rune of transformation!"
-                : "The last part of the rune of transformation, and the rune of movement comes!";
-        if (part == Model.Rune.R3_PART2) return "The second part of the rune of movement!";
-        return "The last part of the rune of movement!";
-    }
-
-    /** A rune is whole: it leaves the board, then the level may be passed or the runes offered. */
-    private void useRune() {
-        buffered = null;
-        state.removeFullRunes();
-        state.undo = null; // undo would bring the parts back
-        save.saveGame(state);
-        hint = null;
-        sfx.win();
-        List<Integer> runes = new ArrayList<>();
-        for (int rune = 0; rune < 3; rune++) if (Model.Rune.made(result, Model.Rune.fullOf(rune))) runes.add(rune);
-        playRunes(runes, this::afterRune);
-    }
-
-    /**
-     * Level 1 plays itself to the goal (rune I). Levels 2 and 3 wait until all their runes are whole, then offer them
-     * one by one, each with yes or no: III, movement (level 3), then II, transformation, then I, completion.
-     */
-    private void afterRune() {
-        if (tryShowWin()) return;
-        if (state.autoplayDue()) hint = "The rune of completion plays to " + state.goal() + " for you!";
-        else if (state.runeMissing()) hint = "A rune is whole! Now finish the others.";
-        else if (!state.runeApplied && state.board.maxValue() < state.goal()) {
-            if (Model.Rune.count(state.board.size) >= 3) askMove();
-            else askTransform();
-        }
-    }
-
-    private void askMove() {
-        showConfirm("Use the rune of movement?", "Tap a tile, then an empty cell: the tile jumps there.", "Use",
-                () -> startPicking(Pick.MOVE_TILE, "Tap the tile to move."), this::askTransform);
-    }
-
-    private void askTransform() {
-        showConfirm("Use the rune of transformation?", "Tap a tile and it becomes the next number: 8 becomes 16, 32 becomes 64.",
-                "Use", () -> startPicking(Pick.TRANSFORM, "Tap a tile to raise it to the next number."), this::askCompletion);
-    }
-
-    private void askCompletion() {
-        if (state.runeApplied || state.board.maxValue() >= state.goal()) return;
-        showConfirm("Use the rune of completion?", "It plays the game to " + state.goal() + " for you. Or finish it yourself.",
-                "Use", this::applyRune);
-    }
-
-    /** "Use" on the rune of completion: from now on it plays the moves (tick). */
-    private void applyRune() {
-        state.runeApplied = true;
-        save.saveGame(state);
-        hint = "The rune of completion plays to " + state.goal() + " for you!";
-        invalidate();
-    }
-
-    private void startPicking(Pick p, String text) {
-        pick = p;
-        hint = text;
-        invalidate();
-    }
-
-    /**
-     * A tap on cell (x, y) while a rune waits. Transformation: that number becomes the next one. Movement: first the
-     * tile (another tile changes the choice), then an empty cell. Taps that fit nothing are ignored.
-     */
-    private void pickTile(int x, int y) {
-        boolean empty = state.board.isEmpty(x, y);
-        if (pick == Pick.TRANSFORM) {
-            Model.Tile raised = state.useTransformRune(x, y);
-            if (raised == null) return;
-            sfx.merge(raised.value);
-            finishPicking();
-            if (!tryShowWin()) askCompletion(); // the raised tile may be the goal
-        } else if (pick == Pick.MOVE_TILE || !empty) {
-            if (empty) return;
-            moveFromX = x;
-            moveFromY = y;
-            startPicking(Pick.MOVE_TARGET, "Now tap an empty cell.");
-        } else {
-            if (!state.useMoveRune(moveFromX, moveFromY, x, y)) return;
-            sfx.slide();
-            finishPicking();
-            askTransform();
-        }
-    }
-
-    private void finishPicking() {
-        pick = Pick.NONE;
-        hint = null;
-        save.saveGame(state);
-        invalidate();
-    }
-
-    /** Back while a tile is to be picked: that rune is not used, the next one is offered. */
-    private void cancelPicking() {
-        boolean moving = pick != Pick.TRANSFORM;
-        pick = Pick.NONE;
-        hint = null;
-        if (moving) askTransform();
-        else askCompletion();
     }
 
     private void showGameOver() {
@@ -528,7 +346,7 @@ final class GameView extends View {
 
     /** One step back; a new game or a resumed game has nothing to undo. */
     private void undo() {
-        if (!canPlay() || !state.canUndo() || state.autoplayDue()) return;
+        if (!canPlay() || !state.canUndo()) return;
         if (state.undos == 0) { doUndo(); return; }
         int gems = save.gems();
         if (gems < UNDO_PRICE) showConfirm("Not enough gems", "An undo costs 1 gem. You have " + gems + ".", "OK", null);
@@ -551,7 +369,7 @@ final class GameView extends View {
     }
 
     private void onNewGameRequested() {
-        if (state == null || open != Kind.NONE || runePlaying()) return;
+        if (state == null || open != Kind.NONE) return;
         if (state.moves > 0 && !state.isOver) askNewGame();
         else startNewGame();
     }
@@ -573,9 +391,7 @@ final class GameView extends View {
     void pause() {
         if (state == null) return;
         if (splashBlocking()) { skipSplash(); return; }
-        if (runePlaying()) return; // the big rune finishes first
-        if (confirmOpen) { decline(); return; }
-        if (pick != Pick.NONE && open == Kind.NONE) { cancelPicking(); return; }
+        if (confirmOpen) { closeConfirm(); return; }
         switch (open) {
             case PAUSE: resume(); return;
             case SETTINGS:
@@ -684,34 +500,6 @@ final class GameView extends View {
         return Theme.ALL[0];
     }
 
-    private void chooseRuneTheme(int index) {
-        String name = RuneThemes.NAMES[index];
-        if (!owns(name)) {
-            int price = themePrice(name), gems = save.gems();
-            if (gems < price) showConfirm("Not enough gems", name + " costs " + price + " gems. You have " + gems + ".", "OK", null);
-            else showConfirm("Buy " + name + "?", "It costs " + price + " gems. You have " + gems + ".", "Buy", () -> buyRuneTheme(index));
-            return;
-        }
-        save.setRuneThemeName(name);
-        RuneThemes.use(index);
-        invalidate();
-    }
-
-    private void buyRuneTheme(int index) {
-        String name = RuneThemes.NAMES[index];
-        int price = themePrice(name);
-        if (save.gems() < price) return;
-        save.setGems(save.gems() - price);
-        save.setOwnsTheme(name);
-        chooseRuneTheme(index);
-    }
-
-    private int savedRuneTheme() {
-        String name = save.runeThemeName();
-        for (int i = 0; i < RuneThemes.NAMES.length; i++) if (RuneThemes.NAMES[i].equals(name) && owns(name)) return i;
-        return 0;
-    }
-
     private void applyTheme(Theme t) {
         theme = t;
         sfx.use(t);
@@ -738,9 +526,7 @@ final class GameView extends View {
     // ---------- debug menu ----------
 
     private void debugAlmostWin() {
-        // Left makes 2048 and joins the last rune parts: the rune glows, then the level is passed (as DebugAlmostWin)
-        debugSetBoard(new int[]{1024, 1024, 0, 0, 512, 256, 128, 64,
-                Model.Rune.PART12, Model.Rune.PART3, 0, 0, 2, 0, 0, 0}, false);
+        debugSetBoard(new int[]{1024, 1024, 0, 0, 512, 256, 128, 64, 0, 0, 0, 0, 2, 0, 0, 0}, false);
     }
 
     private void debugAlmostGameOver() {
@@ -751,10 +537,7 @@ final class GameView extends View {
     private void debugSetBoard(int[] values, boolean wonShown) {
         if (state == null) return;
         finishAnimation();
-        int size = (int) Math.round(Math.sqrt(values.length));
-        Model.GameState s = new Model.GameState(Model.Board.fromValues(size, values), state.score, state.best, state.moves, wonShown);
-        s.runeStep = Model.Rune.steps(size); // every rune step done: no more parts come, and the runes are not whole yet
-        show(s);
+        show(new Model.GameState(Model.Board.fromValues(Model.Board.DEFAULT_SIZE, values), state.score, state.best, state.moves, wonShown));
         save.saveGame(state);
     }
 
@@ -785,31 +568,18 @@ final class GameView extends View {
     }
 
     private void showConfirm(String title, String message, String yes, Runnable onYes) {
-        showConfirm(title, message, yes, onYes, null);
-    }
-
-    /** onNo runs on Cancel or Back (the next rune is offered); null closes the dialog only. */
-    private void showConfirm(String title, String message, String yes, Runnable onYes, Runnable onNo) {
         confirmTitle = title;
         confirmMessage = message;
         confirmYes = yes;
         onConfirm = onYes;
-        onDecline = onNo;
         confirmOpen = true;
         invalidate();
     }
 
     private void closeConfirm() {
         onConfirm = null;
-        onDecline = null;
         confirmOpen = false;
         invalidate();
-    }
-
-    private void decline() {
-        Runnable a = onDecline;
-        closeConfirm();
-        if (a != null) a.run();
     }
 
     private void confirm() {
@@ -845,7 +615,7 @@ final class GameView extends View {
                         break;
                     }
                 }
-                if (pressed == null && boardOpen()) { swiping = true; swipeX = x; swipeY = y; }
+                if (pressed == null && canPlay()) { swiping = true; swipeX = x; swipeY = y; }
                 invalidate();
                 return true;
             case MotionEvent.ACTION_UP:
@@ -858,9 +628,7 @@ final class GameView extends View {
                     swiping = false;
                     float dx = x - swipeX, dy = y - swipeY;
                     float min = Math.min(getWidth(), getHeight()) * 0.05f;
-                    if (dx * dx + dy * dy < min * min) tapCell(x, y);
-                    else if (pick != Pick.NONE) return true; // no swipes while a tile is to be picked
-                    else
+                    if (dx * dx + dy * dy >= min * min && (dx != 0 || dy != 0))
                         onMoveInput(Math.abs(dx) >= Math.abs(dy)
                                 ? (dx >= 0 ? Model.Dir.RIGHT : Model.Dir.LEFT)
                                 : (dy >= 0 ? Model.Dir.DOWN : Model.Dir.UP));
@@ -873,39 +641,6 @@ final class GameView extends View {
                 return true;
         }
         return true;
-    }
-
-    /** A tap on the board: a frozen tile there offers a thaw for THAW_PRICE points. */
-    private void tapCell(float px, float py) {
-        if (!boardOpen() || splashBlocking() || animating) return;
-        int n = state.board.size;
-        float half = cell() / 2;
-        for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) {
-            if (Math.abs(px - cellX(x)) > half || Math.abs(py - cellY(y)) > half) continue;
-            if (pick != Pick.NONE) { pickTile(x, y); return; }
-            if (state.autoplayDue()) return;
-            Model.Tile t = state.board.get(x, y);
-            if (t == null || !Model.Rune.isClash(t.value)) return;
-            final int fx = x, fy = y;
-            if (state.score < Model.Rune.THAW_PRICE)
-                showConfirm("Not enough points", "A thaw costs " + Model.Rune.THAW_PRICE + " points. You have " + state.score + ".", "OK", null);
-            else
-                showConfirm("Thaw the runes?", "It costs " + Model.Rune.THAW_PRICE + " points. The two parts come back apart from each other.",
-                        "Thaw", () -> thaw(fx, fy));
-            return;
-        }
-    }
-
-    private void thaw(int x, int y) {
-        if (state.thaw(x, y, spawner) == null) {
-            showConfirm("No room", "The parts need two free cells apart from each other. Make some room first.", "OK", null);
-            return;
-        }
-        if (tutorial == null) hint = null;
-        save.saveGame(state);
-        sfx.click();
-        if (state.isOver) showGameOver();
-        invalidate();
     }
 
     /** Keyboard (emulator, Chromebook, a phone with a keyboard): arrows / WASD, Esc, N, U. */
@@ -979,53 +714,14 @@ final class GameView extends View {
                 text.setFakeBoldText(false);
             }
         }
-        if (runePlaying()) {
-            buttons.clear(); // blocks the buttons while it plays
-            drawRuneFx(c, t);
-        }
         if (confirmOpen) {
             buttons.clear();
             drawDialog(c, confirmTitle, confirmMessage, new String[]{confirmYes, "Cancel"},
-                    new Runnable[]{this::confirm, this::decline});
+                    new Runnable[]{this::confirm, this::closeConfirm});
         }
         if (splashOn) drawSplash(c, t);
 
         if (needsFrames(t)) postInvalidateOnAnimation();
-    }
-
-    /** The big rune: the screen dims, the three strokes fly in one by one, the rune glows and breathes, then fades. */
-    private void drawRuneFx(Canvas c, float t) {
-        float e = t - fxStart, glowAt = FX_DIM + 3 * FX_STROKE, fadeAt = glowAt + FX_GLOW;
-        float group = e < FX_DIM ? e / FX_DIM : e >= fadeAt ? Math.max(0f, 1f - (e - fadeAt) / FX_FADE) : 1f;
-        float pulse = e >= glowAt && e < fadeAt ? 0.5f - 0.5f * (float) Math.cos((e - glowAt) / FX_GLOW * 4f * Math.PI) : 0f;
-        float scale = e >= fadeAt ? 1f + 0.3f * Math.min(1f, (e - fadeAt) / FX_FADE) : 1f + 0.08f * pulse;
-
-        fill.setColor((Math.round(0.85f * group * 255) << 24) | 0x0A051A);
-        c.drawRect(0, 0, W, H, fill);
-
-        int ink = RuneThemes.glow(fxRune);
-        float side = Math.min(W, H) * 0.6f, w = side * 0.09f, cx = W / 2f, cy = H / 2f;
-        for (int i = 0; i < 3; i++) {
-            float arrive = FX_DIM + i * FX_STROKE;
-            if (e < arrive) continue;
-            float k = easeOut(progress(e - arrive, FX_STROKE));
-            float[] st = RuneThemes.STROKES[fxRune][i];
-            float x = (st[0] + FX_FROM[i][0] * (1f - k)) * side * scale, y = (st[1] + FX_FROM[i][1] * (1f - k)) * side * scale;
-            float haloA = (e >= glowAt ? 0.3f + 0.5f * pulse : 0.35f * k) * group;
-            int strokeColor = Theme.lerp(0xFFFFFFFF, ink, pulse);
-            float strokeA = (e >= glowAt ? 1f : k) * group;
-            c.save();
-            c.translate(cx + x, cy - y); // y up in the stroke table
-            c.rotate(-st[3]);
-            float h = side * st[2] / 2 * scale, sw = w * scale;
-            fill.setColor((Math.round(haloA * 255) << 24) | (ink & 0xFFFFFF));
-            tmp.set(-sw * 1.5f, -h * 1.15f, sw * 1.5f, h * 1.15f);
-            c.drawRoundRect(tmp, sw * 1.5f, sw * 1.5f, fill);
-            fill.setColor((Math.round(strokeA * 255) << 24) | (strokeColor & 0xFFFFFF));
-            tmp.set(-sw / 2, -h, sw / 2, h);
-            c.drawRoundRect(tmp, sw / 2, sw / 2, fill);
-            c.restore();
-        }
     }
 
     private void tick(float t) {
@@ -1035,20 +731,12 @@ final class GameView extends View {
         }
         if (splashOn && t - splashStart >= SPLASH_HOLD + SPLASH_FADE) splashOn = false;
         if (bumpStart >= 0 && t - bumpStart >= Theme.BUMP) bumpStart = -1f;
-        if (runePlaying() && t - fxStart >= FX_TOTAL) nextRune();
-        // The rune of completion plays one move after another by itself.
-        if (canPlay() && !splashBlocking() && !animating && state.autoplayDue() && t - autoplayAt >= AUTOPLAY_PAUSE) {
-            autoplayAt = t;
-            Model.Dir dir = Model.Rune.autoMove(state.board);
-            if (dir != null) move(dir);
-        }
     }
 
     private boolean needsFrames(float t) {
-        if (animating || splashOn || bumpStart >= 0 || runePlaying()) return true;
+        if (animating || splashOn || bumpStart >= 0) return true;
         if (openFades && open != Kind.NONE && t - openedAt < OVERLAY_FADE) return true;
         if (toastStart >= 0) return true;
-        if (canPlay() && state.autoplayDue()) return true;
         return state != null && open == Kind.NONE && state.board.maxValue() >= Model.GameState.WIN_VALUE; // glow pulse
     }
 
@@ -1064,7 +752,7 @@ final class GameView extends View {
         scoreBox(c, "SCORE", state.score, left, hudTop, left + iw * 0.255f, hudTop + hudH);
         scoreBox(c, "BEST", state.best, left + iw * 0.275f, hudTop, left + iw * 0.53f, hudTop + hudH);
         float bw = (iw * 0.45f - iw * 0.04f) / 3f, bx = left + iw * 0.55f;
-        iconButton(c, "Undo", bx, hudTop, bx + bw, hudTop + hudH, state.canUndo() && !state.isOver && !state.autoplayDue(), this::undo);
+        iconButton(c, "Undo", bx, hudTop, bx + bw, hudTop + hudH, state.canUndo() && !state.isOver, this::undo);
         bx += bw + iw * 0.02f;
         iconButton(c, "NewGame", bx, hudTop, bx + bw, hudTop + hudH, true, this::onNewGameRequested);
         bx += bw + iw * 0.02f;
@@ -1163,28 +851,12 @@ final class GameView extends View {
                     float scale = tile.id == spawnId ? grow : popIds.contains(tile.id) ? pop : 1f;
                     drawTile(c, tile.value, x, y, scale, t);
                 }
-            if (pick == Pick.MOVE_TARGET) { // the tile to move is lifted: a frame around it
-                float lc = cell(), cx = cellX(moveFromX), cy = cellY(moveFromY), h = lc * 0.56f;
-                stroke.setColor(theme.hudText);
-                stroke.setStrokeWidth(8 * s);
-                tmp.set(cx - h, cy - h, cx + h, cy + h);
-                c.drawRoundRect(tmp, lc * 0.12f, lc * 0.12f, stroke);
-            }
         }
         c.restore();
     }
 
     private void drawTile(Canvas c, int value, float gx, float gy, float scale, float t) {
         if (scale <= 0.001f) return;
-        if (Model.Rune.isClash(value)) { // two runes froze: an ice tile with an X, a tap thaws it
-            float cx = cellX(gx), cy = cellY(gy), cs = cell(), half = cs * scale / 2;
-            fill.setColor(ICE);
-            tmp.set(cx - half, cy - half, cx + half, cy + half);
-            c.drawRoundRect(tmp, cs * 0.1f * scale, cs * 0.1f * scale, fill);
-            drawFit(c, "X", cx, cy, 110f * cs / 220f * scale, 0xFFFFFFFF, cs * 0.9f * scale);
-            return;
-        }
-        if (Model.Rune.isRune(value)) { drawRune(c, value, gx, gy, scale); return; }
         int i = theme.styleIndex(value);
         float cx = cellX(gx), cy = cellY(gy), cs = cell(), half = cs * scale / 2;
         float glow = theme.tileGlow[i];
@@ -1221,33 +893,6 @@ final class GameView extends View {
         }
         float size = (value < 100 ? 110f : value < 1000 ? 92f : value < 10000 ? 72f : 56f) * cs / 220f * scale;
         drawFit(c, number(value), cx, cy, size, theme.tileText[i], cs * 0.9f * scale);
-    }
-
-    /** A rune part or a whole rune: its rune's tile in the rune theme, an ink outline and the strokes it holds. */
-    private void drawRune(Canvas c, int value, float gx, float gy, float scale) {
-        int rune = Model.Rune.which(value), parts = Model.Rune.parts(value);
-        float cx = cellX(gx), cy = cellY(gy), cs = cell(), half = cs * scale / 2, r = cs * 0.1f * scale;
-        int ink = RuneThemes.ink(rune);
-        fill.setColor(parts == 7 ? RuneThemes.full(rune) : RuneThemes.part(rune));
-        tmp.set(cx - half, cy - half, cx + half, cy + half);
-        c.drawRoundRect(tmp, r, r, fill);
-        stroke.setColor((0xCC << 24) | (ink & 0xFFFFFF));
-        stroke.setStrokeWidth(Math.max(1f, 5f * cs / 220f * scale));
-        c.drawRoundRect(tmp, r, r, stroke);
-
-        float side = cs * scale * 0.8f, w = side * 0.09f;
-        fill.setColor(ink);
-        for (int i = 0; i < 3; i++) {
-            if ((parts & (1 << i)) == 0) continue;
-            float[] st = RuneThemes.STROKES[rune][i];
-            c.save();
-            c.translate(cx + st[0] * side, cy - st[1] * side); // y up in the stroke table, down on the canvas
-            c.rotate(-st[3]);
-            float h = side * st[2] / 2;
-            tmp.set(-w / 2, -h, w / 2, h);
-            c.drawRoundRect(tmp, w / 2, w / 2, fill);
-            c.restore();
-        }
     }
 
     private void startAnimation(Model.Board before, Model.Spawn spawn) {
@@ -1291,7 +936,7 @@ final class GameView extends View {
                 }
                 int selected = 0;
                 for (int i = 0; i < Theme.ALL.length; i++) if (Theme.ALL[i] == theme) selected = i;
-                drawThemes(c, names, actions, selected);
+                drawScreen(c, "Themes", names, Theme.ALL, actions, selected, () -> showOverlay(Kind.SETTINGS, false));
                 break;
             }
             case LEVELS: {
@@ -1395,32 +1040,6 @@ final class GameView extends View {
         }
         float icon = 140 * s, pad = 48 * s;
         iconButton(c, "Exit", L + pad, B - 40 * s - icon, L + pad + icon, B - 40 * s, true, back);
-    }
-
-    /** The Themes screen: the game themes, then under "Runes" one button per rune theme in its rune I colours. */
-    private void drawThemes(Canvas c, String[] names, Runnable[] actions, int selected) {
-        float cx = (L + R) / 2;
-        drawFit(c, "Themes", cx, T + (B - T) * 0.14f, 110 * s, theme.hudText, (R - L) * 0.9f);
-        float bw = 760 * s, bh = 112 * s, gap = 26 * s;
-        float y = T + (B - T) * 0.22f;
-        for (int i = 0; i < names.length; i++) {
-            Theme look = Theme.ALL[i];
-            button(c, names[i], cx - bw / 2, y, cx + bw / 2, y + bh, look.menuNewGame, look.menuNewGameText, true, actions[i], i == selected);
-            y += bh + gap;
-        }
-        y += 20 * s;
-        drawFit(c, "Runes", cx, y + 40 * s, 64 * s, theme.hudMuted, bw);
-        y += 100 * s;
-        for (int i = 0; i < RuneThemes.NAMES.length; i++) {
-            final int index = i;
-            String label = RuneThemes.NAMES[i];
-            if (!owns(label)) label += "  ·  " + themePrice(label) + " gems";
-            button(c, label, cx - bw / 2, y, cx + bw / 2, y + bh, RuneThemes.buttonColor(i), RuneThemes.buttonText(i), true,
-                    () -> chooseRuneTheme(index), i == RuneThemes.current);
-            y += bh + gap;
-        }
-        float icon = 140 * s, pad = 48 * s;
-        iconButton(c, "Exit", L + pad, B - 40 * s - icon, L + pad + icon, B - 40 * s, true, () -> showOverlay(Kind.SETTINGS, false));
     }
 
     /** A window over the dimmed screen: title, message and a column of buttons (OverlayPanel in the builder). */

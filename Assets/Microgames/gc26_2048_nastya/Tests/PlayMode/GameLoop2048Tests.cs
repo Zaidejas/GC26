@@ -88,15 +88,7 @@ namespace GC26._2048Nastya.Tests
             game.FinishAnimation();
             game.State.Board = Board2048.FromValues(4, values);
             game.State.IsOver = !game.State.Board.HasMoves();
-            game.State.RuneStep = 3; // no rune part takes the place of the 2 or 4 the tests expect
             View().Render(game.State.Board);
-        }
-
-        static IEnumerator WaitRune(Game2048Nastya game, float timeout)
-        {
-            float start = Time.realtimeSinceStartup;
-            while (game.IsRunePlaying && Time.realtimeSinceStartup - start < timeout)
-                yield return null;
         }
 
         static IEnumerator WaitIdle(float timeout)
@@ -245,7 +237,6 @@ namespace GC26._2048Nastya.Tests
                 0, 0, 0, 0,
                 0, 0, 0, 0,
                 0, 0, 0, 0);
-            game.State.RuneDone = true; // level 1 is passed with 2048 and the rune
             Assert.IsTrue(game.Move(Direction2048.Left));
             yield return WaitIdle(1f);
             Assert.AreEqual(Overlays2048.Kind.Win, Overlays().Open);
@@ -807,106 +798,7 @@ namespace GC26._2048Nastya.Tests
             Assert.IsFalse(Overlays().IsOpen, "the debug board is ready to play");
             Assert.IsTrue(game.Move(Direction2048.Left));
             yield return WaitIdle(1f);
-            Assert.IsTrue(game.IsRunePlaying, "the whole rune glows over the screen");
-            Assert.IsFalse(game.State.Board.Contains(Rune2048.Full), "the used rune leaves the board");
-            yield return WaitRune(game, 10f);
             Assert.AreEqual(Overlays2048.Kind.Win, Overlays().Open);
-        }
-
-        [UnityTest]
-        public IEnumerator Rune_WithoutTheGoal_PlaysTheGameItselfTo2048()
-        {
-            var game = UnityEngine.Object.FindAnyObjectByType<Game2048Nastya>();
-            game.DebugAlmostRune();
-            Assert.IsTrue(game.Move(Direction2048.Left));
-            yield return WaitIdle(1f);
-            yield return WaitRune(game, 10f);
-            Assert.IsTrue(game.State.AutoplayDue);
-            int moves = game.State.Moves;
-            game.OnMoveInput(Direction2048.Right);
-            Assert.AreEqual(moves, game.State.Moves, "the player only watches");
-
-            float start = Time.realtimeSinceStartup;
-            while (!Overlays().IsOpen && Time.realtimeSinceStartup - start < 60f)
-                yield return null;
-            Assert.AreEqual(Overlays2048.Kind.Win, Overlays().Open);
-            Assert.GreaterOrEqual(game.State.Board.MaxValue(), 2048);
-        }
-
-        [UnityTest]
-        public IEnumerator Level2_TransformRuneThenCompletionRune()
-        {
-            var game = UnityEngine.Object.FindAnyObjectByType<Game2048Nastya>();
-            var hud = UnityEngine.Object.FindAnyObjectByType<Hud2048>();
-            game.DebugAlmostSecondRune();
-            Assert.IsTrue(game.Move(Direction2048.Left));
-            yield return WaitIdle(1f);
-            yield return WaitRune(game, 10f);
-            Assert.AreEqual("Use the rune of transformation?", hud.ConfirmTitle);
-            hud.ConfirmYes();
-            Assert.IsFalse(game.CanPlay, "first a tile is picked");
-
-            game.PickTile(0, 1); // the cell the rune left is empty: nothing happens
-            Assert.IsFalse(game.CanPlay);
-            game.PickTile(0, 0);
-            Assert.AreEqual(2048, game.State.Board.Get(0, 0)?.Value, "1024 becomes 2048");
-            yield return WaitIdle(1f);
-
-            Assert.AreEqual("Use the rune of completion?", hud.ConfirmTitle);
-            hud.ConfirmYes();
-            Assert.IsTrue(game.State.AutoplayDue, "the game plays itself to 4096");
-        }
-
-        /// <summary>Level 3, every rune used: III moves a tile, II raises it, I plays the game to 8192.</summary>
-        [UnityTest]
-        public IEnumerator Level3_MovementThenTransformationThenCompletion()
-        {
-            var game = UnityEngine.Object.FindAnyObjectByType<Game2048Nastya>();
-            var hud = UnityEngine.Object.FindAnyObjectByType<Hud2048>();
-            game.DebugAlmostThirdRune();
-            Assert.IsTrue(game.Move(Direction2048.Left));
-            yield return WaitIdle(1f);
-            yield return WaitRune(game, 10f);
-
-            Assert.AreEqual("Use the rune of movement?", hud.ConfirmTitle);
-            hud.ConfirmYes();
-            game.PickTile(1, 0);    // the 1024
-            game.PickTile(0, 0);    // a taken cell picks that tile instead
-            game.PickTile(0, 1);    // the cell the rune left is empty: the 2048 jumps there
-            Assert.AreEqual(2048, game.State.Board.Get(0, 1)?.Value);
-            Assert.IsTrue(game.State.Board.IsEmpty(0, 0));
-            yield return WaitIdle(1f);
-
-            Assert.AreEqual("Use the rune of transformation?", hud.ConfirmTitle);
-            hud.ConfirmYes();
-            game.PickTile(0, 1);
-            Assert.AreEqual(4096, game.State.Board.Get(0, 1)?.Value, "II + III: the moved tile is raised");
-            yield return WaitIdle(1f);
-
-            Assert.AreEqual("Use the rune of completion?", hud.ConfirmTitle);
-            hud.ConfirmYes();
-            Assert.IsTrue(game.State.AutoplayDue, "the game plays itself to 8192");
-        }
-
-        /// <summary>Level 3, saying no to II: III is used, then I is offered straight after II.</summary>
-        [UnityTest]
-        public IEnumerator Level3_NoToTransformation_GoesOnToCompletion()
-        {
-            var game = UnityEngine.Object.FindAnyObjectByType<Game2048Nastya>();
-            var hud = UnityEngine.Object.FindAnyObjectByType<Hud2048>();
-            game.DebugAlmostThirdRune();
-            Assert.IsTrue(game.Move(Direction2048.Left));
-            yield return WaitIdle(1f);
-            yield return WaitRune(game, 10f);
-
-            hud.Decline(); // no movement
-            Assert.AreEqual("Use the rune of transformation?", hud.ConfirmTitle);
-            hud.Decline(); // no transformation
-            Assert.AreEqual("Use the rune of completion?", hud.ConfirmTitle);
-            hud.Decline(); // the player finishes the game alone
-            Assert.IsFalse(hud.IsConfirmOpen);
-            Assert.IsFalse(game.State.AutoplayDue);
-            Assert.IsTrue(game.CanPlay);
         }
 
         [UnityTest]

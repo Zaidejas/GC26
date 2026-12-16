@@ -19,12 +19,6 @@ namespace GC26._2048Nastya
         public bool wonShown;
         public bool newBest;
         public int undos;     // undos used in this game: the first is free, later ones cost a gem
-        public int runeParts; // runes (Rune2048): steps of the schedule done (on 4x4 one part each), moves since the last step
-        public int runeTimer;
-        public bool runeDone;    // the rune of completion is whole
-        public bool rune2Done;   // rune II (6x6, 8x8) is whole
-        public bool rune3Done;   // rune III (8x8) is whole
-        public bool runeApplied; // the rune of completion plays the game
     }
 
     /// <summary>
@@ -77,19 +71,12 @@ namespace GC26._2048Nastya
             var data = new SaveData2048
             {
                 size = state.Board.Size,
-                // the whole runes leave the board anyway
-                cells = Array.ConvertAll(state.Board.ToValues(), v => v == Rune2048.Full || v == Rune2048.Rune2Full || v == Rune2048.Rune3Full ? 0 : v),
+                cells = state.Board.ToValues(),
                 score = state.Score,
                 moves = state.Moves,
                 wonShown = state.WonShown,
                 undos = state.Undos,
                 newBest = state.NewBest,
-                runeParts = state.RuneStep,
-                runeTimer = state.RuneTimer,
-                runeDone = state.RuneDone,
-                rune2Done = state.Rune2Done,
-                rune3Done = state.Rune3Done,
-                runeApplied = state.RuneApplied,
             };
             try
             {
@@ -130,13 +117,7 @@ namespace GC26._2048Nastya
             }
 
             var state = new GameState2048(Board2048.FromValues(data.size, data.cells),
-                data.score, Math.Max(best, LoadBest(data.size)), data.moves, data.wonShown)
-            {
-                Undos = data.undos, NewBest = data.newBest,
-                RuneStep = data.runeParts, RuneTimer = data.runeTimer, RuneDone = data.runeDone, Rune2Done = data.rune2Done, Rune3Done = data.rune3Done,
-                // saves from before runeApplied: on level 1 a whole rune always worked at once
-                RuneApplied = data.runeApplied || (data.runeDone && Rune2048.Count(data.size) == 1),
-            };
+                data.score, Math.Max(best, LoadBest(data.size)), data.moves, data.wonShown) { Undos = data.undos, NewBest = data.newBest };
             return state.IsOver ? null : state; // a finished game is never resumed
         }
 
@@ -177,12 +158,11 @@ namespace GC26._2048Nastya
             else if (data.cells == null || data.cells.Length != data.size * data.size)
                 problem = $"{data.cells?.Length ?? 0} cells for size {data.size}";
             else if (data.score < 0 || data.moves < 0) problem = "negative score or moves";
-            else if (data.runeParts < 0 || data.runeParts > 6 || data.runeTimer < 0) problem = "bad rune state";
             else
             {
                 foreach (int v in data.cells)
                 {
-                    if (v != 0 && !Board2048.IsPowerOfTwo(v) && !Rune2048.IsRune(v)) { problem = $"bad tile value {v}"; break; }
+                    if (v != 0 && !Board2048.IsPowerOfTwo(v)) { problem = $"bad tile value {v}"; break; }
                 }
             }
 
@@ -258,13 +238,6 @@ namespace GC26._2048Nastya
             set { PlayerPrefs.SetString(_themeKey, value ?? ""); PlayerPrefs.Save(); }
         }
 
-        /// <summary>The rune theme chosen in the Themes screen, by its name; empty until the player picks one.</summary>
-        public string RuneThemeName
-        {
-            get => PlayerPrefs.GetString(_themeKey + "_runes", "");
-            set { PlayerPrefs.SetString(_themeKey + "_runes", value ?? ""); PlayerPrefs.Save(); }
-        }
-
         /// <summary>Gems: earned by winning and by a new best score, spent on themes and undos.</summary>
         public int Gems
         {
@@ -294,7 +267,6 @@ namespace GC26._2048Nastya
             PlayerPrefs.DeleteKey(_tutorialKey);
             PlayerPrefs.DeleteKey(_soundKey);
             PlayerPrefs.DeleteKey(_themeKey);
-            PlayerPrefs.DeleteKey(_themeKey + "_runes");
             PlayerPrefs.DeleteKey(_gemsKey);
             foreach (string name in Gems2048.PaidThemes) PlayerPrefs.DeleteKey(_ownedKey + name);
         }
