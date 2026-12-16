@@ -172,6 +172,7 @@ namespace GC26.Towerdefence
         float _speed = 1f;
         TMP_Text _speedLabel;
         Image _speedImage;
+        GameObject _speedButton;
         bool _starsOnPanel;
         TMP_Text _hint;
         RectTransform _hintBox;
@@ -188,6 +189,11 @@ namespace GC26.Towerdefence
         public RectTransform StartButtonRect => _startButton != null ? (RectTransform)_startButton.transform : null;
         /// <summary>The tutorial has its own texts: no hint line meanwhile.</summary>
         public bool HideHints { get; set; }
+        /// <summary>The tutorial shows the HUD part by part, when it gets to each. Pause is always there.</summary>
+        public bool ShowStats { get; set; } = true;
+        /// <summary>The wave counter and the start button.</summary>
+        public bool ShowWave { get; set; } = true;
+        public bool ShowSpeed { get; set; } = true;
 
         void Start()
         {
@@ -268,7 +274,10 @@ namespace GC26.Towerdefence
             _wave.text = $"Wave  <b>{level.CurrentWave}/{level.TotalWaves}</b>";
 
             bool build = level.State == LevelState.Build;
-            _startButton.gameObject.SetActive(!level.IsOver);
+            _startButton.gameObject.SetActive(!level.IsOver && ShowWave);
+            StatsRect.gameObject.SetActive(ShowStats);
+            _wavePanel.gameObject.SetActive(ShowWave);
+            _speedButton.SetActive(ShowSpeed);
             _startButton.interactable = level.CanStartWave && !_paused;
             if (_startFrames != null)
             {
@@ -716,6 +725,7 @@ namespace GC26.Towerdefence
             var speed = NewButton("Speed", _safeArea, new Vector2(1f, 1f), new Vector2(-m - iconSize - 16f, -m),
                 buttonSheet != null ? new Vector2(iconSize, iconSize) : new Vector2(130f, 110f), Grey);
             speed.onClick.AddListener(ToggleSpeed);
+            _speedButton = speed.gameObject;
             _speedLabel = Label("Label", speed.transform, 52f, TextAlignmentOptions.Center, Color.white);
             _speedLabel.fontStyle = FontStyles.Bold;
             Stretch(_speedLabel.rectTransform);

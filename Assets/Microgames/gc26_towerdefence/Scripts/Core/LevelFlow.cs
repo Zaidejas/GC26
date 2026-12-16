@@ -46,7 +46,10 @@ namespace GC26.Towerdefence
         public event Action<string, int> BonusPaid;
 
         /// <summary>Gold the player gets for starting the next wave right now.</summary>
-        public int EarlyCallBonus => State == LevelState.Build ? Mathf.CeilToInt(Countdown) : 0;
+        public int EarlyCallBonus => State == LevelState.Build && !FirstTutorialWave ? Mathf.CeilToInt(Countdown) : 0;
+
+        /// <summary>The tutorial's first wave waits for the player to read: nothing to earn by being quick.</summary>
+        bool FirstTutorialWave => levelData != null && levelData.isTutorial && CurrentWave == 0;
 
         /// <summary>Raised at the start of every attempt (first start and restarts): clear towers, effects, etc.</summary>
         public event Action LevelBegun;

@@ -58,6 +58,9 @@ namespace GC26.Towerdefence
         [Min(0)] public int liftPixels;
         [Tooltip("Mirror the side death frames with the walking direction. Off for death frames with text in them.")]
         public bool mirrorDeath = true;
+        [Tooltip("Death frames that grow over the enemy instead of replacing it: its body stays in place under them " +
+                 "until this frame (counted from 0) covers it, then it is gone. They play over living enemies. 0 = off.")]
+        [Min(0)] public int deathCoverFrame;
         [Tooltip("Frames after the death frames, played once where the enemy appears, before it starts walking. 0 = none.")]
         [Min(0)] public int spawnFrames;
         [Min(0.1f)] public float spawnFps = 6f;

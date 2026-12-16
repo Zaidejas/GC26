@@ -314,13 +314,24 @@ namespace GC26.Towerdefence
             _body.color = color;
         }
 
+        const int DeathOverEnemies = 2; // ground enemies 10, the summoning 11, lanterns 15
+
         /// <summary>The death frames for its current direction, played by a separate pooled object.</summary>
         void PlayDeath()
         {
             if (_frames == null || _art == null) return;
             int start = 3 * Data.moveFrames + _dir * Data.deathFrames;
-            _art.PlayOnce(_frames, start, Data.deathFrames, Data.framesPerSecond * 1.5f, transform.position,
-                transform.localScale.x, Data.mirrorDeath && _dir == 2 && _flip, _body.sortingOrder, transform.parent);
+            float fps = Data.framesPerSecond * 1.5f;
+            int order = _body.sortingOrder;
+            if (Data.deathCoverFrame > 0)
+            {
+                // The body as it was, for as long as it takes to be covered (half a frame more, to be safe).
+                _art.PlayOnce(new[] { _body.sprite }, 0, 1, fps / (Data.deathCoverFrame + 0.5f), transform.position,
+                    transform.localScale.x, _body.flipX, order, transform.parent);
+                order += DeathOverEnemies;
+            }
+            _art.PlayOnce(_frames, start, Data.deathFrames, fps, transform.position,
+                transform.localScale.x, Data.mirrorDeath && _dir == 2 && _flip, order, transform.parent);
         }
 
         /// <summary>The screen turned: same distance walked, on the turned line.</summary>

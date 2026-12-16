@@ -19,7 +19,7 @@ MonoBehaviour:
   shield: 0
   healPerSecond: 0
   flying: 0
-  gold: 5
+  gold: 15
   livesLost: 1
   size: 0.26
   color: {r: 1, g: 0, b: 0, a: 1}
@@ -34,6 +34,7 @@ MonoBehaviour:
   spriteScale: 1.0
   liftPixels: 2
   mirrorDeath: 0
+  deathCoverFrame: 4
   spawnFrames: 3
   spawnFps: 6
   turnFrames: 2

@@ -787,5 +787,4 @@ MonoBehaviour:
   menu: {fileID: 100000055}
   hud: {fileID: 100000045}
   path: {fileID: 100000023}
-  art: {fileID: 100000053}
-  panelSheet: {fileID: 2800000, guid: 217f7522caf9476f8a129e6332beb942, type: 3}
+  sheet: {fileID: 2800000, guid: afdb983f046640b0b9956e08972ef9c7, type: 3}

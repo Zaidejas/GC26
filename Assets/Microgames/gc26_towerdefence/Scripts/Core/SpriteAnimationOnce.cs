@@ -22,7 +22,7 @@ namespace GC26.Towerdefence
             _frames = frames;
             _start = start;
             _count = Mathf.Max(1, count);
-            _fps = Mathf.Max(1f, fps);
+            _fps = Mathf.Max(0.01f, fps);
             _age = 0f;
             _pool = pool;
             _key = key;
