@@ -1,5 +1,6 @@
 using System;
 using GC26.Core;
+using TMPro;
 using UnityEngine;
 
 namespace GC26._2048Nastya
@@ -17,7 +18,7 @@ namespace GC26._2048Nastya
         /// Layout version of the entry scene. ColoursBuilder2048 stamps it into the scene; bump it whenever the
         /// builder adds or rewires objects, and the editor rebuilds an older scene by itself.
         /// </summary>
-        public const int SceneVersion = 26;
+        public const int SceneVersion = 28;
 
         /// <summary>Shown in the start menu: major.minor.build, the build being <see cref="SceneVersion"/>.</summary>
         public static readonly string Version = "1.0." + SceneVersion;
@@ -36,6 +37,7 @@ namespace GC26._2048Nastya
         [SerializeField] Theme2048[] themes;
         [SerializeField] BoardView2048 boardView;
         [SerializeField] Hud2048 hud;
+        [SerializeField] FactPanel2048 factPanel;
         [SerializeField] Overlays2048 overlays;
         [SerializeField] Input2048 input;
         [SerializeField] Sfx2048 sfx;
@@ -93,7 +95,7 @@ namespace GC26._2048Nastya
             _spawner = new TileSpawner2048(new System.Random()) { Helpful = true }; // the classic 4x4 gets help
             _save = TestSaveStore ?? SaveStore2048.ForGame();
             boardView.Build(_save.Level, theme);
-            ApplySound();
+            ApplyLanguage(); // also the sound
 
             hud.PauseClicked += Pause;
             hud.NewGameClicked += OnNewGameRequested;
@@ -106,6 +108,7 @@ namespace GC26._2048Nastya
             overlays.NewGameClicked += OnOverlayNewGame;
             overlays.ToMenuClicked += OnToMenuClicked;
             overlays.SoundClicked += ToggleSound;
+            overlays.LanguageClicked += ToggleLanguage;
             overlays.MenuNewGameClicked += MenuNewGame;
             overlays.ContinueClicked += Continue;
             overlays.TutorialClicked += StartTutorial;
@@ -166,6 +169,7 @@ namespace GC26._2048Nastya
                 overlays.NewGameClicked -= OnOverlayNewGame;
                 overlays.ToMenuClicked -= OnToMenuClicked;
                 overlays.SoundClicked -= ToggleSound;
+                overlays.LanguageClicked -= ToggleLanguage;
                 overlays.MenuNewGameClicked -= MenuNewGame;
                 overlays.ContinueClicked -= Continue;
                 overlays.TutorialClicked -= StartTutorial;
@@ -310,6 +314,7 @@ namespace GC26._2048Nastya
             overlays.SetSelectedLevel(Array.IndexOf(Levels2048.Sizes, size));
             boardView.Render(_state.Board); // drops a running animation first, so Build cannot finish it
             boardView.Build(size, theme);
+            if (factPanel != null) factPanel.ResetTo(_state.Board.MaxValue());
             hud.SetScore(_state.Score, _state.Best);
             hud.SetUndoAvailable(_state.CanUndo);
             UpdateInput();
@@ -371,6 +376,7 @@ namespace GC26._2048Nastya
         /// <summary>TDD 5.2 step 7: runs after the move animation, then plays the buffered move, if any.</summary>
         void OnMoveShown()
         {
+            if (factPanel != null) factPanel.Raise(_state.Board.MaxValue()); // a bigger tile brings its fact
             AdvanceTutorial();
             if (overlays.Open == Overlays2048.Kind.Goal) return;
             if (TryShowWin()) return;
@@ -399,7 +405,8 @@ namespace GC26._2048Nastya
             _save.UnlockAfter(_state.Board.Size);
             overlays.SetUnlockedLevels(_save.UnlockedLevels);
             if (sfx != null) sfx.Win();
-            overlays.ShowWin(_state.Goal);
+            overlays.ShowWin(_state.Goal,
+                _state.Board.Size == Levels2048.Sizes[0] ? Facts2048.Hamilton : Lang2048.T("Keep going for a bigger tile?"));
             AddGems(Gems2048.WinReward(_state.Board.Size));
             UpdateInput();
             return true;
@@ -424,9 +431,11 @@ namespace GC26._2048Nastya
             if (_state.Undos == 0) { DoUndo(); return; }
             int gems = _save.Gems;
             if (gems < Gems2048.UndoPrice)
-                hud.ShowConfirm("Not enough gems", $"An undo costs {Gems2048.UndoPrice} gem. You have {gems}.", "OK", null);
+                hud.ShowConfirm("Not enough gems",
+                    string.Format(Lang2048.T("An undo costs {0}. You have {1}."), Lang2048.Gems(Gems2048.UndoPrice), Lang2048.Gems(gems)), "OK", null);
             else
-                hud.ShowConfirm("Undo for 1 gem?", $"You have {gems} gems.", "Undo", PaidUndo);
+                hud.ShowConfirm(string.Format(Lang2048.T("Undo for {0}?"), Lang2048.Gems(Gems2048.UndoPrice)),
+                    string.Format(Lang2048.T("You have {0}."), Lang2048.Gems(gems)), "Undo", PaidUndo);
         }
 
         void PaidUndo()
@@ -573,6 +582,31 @@ namespace GC26._2048Nastya
             hud.SetSound(on);
         }
 
+        /// <summary>"Language" in the settings: English ↔ Russian, saved and applied at once.</summary>
+        public void ToggleLanguage()
+        {
+            _save.Russian = !_save.Russian;
+            ApplyLanguage();
+        }
+
+        /// <summary>
+        /// Every label of the game in the saved language (RULES.md rule 10): the scene is built in English, so each
+        /// known text is swapped for its version (<see cref="Lang2048"/>); texts the code fills in are refilled.
+        /// </summary>
+        void ApplyLanguage()
+        {
+            Lang2048.Russian = _save.Russian;
+            foreach (var label in GetComponentsInChildren<TMP_Text>(true))
+            {
+                string en = Lang2048.English(label.text);
+                if (en != null) label.SetText(Lang2048.T(en));
+            }
+            overlays.SetLanguage();
+            ApplySound();
+            RefreshGems();
+            if (factPanel != null) factPanel.Refresh();
+        }
+
         // ---------- "Are you sure?" (exam: leaving the game asks first) ----------
 
         void AskNewGame() =>
@@ -627,9 +661,12 @@ namespace GC26._2048Nastya
             {
                 int price = Gems2048.ThemePrice(name), gems = _save.Gems;
                 if (gems < price)
-                    hud.ShowConfirm("Not enough gems", $"{name} costs {price} gems. You have {gems}.", "OK", null);
+                    hud.ShowConfirm("Not enough gems",
+                        string.Format(Lang2048.T("{0} costs {1}. You have {2}."), name, Lang2048.Gems(price), Lang2048.Gems(gems)), "OK", null);
                 else
-                    hud.ShowConfirm($"Buy {name}?", $"It costs {price} gems. You have {gems}.", "Buy", () => BuyTheme(index));
+                    hud.ShowConfirm(string.Format(Lang2048.T("Buy {0}?"), name),
+                        string.Format(Lang2048.T("It costs {0}. You have {1}."), Lang2048.Gems(price), Lang2048.Gems(gems)), "Buy",
+                        () => BuyTheme(index));
                 return;
             }
             _save.ThemeName = name;
@@ -669,6 +706,7 @@ namespace GC26._2048Nastya
             foreach (var tag in GetComponentsInChildren<ThemeColorTag2048>(true)) tag.Recolor(value);
             foreach (var gradient in GetComponentsInChildren<TextGradient2048>(true)) gradient.SetTheme(value);
             boardView.Retheme(value);
+            if (factPanel != null) factPanel.SetTheme(value);
             if (sfx != null) sfx.Use(value);
             overlays.SetSelectedTheme(themes == null ? -1 : Array.IndexOf(themes, value));
         }
@@ -757,7 +795,7 @@ namespace GC26._2048Nastya
         {
             _save.DeleteAll();
             _state = null; // the best score must not come back from the old game
-            ApplySound();
+            ApplyLanguage();
             LoadOrStartGame();
         }
 

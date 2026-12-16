@@ -281,6 +281,7 @@ namespace GC26._2048Nastya.EditorTools
 
             var hud = BuildHud(safe.transform);
             var boardView = BuildBoard(safe.transform, cellPrefab, tilePrefab);
+            var facts = BuildFactPanel(safe.transform);
             var hint = BuildHint(safe.transform);
             Wire(hud, "hintText", hint);
             Wire(hud, "exitButton", CornerIconButton(safe.transform, "ExitButton", ExitIconPath, Vector2.zero));
@@ -307,6 +308,7 @@ namespace GC26._2048Nastya.EditorTools
             WireArray(game, "themes", _themes);
             Wire(game, "boardView", boardView);
             Wire(game, "hud", hud);
+            Wire(game, "factPanel", facts);
             Wire(game, "overlays", overlays);
             Wire(game, "splash", splash);
             Wire(game, "input", input);
@@ -441,8 +443,8 @@ namespace GC26._2048Nastya.EditorTools
         {
             var area = Node("BoardArea", canvas);
             var areaRect = Stretch(area, Vector2.zero, Vector2.one);
-            // Below the one-row HUD; the bottom band holds the exit door and the tutorial hint.
-            areaRect.offsetMin = new Vector2(40f, CornerButtonSize + CornerMargin);
+            // Below the one-row HUD; under it the fact panel, then the bottom band with the exit door and the hint.
+            areaRect.offsetMin = new Vector2(40f, FactBottom + FactHeight + FactGap);
             areaRect.offsetMax = new Vector2(-40f, -(HudTop + HudHeight + 40f));
 
             var board = Node("Board", area.transform);
@@ -564,6 +566,51 @@ namespace GC26._2048Nastya.EditorTools
             return splash;
         }
 
+        const float FactBottom = CornerButtonSize + CornerMargin;
+        const float FactHeight = 420f;
+        const float FactGap = 30f;
+
+        /// <summary>The women's history fact of the biggest tile, between the board and the bottom band.</summary>
+        static FactPanel2048 BuildFactPanel(Transform canvas)
+        {
+            var go = Node("FactPanel", canvas);
+            var rect = (RectTransform)go.transform;
+            rect.anchorMin = new Vector2(0f, 0f);
+            rect.anchorMax = new Vector2(1f, 0f);
+            rect.pivot = new Vector2(0.5f, 0f);
+            rect.offsetMin = new Vector2(40f, FactBottom);
+            rect.offsetMax = new Vector2(-40f, FactBottom + FactHeight);
+
+            // Children draw in order, so the glow goes first, behind the panel.
+            var glowGo = Node("Glow", go.transform);
+            var glowRect = Stretch(glowGo, Vector2.zero, Vector2.one);
+            glowRect.offsetMin = new Vector2(-26f, -26f);
+            glowRect.offsetMax = new Vector2(26f, 26f);
+            var glow = glowGo.AddComponent<Image>();
+            glow.sprite = _glowSprite;
+            glow.type = Image.Type.Sliced;
+            glow.raycastTarget = false;
+            glow.enabled = false;
+
+            var box = Node("Box", go.transform);
+            Stretch(box, Vector2.zero, Vector2.one);
+            Img(box, ThemeColor2048.Board).raycastTarget = false;
+
+            var text = Text(Node("Text", go.transform), "", 30f, ThemeColor2048.Text, TextAlignmentOptions.TopLeft, false);
+            Stretch(text.gameObject, Vector2.zero, Vector2.one);
+            text.margin = new Vector4(28f, 20f, 28f, 20f);
+            text.textWrappingMode = TextWrappingModes.Normal;
+            text.enableAutoSizing = true;
+            text.fontSizeMin = 16f;
+            text.fontSizeMax = 30f;
+            text.lineSpacing = -4f;
+
+            var panel = go.AddComponent<FactPanel2048>();
+            Wire(panel, "text", text);
+            Wire(panel, "glow", glow);
+            return panel;
+        }
+
         static TMP_Text BuildHint(Transform canvas)
         {
             // Under the board, in the band the board area leaves free at the bottom (T47),
@@ -638,12 +685,15 @@ namespace GC26._2048Nastya.EditorTools
             var settingsButtons = Node("Buttons", settings.transform);
             var settingsButtonsRect = (RectTransform)settingsButtons.transform;
             settingsButtonsRect.anchorMin = settingsButtonsRect.anchorMax = new Vector2(0.5f, 0.42f);
-            settingsButtonsRect.sizeDelta = new Vector2(DialogButtonWidth, ButtonsHeight(3));
-            var settingsSound = DialogButton(settingsButtons.transform, 0, 3, "SoundButton", "Sound Effects: On");
+            settingsButtonsRect.sizeDelta = new Vector2(DialogButtonWidth, ButtonsHeight(4));
+            var settingsSound = DialogButton(settingsButtons.transform, 0, 4, "SoundButton", "Sound Effects: On");
             Wire(overlays, "settingsSoundButton", settingsSound);
             Wire(overlays, "settingsSoundLabel", settingsSound.GetComponentInChildren<TMP_Text>());
-            Wire(overlays, "themesButton", DialogButton(settingsButtons.transform, 1, 3, "ThemesButton", "Themes"));
-            Wire(overlays, "settingsDebugButton", DialogButton(settingsButtons.transform, 2, 3, "DebugButton", "Debug Menu"));
+            var settingsLanguage = DialogButton(settingsButtons.transform, 1, 4, "LanguageButton", "Language: English");
+            Wire(overlays, "settingsLanguageButton", settingsLanguage);
+            Wire(overlays, "settingsLanguageLabel", settingsLanguage.GetComponentInChildren<TMP_Text>());
+            Wire(overlays, "themesButton", DialogButton(settingsButtons.transform, 2, 4, "ThemesButton", "Themes"));
+            Wire(overlays, "settingsDebugButton", DialogButton(settingsButtons.transform, 3, 4, "DebugButton", "Debug Menu"));
             Wire(overlays, "settingsBackButton", CornerIconButton(PanelSafeArea(settings.transform), "BackButton", ExitIconPath, Vector2.zero));
             settings.SetActive(false);
 
@@ -729,9 +779,14 @@ namespace GC26._2048Nastya.EditorTools
             Wire(overlays, "goalButton", DialogButton(goalDialog, 0, 1, "GoButton", "Let's Go"));
 
             // Win (T40)
-            var win = OverlayPanel(root.transform, "WinPanel", "You made 2048!", 2, 90f, out var winDialog,
+            // The message is the Apollo fact on the first level (Facts2048.Hamilton), so it gets room.
+            var win = OverlayPanel(root.transform, "WinPanel", "You made 2048!", 2, 600f, out var winDialog,
                 "Keep going for a bigger tile?");
             Wire(overlays, "winPanel", win);
+            var winMessage = winDialog.Find("Message").GetComponent<TMP_Text>();
+            winMessage.fontSizeMin = 20f;
+            winMessage.fontSizeMax = 34f;
+            Wire(overlays, "winMessageText", winMessage);
             Wire(overlays, "winTitleText", winDialog.Find("Title").GetComponent<TMP_Text>());
             Wire(overlays, "keepGoingButton", DialogButton(winDialog, 0, 2, "KeepGoingButton", "Keep Going"));
             Wire(overlays, "winNewGameButton", DialogButton(winDialog, 1, 2, "NewGameButton", "New Game"));

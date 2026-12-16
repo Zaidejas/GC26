@@ -39,6 +39,8 @@ namespace GC26._2048Nastya
         [SerializeField] CanvasGroup settingsPanel;
         [SerializeField] Button settingsSoundButton;
         [SerializeField] TMP_Text settingsSoundLabel;
+        [SerializeField] Button settingsLanguageButton;
+        [SerializeField] TMP_Text settingsLanguageLabel;
         [SerializeField] Button themesButton;
         [SerializeField] Button settingsDebugButton;
         [Tooltip("The door icon in the bottom-left corner")]
@@ -70,6 +72,8 @@ namespace GC26._2048Nastya
         [Header("Win: \"You made 2048!\"")]
         [SerializeField] CanvasGroup winPanel;
         [SerializeField] TMP_Text winTitleText;
+        [Tooltip("Under the title: the Apollo fact on the first level, \"Keep going\" on the others")]
+        [SerializeField] TMP_Text winMessageText;
         [SerializeField] Button keepGoingButton;
         [SerializeField] Button winNewGameButton;
 
@@ -96,6 +100,8 @@ namespace GC26._2048Nastya
         public event Action ToMenuClicked;
         /// <summary>"Sound Effects: On/Off" in the settings.</summary>
         public event Action SoundClicked;
+        /// <summary>"Language: English / Русский" in the settings.</summary>
+        public event Action LanguageClicked;
         /// <summary>"New Game" in the start menu.</summary>
         public event Action MenuNewGameClicked;
         /// <summary>"Continue" in the start menu.</summary>
@@ -138,6 +144,7 @@ namespace GC26._2048Nastya
             tutorialButton.onClick.AddListener(() => TutorialClicked?.Invoke());
             settingsButton.onClick.AddListener(ShowSettings);
             settingsSoundButton.onClick.AddListener(() => SoundClicked?.Invoke());
+            if (settingsLanguageButton != null) settingsLanguageButton.onClick.AddListener(() => LanguageClicked?.Invoke());
             settingsBackButton.onClick.AddListener(BackToMenu);
             quitButton.onClick.AddListener(() => QuitClicked?.Invoke());
             settingsDebugButton.onClick.AddListener(ShowDebug);
@@ -183,16 +190,17 @@ namespace GC26._2048Nastya
         public void ShowLevels() => Show(Kind.Levels, levelsPanel, 0f);
 
         /// <summary>"You made 2048!" (or 4096, 8192 on the bigger levels).</summary>
-        public void ShowWin(int goal)
+        public void ShowWin(int goal, string message)
         {
-            if (winTitleText != null) winTitleText.SetText("You made {0}!", goal);
+            if (winTitleText != null) winTitleText.SetText(string.Format(Lang2048.T("You made {0}!"), goal));
+            if (winMessageText != null) winMessageText.SetText(message);
             Show(Kind.Win, winPanel, fadeIn);
         }
         public void ShowGoal() => Show(Kind.Goal, goalPanel, fadeIn);
 
         public void ShowGameOver(int score, int best)
         {
-            gameOverScoreText.SetText("Score  {0}\nBest  {1}", score, best);
+            gameOverScoreText.SetText(string.Format(Lang2048.T("Score  {0}\nBest  {1}"), score, best));
             Show(Kind.GameOver, gameOverPanel, fadeIn);
         }
 
@@ -211,14 +219,14 @@ namespace GC26._2048Nastya
         {
             if (index < 0 || index >= themeButtons.Length) return;
             var label = themeButtons[index].GetComponentInChildren<TMP_Text>();
-            if (label != null) label.SetText(price > 0 ? $"{name}  ·  {price} gems" : name);
+            if (label != null) label.SetText(price > 0 ? $"{name}  ·  {Lang2048.Gems(price)}" : name);
         }
 
         /// <summary>"+N gems" floats up and fades out (the end of a game).</summary>
         public void ShowGemsGained(int amount)
         {
             if (gemToast == null || !isActiveAndEnabled) return;
-            gemToastText.SetText("+{0} gems", amount);
+            gemToastText.SetText("+" + Lang2048.Gems(amount));
             if (_toast != null) StopCoroutine(_toast);
             _toast = StartCoroutine(FloatToast());
         }
@@ -242,7 +250,12 @@ namespace GC26._2048Nastya
 
         public void SetSound(bool on)
         {
-            settingsSoundLabel.SetText(on ? "Sound Effects: On" : "Sound Effects: Off");
+            settingsSoundLabel.SetText(Lang2048.T(on ? "Sound Effects: On" : "Sound Effects: Off"));
+        }
+
+        public void SetLanguage()
+        {
+            if (settingsLanguageLabel != null) settingsLanguageLabel.SetText(Lang2048.T("Language: English"));
         }
 
         /// <summary>Marks the chosen theme's button with a light frame.</summary>

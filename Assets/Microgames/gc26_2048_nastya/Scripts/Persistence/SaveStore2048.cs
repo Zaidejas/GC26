@@ -31,7 +31,7 @@ namespace GC26._2048Nastya
         public const string FileName = "game.json";
 
         readonly string _folder;
-        readonly string _bestKey, _tutorialKey, _soundKey, _themeKey, _levelKey, _gemsKey, _ownedKey, _unlockedKey;
+        readonly string _bestKey, _tutorialKey, _soundKey, _themeKey, _levelKey, _gemsKey, _ownedKey, _unlockedKey, _russianKey;
 
         /// <param name="folder">Where game.json lives.</param>
         /// <param name="keyPrefix">PlayerPrefs prefix, for example "gc26_2048_nastya_" (tests use their own).</param>
@@ -46,6 +46,7 @@ namespace GC26._2048Nastya
             _gemsKey = keyPrefix + "gems";
             _ownedKey = keyPrefix + "owned_";
             _unlockedKey = keyPrefix + "unlocked";
+            _russianKey = keyPrefix + "russian";
         }
 
         /// <summary>The real save location of this game.</summary>
@@ -231,6 +232,13 @@ namespace GC26._2048Nastya
             set { PlayerPrefs.SetInt(_soundKey, value ? 1 : 0); PlayerPrefs.Save(); }
         }
 
+        /// <summary>The language chosen in the settings: Russian, or English (the default).</summary>
+        public bool Russian
+        {
+            get => PlayerPrefs.GetInt(_russianKey, 0) != 0;
+            set { PlayerPrefs.SetInt(_russianKey, value ? 1 : 0); PlayerPrefs.Save(); }
+        }
+
         /// <summary>The theme chosen in the Themes screen, by its name; empty until the player picks one.</summary>
         public string ThemeName
         {
@@ -266,6 +274,7 @@ namespace GC26._2048Nastya
             PlayerPrefs.DeleteKey(_unlockedKey);
             PlayerPrefs.DeleteKey(_tutorialKey);
             PlayerPrefs.DeleteKey(_soundKey);
+            PlayerPrefs.DeleteKey(_russianKey);
             PlayerPrefs.DeleteKey(_themeKey);
             PlayerPrefs.DeleteKey(_gemsKey);
             foreach (string name in Gems2048.PaidThemes) PlayerPrefs.DeleteKey(_ownedKey + name);

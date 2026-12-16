@@ -97,7 +97,7 @@ namespace GC26._2048Nastya
         public void ShowHint(bool visible, string text = null)
         {
             if (hintText == null) return;
-            if (text != null) hintText.SetText(text);
+            if (text != null) hintText.SetText(Lang2048.T(text));
             hintText.gameObject.SetActive(visible);
         }
 
@@ -106,9 +106,9 @@ namespace GC26._2048Nastya
         /// <summary>Asks before something that cannot be taken back; <paramref name="onYes"/> runs only on "yes".</summary>
         public void ShowConfirm(string title, string message, string yes, Action onYes)
         {
-            confirmTitle.SetText(title);
-            confirmMessage.SetText(message);
-            confirmYesLabel.SetText(yes);
+            confirmTitle.SetText(Lang2048.T(title));
+            confirmMessage.SetText(Lang2048.T(message));
+            confirmYesLabel.SetText(Lang2048.T(yes));
             _onConfirm = onYes;
             confirmPanel.SetActive(true);
         }
