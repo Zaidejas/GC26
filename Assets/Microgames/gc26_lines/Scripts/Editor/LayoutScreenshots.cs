@@ -103,7 +103,7 @@ namespace GC26.Lines.EditorTools
             new Shot("howto-7_1080x1920", 1080, 1920, 0, 0, howTo: 7),
             new Shot("howto-7-ru_iphone-se_750x1334", 750, 1334, 0, 0, howTo: 7, russian: true),
             new Shot("menu-timed_1080x1920", 1080, 1920, 0, 0, menu: true, timed: true),
-            // Dec 16, 2026: no game in this mode; Continue's place stays as a gap, so the menu matches the one above.
+            // Dec 16, 2026: no game in this mode; the buttons move up and the gap is under Leaderboard.
             new Shot("menu-timed-no-game_1080x1920", 1080, 1920, 0, 0, menu: true, timed: true, noGame: true),
         };
 

@@ -345,10 +345,10 @@ body {
 .card.debug .debug-lang button[aria-checked="true"] { background: linear-gradient(180deg, var(--on), var(--on-deep)); color: #1c1636; }
 .card.debug .debug-note { margin: 3cqw 0 0; font-size: 3.2cqw; line-height: 1.4; min-height: 2.8em; color: var(--soft); text-align: center; } /* room for two lines in either language, so the card keeps its size */
 .menu-buttons .btn { height: 13.5cqw; }
-/* Continue keeps its slot even with no game to go back to (it fades out, nothing else moves), so switching
-   between a mode with a game and one without doesn't make the centred menu jump (Dec 16, 2026). */
-.menu-buttons #continue { transition: opacity 0.25s ease, transform 0.25s ease; }
-.menu-buttons #continue.slot-empty { opacity: 0; transform: scale(0.96); pointer-events: none; }
+/* With no game to go back to, Continue goes and the buttons below move up into its place; its slot is kept
+   as empty space under the last button, so the title and the mode badges never move when the chosen mode
+   switches between one with a game and one without (Dec 16, 2026). */
+.menu-buttons.no-continue #continue { order: 1; visibility: hidden; } /* moved under Leaderboard, invisible: the gap */
 .btn .sub { font-weight: 700; font-size: 3.6cqw; opacity: 0.75; }
 .btn .sub-clock { white-space: nowrap; } /* plain text on the same line, the icon sits on the text's line */
 .btn .sub-clock svg { display: inline-block; width: 3.6cqw !important; height: 3.6cqw !important; vertical-align: -0.12em; margin-right: 0.6cqw; }
@@ -2135,12 +2135,22 @@ body {
     const can = hasSavedGame();
     // One gold main button on the menu: Continue when there is a game to go back to; otherwise Continue
     // is hidden and New game becomes the gold one (on the very first launch the player sees where to start).
-    // With no game, Continue keeps its slot and only fades out, so the centred menu doesn't jump when the
-    // chosen mode switches between one with a game and one without.
+    // With no game, Continue goes and its slot becomes empty space under Leaderboard, so the title and badges
+    // stay put; the buttons slide up or down (0.25 s) when the mode switches while the menu is on screen.
     const cont = $("#continue");
+    const animate = !$("#screen-menu").hidden && cont.disabled === can;
+    const moving = [$("#new"), $("#howto"), $("#scores")];
+    const before = animate ? moving.map((b) => b.getBoundingClientRect().top) : null;
     cont.disabled = !can;
-    cont.classList.toggle("slot-empty", !can);
     cont.setAttribute("aria-hidden", String(!can));
+    $(".menu-buttons").classList.toggle("no-continue", !can);
+    if (animate) {
+      moving.forEach((b, i) => {
+        const dy = before[i] - b.getBoundingClientRect().top;
+        if (dy) b.animate([{ transform: `translateY(${dy}px)` }, { transform: "none" }], { duration: 250, easing: "ease-out" });
+      });
+      if (can) cont.animate([{ opacity: 0, transform: "scale(0.96)" }, { opacity: 1, transform: "none" }], { duration: 250, easing: "ease-out" });
+    }
     $("#new").classList.toggle("primary", !can);
     // Timed: the time left gets the clock's stopwatch icon, so it reads as time, not as another number.
     const sub = $("#continue-sub");

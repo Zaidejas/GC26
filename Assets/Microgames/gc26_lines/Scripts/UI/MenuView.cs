@@ -201,36 +201,52 @@ namespace GC26.Lines.UI
             }
             settings.Place(screen.SettingsButton, u);
             PlaceLobby();
+            moveProgress = 1f; // a new layout ends any slide: the buttons are where they belong
             clockPlaced = false; // Continue's stopwatch follows the new text size
             if (IsShowing) AdvanceFloating(0f);
         }
 
-        // The menu's buttons. Continue always keeps its place, even with no game to go back to (then it is faded
-        // out), so the centred menu doesn't jump when Classic has a game and Timed doesn't (GDD → Main menu).
+        // The menu's buttons. With no game to go back to, Continue moves under Leaderboard, invisible: the buttons
+        // below it move up into its place and the empty slot is at the bottom, so the title and the mode badges
+        // never move when Classic has a game and Timed doesn't (GDD → Main menu, Dec 16, 2026).
         readonly System.Collections.Generic.List<PillButton> shownButtons = new System.Collections.Generic.List<PillButton>();
         System.Collections.Generic.List<PillButton> MenuButtons()
         {
             shownButtons.Clear();
-            shownButtons.Add(continueButton);
+            if (ContinueShown) shownButtons.Add(continueButton);
             shownButtons.Add(newGame);
             shownButtons.Add(howTo);
             shownButtons.Add(leaderboard);
+            if (!ContinueShown) shownButtons.Add(continueButton); // the invisible empty slot
             return shownButtons;
         }
 
-        // Continue's fade (prototype: 0.25 s, from 96 % size): only while the menu is already on screen, e.g. when
-        // the mode changes; arriving at the menu shows it as it is.
-        const float ContinueFadeSeconds = 0.25f, ContinueHiddenScale = 0.96f;
+        // When the mode changes on the menu (prototype: 0.25 s, ease-out), New game, How to play and Leaderboard
+        // slide to their new places and a returning Continue fades in from 96 % size; it goes at once. Arriving at
+        // the menu shows everything as it is.
+        const float ButtonsMoveSeconds = 0.25f, ContinueHiddenScale = 0.96f;
         float continueTarget = 1f;
-        bool onScreen; // between Show and Hide: only then does Continue fade (a fresh or hidden menu just shows it as it is)
+        bool onScreen; // between Show and Hide: only then do the buttons move
+        float moveProgress = 1f;
+        readonly Vector2[] moveFrom = new Vector2[3], moveTo = new Vector2[3];
+        PillButton[] movingButtons;
+        PillButton[] MovingButtons => movingButtons ??= new[] { newGame, howTo, leaderboard };
 
-        /// <summary>Whether Continue is on show (it keeps its place when it isn't).</summary>
+        /// <summary>Whether Continue is on show (with no game it is an invisible slot under Leaderboard).</summary>
         public bool ContinueShown => continueTarget > 0f;
 
         void SetContinueShown(bool shown, bool animate)
         {
+            bool changes = ContinueShown != shown;
             continueTarget = shown ? 1f : 0f;
-            if (!animate) ApplyContinueFade(continueTarget);
+            ApplyContinueFade(shown && animate && changes ? 0f : continueTarget);
+            if (!changes || layout.Unit <= 0f) return;
+            var moving = MovingButtons;
+            for (int i = 0; i < moving.Length; i++) moveFrom[i] = ((RectTransform)moving[i].transform).anchoredPosition;
+            ApplyLayout(layout); // the new order
+            for (int i = 0; i < moving.Length; i++) moveTo[i] = ((RectTransform)moving[i].transform).anchoredPosition;
+            moveProgress = animate ? 0f : 1f;
+            AdvanceButtons(0f);
         }
 
         void ApplyContinueFade(float visibility)
@@ -240,12 +256,18 @@ namespace GC26.Lines.UI
             continueButton.transform.localScale = new Vector3(s, s, 1f);
         }
 
-        /// <summary>Moves Continue's fade on by <paramref name="seconds"/> (every frame; tests call it directly).</summary>
-        public void AdvanceContinueFade(float seconds)
+        /// <summary>Moves the buttons' slide and Continue's fade on by <paramref name="seconds"/> (every frame; tests call it directly).</summary>
+        public void AdvanceButtons(float seconds)
         {
             float v = continueButton.Visibility;
-            if (Mathf.Approximately(v, continueTarget)) return;
-            ApplyContinueFade(Mathf.MoveTowards(v, continueTarget, seconds / ContinueFadeSeconds));
+            if (!Mathf.Approximately(v, continueTarget))
+                ApplyContinueFade(Mathf.MoveTowards(v, continueTarget, seconds / ButtonsMoveSeconds));
+            if (moveProgress >= 1f && seconds > 0f) return;
+            moveProgress = Mathf.Min(1f, moveProgress + seconds / ButtonsMoveSeconds);
+            float eased = 1f - (1f - moveProgress) * (1f - moveProgress);
+            var moving = MovingButtons;
+            for (int i = 0; i < moving.Length; i++)
+                ((RectTransform)moving[i].transform).anchoredPosition = Vector2.LerpUnclamped(moveFrom[i], moveTo[i], eased);
         }
 
         /// <summary>Puts every text in the current language (<see cref="Texts"/>).</summary>
@@ -272,8 +294,8 @@ namespace GC26.Lines.UI
 
         /// <summary>
         /// Shows the menu. <paramref name="savedScore"/> is the unfinished game's score, or null when there is
-        /// none: then Continue fades out (keeping its place) and New game is the gold main button, so the menu
-        /// always has exactly one.
+        /// none: then Continue's place goes to the buttons below it (the empty slot is under Leaderboard) and
+        /// New game is the gold main button, so the menu always has exactly one.
         /// </summary>
         public void Show(int? savedScore, PieceSet pieceSet, bool timed = false, float? timeLeft = null)
         {
@@ -364,7 +386,7 @@ namespace GC26.Lines.UI
         {
             if (!IsShowing) return;
             AdvanceFloating(Time.deltaTime);
-            AdvanceContinueFade(Time.unscaledDeltaTime);
+            AdvanceButtons(Time.unscaledDeltaTime);
         }
 
         /// <summary>Moves the bobbing on by <paramref name="seconds"/> (called every frame; tests call it directly).</summary>

@@ -45,27 +45,37 @@ namespace GC26.Lines.Tests
         }
 
         [Test]
-        public void ModeWithAndWithoutAGame_NothingMoves_ContinueFades()
+        public void ModeWithoutAGame_ButtonsMoveUp_GapAtTheBottom()
         {
-            // Dec 16, 2026: Continue used to disappear, so the centred menu jumped when only one mode had a game.
+            // Dec 16, 2026: the title and badges never move between a mode with a game and one without; the
+            // buttons below Continue move up into its place and the empty slot is under Leaderboard.
             menu.Show(120, PieceSet.Balls());
             var newGame = (RectTransform)menu.NewGameButton.transform;
+            var board = (RectTransform)menu.LeaderboardButton.transform;
             var cont = (RectTransform)menu.ContinueButton.transform;
-            Vector2 newGameAt = newGame.anchoredPosition, continueAt = cont.anchoredPosition;
+            Vector2 continueAt = cont.anchoredPosition, newGameAt = newGame.anchoredPosition, boardAt = board.anchoredPosition;
+            var badges = (RectTransform)menu.Modes.transform.GetChild(0);
+            Vector3 badgesAt = badges.position;
 
             menu.Show(null, PieceSet.Balls(), timed: true); // the other mode: no game
-            Assert.AreEqual(newGameAt, newGame.anchoredPosition, "New game stays put");
-            Assert.AreEqual(continueAt, cont.anchoredPosition, "Continue keeps its place");
-            Assert.AreEqual(1f, menu.ContinueButton.Visibility, "...and fades out instead of vanishing");
-            menu.AdvanceContinueFade(0.1f);
-            Assert.That(menu.ContinueButton.Visibility, Is.InRange(0.1f, 0.9f), "Half-way");
-            menu.AdvanceContinueFade(0.5f);
-            Assert.AreEqual(0f, menu.ContinueButton.Visibility, "Gone after 0.25 s");
+            Assert.AreEqual(badgesAt, badges.position, "The badges stay put");
+            Assert.AreEqual(0f, menu.ContinueButton.Visibility, "Continue goes at once");
+            Assert.AreEqual(newGameAt, newGame.anchoredPosition, "New game starts its slide where it was");
+            menu.AdvanceButtons(0.1f);
+            Assert.Greater(newGame.anchoredPosition.y, newGameAt.y, "...moving up");
+            menu.AdvanceButtons(0.5f);
+            Assert.AreEqual(continueAt.y, newGame.anchoredPosition.y, 0.01f, "New game is in Continue's place");
+            Assert.Less(cont.anchoredPosition.y, board.anchoredPosition.y, "The empty slot is under Leaderboard");
+            Assert.AreEqual(boardAt.y, cont.anchoredPosition.y, 0.01f, "...where Leaderboard was");
+            Assert.IsFalse(menu.ContinueButton.Interactable);
 
             menu.Show(80, PieceSet.Balls());
-            menu.AdvanceContinueFade(0.5f);
-            Assert.AreEqual(1f, menu.ContinueButton.Visibility, "Back again");
-            Assert.AreEqual(newGameAt, newGame.anchoredPosition);
+            Assert.AreEqual(0f, menu.ContinueButton.Visibility, "Continue comes back faded out...");
+            menu.AdvanceButtons(0.5f);
+            Assert.AreEqual(1f, menu.ContinueButton.Visibility, "...and fades in");
+            Assert.AreEqual(newGameAt.y, newGame.anchoredPosition.y, 0.01f, "Everything back in place");
+            Assert.AreEqual(continueAt, cont.anchoredPosition);
+            Assert.AreEqual(badgesAt, badges.position);
         }
 
         [Test]
