@@ -154,7 +154,19 @@ namespace GC26.Lines.UI
             var g = danger ? Palette.EmberGlow : Palette.GoldGlow;
             glow.color = new Color(g.r, g.g, g.b, 1f); // its strength is in the picture
             glow.enabled = primary && on && !IsPlain; // only the main button glows (GDD → glow means "look here")
-            group.alpha = primary || on ? 1f : 0.4f; // prototype: disabled ordinary buttons at 40 % opacity
+            group.alpha = (primary || on ? 1f : 0.4f) * visibility; // prototype: disabled ordinary buttons at 40 % opacity
+            group.blocksRaycasts = visibility > 0f;
+        }
+
+        float visibility = 1f;
+        /// <summary>
+        /// 1 = shown, 0 = invisible but still in its place (the menu's Continue fades out this way, so nothing
+        /// around it moves). An invisible button catches no taps.
+        /// </summary>
+        public float Visibility
+        {
+            get => visibility;
+            set { visibility = Mathf.Clamp01(value); Paint(); }
         }
 
         /// <summary>True when the button shows no outline and no fill (see <see cref="MakePlain"/>).</summary>

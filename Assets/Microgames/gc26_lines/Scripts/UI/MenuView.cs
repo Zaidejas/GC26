@@ -205,14 +205,47 @@ namespace GC26.Lines.UI
             if (IsShowing) AdvanceFloating(0f);
         }
 
-        // The buttons on show: Continue only when there's a game to go back to (GDD → Main menu).
+        // The menu's buttons. Continue always keeps its place, even with no game to go back to (then it is faded
+        // out), so the centred menu doesn't jump when Classic has a game and Timed doesn't (GDD → Main menu).
         readonly System.Collections.Generic.List<PillButton> shownButtons = new System.Collections.Generic.List<PillButton>();
         System.Collections.Generic.List<PillButton> MenuButtons()
         {
             shownButtons.Clear();
-            foreach (var b in new[] { continueButton, newGame, howTo, leaderboard })
-                if (b.gameObject.activeSelf) shownButtons.Add(b);
+            shownButtons.Add(continueButton);
+            shownButtons.Add(newGame);
+            shownButtons.Add(howTo);
+            shownButtons.Add(leaderboard);
             return shownButtons;
+        }
+
+        // Continue's fade (prototype: 0.25 s, from 96 % size): only while the menu is already on screen, e.g. when
+        // the mode changes; arriving at the menu shows it as it is.
+        const float ContinueFadeSeconds = 0.25f, ContinueHiddenScale = 0.96f;
+        float continueTarget = 1f;
+        bool onScreen; // between Show and Hide: only then does Continue fade (a fresh or hidden menu just shows it as it is)
+
+        /// <summary>Whether Continue is on show (it keeps its place when it isn't).</summary>
+        public bool ContinueShown => continueTarget > 0f;
+
+        void SetContinueShown(bool shown, bool animate)
+        {
+            continueTarget = shown ? 1f : 0f;
+            if (!animate) ApplyContinueFade(continueTarget);
+        }
+
+        void ApplyContinueFade(float visibility)
+        {
+            continueButton.Visibility = visibility;
+            float s = Mathf.Lerp(ContinueHiddenScale, 1f, visibility);
+            continueButton.transform.localScale = new Vector3(s, s, 1f);
+        }
+
+        /// <summary>Moves Continue's fade on by <paramref name="seconds"/> (every frame; tests call it directly).</summary>
+        public void AdvanceContinueFade(float seconds)
+        {
+            float v = continueButton.Visibility;
+            if (Mathf.Approximately(v, continueTarget)) return;
+            ApplyContinueFade(Mathf.MoveTowards(v, continueTarget, seconds / ContinueFadeSeconds));
         }
 
         /// <summary>Puts every text in the current language (<see cref="Texts"/>).</summary>
@@ -239,7 +272,8 @@ namespace GC26.Lines.UI
 
         /// <summary>
         /// Shows the menu. <paramref name="savedScore"/> is the unfinished game's score, or null when there is
-        /// none: then Continue is hidden and New game is the gold main button, so the menu always has exactly one.
+        /// none: then Continue fades out (keeping its place) and New game is the gold main button, so the menu
+        /// always has exactly one.
         /// </summary>
         public void Show(int? savedScore, PieceSet pieceSet, bool timed = false, float? timeLeft = null)
         {
@@ -248,11 +282,10 @@ namespace GC26.Lines.UI
             savedTimeLeft = savedScore.HasValue && timed ? timeLeft : null;
             modes.SetChosen(timed);
             continueButton.Interactable = savedScore.HasValue;
-            bool layoutChanges = continueButton.gameObject.activeSelf != savedScore.HasValue;
-            continueButton.gameObject.SetActive(savedScore.HasValue);
+            SetContinueShown(savedScore.HasValue, animate: onScreen && IsShowing);
+            onScreen = true;
             newGame.SetPrimary(!savedScore.HasValue);
             RefreshTexts();
-            if (layoutChanges && layout.Unit > 0f) ApplyLayout(layout);
             var colors = BallColors.All;
             for (int i = 0; i < deco.Count; i++) deco[i].sprite = pieces.SpriteFor(colors[i]);
             gameObject.SetActive(true);
@@ -311,6 +344,7 @@ namespace GC26.Lines.UI
         public void Hide()
         {
             StopFloating();
+            onScreen = false;
             gameObject.SetActive(false);
         }
 
@@ -328,7 +362,9 @@ namespace GC26.Lines.UI
 
         void Update()
         {
-            if (IsShowing) AdvanceFloating(Time.deltaTime);
+            if (!IsShowing) return;
+            AdvanceFloating(Time.deltaTime);
+            AdvanceContinueFade(Time.unscaledDeltaTime);
         }
 
         /// <summary>Moves the bobbing on by <paramref name="seconds"/> (called every frame; tests call it directly).</summary>

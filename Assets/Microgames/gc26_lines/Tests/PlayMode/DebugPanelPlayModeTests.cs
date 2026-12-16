@@ -143,12 +143,12 @@ namespace GC26.Lines.Tests
             SkipTutorials(game);
             yield return null;
             game.Hud.BackButton.Click();
-            Assert.IsTrue(game.Menu.ContinueButton.gameObject.activeSelf, "A game to continue");
+            Assert.IsTrue(game.Menu.ContinueShown, "A game to continue");
 
             yield return Use(game, DebugTool.ForgetGames);
             Assert.IsTrue(game.Hud.DebugTools.IsOpen, "The panel stays open");
             Assert.AreEqual("Saved games forgotten", game.Hud.DebugTools.NoteText);
-            Assert.IsFalse(game.Menu.ContinueButton.gameObject.activeSelf, "Like a first launch");
+            Assert.IsFalse(game.Menu.ContinueShown, "Like a first launch");
             Assert.IsTrue(game.Menu.NewGameButton.IsPrimary);
             Assert.IsFalse(game.Saves.HasSave);
 

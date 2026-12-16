@@ -18,8 +18,8 @@ namespace GC26.Lines.EditorTools
     {
         struct Shot
         {
-            public string Name; public int Width, Height, TopInset, BottomInset; public string Alert; public bool ResetDialog, Menu, GameOver, Settings, Russian, Best, Timed, ZeroOver, Debug, TimeUp, Growing; public int Witch; public int HowTo, Scores, Special;
-            public Shot(string name, int w, int h, int top, int bottom, string alert = null, bool resetDialog = false, bool menu = false, int howTo = 0, bool gameOver = false, int scores = 0, bool settings = false, bool russian = false, bool best = false, bool timed = false, bool zeroOver = false, int special = 0, bool debug = false, int witch = 0, bool timeUp = false, bool growing = false) { TimeUp = timeUp; Growing = growing; Witch = witch; Debug = debug; Special = special; Timed = timed; ZeroOver = zeroOver; Best = best; HowTo = howTo; GameOver = gameOver; Scores = scores; Name = name; Width = w; Height = h; TopInset = top; BottomInset = bottom; Alert = alert; ResetDialog = resetDialog; Menu = menu; Settings = settings; Russian = russian; }
+            public string Name; public int Width, Height, TopInset, BottomInset; public string Alert; public bool ResetDialog, Menu, GameOver, Settings, Russian, Best, Timed, ZeroOver, Debug, TimeUp, Growing, NoGame; public int Witch; public int HowTo, Scores, Special;
+            public Shot(string name, int w, int h, int top, int bottom, string alert = null, bool resetDialog = false, bool menu = false, int howTo = 0, bool gameOver = false, int scores = 0, bool settings = false, bool russian = false, bool best = false, bool timed = false, bool zeroOver = false, int special = 0, bool debug = false, int witch = 0, bool timeUp = false, bool growing = false, bool noGame = false) { NoGame = noGame; TimeUp = timeUp; Growing = growing; Witch = witch; Debug = debug; Special = special; Timed = timed; ZeroOver = zeroOver; Best = best; HowTo = howTo; GameOver = gameOver; Scores = scores; Name = name; Width = w; Height = h; TopInset = top; BottomInset = bottom; Alert = alert; ResetDialog = resetDialog; Menu = menu; Settings = settings; Russian = russian; }
         }
 
         static readonly Shot[] Shots =
@@ -103,6 +103,8 @@ namespace GC26.Lines.EditorTools
             new Shot("howto-7_1080x1920", 1080, 1920, 0, 0, howTo: 7),
             new Shot("howto-7-ru_iphone-se_750x1334", 750, 1334, 0, 0, howTo: 7, russian: true),
             new Shot("menu-timed_1080x1920", 1080, 1920, 0, 0, menu: true, timed: true),
+            // Dec 16, 2026: no game in this mode; Continue's place stays as a gap, so the menu matches the one above.
+            new Shot("menu-timed-no-game_1080x1920", 1080, 1920, 0, 0, menu: true, timed: true, noGame: true),
         };
 
         [MenuItem("Lines/Render Layout Screenshots")]
@@ -171,7 +173,8 @@ namespace GC26.Lines.EditorTools
             {
                 var menu = GC26.Lines.UI.MenuView.Create(camera);
                 menu.ApplyLayout(layout);
-                if (shot.Timed) menu.Show(120, PieceSet.Mushrooms(), timed: true, timeLeft: 80f); // L18: Continue's stopwatch
+                if (shot.NoGame) menu.Show(null, PieceSet.Mushrooms(), timed: shot.Timed);
+                else if (shot.Timed) menu.Show(120, PieceSet.Mushrooms(), timed: true, timeLeft: 80f); // L18: Continue's stopwatch
                 else menu.Show(120, PieceSet.Mushrooms());
                 menu.SetSecondaryScreensAvailable(true, true);
                 Canvas.ForceUpdateCanvases();

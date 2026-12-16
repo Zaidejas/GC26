@@ -35,12 +35,37 @@ namespace GC26.Lines.Tests
             menu.Show(null, PieceSet.Balls());
             Assert.IsTrue(menu.IsShowing);
             Assert.IsFalse(menu.ContinueButton.Interactable);
-            Assert.IsFalse(menu.ContinueButton.gameObject.activeSelf, "Nothing to continue: no Continue at all");
+            Assert.IsFalse(menu.ContinueShown, "Nothing to continue: Continue is faded out");
+            Assert.AreEqual(0f, menu.ContinueButton.Visibility, "Arriving at the menu: no fade, already invisible");
             Assert.IsTrue(menu.NewGameButton.IsPrimary, "New game is the one gold button");
             menu.Show(120, PieceSet.Balls());
-            Assert.IsTrue(menu.ContinueButton.gameObject.activeSelf);
+            Assert.IsTrue(menu.ContinueShown);
             Assert.IsTrue(menu.ContinueButton.IsPrimary, "A game to go back to: Continue is gold");
             Assert.IsFalse(menu.NewGameButton.IsPrimary, "...and New game is an ordinary button");
+        }
+
+        [Test]
+        public void ModeWithAndWithoutAGame_NothingMoves_ContinueFades()
+        {
+            // Dec 16, 2026: Continue used to disappear, so the centred menu jumped when only one mode had a game.
+            menu.Show(120, PieceSet.Balls());
+            var newGame = (RectTransform)menu.NewGameButton.transform;
+            var cont = (RectTransform)menu.ContinueButton.transform;
+            Vector2 newGameAt = newGame.anchoredPosition, continueAt = cont.anchoredPosition;
+
+            menu.Show(null, PieceSet.Balls(), timed: true); // the other mode: no game
+            Assert.AreEqual(newGameAt, newGame.anchoredPosition, "New game stays put");
+            Assert.AreEqual(continueAt, cont.anchoredPosition, "Continue keeps its place");
+            Assert.AreEqual(1f, menu.ContinueButton.Visibility, "...and fades out instead of vanishing");
+            menu.AdvanceContinueFade(0.1f);
+            Assert.That(menu.ContinueButton.Visibility, Is.InRange(0.1f, 0.9f), "Half-way");
+            menu.AdvanceContinueFade(0.5f);
+            Assert.AreEqual(0f, menu.ContinueButton.Visibility, "Gone after 0.25 s");
+
+            menu.Show(80, PieceSet.Balls());
+            menu.AdvanceContinueFade(0.5f);
+            Assert.AreEqual(1f, menu.ContinueButton.Visibility, "Back again");
+            Assert.AreEqual(newGameAt, newGame.anchoredPosition);
         }
 
         [Test]
