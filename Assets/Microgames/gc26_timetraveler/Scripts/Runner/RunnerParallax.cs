@@ -17,6 +17,7 @@ namespace GC26.Timetraveler
             public float Factor;          // 0 = glued to the camera (infinitely far), 1 = moves with the track
             public float BaseY;           // world height of the layer's bottom, relative to the camera's bottom edge
             public Color Past, Future;
+            public bool Art;
             public Transform Root;
             public float TileWidth;
             public readonly List<SpriteRenderer> Renderers = new List<SpriteRenderer>();
@@ -55,6 +56,7 @@ namespace GC26.Timetraveler
             if (art != null)
             {
                 // Artist's strip: tiled sideways, bottom at BaseY.
+                layer.Art = true;
                 layer.TileWidth = art.bounds.size.x;
                 for (var i = 0; i < 3; i++)
                 {
@@ -104,8 +106,8 @@ namespace GC26.Timetraveler
             foreach (var layer in _layers)
             {
                 var c = world == RunnerWorld.Future ? layer.Future : layer.Past;
-                // Artist art keeps its own colours, only lightly tinted.
-                if (TimetravelerArt.EraSprite(layer.Slot, _era) != null) c = Color.Lerp(Color.white, c, 0.25f);
+                // Painted strips keep their own colours in the PAST and turn into a blue night in the FUTURE.
+                if (layer.Art) c = world == RunnerWorld.Future ? new Color(0.45f, 0.62f, 1f) : Color.white;
                 foreach (var sr in layer.Renderers) sr.color = c;
             }
         }

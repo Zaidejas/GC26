@@ -5,9 +5,9 @@ namespace GC26.Timetraveler
 {
     /// <summary>
     /// Switches between the game's screens inside its one scene (the rules forbid extra scenes in Build Settings):
-    ///   Menu  -> World map -> Level run -> back to the map
-    ///   Menu  -> Endless run -> back to the menu
-    ///   Menu  -> "Exit" -> back to the GC26 menu (ExitToMenu)
+    ///   Menu  -> World map
+    ///   World map -> level, endless run, shop, match-3 mini-game -> back to the map
+    ///   "Lobby" (menu, pause, game over, results) -> back to the GC26 menu (ExitToMenu)
     /// Each screen is a child object that is destroyed when the next one opens.
     /// Changes are applied in Update, never in the middle of another screen's OnGUI.
     /// </summary>
@@ -61,9 +61,21 @@ namespace GC26.Timetraveler
             menu.Init(_camera, _save,
                 play: () => _pending = ShowMap,
                 newGame: () => _pending = NewGame,
-                endless: () => _pending = () => StartRun(null),
                 settings: () => _pending = ShowSettings,
                 exit: () => _pending = ExitToShell);
+        }
+
+        internal void ShowShop()
+        {
+            TimetravelerLog.Info("Screen: shop.", this);
+            NewScreen("TimetravelerShop").AddComponent<TimetravelerShopScreen>().Init(_camera, _save, () => _pending = ShowMap);
+        }
+
+        internal void ShowMatch3(int era)
+        {
+            TimetravelerLog.Info("Screen: match-3.", this);
+            NewScreen("TimetravelerMatch3").AddComponent<Match3Game>().Init(_camera, _save, era, () => _pending = ShowMap,
+                lobby: () => _pending = ExitToShell);
         }
 
         internal void ShowSettings()
@@ -71,8 +83,7 @@ namespace GC26.Timetraveler
             TimetravelerLog.Info("Screen: settings.", this);
             var screen = NewScreen("TimetravelerSettings").AddComponent<TimetravelerSettingsScreen>();
             screen.Init(_camera, _settings,
-                back: () => _pending = ShowMenu,
-                exitToShell: () => _pending = ExitToShell);
+                back: () => _pending = ShowMenu);
         }
 
         internal void ShowMap()
@@ -82,6 +93,9 @@ namespace GC26.Timetraveler
             map.Init(_camera, _save, _mapPosition,
                 playLevel: level => _pending = () => StartRun(level),
                 playEndless: () => _pending = () => StartRun(null),
+                openPlace: place => _pending = place.Kind == PlaceKind.Shop
+                    ? (Action)ShowShop
+                    : () => ShowMatch3(place.Era),
                 back: () => _pending = ShowMenu);
             map.PositionChanged += p =>
             {
@@ -94,7 +108,8 @@ namespace GC26.Timetraveler
         {
             TimetravelerLog.Info(level == null ? "Screen: endless run." : $"Screen: level {level.Title}.", this);
             var session = NewScreen("TimetravelerRun").AddComponent<RunnerSession>();
-            session.LeaveRequested = () => _pending = level == null ? (Action)ShowMenu : ShowMap;
+            session.LeaveRequested = () => _pending = ShowMap;
+            session.LobbyRequested = () => _pending = ExitToShell;
             session.Init(_camera, _save, level, _settings);
         }
 

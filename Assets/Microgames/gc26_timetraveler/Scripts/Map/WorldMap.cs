@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -9,7 +10,7 @@ namespace GC26.Timetraveler
     /// stacked upwards; level nodes sit on a path. Stand on a node to see its panel and press Play.
     /// Locked timelines are behind a gate. Walk: drag/hold a finger (or the mouse) where to go, or WASD / arrows.
     /// The map is bigger than the screen: the camera follows the traveler both ways and stops at the map edges.
-    /// NPC / shop / minigame spots are placeholders ("coming soon") for the later systems.
+    /// Shops and mini-games open the same way; NPC spots are placeholders ("coming soon") for the diary.
     /// Art slots: map_ground, map_path, map_gate (tiled), map_node, map_node_done, map_node_locked, map_player,
     /// map_npc, map_shop, map_minigame.
     /// </summary>
@@ -42,6 +43,7 @@ namespace GC26.Timetraveler
         TimetravelerSave _save;
         Action<TimetravelerLevel> _playLevel;
         Action _playEndless, _back;
+        Action<TimetravelerPlace> _openPlace;
         RunnerShapes _shapes;
         Transform _player;
         SpriteRenderer _playerRenderer;
@@ -61,12 +63,13 @@ namespace GC26.Timetraveler
         readonly TimetravelerUi _ui = new TimetravelerUi();
 
         public void Init(Camera cam, TimetravelerSave save, Vector2? start, Action<TimetravelerLevel> playLevel,
-            Action playEndless, Action back)
+            Action playEndless, Action<TimetravelerPlace> openPlace, Action back)
         {
             _camera = cam;
             _save = save;
             _playLevel = playLevel;
             _playEndless = playEndless;
+            _openPlace = openPlace;
             _back = back;
             _shapes = new RunnerShapes();
             _camera.orthographic = true;
@@ -76,6 +79,7 @@ namespace GC26.Timetraveler
             BuildRegions();
             BuildLevels();
             BuildPlaces();
+            BuildTrees();
             BuildPlayer(start ?? DefaultStart());
             MoveCamera(snap: true);
         }
@@ -86,8 +90,9 @@ namespace GC26.Timetraveler
         {
             var w = TimetravelerLevels.MapHalfWidth;
             var lastPlayableTop = 0f;
-            foreach (var era in TimetravelerLevels.Eras)
+            for (_shapes.Era = 0; _shapes.Era < TimetravelerLevels.Eras.Length; _shapes.Era++)
             {
+                var era = TimetravelerLevels.Eras[_shapes.Era];
                 var bottom = era.MapBottom == 0f ? MapBottom : era.MapBottom;   // a bit of land below the first node
                 var height = era.MapBottom + TimetravelerLevels.EraHeight - bottom;
                 if (era.IsOpen(_save))
@@ -103,6 +108,7 @@ namespace GC26.Timetraveler
                         slot: TimetravelerArt.MapGround, tile: true, tint: true);
                 }
             }
+            _shapes.Era = 0;
             // A gate where the playable part ends; the traveler cannot walk past it.
             _shapes.Box(transform, "MapGate", -w, lastPlayableTop - 1f, w * 2f, 1f, GateColor, sortingOrder: -5,
                 slot: TimetravelerArt.MapGate, tile: true);
@@ -137,8 +143,9 @@ namespace GC26.Timetraveler
                     : _save.IsOpen(level) ? TimetravelerArt.MapNode : TimetravelerArt.MapNodeLocked;
                 Node("MapNode_" + level.Title, level.MapPosition, state, slot);
             }
+            _shapes.Era = 0;
             Node("MapNode_Endless", TimetravelerLevels.EndlessMapPosition, _save.EndlessOpen ? NodeEndless : NodeLocked,
-                _save.EndlessOpen ? TimetravelerArt.MapNode : TimetravelerArt.MapNodeLocked);
+                _save.EndlessOpen ? TimetravelerArt.MapNodeEndless : TimetravelerArt.MapNodeLocked);
         }
 
         void Node(string name, Vector2 center, Color color, string slot)
@@ -152,11 +159,52 @@ namespace GC26.Timetraveler
         {
             const float width = 0.8f;
             var minX = Mathf.Min(from.x, to.x);
+            _shapes.Era = EraAt(from.y) == 1 || EraAt(to.y) == 1 ? 1 : 0;   // the dark path wherever it touches sand
+            _paths.Add((from, new Vector2(to.x, from.y)));
+            _paths.Add((new Vector2(to.x, from.y), to));
             _shapes.Box(transform, "MapPath", minX - width / 2f, from.y - width / 2f, Mathf.Abs(to.x - from.x) + width, width,
                 PathColor, sortingOrder: -8, slot: TimetravelerArt.MapPath, tile: true);
             var minY = Mathf.Min(from.y, to.y);
             _shapes.Box(transform, "MapPath", to.x - width / 2f, minY - width / 2f, width, Mathf.Abs(to.y - from.y) + width,
                 PathColor, sortingOrder: -8, slot: TimetravelerArt.MapPath, tile: true);
+        }
+
+        static int EraAt(float y) => Mathf.Clamp(Mathf.FloorToInt(y / TimetravelerLevels.EraHeight), 0, TimetravelerLevels.Eras.Length - 1);
+
+        readonly List<(Vector2 a, Vector2 b)> _paths = new List<(Vector2, Vector2)>();
+
+        /// <summary>A forest of each timeline's trees, clear of paths, levels and places (looks only).</summary>
+        void BuildTrees()
+        {
+            var rng = new System.Random(5);
+            var edge = TimetravelerLevels.MapHalfWidth - 1f;
+            for (var y = MapBottom + 1f; y < _viewTop; y += 2.7f)
+                for (var x = -edge; x < edge; x += 3.1f)
+                {
+                    var at = new Vector2(x + (float)rng.NextDouble() * 2f, y + (float)rng.NextDouble() * 1.6f);
+                    if (rng.NextDouble() < 0.35 || Mathf.Abs(at.y - _maxY - 2f) < 2.5f || !IsFree(at)) continue;
+                    _shapes.Era = EraAt(at.y);
+                    var tree = _shapes.Picture(transform, TimetravelerArt.MapTree, at.x, at.y, -3);
+                    if (tree == null) { _shapes.Era = 0; return; }
+                    tree.transform.position += new Vector3(0f, 0f, at.y * 0.001f);   // lower on the screen = in front
+                    if (!TimetravelerLevels.Eras[_shapes.Era].IsOpen(_save)) tree.color = GroundLocked;
+                }
+            _shapes.Era = 0;
+        }
+
+        bool IsFree(Vector2 at)
+        {
+            foreach (var place in TimetravelerLevels.Places)
+                if (Mathf.Abs(place.MapPosition.x - at.x) < 3.4f && at.y - place.MapPosition.y < 3f && place.MapPosition.y - at.y < 5f) return false;
+            foreach (var (a, b) in _paths)
+            {
+                var d = b - a;
+                var t = d.sqrMagnitude > 0f ? Mathf.Clamp01(Vector2.Dot(at - a, d) / d.sqrMagnitude) : 0f;
+                var near = a + d * t;
+                // A tree reaches up from its foot: more room below a path than above it.
+                if (Mathf.Abs(near.x - at.x) < 2.4f && at.y - near.y < 1.2f && near.y - at.y < 3.8f) return false;
+            }
+            return true;
         }
 
         void BuildPlayer(Vector2 position)
@@ -185,6 +233,7 @@ namespace GC26.Timetraveler
                 _player = holder.transform;
                 _playerRenderer = null;
             }
+            else TravelerAnimator.AddLight(_player, _shapes.Material, 4);
         }
 
         Vector2 DefaultStart()
@@ -309,6 +358,7 @@ namespace GC26.Timetraveler
         {
             if (_nearLevel != null && _save.IsOpen(_nearLevel)) _playLevel?.Invoke(_nearLevel);
             else if (_nearEndless && _save.EndlessOpen) _playEndless?.Invoke();
+            else if (_nearPlace != null && _nearPlace.Kind != PlaceKind.Npc) _openPlace?.Invoke(_nearPlace);
         }
 
         // ---------- greybox UI ----------
@@ -318,10 +368,10 @@ namespace GC26.Timetraveler
             var unit = Screen.height / 40f;
             if (_label == null)
             {
-                _label = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, wordWrap = true };
-                _nodeLabel = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
-                _title = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
-                _button = new GUIStyle(GUI.skin.button) { fontStyle = FontStyle.Bold };
+                _label = new GUIStyle(TimetravelerUi.Label) { alignment = TextAnchor.MiddleCenter, wordWrap = true };
+                _nodeLabel = new GUIStyle(TimetravelerUi.Label) { alignment = TextAnchor.MiddleCenter };
+                _title = new GUIStyle(TimetravelerUi.Label) { alignment = TextAnchor.MiddleCenter };
+                _button = TimetravelerUi.ButtonStyle();
             }
             _label.fontSize = Mathf.RoundToInt(unit * 0.8f);
             _nodeLabel.fontSize = Mathf.RoundToInt(unit * 0.9f);
@@ -329,8 +379,8 @@ namespace GC26.Timetraveler
             _button.fontSize = Mathf.RoundToInt(unit * 0.9f);
 
             // Node and region labels, placed over the world.
-            foreach (var level in TimetravelerLevels.All) WorldLabel(level.MapPosition, level.Title, unit);
-            WorldLabel(TimetravelerLevels.EndlessMapPosition, "∞", unit);
+            foreach (var level in TimetravelerLevels.All) WorldLabel(level.MapPosition - new Vector2(0f, 1.6f), level.Title, unit);
+            WorldLabel(TimetravelerLevels.EndlessMapPosition - new Vector2(0f, 1.6f), "Endless", unit);
             foreach (var place in TimetravelerLevels.Places)
                 WorldLabel(place.MapPosition + new Vector2(0f, 1.6f), place.Name, unit, _label);
             foreach (var era in TimetravelerLevels.Eras)
@@ -341,22 +391,32 @@ namespace GC26.Timetraveler
             var top = Screen.height - safe.yMax;
             _menuButtonRect = new Rect(safe.x + unit * 0.5f, top + unit * 0.5f, unit * 5f, unit * 2f);
             if (_ui.Button(_menuButtonRect, "Menu", _button)) _back?.Invoke();
-            GUI.Label(new Rect(safe.x, top + unit * 0.5f, safe.width - unit, unit * 2f), $"Coins: {_save.Coins}",
-                new GUIStyle(_label) { alignment = TextAnchor.MiddleRight });
+            Shadowed(new Rect(safe.x, top + unit * 0.5f, safe.width - unit, unit * 2f), $"Coins: {_save.Coins}", unit,
+                new GUIStyle(_nodeLabel) { alignment = TextAnchor.MiddleRight });
 
             _panelRect = Rect.zero;
             if (_nearLevel != null) LevelPanel(_nearLevel, unit);
             else if (_nearEndless) EndlessPanel(unit);
             else if (_nearPlace != null) PlacePanel(_nearPlace, unit);
-            else GUI.Label(new Rect(0, Screen.height - safe.y - unit * 3f, Screen.width, unit * 2.5f),
-                "Walk to a level: hold where to go, or WASD / arrows", _label);
+            else Shadowed(new Rect(0, Screen.height - safe.y - unit * 3f, Screen.width, unit * 2.5f),
+                "Walk to levels", unit, _label);
         }
 
         void WorldLabel(Vector2 world, string text, float unit, GUIStyle style = null)
         {
             var s = _camera.WorldToScreenPoint(world);
             if (s.z < 0f) return;
-            GUI.Label(new Rect(s.x - unit * 8f, Screen.height - s.y - unit, unit * 16f, unit * 2f), text, style ?? _nodeLabel);
+            Shadowed(new Rect(s.x - unit * 8f, Screen.height - s.y - unit, unit * 16f, unit * 2f), text, unit, style ?? _nodeLabel);
+        }
+
+        /// <summary>Text with a dark shadow: readable on grass and sand.</summary>
+        static void Shadowed(Rect r, string text, float unit, GUIStyle style)
+        {
+            var o = Mathf.Max(1f, unit * 0.07f);
+            GUI.color = new Color(0f, 0f, 0f, 0.8f);
+            GUI.Label(new Rect(r.x + o, r.y + o, r.width, r.height), text, style);
+            GUI.color = Color.white;
+            GUI.Label(r, text, style);
         }
 
         Rect PanelRect(float unit)
@@ -393,8 +453,17 @@ namespace GC26.Timetraveler
             var r = _panelRect = PanelRect(unit);
             DrawPanelBack(r);
             GUI.Label(new Rect(r.x, r.y + unit * 0.4f, r.width, unit * 1.6f), place.Name, _title);
-            var what = place.Kind == PlaceKind.Shop ? "Shop" : place.Kind == PlaceKind.Minigame ? "Minigame" : "NPC (diary)";
-            GUI.Label(new Rect(r.x, r.y + unit * 2.4f, r.width, unit * 2.5f), $"{what}: coming soon", _label);
+            if (place.Kind == PlaceKind.Npc)
+            {
+                GUI.Label(new Rect(r.x, r.y + unit * 2.4f, r.width, unit * 2.5f), "NPC (diary): coming soon", _label);
+                return;
+            }
+            var shop = place.Kind == PlaceKind.Shop;
+            GUI.Label(new Rect(r.x, r.y + unit * 2f, r.width, unit * 1.4f),
+                shop ? "Upgrades for coins" : $"Match 3, earn coins   best {_save.Match3Best(place.Era)}", _label);
+            if (_ui.Button(new Rect(r.x + r.width * 0.2f, r.y + unit * 4f, r.width * 0.6f, unit * 2.6f),
+                    shop ? "Shop  (Enter)" : "Play  (Enter)", _button))
+                _openPlace?.Invoke(place);
         }
 
         void EndlessPanel(float unit)

@@ -22,7 +22,6 @@ namespace GC26.Timetraveler
             public int shake = 2;               // 0 off, 1 weak, 2 full
             public bool tutorialSlowMotion = true;
             public bool showControls = true;
-            public int rhythmOffsetMs;          // + = notes judged later (for phones whose sound comes late)
         }
 
         readonly string _path;               // null = defaults only, never written (tests, previews)
@@ -35,7 +34,6 @@ namespace GC26.Timetraveler
         public float ShakeFactor => _data.shake == 0 ? 0f : _data.shake == 1 ? 0.4f : 1f;
         public bool TutorialSlowMotion { get => _data.tutorialSlowMotion; set { _data.tutorialSlowMotion = value; Write(); } }
         public bool ShowControls { get => _data.showControls; set { _data.showControls = value; Write(); } }
-        public int RhythmOffsetMs { get => _data.rhythmOffsetMs; set { _data.rhythmOffsetMs = Mathf.Clamp(value, -200, 200); Write(); } }
 
         /// <summary>The player's settings from disk (defaults if there is no file yet).</summary>
         public static TimetravelerSettings Load() =>

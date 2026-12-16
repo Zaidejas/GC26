@@ -33,7 +33,7 @@ namespace GC26.Timetraveler
             {
                 case "rock": case "gap": case "rockrock": case "rock3": case "boulders":
                 case "islands": case "shipdeck": return TutorialMove.Jump;
-                case "tallwall": return TutorialMove.DoubleJump;
+                case "tallwall": case "tiers": return TutorialMove.DoubleJump;
                 case "log": case "tunnel": case "ptero": case "flyer": case "blade": case "crusher":
                 case "gears": case "press": return TutorialMove.Slide;
                 case "rocklog": case "rocklogrock": return TutorialMove.JumpThenSlide;
@@ -52,7 +52,7 @@ namespace GC26.Timetraveler
             {
                 case TutorialMove.Jump: return touch ? "TAP" : "SPACE";
                 case TutorialMove.DoubleJump: return touch ? "TAP  TAP" : "SPACE  SPACE";
-                case TutorialMove.Slide: return touch ? "SWIPE DOWN" : "HOLD  S";
+                case TutorialMove.Slide: return touch ? "SWIPE DOWN" : "S";
                 case TutorialMove.Switch: return touch ? "SWIPE SIDEWAYS" : "Q";
                 case TutorialMove.Spring: return "JUST RUN ONTO IT";
                 case TutorialMove.JumpThenSlide: return touch ? "TAP, then SWIPE DOWN" : "SPACE, then S";
@@ -205,7 +205,7 @@ namespace GC26.Timetraveler
 
         void Text(Rect r, string text, float size)
         {
-            if (_style == null) _style = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
+            if (_style == null) _style = new GUIStyle(TimetravelerUi.Label) { alignment = TextAnchor.MiddleCenter };
             _style.fontSize = Mathf.RoundToInt(size);
             GUI.Label(r, text, _style);
         }

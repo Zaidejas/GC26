@@ -21,18 +21,20 @@ namespace GC26.Timetraveler
         public float Density = 1f;
         /// <summary>Adds triple and mixed combos.</summary>
         public bool Hard;
-        /// <summary>Ends with the boss: a chase from 70 % on, then a rhythm fight at a dead end (instead of a finish line).</summary>
+        /// <summary>Ends with the boss: a chase from 70 % on, then a fight on three tiers, still running (instead of a finish line).</summary>
         public bool Boss;
     }
 
     public enum PlaceKind { Npc, Shop, Minigame }
 
-    /// <summary>A non-level spot on the map (NPC, shop, minigame). Placeholder until those systems exist.</summary>
+    /// <summary>A non-level spot on the map: a shop, a match-3 mini-game, or an NPC (placeholder until the diary exists).</summary>
     public class TimetravelerPlace
     {
         public PlaceKind Kind;
         public string Name;
         public Vector2 MapPosition;
+        /// <summary>The timeline whose region it stands in.</summary>
+        public int Era => Mathf.FloorToInt(MapPosition.y / TimetravelerLevels.EraHeight);
     }
 
     /// <summary>A timeline region on the world map.</summary>
@@ -92,17 +94,18 @@ namespace GC26.Timetraveler
         /// <summary>The endless-run node on the map (after the last level of the first timeline).</summary>
         public static readonly Vector2 EndlessMapPosition = new Vector2(-12f, 34f);
 
-        /// <summary>Spots for later systems (diary NPCs, shop, minigames). Move or add freely.</summary>
+        /// <summary>Shops, mini-games (one per timeline) and spots for the later diary NPCs. Move or add freely.</summary>
         public static readonly TimetravelerPlace[] Places =
         {
             new TimetravelerPlace { Kind = PlaceKind.Npc, Name = "Companion", MapPosition = new Vector2(-6f, 1f) },
             new TimetravelerPlace { Kind = PlaceKind.Shop, Name = "Shop", MapPosition = new Vector2(-16f, 17f) },
             new TimetravelerPlace { Kind = PlaceKind.Npc, Name = "Cave dweller", MapPosition = new Vector2(5f, 18f) },
-            new TimetravelerPlace { Kind = PlaceKind.Minigame, Name = "Egg hunt", MapPosition = new Vector2(18f, 33f) },
+            new TimetravelerPlace { Kind = PlaceKind.Minigame, Name = Match3Game.Names[0], MapPosition = new Vector2(18f, 33f) },
             new TimetravelerPlace { Kind = PlaceKind.Npc, Name = "Sailor", MapPosition = new Vector2(-14f, 45f) },
             new TimetravelerPlace { Kind = PlaceKind.Shop, Name = "Harbour", MapPosition = new Vector2(12f, 58f) },
+            new TimetravelerPlace { Kind = PlaceKind.Minigame, Name = Match3Game.Names[1], MapPosition = new Vector2(11f, 69f) },
             new TimetravelerPlace { Kind = PlaceKind.Npc, Name = "Inventor", MapPosition = new Vector2(14f, 96f) },
-            new TimetravelerPlace { Kind = PlaceKind.Minigame, Name = "Painting", MapPosition = new Vector2(-4f, 100f) },
+            new TimetravelerPlace { Kind = PlaceKind.Minigame, Name = Match3Game.Names[2], MapPosition = new Vector2(-4f, 100f) },
         };
 
         public static readonly TimetravelerEra[] Eras =

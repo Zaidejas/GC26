@@ -23,8 +23,8 @@ namespace GC26.Timetraveler
         /// so touching the very edge of a red block does not kill.</summary>
         const float HazardInset = 0.2f;
         // Bottom of everything you slide under (logs, flyer, lowest blade / crusher): above the sliding traveler
-        // (2.4 high, sprite about 2.9), below the standing one (3.5).
-        const float LowBottom = 2.9f;
+        // (1.2 high), below the standing one (3).
+        const float LowBottom = 2.0f;
 
         // Distances (units from the start) where obstacle groups unlock.
         const float UnlockMedium = 40f / MetersPerUnit;
@@ -56,6 +56,7 @@ namespace GC26.Timetraveler
         float _groundY;
         Transform _openGround;          // last ground box, extended while the height stays the same
         float _openGroundStartX;
+        float _groundEndX, _groundEndY;  // where the ground built so far ends: a gap is everything up to the next box
         string _lastPattern;
         int _tier = -1;                 // levels: obstacle groups 0..tier; endless (-1): unlocked by distance
         float _density = 1f;            // levels: < 1 = less ground between patterns
@@ -73,14 +74,18 @@ namespace GC26.Timetraveler
         float _plannedFinishX = float.PositiveInfinity;
         bool _finishBuilt;
 
-        // ---- boss level (1-5): normal run, then a chase with the boss behind, then an arena with a dead end ----
+        // ---- boss level (1-5): normal run, then a chase with the boss behind, then endless tiers for the fight ----
         bool _boss;
         /// <summary>Boss level: the chase starts here (also the checkpoint). +infinity otherwise.</summary>
         public float ChaseStartX { get; private set; } = float.PositiveInfinity;
-        /// <summary>Boss level: the traveler stops here, turns round and fights. +infinity until built.</summary>
+        /// <summary>Boss level: the fight starts here (the decks begin a little further). +infinity until built.</summary>
         public float ArenaX { get; private set; } = float.PositiveInfinity;
         public float ArenaGroundY { get; private set; }
         public bool HasBoss => _boss;
+        /// <summary>Set by the session: heavy moving traps shake its camera.</summary>
+        public RunnerCamera Shaker { get; set; }
+        /// <summary>Dev hotkeys: build only this pattern (with the usual breathers); null = the normal mix.</summary>
+        internal string DevPattern { get; set; }
         readonly List<Transform> _pieces = new List<Transform>();
         /// <summary>Tests: every live track piece (ground, hazards, coins...).</summary>
         internal IReadOnlyList<Transform> Pieces => _pieces;
@@ -105,7 +110,7 @@ namespace GC26.Timetraveler
             _rng = new System.Random(seed);
             _hints.Clear();
             _taught.Clear();
-            _cursorX = StartX - 20f;
+            _cursorX = _groundEndX = StartX - 20f;
             _groundY = 0f;
             _lastPattern = null;
             _tier = tier;
@@ -139,6 +144,7 @@ namespace GC26.Timetraveler
                     if (_boss) BuildArena();
                     else BuildFinish();
                 }
+                else if (_boss) ExtendArena();
                 else Flat(20f);
             }
         }
@@ -196,7 +202,7 @@ namespace GC26.Timetraveler
             return false;
         }
 
-        /// <summary>Adds a hint at the current build position, once per obstacle type per run.</summary>
+        /// <summary>Adds a hint at the current build position, once per obstacle type per run. Three words at most.</summary>
         void Teach(string key, string text)
         {
             if (!_taught.Add(key)) return;
@@ -233,6 +239,11 @@ namespace GC26.Timetraveler
                 Breather();
                 return;
             }
+            if (DevPattern != null && DevBuild(DevPattern))
+            {
+                Ground(Mathf.Max(2f, Range(3f, 5f) * _density));
+                return;
+            }
 
             // Weighted list of what is unlocked at this distance.
             // In a level, the level's newest group is featured and plain flat ground is gone after level 1.
@@ -257,6 +268,8 @@ namespace GC26.Timetraveler
                 options.Add(("stairs", Stairs, 0.9f));
                 options.Add(("spring", SpringWall, 0.9f));
                 options.Add(("tunnel", Tunnel, 1f));
+                options.Add(("tiers", Tiers, 1f));
+                options.Add(("portal", Portal, 0.8f));
             }
             if (_hard)
             {
@@ -324,7 +337,7 @@ namespace GC26.Timetraveler
         void Gap(float width)
         {
             Flat(5f);
-            Teach("gap", "Gap ahead: JUMP  (tap / Space)");
+            Teach("gap", "Jump the gap!");
             CoinArc(_cursorX + width / 2f, _groundY);
             _cursorX += width;
             _openGround = null;
@@ -334,7 +347,7 @@ namespace GC26.Timetraveler
         void Rock()
         {
             Flat(4f);
-            Teach("rock", "Red = deadly. JUMP over the rock  (tap / Space)");
+            Teach("rock", "Jump over it!");
             Hazard("TrackRock", _cursorX, _groundY, 1.5f, 1.5f, TimetravelerArt.Rock);
             CoinArc(_cursorX + 0.75f, _groundY);
             Flat(6f);
@@ -344,7 +357,7 @@ namespace GC26.Timetraveler
         {
             // Overhead log: standing (3 units) hits it, sliding (1.2 units) passes under.
             Flat(4f);
-            Teach("log", "SLIDE under the log  (swipe down / hold S)");
+            Teach("log", "Slide under it!");
             Hazard("TrackLog", _cursorX, _groundY + LowBottom, 2.5f, 14f, TimetravelerArt.Log);
             CoinRow(_cursorX - 1f, _groundY + 0.6f, 4, 1.2f);   // low coins reward the slide
             Flat(6f);
@@ -356,7 +369,7 @@ namespace GC26.Timetraveler
             {
                 case "stepup": case "stepdown": case "ledge": case "tallwall":
                 case "rockrock": case "rocklog": case "gaprock": case "logrock": case "stairs":
-                case "spring": case "tunnel": return 1;
+                case "spring": case "tunnel": case "tiers": case "portal": return 1;
                 case "worldbridge": case "worldwall": case "worldsplit": case "worldwallrock": return 2;
                 case "blade": case "flyer": case "boulders": case "crusher": case "ptero": return 3;
                 default: return 0;
@@ -370,7 +383,7 @@ namespace GC26.Timetraveler
         void RockRock()
         {
             Flat(4f);
-            Teach("rockrock", "Two rocks: jump, land, jump again");
+            Teach("rockrock", "Jump, jump again!");
             Hazard("TrackRock", _cursorX, _groundY, 1.5f, 1.5f, TimetravelerArt.Rock);
             CoinArc(_cursorX + 0.75f, _groundY);
             Flat(ComboGap);
@@ -382,7 +395,7 @@ namespace GC26.Timetraveler
         void RockLog()
         {
             Flat(4f);
-            Teach("rocklog", "Jump the rock, then SLIDE (hold S / swipe down already in the air)");
+            Teach("rocklog", "Jump, then slide!");
             Hazard("TrackRock", _cursorX, _groundY, 1.5f, 1.5f, TimetravelerArt.Rock);
             Flat(ComboGap);
             Hazard("TrackLog", _cursorX, _groundY + LowBottom, 2.5f, 14f, TimetravelerArt.Log);
@@ -394,7 +407,7 @@ namespace GC26.Timetraveler
         {
             // Slide under, stand up, jump: jumping is allowed as soon as nothing is overhead.
             Flat(4f);
-            Teach("logrock", "Slide under the log, then JUMP the rock");
+            Teach("logrock", "Slide, then jump!");
             Hazard("TrackLog", _cursorX, _groundY + LowBottom, 2.5f, 14f, TimetravelerArt.Log);
             CoinRow(_cursorX - 1f, _groundY + 0.6f, 4, 1.2f);
             Flat(ComboGap + 2.5f);
@@ -423,6 +436,25 @@ namespace GC26.Timetraveler
             return 1f;
         }
 
+        /// <summary>Dev hotkeys: build a pattern by name, whether or not this level unlocks it.</summary>
+        bool DevBuild(string pattern)
+        {
+            switch (pattern)
+            {
+                case "tiers": Tiers(); break;
+                case "portal": Portal(); break;
+                case "spring": SpringWall(); break;
+                case "tunnel": Tunnel(); break;
+                case "ptero": Ptero(); break;
+                case "gears": Gears(); break;
+                case "rocklog": RockLog(); break;
+                case "worldwall": WorldWall(); break;
+                case "boulders": Boulders(); break;
+                default: return false;
+            }
+            return true;
+        }
+
         // ---------- more obstacles ----------
 
         /// <summary>A spring pad in front of a wall far too high to jump: the spring throws you over it.</summary>
@@ -430,7 +462,7 @@ namespace GC26.Timetraveler
         {
             // Long run-up: a jump over whatever came before must land before the pad, not past it.
             Flat(12f);
-            Teach("spring", "Spring! Run onto it to fly over the giant wall (don't jump before it)");
+            Teach("spring", "Run onto it!");
             var pad = _shapes.Box(transform, "TrackSpring", _cursorX, _groundY, 2f, 0.6f, SpringColor, isTrigger: true,
                 sortingOrder: 1, slot: TimetravelerArt.Spring);
             pad.AddComponent<RunnerSpring>().height = SpringHeight;
@@ -440,7 +472,7 @@ namespace GC26.Timetraveler
             Flat(5.5f);
             // Too high for a double jump (6.5 + 5 = 11.5); the spring flight peaks around 16-17
             // and is still above 14 where it crosses the wall, at any speed (checked by the bot tests).
-            Hazard("TrackGiantWall", _cursorX, _groundY, 1.5f, 12f, TimetravelerArt.TallWall);
+            Hazard("TrackGiantWall", _cursorX, _groundY, 1.5f, 12f, TimetravelerArt.GiantWall);
             // The spring flight lands 8 (slow) to 16 (fast) units after the pad: clear ground.
             Flat(16f);
         }
@@ -449,9 +481,9 @@ namespace GC26.Timetraveler
         void Tunnel()
         {
             Flat(4f);
-            Teach("tunnel", "Low tunnel: HOLD slide all the way through");
+            Teach("tunnel", "Slide through!");
             var length = Range(9f, 13f);
-            Hazard("TrackTunnel", _cursorX, _groundY + LowBottom, length, 14f, TimetravelerArt.Tunnel);
+            Hazard("TrackTunnel", _cursorX, _groundY + LowBottom, length, 14f, TimetravelerArt.Tunnel, tile: true);
             CoinRow(_cursorX + 1f, _groundY + 0.8f, Mathf.FloorToInt(length / 1.5f), 1.5f);
             Flat(length + 6f);
         }
@@ -460,7 +492,7 @@ namespace GC26.Timetraveler
         void Ptero()
         {
             Flat(22f);
-            Teach("ptero", "Pterodactyl dives at you: SLIDE under it");
+            Teach("ptero", "Slide under it!");
             var ptero = Hazard("TrackPtero", _cursorX, _groundY + 9f, 2.4f, 1.2f, TimetravelerArt.Flyer);
             var mover = AddMover(ptero, RunnerMover.Mode.Swoop, low: _groundY + LowBottom + 0.6f, high: _groundY + 9.6f, period: 0.8f);
             mover.speed = 6f;
@@ -468,13 +500,65 @@ namespace GC26.Timetraveler
             Flat(6f);
         }
 
+        /// <summary>
+        /// Two floors for a while: rocks on the ground, a long deck up high with coins (and one rock).
+        /// A double jump gets her up (a single one does not reach), swipe down drops her back through it.
+        /// The ground way alone always works.
+        /// </summary>
+        void Tiers()
+        {
+            Flat(8f);
+            Teach("tiers", "Double jump up!");
+            var start = _cursorX;
+            var length = Range(36f, 46f);
+            const float deckBottom = 7f;            // single jump: feet reach 6.5, so only a double jump lands on it
+            var deckTop = _groundY + deckBottom + 1f;
+            OneWayPlatform(start + 4f, _groundY + deckBottom, length, RunnerShapes.LedgeColor);
+            CoinRow(start + 6f, deckTop + 1.5f, Mathf.FloorToInt(length * 0.45f / 1.6f), 1.6f);
+            Hazard("TrackRock", start + 4f + length * 0.72f, deckTop, 1.5f, 1.5f, TimetravelerArt.Rock);
+            CoinArc(start + 4f + length * 0.72f + 0.75f, deckTop);
+            for (var x = start + 10f; x < start + length - 2f; x += Range(13f, 16f))
+            {
+                Hazard("TrackRock", x, _groundY, 1.5f, 1.5f, TimetravelerArt.Rock);   // no coin arc: it would reach the deck
+            }
+            Flat(length + 12f);
+        }
+
+        /// <summary>
+        /// A time portal in front of a wall nobody can jump, with a pit behind it: run in, come out past it all.
+        /// </summary>
+        void Portal()
+        {
+            Flat(10f);
+            Teach("portal", "Run into it!");
+            var entry = _cursorX;
+            Flat(5f);
+            Hazard("TrackGiantWall", _cursorX, _groundY, 1.5f, 12f, TimetravelerArt.GiantWall);
+            Flat(3f);
+            _cursorX += 10f;                         // the pit behind the wall
+            _openGround = null;
+            Flat(4f);
+            var exit = new Vector2(_cursorX, _groundY);
+            var portal = _shapes.Box(transform, "TrackPortal", entry, _groundY, 1.6f, 4.2f, PortalColor, isTrigger: true,
+                sortingOrder: 1, slot: TimetravelerArt.Portal);
+            portal.AddComponent<RunnerPortal>().exit = exit;
+            _pieces.Add(portal.transform);
+            // The way out: the same colour, not a trigger with a component (harmless to touch).
+            _pieces.Add(_shapes.Box(transform, "TrackPortalExit", exit.x - 1.6f, _groundY, 1.6f, 4.2f, PortalColor * 0.8f,
+                isTrigger: true, sortingOrder: 0, slot: TimetravelerArt.Portal).transform);
+            for (var i = 0; i < 5; i++) CoinAt(exit.x + 2f + i * 1.4f, _groundY + 1.5f);
+            Flat(14f);
+        }
+
+        static readonly Color PortalColor = new Color(0.65f, 0.35f, 1f);
+
         // ---------- boss level ----------
 
         /// <summary>The chase: only quick basic obstacles (the boss is right behind you).</summary>
         void AddChasePattern()
         {
             _patternCount++;
-            Teach("chase", "The T-REX is after you! RUN!");
+            Teach("chase", "T-REX! RUN!");
             switch (_rng.Next(5))
             {
                 case 0: Rock(); break;
@@ -486,18 +570,50 @@ namespace GC26.Timetraveler
             Ground(Mathf.Max(2f, Range(3f, 5f) * _density));
         }
 
-        /// <summary>A flat arena that ends in a cliff: the traveler stops, turns round and fights the boss.</summary>
+        public const int ArenaTiers = 3;               // the ground and two decks
+        public const float ArenaTierHeight = 5.5f;     // a single jump (6.5) reaches the next tier
+        const float DeckThickness = 1f;
+        readonly Transform[] _arenaDecks = new Transform[ArenaTiers - 1];
+        float _arenaDecksX;
+
+        /// <summary>The boss fight: no more obstacles, two decks above the ground, going on for as long as it takes.</summary>
         void BuildArena()
         {
             Flat(10f);
             ArenaX = _cursorX;
             ArenaGroundY = _groundY;
             _finishBuilt = true;
-            Flat(10f);
-            // The dead end: a cliff face (solid, not deadly; the traveler stops before it).
-            _pieces.Add(_shapes.Box(transform, "TrackCliff", _cursorX, _groundY, 4f, 30f, RunnerShapes.LedgeColor,
-                sortingOrder: 0, slot: TimetravelerArt.BossCliff, tile: true).transform);
-            Flat(30f);
+            Flat(14f);
+            _arenaDecksX = _cursorX;
+            for (var i = 0; i < _arenaDecks.Length; i++)
+                _arenaDecks[i] = OneWayPlatform(_cursorX, _groundY + (i + 1) * ArenaTierHeight - DeckThickness, 1f, RunnerShapes.LedgeColor);
+            ExtendArena();
+        }
+
+        void ExtendArena()
+        {
+            const float length = 20f;
+            for (var i = 0; i < _arenaDecks.Length; i++)
+            {
+                // Stretched, not added piece by piece: no seams to trip over.
+                var deck = _arenaDecks[i];
+                var width = _cursorX + length - _arenaDecksX;
+                deck.localScale = new Vector3(width, DeckThickness, 1f);
+                deck.position = new Vector3(_arenaDecksX + width / 2f, deck.position.y, 0f);
+                if (TimetravelerArt.Sprite(TimetravelerArt.Ledge) == null)
+                    for (var x = _cursorX + 2f; x < _cursorX + length; x += 4f) Mark(x, deck.position.y, 1.6f);
+            }
+            CoinRow(_cursorX + 4f, _groundY + _rng.Next(ArenaTiers) * ArenaTierHeight + 1.5f, 5, 1.6f);
+            Flat(length);
+        }
+
+        /// <summary>The way out after the boss: a portal as high as all the tiers, so she cannot miss it. The boss
+        /// takes her through it (no RunnerPortal here: it leads out of the level, not further along it).</summary>
+        internal void BuildExitPortal(float x)
+        {
+            const float height = ArenaTiers * ArenaTierHeight + 1f;
+            _pieces.Add(_shapes.Box(transform, "TrackExitPortal", x, ArenaGroundY, 4f, height, PortalColor, isTrigger: true,
+                sortingOrder: 3, slot: TimetravelerArt.PortalBig).transform);
         }
 
         // ---------- timeline patterns ----------
@@ -506,7 +622,7 @@ namespace GC26.Timetraveler
         void Islands()
         {
             Flat(5f);
-            Teach("islands", "Islands: JUMP from one to the next");
+            Teach("islands", "Jump each island!");
             for (var i = 0; i < 3; i++)
             {
                 var gap = Range(3f, 4f);
@@ -522,10 +638,10 @@ namespace GC26.Timetraveler
         {
             if (_groundY + StepHeight > MaxGroundY) { StepDown(); return; }
             Flat(5f);
-            Teach("shipdeck", "Ship deck: JUMP up, over the crate, and down again");
+            Teach("shipdeck", "Jump the crate!");
             _groundY += StepHeight;
             _openGround = null;
-            Flat(7f);
+            Flat(ComboGap);   // a jump up onto the deck at top speed lands ~10 units on: the crate must be further
             Hazard("TrackRock", _cursorX, _groundY, 1.5f, 1.5f, TimetravelerArt.Rock);
             CoinArc(_cursorX + 0.75f, _groundY);
             Flat(9f);
@@ -538,14 +654,15 @@ namespace GC26.Timetraveler
         void Gears()
         {
             Flat(8f);
-            Teach("gears", "Gear machine: SLIDE through both blades");
+            Teach("gears", "Slide under both!");
             for (var i = 0; i < 2; i++)
             {
                 var blade = Hazard("TrackBlade", _cursorX, _groundY + LowBottom, 1.5f, 1.5f, TimetravelerArt.Blade);
                 AddMover(blade, RunnerMover.Mode.Bob, low: _groundY + LowBottom + 0.75f, high: _groundY + 11f, period: 2.4f,
                     phase: i * 0.5f);
                 CoinRow(_cursorX - 0.5f, _groundY + 0.8f, 3, 1.2f);
-                Flat(i == 0 ? 6f : 10f);
+                // 14 apart: one slide (0.6 s), stand up (0.25 s), slide again, even at top speed.
+                Flat(i == 0 ? 14f : 10f);
             }
         }
 
@@ -553,8 +670,8 @@ namespace GC26.Timetraveler
         void PressRow()
         {
             Flat(8f);
-            Teach("press", "Printing press: hold SLIDE under it");
-            var press = Hazard("TrackCrusher", _cursorX, _groundY + LowBottom, 6f, 8f, TimetravelerArt.Crusher);
+            Teach("press", "Slide under it!");
+            var press = Hazard("TrackCrusher", _cursorX, _groundY + LowBottom, 6f, 8f, TimetravelerArt.Press);
             AddMover(press, RunnerMover.Mode.Crush, low: _groundY + LowBottom + 4f, high: _groundY + 14f, period: 2.6f,
                 phase: (float)_rng.NextDouble());
             CoinRow(_cursorX + 0.5f, _groundY + 0.8f, 4, 1.4f);
@@ -565,7 +682,7 @@ namespace GC26.Timetraveler
         {
             // jump - slide - jump
             Flat(4f);
-            Teach("rocklogrock", "Jump, SLIDE, jump!");
+            Teach("rocklogrock", "Jump, slide, jump!");
             Hazard("TrackRock", _cursorX, _groundY, 1.5f, 1.5f, TimetravelerArt.Rock);
             Flat(ComboGap);
             Hazard("TrackLog", _cursorX, _groundY + LowBottom, 2.5f, 14f, TimetravelerArt.Log);
@@ -619,7 +736,7 @@ namespace GC26.Timetraveler
         void RockRockRock()
         {
             Flat(4f);
-            Teach("rock3", "Three rocks! Jump, jump, jump");
+            Teach("rock3", "Jump three times!");
             for (var i = 0; i < 3; i++)
             {
                 Hazard("TrackRock", _cursorX, _groundY, 1.5f, 1.5f, TimetravelerArt.Rock);
@@ -633,7 +750,7 @@ namespace GC26.Timetraveler
             // Switch through a one-world wall, then jump a rock right behind it.
             var world = RandomWorld();
             Flat(9f);
-            Teach("worldwallrock", $"Switch to the {Other(world)} for the wall, then JUMP");
+            Teach("worldwallrock", "Switch, then jump!");
             WorldHazard("TrackWorldWall", world, _cursorX, _groundY, 1.5f, 16f);
             Flat(ComboGap);
             Hazard("TrackRock", _cursorX, _groundY, 1.5f, 1.5f, TimetravelerArt.Rock);
@@ -683,7 +800,7 @@ namespace GC26.Timetraveler
         {
             // A double-jump wall: one jump only just scrapes over it, two jumps clear it easily.
             Flat(6f);
-            Teach("tallwall", "High wall: jump TWICE  (tap, tap / Space, Space)");
+            Teach("tallwall", "Jump twice!");
             Hazard("TrackTallWall", _cursorX, _groundY, 1.2f, 4.5f, TimetravelerArt.TallWall);
             // A double jump at top speed carries the traveler ~13 units past the wall: land on clear ground.
             Flat(16f);
@@ -696,7 +813,7 @@ namespace GC26.Timetraveler
             // A gap too wide to jump; a bridge spans it in only one timeline.
             var world = RandomWorld();
             Flat(6f);
-            Teach("worldbridge", $"Too wide to jump! The bridge is real only in the {Name(world)}.\nBe {Name(world)}-coloured to run on it  (Q / swipe sideways)");
+            Teach("worldbridge", $"{Name(world)} world only!");
             var width = Range(13f, 16f);
             WorldSolid("TrackBridge", world, _cursorX, _groundY - 1f, width, 1f);
             CoinRow(_cursorX + 2f, _groundY + 1.5f, 5, 2f);   // coins over the bridge: only for the right world
@@ -710,7 +827,7 @@ namespace GC26.Timetraveler
             // A wall too tall to jump that exists in only one timeline: be in the other one.
             var world = RandomWorld();
             Flat(9f);
-            Teach("worldwall", $"This wall exists only in the {Name(world)}.\nSwitch to the {Other(world)} to run through it  (Q / swipe sideways)");
+            Teach("worldwall", $"{Other(world)} world only!");
             WorldHazard("TrackWorldWall", world, _cursorX, _groundY, 1.5f, 16f);
             Flat(9f);
         }
@@ -722,7 +839,7 @@ namespace GC26.Timetraveler
             var wallWorld = RandomWorld();
             var logWorld = wallWorld == RunnerWorld.Past ? RunnerWorld.Future : RunnerWorld.Past;
             Flat(9f);
-            Teach("worldsplit", $"Wall in the {Name(wallWorld)}, log in the {Name(logWorld)}.\nSwitch to the {Name(logWorld)} and SLIDE");
+            Teach("worldsplit", $"{Name(logWorld)}, then slide!");
             WorldHazard("TrackSplitWall", wallWorld, _cursorX, _groundY, 1.5f, 16f);
             WorldHazard("TrackSplitLog", logWorld, _cursorX - 0.5f, _groundY + LowBottom, 2.5f, 14f);
             Flat(9f);
@@ -735,7 +852,7 @@ namespace GC26.Timetraveler
             // Bobs between head height and high above. At its lowest it is still above a sliding
             // traveler, so SLIDE always works; standing works only while it is up.
             Flat(8f);
-            Teach("blade", "Moving blade: SLIDE under it  (or run while it is UP)");
+            Teach("blade", "Slide under it!");
             var blade = Hazard("TrackBlade", _cursorX, _groundY + LowBottom, 1.5f, 1.5f, TimetravelerArt.Blade);
             AddMover(blade, RunnerMover.Mode.Bob, low: _groundY + LowBottom + 0.75f, high: _groundY + 11f, period: 2.4f);
             Flat(10f);
@@ -745,7 +862,7 @@ namespace GC26.Timetraveler
         {
             // Flies at head height toward the traveler: slide under it (or jump over early).
             Flat(20f);
-            Teach("flyer", "Flyer at head height: SLIDE under it  (or slow time: E / Shift)");
+            Teach("flyer", "Slide under it!");
             var flyer = Hazard("TrackFlyer", _cursorX, _groundY + LowBottom, 2.2f, 1.2f, TimetravelerArt.Flyer);
             var mover = AddMover(flyer, RunnerMover.Mode.Fly, 0f, 0f, 1f);
             mover.speed = 5f;
@@ -758,7 +875,7 @@ namespace GC26.Timetraveler
             // Two or three boulders fall when the traveler gets close (they flash first).
             var count = Coin() ? 2 : 3;
             Flat(6f);
-            Teach("boulders", "Boulders fall ahead of you. JUMP over them when they land");
+            Teach("boulders", "Jump the rocks!");
             for (var i = 0; i < count; i++)
             {
                 var boulder = Hazard("TrackBoulder", _cursorX, _groundY + 18f, 1.8f, 1.8f, TimetravelerArt.Boulder);
@@ -776,7 +893,7 @@ namespace GC26.Timetraveler
             // Slams down to just above a sliding traveler and slowly rises: SLIDE always works,
             // running upright works only while it is up.
             Flat(8f);
-            Teach("crusher", "Crusher: SLIDE under it  (or run while it is UP)");
+            Teach("crusher", "Slide under it!");
             var crusher = Hazard("TrackCrusher", _cursorX, _groundY + LowBottom, 3f, 8f, TimetravelerArt.Crusher);
             AddMover(crusher, RunnerMover.Mode.Crush, low: _groundY + LowBottom + 4f, high: _groundY + 14f, period: 2.4f,
                 phase: (float)_rng.NextDouble());
@@ -797,34 +914,84 @@ namespace GC26.Timetraveler
             }
             else
             {
+                if (_cursorX > _groundEndX + 0.01f) PitPicture(_groundEndX, _cursorX, Mathf.Min(top, _groundEndY));
                 var box = _shapes.Box(transform, "TrackGround", _cursorX, top - GroundDepth, length, GroundDepth,
                     RunnerShapes.GroundColor, slot: TimetravelerArt.Ground, tile: true);
                 _openGround = box.transform;
                 _openGroundStartX = _cursorX;
                 _pieces.Add(box.transform);
             }
+            // Darker streaks in the soil: without them a plain floor does not show how fast she runs.
+            // Placed on a fixed grid (no _rng: the levels must stay the same).
+            if (TimetravelerArt.Sprite(TimetravelerArt.Ground) == null)
+                for (var n = Mathf.CeilToInt(_cursorX / 2.5f); n * 2.5f < _cursorX + length; n++)
+                {
+                    var width = 1.1f + (n * 5 & 3) * 0.4f;
+                    if (n * 2.5f - width / 2f > _openGroundStartX && n * 2.5f + width / 2f < _cursorX + length)   // not out over a gap
+                        Mark(n * 2.5f, top - 0.8f - (n * 7 & 3) * 1.7f, width);
+                }
+            else if (_era == 0) Decorate(_cursorX, _cursorX + length, top);
             _cursorX += length;
+            _groundEndX = _cursorX;
+            _groundEndY = top;
         }
 
-        GameObject Hazard(string name, float x, float y, float width, float height, string slot = null)
+        /// <summary>A dark cleft with lava at the bottom, behind a gap in the ground (looks only).</summary>
+        void PitPicture(float from, float to, float top)
         {
+            var end = new GameObject("TrackPit").transform;   // at the right end, so it is not trimmed while still in view
+            end.SetParent(transform, false);
+            end.position = new Vector3(to, top - 0.6f, 0f);
+            _pieces.Add(end);
+            var sr = _shapes.Picture(end, TimetravelerArt.Pit, 0f, 0f, -60);
+            if (sr == null) return;
+            sr.drawMode = SpriteDrawMode.Tiled;
+            sr.size = new Vector2(to - from, sr.sprite.bounds.size.y);
+            sr.transform.localPosition = new Vector3((from - to) / 2f, -sr.size.y / 2f, 0f);
+        }
+
+        /// <summary>Ferns, horsetails and old bones behind the path (looks only; fixed places, no _rng).</summary>
+        void Decorate(float from, float to, float top)
+        {
+            for (var n = Mathf.CeilToInt(from / 3.7f); n * 3.7f < to; n++)
+            {
+                var kind = (n * n * 7 + n * 3) % 11;         // 1..5 = a picture, the rest stay empty
+                if (kind < 1 || kind > 5 || n * 3.7f < _openGroundStartX + 1.5f || n * 3.7f > to - 1.5f) continue;
+                var decor = _shapes.Picture(transform, TimetravelerArt.Decor + kind, n * 3.7f, top - 0.12f, -1);
+                if (decor != null) _pieces.Add(decor.transform);
+            }
+        }
+
+        /// <summary>A dark streak on a floor (looks only).</summary>
+        void Mark(float x, float y, float width)
+        {
+            var mark = _shapes.Visual(transform, "TrackMark", new Vector2(width, 0.3f), new Color(0f, 0f, 0f, 0.22f), 1).transform;
+            mark.position = new Vector3(x, y, 0f);
+            _pieces.Add(mark);
+        }
+
+        GameObject Hazard(string name, float x, float y, float width, float height, string slot = null, bool tile = false)
+        {
+            // The age of dinosaurs has three kinds of "rock": a boulder, a horned skull, an ammonite.
+            if (slot == TimetravelerArt.Rock && _era == 0 && (int)x % 3 != 0) slot += (int)x % 3 == 1 ? "_2" : "_3";
             var go = _shapes.Box(transform, name, x, y, width, height, RunnerShapes.HazardColor, isTrigger: true,
-                sortingOrder: 1, slot: slot);
+                sortingOrder: 1, slot: slot, tile: tile);
             go.AddComponent<RunnerHazard>();
             Inset(go, width, height);
             _pieces.Add(go.transform);
             return go;
         }
 
-        void OneWayPlatform(float x, float y, float width, Color color)
+        Transform OneWayPlatform(float x, float y, float width, Color color)
         {
             var go = _shapes.Box(transform, "TrackLedge", x, y, width, 1f, color, slot: TimetravelerArt.Ledge, tile: true);
             // Solid only from above: no deaths from bumping its side or underside.
             go.GetComponent<BoxCollider2D>().usedByEffector = true;
             var effector = go.AddComponent<PlatformEffector2D>();
             effector.useOneWay = true;
-            effector.surfaceArc = 160f;
+            effector.surfaceArc = 100f;   // solid only from (nearly) straight above: edges never stop her
             _pieces.Add(go.transform);
+            return go.transform;
         }
 
         void WorldSolid(string name, RunnerWorld world, float x, float y, float width, float height)
@@ -911,6 +1078,7 @@ namespace GC26.Timetraveler
             mover.highY = high;
             mover.period = period;
             mover.phase = phase;
+            mover.shaker = Shaker;
             mover.Init(_target);
             return mover;
         }

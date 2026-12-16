@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -30,6 +31,38 @@ namespace GC26.Timetraveler
 
         /// <summary>True if a pointer press that started this frame or earlier is inside the rect (GUI coordinates).</summary>
         public bool PressStartedIn(Rect rect) => _downAt.HasValue && rect.Contains(_downAt.Value);
+
+        static Font GameFont => Resources.Load<Font>(TimetravelerGame.Id + "/" + TimetravelerGame.Id + "_font");
+
+        /// <summary>The start of every text style: the game's own typeface (Unity's one if the file is missing).</summary>
+        public static GUIStyle Label => new GUIStyle(GUI.skin.label) { font = GameFont };
+
+        /// <summary>The game's button look (slot ui_button), or Unity's plain one without the art.</summary>
+        public static GUIStyle ButtonStyle(int fontSize = 0)
+        {
+            var style = new GUIStyle(GUI.skin.button) { font = GameFont, fontSize = fontSize };
+            var up = TimetravelerArt.Texture(TimetravelerArt.UiButton);
+            if (up == null) return style;
+            foreach (var state in new[] { style.normal, style.hover, style.active, style.focused })
+            {
+                state.background = up;
+                state.scaledBackgrounds = Array.Empty<Texture2D>();
+                state.textColor = Color.white;
+            }
+            style.active.background = TimetravelerArt.Texture(TimetravelerArt.UiButton + "_down") ?? up;
+            style.border = new RectOffset(15, 15, 15, 15);
+            return style;
+        }
+
+        /// <summary>A slot's picture on the screen, or a plain square in <paramref name="fallback"/> colour.</summary>
+        public static void Icon(Rect r, string slot, Color fallback, bool lit = true)
+        {
+            var art = TimetravelerArt.Texture(slot);
+            var old = GUI.color;
+            GUI.color = !lit ? new Color(0.25f, 0.25f, 0.28f, 0.75f) : art != null ? Color.white : fallback;
+            GUI.DrawTexture(r, art != null ? art : Texture2D.whiteTexture, ScaleMode.ScaleToFit);
+            GUI.color = old;
+        }
 
         /// <summary>Draws a button and returns true once when it is tapped/clicked.</summary>
         public bool Button(Rect rect, string text, GUIStyle style, bool enabled = true)

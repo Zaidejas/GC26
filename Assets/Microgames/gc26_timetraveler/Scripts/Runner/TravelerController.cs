@@ -16,10 +16,10 @@ namespace GC26.Timetraveler
         public class Tuning
         {
             [Header("Size (units)")]
-            public Vector2 standSize = new Vector2(2f, 3.5f);   // matches the sprite (about 3.7 units with the hair)
-            public Vector2 slideSize = new Vector2(2.6f, 2.4f);  // the slide sprite is a low crouch, about 2.9 units
+            public Vector2 standSize = new Vector2(1.5f, 3f);
+            public Vector2 slideSize = new Vector2(2.2f, 1.2f);
             [Tooltip("The hitbox is narrower than the sprite, so near misses count as misses")]
-            public float hitboxWidthScale = 0.65f;
+            public float hitboxWidthScale = 0.8f;
 
             [Header("Jump")]
             [Tooltip("Height of a jump, in units (every jump is full height: no hold needed)")]
@@ -41,8 +41,13 @@ namespace GC26.Timetraveler
             public float stepUpAssist = 1.2f;
 
             [Header("Slide")]
-            [Tooltip("Minimum slide time; holding slide (or being under something) keeps it going")]
-            public float slideDuration = 0.9f;
+            [Tooltip("Slide time. Holding the button does NOT make it longer (no endless sliding); " +
+                     "only being under something keeps her down, until she is out")]
+            public float slideDuration = 0.6f;
+            [Tooltip("After a slide she stays up at least this long, so tapping slide again and again is not endless either")]
+            public float slideCooldown = 0.25f;
+            [Tooltip("A slide pressed in the air starts on landing if she lands within this time")]
+            public float slideBufferTime = 0.3f;
         }
 
         public Tuning tuning = new Tuning();
@@ -58,9 +63,9 @@ namespace GC26.Timetraveler
         public bool IsDead { get; private set; }
         public bool IsGrounded { get; private set; }
         public bool IsSliding => _sliding;
-        /// <summary>Stopped on the spot (boss fight): no running, no jumping, input ignored. ResetAt clears it.</summary>
-        public bool IsHalted { get; private set; }
         public event Action<RunnerSpring> Sprung;
+        /// <summary>Went through a portal: (from, to) positions of her centre.</summary>
+        public event Action<Vector2, Vector2> Teleported;
         public float ColliderHeight => _collider != null ? _collider.size.y : tuning.standSize.y;
         public float VelocityY => _body != null ? _body.linearVelocity.y : 0f;
 
@@ -77,6 +82,10 @@ namespace GC26.Timetraveler
         float _jumpBufferTimer;
         float _coyoteTimer;
         float _slideTimer;
+        float _slideCooldownTimer;
+        Collider2D _droppedThrough;     // a deck she is falling through (swipe down on it)
+        float _dropTimer;
+        float _slideBufferTimer;
         bool _sliding;
         float _lastAirFallSpeed;
         bool _fastFalling;
@@ -111,9 +120,11 @@ namespace GC26.Timetraveler
         public void ResetAt(Vector2 position, float runSpeed)
         {
             IsDead = false;
-            IsHalted = false;
             RunSpeed = runSpeed;
             _slideTimer = 0f;
+            _slideCooldownTimer = 0f;
+            _slideBufferTimer = 0f;
+            RestoreDropThrough();
             _sliding = false;
             _jumpBufferTimer = 0f;
             _coyoteTimer = 0f;
@@ -128,12 +139,10 @@ namespace GC26.Timetraveler
 
         void Update()
         {
-            if (IsDead || _input == null || IsHalted) return;
+            if (IsDead || _input == null) return;
 
             if (_input.JumpPressed) _jumpBufferTimer = tuning.jumpBufferTime;
-            if (_input.SlidePressed) StartSlideOrFastFall();
-            // Holding slide while landing starts a slide straight away.
-            else if (_input.SlideHeld && IsGrounded && !IsSliding) StartSlideOrFastFall();
+            if (_input.SlidePressed) StartSlideOrFastFall(dropThroughDeck: true);
         }
 
         void FixedUpdate()
@@ -157,7 +166,7 @@ namespace GC26.Timetraveler
             }
 
             var v = _body.linearVelocity;
-            v.x = IsHalted ? 0f : RunSpeed;
+            v.x = RunSpeed;
 
             // Jump (buffered) or double jump.
             if (_jumpBufferTimer > 0f)
@@ -190,27 +199,46 @@ namespace GC26.Timetraveler
 
             _body.linearVelocity = v;
 
-            // The slide lasts its minimum time, then continues while the slide input is held
-            // and never ends while something is above the traveler's head.
+            // The slide lasts a fixed time (holding does not extend it) and never ends with something above
+            // her head: under a log or in a tunnel she stays down until she is out.
+            _slideCooldownTimer -= dt;
+            _slideBufferTimer -= dt;
+            if (_droppedThrough != null && (_dropTimer -= dt) <= 0f) RestoreDropThrough();
             if (_sliding)
             {
                 _slideTimer -= dt;
-                if (_slideTimer <= 0f && !_input.SlideHeld && !BlockedOverhead()) EndSlide();
+                if (_slideTimer <= 0f && !BlockedOverhead()) EndSlide();
+            }
+            else if (_slideBufferTimer > 0f && IsGrounded)
+            {
+                _slideBufferTimer = 0f;
+                // A swipe made in the air lands her on a deck; it must not also drop her through it.
+                StartSlideOrFastFall(dropThroughDeck: false);
             }
 
             if (_body.position.y < _killY) Die("fell into a gap");
         }
 
-        void StartSlideOrFastFall()
+        void StartSlideOrFastFall(bool dropThroughDeck)
         {
             if (IsGrounded)
             {
-                if (!_sliding) SetSize(tuning.slideSize);
+                // On a deck (one-way platform): swipe down drops her through it to the floor below.
+                var floor = GroundCollider();
+                if (dropThroughDeck && floor != null && floor.usedByEffector)
+                {
+                    DropThrough(floor);
+                    return;
+                }
+                // Pressing again while sliding does not stretch it; right after a slide she must stand a moment.
+                if (_sliding || _slideCooldownTimer > 0f) return;
+                SetSize(tuning.slideSize);
                 _sliding = true;
                 _slideTimer = tuning.slideDuration;
             }
             else
             {
+                _slideBufferTimer = tuning.slideBufferTime;   // slide on landing
                 var v = _body.linearVelocity;
                 v.y = -tuning.fastFallSpeed;
                 _body.linearVelocity = v;
@@ -218,11 +246,50 @@ namespace GC26.Timetraveler
             }
         }
 
+        void DropThrough(Collider2D deck)
+        {
+            RestoreDropThrough();
+            Physics2D.IgnoreCollision(_collider, deck, true);
+            _droppedThrough = deck;
+            _dropTimer = 0.45f;
+            var v = _body.linearVelocity;
+            v.y = -6f;
+            _body.linearVelocity = v;
+        }
+
+        void RestoreDropThrough()
+        {
+            if (_droppedThrough != null && _collider != null) Physics2D.IgnoreCollision(_collider, _droppedThrough, false);
+            _droppedThrough = null;
+            _dropTimer = 0f;
+        }
+
+        /// <summary>Standing on a deck (one-way platform) she can drop through.</summary>
+        public bool OnDeck
+        {
+            get
+            {
+                if (!IsGrounded || _collider == null) return false;
+                var floor = GroundCollider();
+                return floor != null && floor.usedByEffector;
+            }
+        }
+
+        Collider2D GroundCollider()
+        {
+            var filter = new ContactFilter2D { useTriggers = false };
+            var count = _collider.Cast(Vector2.down, filter, _hits, 0.06f);
+            for (var i = 0; i < count; i++)
+                if (_hits[i].normal.y > 0.6f) return _hits[i].collider;
+            return null;
+        }
+
         void EndSlide()
         {
             if (!_sliding) return;
             _sliding = false;
             _slideTimer = 0f;
+            _slideCooldownTimer = tuning.slideCooldown;
             SetSize(tuning.standSize);
         }
 
@@ -286,6 +353,8 @@ namespace GC26.Timetraveler
         /// Running face-first into a wall or block ends the run, unless the traveler only clipped
         /// its top edge: then he steps up onto it (much less frustrating).
         /// </summary>
+        const float DeckGrabHeight = 1.5f;   // a deck edge this far above her feet is still climbed onto
+
         void CheckWallHit(Collision2D collision)
         {
             if (IsDead) return;
@@ -295,7 +364,10 @@ namespace GC26.Timetraveler
 
                 var otherTop = collision.collider.bounds.max.y;
                 var feet = _body.position.y - _collider.size.y / 2f;
-                if (otherTop - feet <= tuning.stepUpAssist)
+                // Decks (one-way platforms) never kill: catching the edge pulls her up onto it, anything else is ignored.
+                var deck = collision.collider.usedByEffector;
+                if (deck && otherTop - feet > DeckGrabHeight) continue;
+                if (otherTop - feet <= (deck ? DeckGrabHeight : tuning.stepUpAssist))
                 {
                     _body.position = new Vector2(_body.position.x + 0.1f, otherTop + _collider.size.y / 2f + 0.02f);
                     var v = _body.linearVelocity;
@@ -316,16 +388,27 @@ namespace GC26.Timetraveler
             if (IsDead) return;
             if (other.TryGetComponent<RunnerCoin>(out var coin)) CoinTouched?.Invoke(coin);
             else if (other.TryGetComponent<RunnerSpring>(out var spring)) Launch(spring);
-            else if (other.GetComponent<RunnerHazard>() != null) Die($"hit '{other.name}'");
+            else if (other.TryGetComponent<RunnerPortal>(out var portal)) Teleport(portal.exit);
+            else if (other.GetComponent<RunnerHazard>() != null && !Invulnerable && !(Shielded != null && Shielded()))
+                Die($"hit '{other.name}'");
         }
 
-        /// <summary>Stop on the spot (the boss arena). The traveler keeps standing, gravity still works.</summary>
-        public void Halt()
+        /// <summary>A jump the game makes for her (into the portal after the boss).</summary>
+        internal void JumpNow() => _jumpBufferTimer = tuning.jumpBufferTime;
+
+        /// <summary>Through a portal: same speed, feet at <paramref name="feet"/>.</summary>
+        void Teleport(Vector2 feet)
         {
-            IsHalted = true;
+            var from = _body.position;
             EndSlide();
-            _jumpBufferTimer = 0f;
-            if (_body != null) _body.linearVelocity = new Vector2(0f, Mathf.Min(0f, _body.linearVelocity.y));
+            RestoreDropThrough();
+            var to = feet + new Vector2(0f, _collider.size.y / 2f);
+            _body.position = to;
+            transform.position = to;
+            var v = _body.linearVelocity;
+            v.y = 0f;
+            _body.linearVelocity = v;
+            Teleported?.Invoke(from, to);
         }
 
         void Launch(RunnerSpring spring)
@@ -343,6 +426,9 @@ namespace GC26.Timetraveler
 
         /// <summary>Dev hotkey (F2): hazards do not kill (falling into a gap still does).</summary>
         internal bool Invulnerable;
+
+        /// <summary>Asked before an obstacle kills her; true = saved (the shop's shield). Pits and walls do not ask.</summary>
+        internal Func<bool> Shielded;
 
         public void Die(string reason)
         {

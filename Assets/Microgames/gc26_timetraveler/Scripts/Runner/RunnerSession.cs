@@ -53,6 +53,8 @@ namespace GC26.Timetraveler
 
         /// <summary>The player wants to leave the run (pause "To map/menu", or "Continue" after the finish).</summary>
         public System.Action LeaveRequested;
+        /// <summary>The player wants out of the whole game, to the GC26 menu (rule 9: pause and game-over screens).</summary>
+        public System.Action LobbyRequested;
         int _seed;
         TimetravelerSave _save;
         TimetravelerLevel _level;       // null = endless
@@ -83,6 +85,7 @@ namespace GC26.Timetraveler
         // ---- feel (effects only, no gameplay) ----
         RunnerFx _fx;
         float _dustTimer;
+        float _streakTimer;
         int _speedStep;
         float _speedFlash;
         static readonly Color DustColor = new Color(0.78f, 0.68f, 0.52f, 0.9f);
@@ -121,7 +124,7 @@ namespace GC26.Timetraveler
                 startSpeed = level.StartSpeed;
                 maxSpeed = level.MaxSpeed;
             }
-            _shapes = new RunnerShapes();
+            _shapes = new RunnerShapes { Era = level != null ? level.Era : 0 };
             _input = new TravelerInput();
             _worlds.Changed += OnWorldChanged;
 
@@ -154,6 +157,7 @@ namespace GC26.Timetraveler
             _traveler.Init(_input, boxVisual, _track.KillY);
             _traveler.Died += OnDied;
             _traveler.CoinTouched += OnCoin;
+            _traveler.Shielded = UseShield;
             _traveler.Jumped += OnJumped;
             _traveler.Landed += OnLanded;
 
@@ -165,6 +169,8 @@ namespace GC26.Timetraveler
             // Our own follow component (removed again in OnDestroy, so the map can move the camera).
             _follow = cam.gameObject.AddComponent<RunnerCamera>();
             _follow.shakeFactor = _settings.ShakeFactor;
+            _track.Shaker = _follow;
+            _traveler.Teleported += OnTeleported;
 
             if (level != null && level.Boss)
             {
@@ -172,6 +178,7 @@ namespace GC26.Timetraveler
                 _boss.transform.SetParent(transform, false);
                 _boss.Init(_shapes, _fx, _follow, _traveler, _travelerSprite, _input, _track, _settings);
                 _boss.Defeated += OnBossDefeated;
+                _boss.WentThroughPortal += FlashPortal;
             }
 
             TimetravelerLog.Info(IsEndless ? $"Endless run created (best so far {_save.BestMeters} m)."
@@ -194,6 +201,12 @@ namespace GC26.Timetraveler
             _finished = false;
             _newRecord = false;
             _timeSlow.Reset();
+            _timeSlow.fullDuration = TimetravelerShop.SlowSeconds(_save);
+            _shields = TimetravelerShop.Shields(_save);
+            _shieldTime = 0f;
+            ShowTraveler(true);
+            _magnetRadius = TimetravelerShop.MagnetRadius(_save);
+            if (_boss != null) _boss.ExtraHearts = TimetravelerShop.ExtraHearts(_save);
             if (_fx != null) _fx.Clear();
             _speedStep = Mathf.FloorToInt(startSpeed);
             _speedFlash = 0f;
@@ -227,14 +240,14 @@ namespace GC26.Timetraveler
         void Update()
         {
             if (_traveler == null) return;
-            _input.IgnoreRect = PauseButtonRectInput();
+            _input.IgnoreRect = ToInput(GameOver ? LobbyRectGui() : PauseButtonRectGui());
             _input.Update();
             _ui.Update();
 
             if (_input.PausePressed)
             {
                 if (_paused) Resume();
-                else if (!_traveler.IsDead) Pause();
+                else if (!_traveler.IsDead && !_finished) Pause();   // the results screen has its own buttons
             }
             if (_paused) return;
 
@@ -273,10 +286,13 @@ namespace GC26.Timetraveler
                 if (_boss.InControl)
                 {
                     EndTutorialSlowMotion(true);
-                    // The fight owns the input; the run is on hold (no speed, no world switch, no time slow).
+                    // The boss sets the pace (no world switch, no time slow); she jumps and drops between the tiers.
                     _timeSlow.Restore();
+                    _traveler.RunSpeed = _boss.RunSpeed;
+                    UpdateFeel(_boss.RunSpeed);
                     _follow.screenAnchorX = _boss.CameraAnchor ?? _follow.screenAnchorX;
                     _track.Extend(_follow.RightEdge + buildAhead);
+                    _track.Trim(_follow.LeftEdge - 10f);
                     return;
                 }
             }
@@ -316,6 +332,13 @@ namespace GC26.Timetraveler
 
         internal TimetravelerLevel Level => _level;
         internal void DevRestart() => StartRun();
+
+        /// <summary>Dev hotkeys: restart on a track of one mechanic only (null = the normal mix).</summary>
+        internal void DevOnlyPattern(string pattern)
+        {
+            _track.DevPattern = pattern;
+            StartRun();
+        }
 
         /// <summary>Levels: start again at the checkpoint (on 1-5 that is where the boss chase begins).</summary>
         internal void DevSkipToCheckpoint()
@@ -436,6 +459,64 @@ namespace GC26.Timetraveler
             if (_boss != null) _boss.OnTravelerDied();
         }
 
+        // ---------- shop upgrades ----------
+
+        const float ShieldSafeTime = 1.2f;   // after a saved hit nothing hurts for a moment
+        static readonly Color ShieldColor = new Color(0.45f, 0.85f, 1f);
+        int _shields;
+        float _shieldTime;
+        float _magnetRadius;
+        readonly Collider2D[] _magnetHits = new Collider2D[24];
+        internal int Shields => _shields;
+
+        /// <summary>An obstacle hit her: use up a shield, if there is one (or the last one still glows).</summary>
+        bool UseShield()
+        {
+            if (_shieldTime > 0f) return true;
+            if (_shields <= 0) return false;
+            _shields--;
+            _shieldTime = ShieldSafeTime;
+            _fx.Burst(_traveler.transform.position, 24, ShieldColor, Vector2.zero, 10f, 0.4f, 0.5f, falls: false);
+            _follow.Shake(0.4f, 0.25f);
+            TimetravelerLog.Info($"Shield used at {DistanceMeters} m ({_shields} left).", this);
+            return true;
+        }
+
+        void ShowTraveler(bool visible)
+        {
+            if (_travelerVisual != null) _travelerVisual.enabled = visible;
+            if (_travelerSprite != null) _travelerSprite.SetVisible(visible);
+        }
+
+        void UpdateUpgrades()
+        {
+            if (_shieldTime > 0f)
+            {
+                // She blinks while the shield protects her.
+                _shieldTime -= Time.deltaTime;
+                ShowTraveler(_shieldTime <= 0f || Mathf.Repeat(_shieldTime, 0.2f) < 0.12f);
+            }
+            if (_magnetRadius <= 0f) return;
+            var at = (Vector2)_traveler.transform.position;
+            var n = Physics2D.OverlapCircle(at, _magnetRadius, new ContactFilter2D { useTriggers = true }, _magnetHits);
+            for (var i = 0; i < n; i++)
+                if (_magnetHits[i].TryGetComponent<RunnerCoin>(out var coin)) coin.Pull(at, (_traveler.RunSpeed + 14f) * Time.deltaTime);
+        }
+
+        float _portalFlash;
+
+        void OnTeleported(Vector2 from, Vector2 to)
+        {
+            var purple = new Color(0.7f, 0.4f, 1f);
+            _fx.Burst(from, 18, purple, Vector2.zero, 9f, 0.4f, 0.5f, falls: false);
+            _fx.Burst(to, 18, purple, new Vector2(_traveler.RunSpeed * 0.3f, 0f), 9f, 0.4f, 0.5f, falls: false);
+            _follow.Shake(0.3f, 0.2f);
+            _portalFlash = 0.35f;
+            TimetravelerLog.Info($"Portal: {from.x:0} -> {to.x:0}.", this);
+        }
+
+        void FlashPortal() => _portalFlash = 0.6f;
+
         void OnBossDefeated()
         {
             if (!_finished && !_traveler.IsDead) Finish();
@@ -449,6 +530,25 @@ namespace GC26.Timetraveler
         }
 
         Vector2 Feet => (Vector2)_traveler.transform.position - new Vector2(0f, _traveler.ColliderHeight / 2f);
+
+        readonly RaycastHit2D[] _floorHits = new RaycastHit2D[6];
+
+        /// <summary>
+        /// The real floor under her feet, skipping decks and triggers: the view stays on the floor while she is up on
+        /// a deck, so she sees where a drop lands. No floor within reach (a deck over a pit): the view stays as it is.
+        /// </summary>
+        float FloorBelow(Vector2 feet)
+        {
+            var n = Physics2D.Raycast(feet + new Vector2(0f, 0.3f), Vector2.down, new ContactFilter2D { useTriggers = false }, _floorHits, 14f);
+            var best = float.NegativeInfinity;
+            for (var i = 0; i < n; i++)
+            {
+                var c = _floorHits[i].collider;
+                if (c.usedByEffector || c.GetComponent<TravelerController>() != null) continue;
+                best = Mathf.Max(best, _floorHits[i].point.y);
+            }
+            return float.IsNegativeInfinity(best) ? _follow.groundY : best;
+        }
 
         void OnJumped(bool isDouble)
         {
@@ -471,9 +571,10 @@ namespace GC26.Timetraveler
         /// <summary>Running dust, camera lead that grows with speed, "SPEED UP" message.</summary>
         void UpdateFeel(float baseSpeed)
         {
+            UpdateUpgrades();
             var speed01 = Mathf.InverseLerp(startSpeed, maxSpeed, baseSpeed);
             _follow.screenAnchorX = RunnerCamera.RunAnchor;   // fixed framing: the view does not slide around with the speed
-            if (_traveler.IsGrounded) _follow.groundY = Feet.y;
+            if (_traveler.IsGrounded) _follow.groundY = FloorBelow(Feet);
 
             _speedFlash -= Time.unscaledDeltaTime;
             var step = Mathf.FloorToInt(baseSpeed);
@@ -483,7 +584,16 @@ namespace GC26.Timetraveler
                 _speedFlash = 1.2f;
             }
 
-            if (!_traveler.IsGrounded) return;
+            // Speed lines: none at a jog, more and longer ones the faster she runs.
+            _streakTimer -= Time.deltaTime * speed01 * _traveler.RunSpeed;
+            if (_streakTimer <= 0f)
+            {
+                _streakTimer = 1.6f;
+                _fx.Streak(new Vector2(_follow.RightEdge + 3f, _follow.groundY + Random.Range(1f, 20f)), Random.Range(6f, 14f),
+                    Mathf.Lerp(1.5f, 4.5f, speed01), 1f, new Color(1f, 1f, 1f, 0.35f));
+            }
+
+            if (!_traveler.IsGrounded || _traveler.RunSpeed <= 0f) return;
             _dustTimer -= Time.deltaTime;
             if (_dustTimer > 0f) return;
             _dustTimer = _traveler.IsSliding ? 0.04f : Mathf.Lerp(0.16f, 0.08f, speed01);
@@ -553,14 +663,14 @@ namespace GC26.Timetraveler
         }
 
         /// <summary>Banks the coins, restores time and asks the game flow to leave this run.</summary>
-        void Leave()
+        void Leave(System.Action where)
         {
             Resume();
             EndTutorialSlowMotion(false);
             _timeSlow.Restore();
             if (!_traveler.IsDead && !_finished) EndRunBookkeeping();
-            TimetravelerLog.Info($"Leaving the run ({(IsEndless ? "to the menu" : "to the map")}).", this);
-            LeaveRequested?.Invoke();
+            TimetravelerLog.Info($"Leaving the run ({(where == LobbyRequested ? "to the GC26 menu" : "to the map")}).", this);
+            where?.Invoke();
         }
 
         Rect PauseButtonRectGui()
@@ -572,10 +682,17 @@ namespace GC26.Timetraveler
         }
 
         /// <summary>Same rect in Input System coordinates (origin bottom-left).</summary>
-        Rect PauseButtonRectInput()
+        static Rect ToInput(Rect r) => new Rect(r.x, Screen.height - r.yMax, r.width, r.height);
+
+        /// <summary>"Tap to try again" is on the screen: after a death, or when the T-Rex has won.</summary>
+        bool GameOver => _traveler.IsDead || (_boss != null && _boss.CurrentState == RunnerBoss.State.Lost);
+
+        /// <summary>The Lobby button of the game-over screen, under its texts. The rest of the screen restarts.</summary>
+        static Rect LobbyRectGui()
         {
-            var r = PauseButtonRectGui();
-            return new Rect(r.x, Screen.height - r.yMax, r.width, r.height);
+            var unit = Screen.height / 40f;
+            var w = Mathf.Min(Screen.width * 0.6f, unit * 12f);
+            return new Rect((Screen.width - w) / 2f, Screen.height * 0.35f + unit * 5.6f, w, unit * 2.6f);
         }
 
         void OnDisable()
@@ -596,9 +713,14 @@ namespace GC26.Timetraveler
                 _traveler.CoinTouched -= OnCoin;
                 _traveler.Jumped -= OnJumped;
                 _traveler.Landed -= OnLanded;
+                _traveler.Teleported -= OnTeleported;
             }
             _worlds.Changed -= OnWorldChanged;
-            if (_boss != null) _boss.Defeated -= OnBossDefeated;
+            if (_boss != null)
+            {
+                _boss.Defeated -= OnBossDefeated;
+                _boss.WentThroughPortal -= FlashPortal;
+            }
             // The map and menu move the camera themselves.
             if (_follow != null) Destroy(_follow);
         }
@@ -610,9 +732,9 @@ namespace GC26.Timetraveler
             if (_traveler == null) return;
             if (_bigStyle == null)
             {
-                _bigStyle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
-                _smallStyle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.UpperLeft };
-                _centerStyle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.UpperCenter, wordWrap = true };
+                _bigStyle = new GUIStyle(TimetravelerUi.Label) { alignment = TextAnchor.MiddleCenter };
+                _smallStyle = new GUIStyle(TimetravelerUi.Label) { alignment = TextAnchor.UpperLeft };
+                _centerStyle = new GUIStyle(TimetravelerUi.Label) { alignment = TextAnchor.UpperCenter, wordWrap = true };
             }
             var unit = Screen.height / 40f;
             _bigStyle.fontSize = Mathf.RoundToInt(unit * 1.4f);
@@ -625,12 +747,14 @@ namespace GC26.Timetraveler
             var oldColor = GUI.color;
             DrawTopBar(unit, safe, top);
 
+            _portalFlash -= Time.unscaledDeltaTime;
+            if (_portalFlash > 0f) Fill(new Rect(0, 0, Screen.width, Screen.height), new Color(0.75f, 0.5f, 1f, _portalFlash));
             _checkpointFlash -= Time.unscaledDeltaTime;
             if (_checkpointFlash > 0f && !_traveler.IsDead && !_finished)
                 ShadowLabel(new Rect(0, Screen.height * 0.17f, Screen.width, unit * 2f), "CHECKPOINT!", _bigStyle,
                     new Color(0.5f, 0.95f, 1f, Mathf.Clamp01(_checkpointFlash)));
 
-            if (_speedFlash > 0f && !_traveler.IsDead && !_finished)
+            if (_speedFlash > 0f && (_boss == null || !_boss.InControl) && !_traveler.IsDead && !_finished)
             {
                 GUI.color = new Color(1f, 0.9f, 0.4f, Mathf.Clamp01(_speedFlash));
                 GUI.Label(new Rect(0, Screen.height * 0.13f, Screen.width, unit * 2f), "SPEED UP!", _bigStyle);
@@ -649,7 +773,7 @@ namespace GC26.Timetraveler
             {
                 GUI.color = new Color(1f, 0.4f, 0.35f);
                 GUI.Label(new Rect(0, Screen.height * 0.2f, Screen.width, unit * 2f),
-                    "Can't switch here: you'd be inside a wall", _centerStyle);
+                    "Can't switch here!", _centerStyle);
                 GUI.color = oldColor;
             }
 
@@ -663,20 +787,18 @@ namespace GC26.Timetraveler
             var touch = UnityEngine.InputSystem.Touchscreen.current != null || Application.isMobilePlatform;
             string legend = null;
             if (touch && _runTime < hintDuration)
-                legend = "Tap: jump (again in the air = double)\nSwipe down: slide   Swipe up: slow time\nSwipe sideways: switch world";
+                legend = "Tap: jump\nSwipe down: slide   up: slow\nSwipe sideways: switch";
             else if (!touch)
-                legend = _runTime < hintDuration
-                    ? "Space jump (twice = double)   S slide   E/Shift slow time   Q switch world"
-                    : "Space jump   S slide   E/Shift slow   Q switch";
+                legend = "Space: jump   S: slide\nE: slow   Q: switch";
             if (legend != null && !bossFight && _settings.ShowControls)
                 ShadowLabel(new Rect(safe.x + unit, Screen.height - safe.y - unit * 3.6f, width, unit * 3.4f), legend, _centerStyle, Color.white);
 
             if (_traveler.IsDead)
             {
-                GUI.Label(new Rect(0, Screen.height * 0.35f, Screen.width, unit * 2f),
-                    _newRecord ? $"{DistanceMeters} m  NEW BEST!" : $"{DistanceMeters} m   +{_runCoins} coins", _bigStyle);
-                GUI.Label(new Rect(0, Screen.height * 0.35f + unit * 2.2f, Screen.width, unit * 2f),
-                    IsEndless ? "Tap to run again" : _checkpointReached ? "Tap: continue from checkpoint" : "Tap to try again", _bigStyle);
+                ShadowLabel(new Rect(0, Screen.height * 0.35f, Screen.width, unit * 2f),
+                    _newRecord ? $"{DistanceMeters} m  NEW BEST!" : $"{DistanceMeters} m   +{_runCoins} coins", _bigStyle, Color.white);
+                ShadowLabel(new Rect(0, Screen.height * 0.35f + unit * 2.2f, Screen.width, unit * 2f),
+                    IsEndless ? "Tap to run again" : _checkpointReached ? "Tap: from checkpoint" : "Tap to try again", _bigStyle, Color.white);
             }
 
             if (_finished)
@@ -698,14 +820,14 @@ namespace GC26.Timetraveler
         {
             if (_hintStyle == null)
             {
-                _hintStyle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, wordWrap = true, fontStyle = FontStyle.Bold };
+                _hintStyle = new GUIStyle(TimetravelerUi.Label) { alignment = TextAnchor.MiddleCenter, wordWrap = true };
                 _gestureStyle = new GUIStyle(_hintStyle) { wordWrap = false };
             }
             _hintStyle.fontSize = Mathf.RoundToInt(unit * (teaching ? 1.15f : 1f));
             _gestureStyle.fontSize = Mathf.RoundToInt(unit * 1.6f);
 
             var width = safe.width - unit;
-            var textH = unit * 4.2f;
+            var textH = unit * 2f;
             var demoH = teaching ? Mathf.Min(width * 0.55f, unit * 9f) : 0f;
             var gestureH = teaching ? unit * 2.6f : 0f;
             var box = new Rect(safe.x + unit * 0.5f, Screen.height * 0.2f, width, textH + demoH + gestureH + unit * 0.8f);
@@ -720,7 +842,7 @@ namespace GC26.Timetraveler
             var pulse = acting ? 1f : 0.55f;
             ShadowLabel(new Rect(box.x, demo.yMax + unit * 0.2f, box.width, gestureH), RunnerTutorial.GestureFor(move, touch),
                 _gestureStyle, new Color(1f, 0.85f, 0.3f, pulse));
-            ShadowLabel(new Rect(box.x, box.yMax, box.width, unit * 1.6f), "slow motion: do it now!", _centerStyle,
+            ShadowLabel(new Rect(box.x, box.yMax, box.width, unit * 1.6f), "Do it now!", _centerStyle,
                 new Color(0.6f, 0.9f, 1f, 0.9f));
         }
 
@@ -756,7 +878,7 @@ namespace GC26.Timetraveler
         {
             if (_hudStyle == null)
             {
-                _hudStyle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
+                _hudStyle = new GUIStyle(TimetravelerUi.Label) { alignment = TextAnchor.MiddleCenter };
                 _hudSmallStyle = new GUIStyle(_hudStyle) { alignment = TextAnchor.MiddleLeft };
             }
             _hudStyle.fontSize = Mathf.RoundToInt(unit * 0.85f);
@@ -770,7 +892,7 @@ namespace GC26.Timetraveler
             // Coins chip, left of the pause button.
             var coinRect = new Rect(rightLimit - unit * 4.4f, rowY, unit * 4.4f, rowH);
             Fill(coinRect, PanelColor);
-            Fill(new Rect(coinRect.x + unit * 0.5f, rowY + rowH / 2f - unit * 0.4f, unit * 0.8f, unit * 0.8f), CoinColor);
+            TimetravelerUi.Icon(new Rect(coinRect.x + unit * 0.3f, rowY + rowH / 2f - unit * 0.6f, unit * 1.2f, unit * 1.2f), TimetravelerArt.Coin, CoinColor);
             ShadowLabel(new Rect(coinRect.x + unit * 1.2f, rowY, coinRect.width - unit * 1.3f, rowH), _runCoins.ToString(),
                 _hudStyle, Color.white);
 
@@ -810,15 +932,21 @@ namespace GC26.Timetraveler
             Fill(new Rect(bar.x, bar.y, bar.width * _timeSlow.Energy, bar.height), energyColor);
             ShadowLabel(new Rect(bar.xMax + unit * 0.3f, row2, unit * 4f, unit * 1.4f), _timeSlow.Active ? "SLOW!" : "slow",
                 _hudSmallStyle, energyColor);
+            for (var i = 0; i < _shields; i++)
+                TimetravelerUi.Icon(new Rect(safe.xMax - unit * (1.8f + i * 1.5f), row2 + unit * 0.6f, unit * 1.3f, unit * 1.3f), TimetravelerArt.UiShield, ShieldColor);
         }
 
         void DrawPause(float unit)
         {
-            var buttonStyle = new GUIStyle(GUI.skin.button) { fontSize = Mathf.RoundToInt(unit * 0.9f), fontStyle = FontStyle.Bold };
+            var buttonStyle = TimetravelerUi.ButtonStyle(Mathf.RoundToInt(unit * 0.9f));
 
             if (!_paused)
             {
-                if (!_traveler.IsDead && _ui.Button(PauseButtonRectGui(), "II", buttonStyle)) Pause();
+                if (GameOver)
+                {
+                    if (_ui.Button(LobbyRectGui(), "Lobby", buttonStyle)) Leave(LobbyRequested);
+                }
+                else if (_ui.Button(PauseButtonRectGui(), "II", buttonStyle)) Pause();
                 return;
             }
 
@@ -829,9 +957,10 @@ namespace GC26.Timetraveler
             GUI.Label(new Rect(0, Screen.height * 0.3f, Screen.width, unit * 2f), "PAUSED", _bigStyle);
             var w = Mathf.Min(Screen.width * 0.6f, unit * 12f);
             var x = (Screen.width - w) / 2f;
-            var h = unit * 2.4f;
+            var h = unit * 2.6f;
             if (_ui.Button(new Rect(x, Screen.height * 0.42f, w, h), "Resume", buttonStyle)) Resume();
-            if (_ui.Button(new Rect(x, Screen.height * 0.42f + h + unit, w, h), IsEndless ? "To menu" : "To map", buttonStyle)) Leave();
+            if (_ui.Button(new Rect(x, Screen.height * 0.42f + h + unit, w, h), "To map", buttonStyle)) Leave(LeaveRequested);
+            if (_ui.Button(new Rect(x, Screen.height * 0.42f + (h + unit) * 2f, w, h), "Lobby", buttonStyle)) Leave(LobbyRequested);
         }
 
         void DrawResults(float unit)
@@ -842,12 +971,13 @@ namespace GC26.Timetraveler
             GUI.Label(new Rect(0, Screen.height * 0.28f, Screen.width, unit * 2f), $"LEVEL {_level.Title} COMPLETE", _bigStyle);
             GUI.Label(new Rect(0, Screen.height * 0.28f + unit * 2.4f, Screen.width, unit * 2f),
                 $"Coins: {_runCoins}   (best {_save.LevelBestCoins(_level)})", _bigStyle);
-            var buttonStyle = new GUIStyle(GUI.skin.button) { fontSize = Mathf.RoundToInt(unit * 0.9f), fontStyle = FontStyle.Bold };
+            var buttonStyle = TimetravelerUi.ButtonStyle(Mathf.RoundToInt(unit * 0.9f));
             var w = Mathf.Min(Screen.width * 0.6f, unit * 12f);
             var x = (Screen.width - w) / 2f;
-            var h = unit * 2.4f;
-            if (_ui.Button(new Rect(x, Screen.height * 0.45f, w, h), "Continue", buttonStyle)) Leave();
+            var h = unit * 2.6f;
+            if (_ui.Button(new Rect(x, Screen.height * 0.45f, w, h), "Continue", buttonStyle)) Leave(LeaveRequested);
             if (_ui.Button(new Rect(x, Screen.height * 0.45f + h + unit, w, h), "Play again", buttonStyle)) StartRun();
+            if (_ui.Button(new Rect(x, Screen.height * 0.45f + (h + unit) * 2f, w, h), "Lobby", buttonStyle)) Leave(LobbyRequested);
         }
     }
 }

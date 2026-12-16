@@ -11,6 +11,14 @@ namespace GC26.Timetraveler
         float _baseY;
         float _offset;
 
+        /// <summary>The magnet: fly towards a point.</summary>
+        public void Pull(Vector2 to, float step)
+        {
+            var p = Vector2.MoveTowards(transform.position, to, step);
+            _baseY += p.y - transform.position.y;
+            transform.position = p;
+        }
+
         void Start()
         {
             _baseY = transform.position.y;

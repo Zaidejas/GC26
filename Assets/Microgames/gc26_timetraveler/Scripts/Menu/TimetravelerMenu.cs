@@ -4,9 +4,9 @@ using UnityEngine;
 namespace GC26.Timetraveler
 {
     /// <summary>
-    /// The game's own title screen (inside the GC26 shell): Continue (saved game) or New game, Endless run,
-    /// Settings. A new game over existing progress asks first (it cannot be undone).
-    /// The way back to the GC26 menu (required by the shell) is in Settings, and Esc here.
+    /// The game's own title screen (inside the GC26 shell): Continue (saved game), New game, Settings, Lobby.
+    /// The endless run, the shop and the mini-games are places on the world map. A new game over existing progress asks first (it cannot be undone).
+    /// Lobby (or Esc) goes back to the GC26 menu (rule 9).
     /// Art slots: menu_background (270x480, fills the screen), menu_logo (any size, kept in proportion).
     /// Greybox UI with IMGUI; real UI comes later.
     /// </summary>
@@ -15,7 +15,7 @@ namespace GC26.Timetraveler
         static readonly Color Background = new Color(0.12f, 0.1f, 0.16f);
 
         TimetravelerSave _save;
-        Action _play, _newGame, _endless, _settings, _exit;
+        Action _play, _newGame, _settings, _exit;
         bool _confirmNewGame;
         Texture2D _backgroundArt, _logoArt;
         GUIStyle _title, _text, _button;
@@ -23,14 +23,12 @@ namespace GC26.Timetraveler
 
         /// <param name="play">Continue the saved game (world map).</param>
         /// <param name="newGame">Wipe the progress and start from level 1-1.</param>
-        public void Init(Camera cam, TimetravelerSave save, Action play, Action newGame, Action endless, Action settings,
-            Action exit)
+        public void Init(Camera cam, TimetravelerSave save, Action play, Action newGame, Action settings, Action exit)
         {
             _settings = settings;
             _save = save;
             _play = play;
             _newGame = newGame;
-            _endless = endless;
             _exit = exit;
             cam.backgroundColor = Background;
             _backgroundArt = TimetravelerArt.Texture(TimetravelerArt.MenuBackground);
@@ -60,9 +58,9 @@ namespace GC26.Timetraveler
             var unit = Screen.height / 40f;
             if (_title == null)
             {
-                _title = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold, wordWrap = true };
-                _text = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, wordWrap = true };
-                _button = new GUIStyle(GUI.skin.button) { fontStyle = FontStyle.Bold };
+                _title = new GUIStyle(TimetravelerUi.Label) { alignment = TextAnchor.MiddleCenter, wordWrap = true };
+                _text = new GUIStyle(TimetravelerUi.Label) { alignment = TextAnchor.MiddleCenter, wordWrap = true };
+                _button = TimetravelerUi.ButtonStyle();
             }
             _title.fontSize = Mathf.RoundToInt(unit * 2f);
             _text.fontSize = Mathf.RoundToInt(unit * 0.8f);
@@ -81,13 +79,13 @@ namespace GC26.Timetraveler
                 $"Coins: {_save.Coins}     Best endless run: {_save.BestMeters} m", _text);
             if (_save.HasProgress)
                 GUI.Label(new Rect(0, top + Screen.height * 0.3f + unit * 1.4f, Screen.width, unit * 1.5f),
-                    $"Saved game: {_save.LevelsDone} / {TimetravelerLevels.All.Length} levels, {PlayTime(_save.PlaySeconds)} played" +
-                    (string.IsNullOrEmpty(_save.SavedAt) ? "" : $"  ({_save.SavedAt})"), _text);
+                    $"Saved: {_save.LevelsDone}/{TimetravelerLevels.All.Length} levels, {PlayTime(_save.PlaySeconds)}" +
+                    (string.IsNullOrEmpty(_save.SavedAt) ? "" : $"  ({_save.SavedAt.Substring(_save.SavedAt.IndexOf('-') + 1)})"), _text);
 
-            var w = Mathf.Min(Screen.width * 0.7f, unit * 14f);
+            var w = Mathf.Min(Screen.width * 0.6f, unit * 12f);
             var x = (Screen.width - w) / 2f;
             var h = unit * 2.6f;
-            var y = Screen.height * 0.42f;
+            var y = Mathf.Max(Screen.height * 0.4f, top + Screen.height * 0.3f + unit * 3.4f);
 
             if (_confirmNewGame)
             {
@@ -98,21 +96,17 @@ namespace GC26.Timetraveler
             if (_save.HasProgress)
             {
                 if (_ui.Button(new Rect(x, y, w, h), "Continue", _button)) _play?.Invoke();
-                y += h + unit;
-                if (_ui.Button(new Rect(x, y, w, h), "New game", _button)) _confirmNewGame = true;
+                y += h + unit * 0.6f;
             }
-            else if (_ui.Button(new Rect(x, y, w, h), "New game", _button)) _newGame?.Invoke();
-            y += h + unit;
-
-            GUI.enabled = _save.EndlessOpen;
-            var endlessLabel = _save.EndlessOpen ? "Endless run" : "Endless run (finish the Age of Dinosaurs)";
-            if (_ui.Button(new Rect(x, y, w, h), endlessLabel, _button)) _endless?.Invoke();
-            GUI.enabled = true;
-            if (Application.isEditor && _save.LevelsDone < TimetravelerLevels.Era1.Length)
-                GUI.Label(new Rect(x, y + h, w, unit * 1.2f), "(open in the editor for testing)", _text);
-            y += h + unit * 1.6f;
-
+            if (_ui.Button(new Rect(x, y, w, h), "New game", _button))
+            {
+                if (_save.HasProgress) _confirmNewGame = true;
+                else _newGame?.Invoke();
+            }
+            y += h + unit * 0.6f;
             if (_ui.Button(new Rect(x, y, w, h), "Settings", _button)) _settings?.Invoke();
+            y += h + unit * 0.6f;
+            if (_ui.Button(new Rect(x, y, w, h), "Lobby", _button)) _exit?.Invoke();
 
             GUI.Label(new Rect(0, Screen.height - safe.y - unit * 2f, Screen.width, unit * 1.5f), "by Ilona Kostiuk", _text);
         }

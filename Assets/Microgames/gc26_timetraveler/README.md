@@ -19,7 +19,9 @@ and restores the orientation on exit.
 - `Resources/gc26_timetraveler/Slots/` - **art slots**: drop a PNG with the right name and it replaces the
   coloured box. Names and sizes: see `Slots/README.md` there.
 - `Resources/gc26_timetraveler/Traveler/` - the traveler's runner frames.
-- `Tools~/` - helper scripts (Unity ignores this folder).
+- `Tools~/` - helper scripts (Unity ignores this folder). `world_backdrops.py` and `world_objects.py` draw every picture
+  in `Slots/` (needs Pillow, numpy); running them overwrites those files. `world_objects.py` also draws the menu icon `gc26_timetraveler_icon.png` (256x256);
+  `traveler_light.py` puts the sunlight on her frames and draws her glow; `world_font.py` draws the typeface `gc26_timetraveler_font.ttf`.
 
 ## Как запустить / How to run
 
@@ -34,7 +36,9 @@ and restores the orientation on exit.
 
 ## Как играть / How to play
 
-**Menu**: Play (world map), Endless run (opens after the Age of Dinosaurs; always open in the editor), Exit.
+**Menu**: Continue, New game, Settings, Lobby. The shop, the mini-games and the endless run (opens after the Age of Dinosaurs; always open in the editor) are places on the world map.
+
+**Lobby** (menu, pause, game over, level results, match-3 results) goes back to the GC26 menu: rule 9.
 
 **World map**: hold a finger / the mouse where to walk, or WASD / arrows. Stand on a level node and press
 Play (or Enter). Levels open one after another; later timelines are locked behind the gate.
@@ -47,10 +51,10 @@ orange or blue pieces are solid only when he has the same colour.
 | Action | Touch | Keyboard |
 | --- | --- | --- |
 | Jump (again in the air = double jump) | Tap | Space / W |
-| Slide (hold to keep sliding) / fast fall in the air | Swipe down | S / Down |
+| Slide (0.6 s; stays down while under something; in the air = fast fall, then slide on landing) | Swipe down | S / Down |
 | Slow time (watch energy) | Swipe up | E / Shift |
 | Switch world (Past / Future) | Swipe left or right | Q |
-| Pause, then "To map" / "To menu" | II button (top right) | Esc / P |
+| Pause, then "To map" or "Lobby" | II button (top right) | Esc / P |
 
 Score sent to the GC26 menu: best endless distance in metres.
 
@@ -62,7 +66,7 @@ Score sent to the GC26 menu: best endless distance in metres.
 | 1-2 | 220 m | 7.5 -> 10.5 | steps, ledge, tall wall, combos |
 | 1-3 | 280 m | 8 -> 11.5 | world switch (bridges, walls, split) |
 | 1-4 | 340 m | 8.5 -> 12.5 | moving traps (blade, flyer, boulders, crusher) |
-| 1-5 | 420 m | 9 -> 13 | everything, denser, triple and mixed combos; **BOSS: T-Rex** (chase, then rhythm fight) |
+| 1-5 | 420 m | 9 -> 13 | everything, denser, triple and mixed combos; **BOSS: T-Rex** (chase, then a fight on three tiers) |
 | **The Age of Exploration** | | | opens after 1-5 |
 | 2-1 | 300 m | 8 -> 11 | islands, ship deck; more gaps, bridges, ledges |
 | 2-2 | 340 m | 8.5 -> 11.5 | |
@@ -92,16 +96,36 @@ run has a rhythm (burst - breather). The background has 3 parallax layers (art s
 - Progress from older builds (PlayerPrefs keys `gc26_timetraveler_*`) is moved into the file once.
 - The tests back up the real save file and put it back afterwards.
 
+## Shop and mini-games
+
+Both are on the map (walk there, press the button) and in the main menu.
+
+**Shop** (`TimetravelerShop`: prices and effects): upgrades for coins, kept in the save.
+
+| Upgrade | Levels (price) | Effect |
+| --- | --- | --- |
+| Time shield | 60, 150 | survive 1 / 2 obstacle hits per run (not pits) |
+| Coin magnet | 40, 90, 160 | coins within 3.5 / 5 / 7 units fly to you |
+| Watch spring | 40, 90, 160 | slow time lasts 4 / 5 / 6 s instead of 3 |
+| Brave heart | 80, 180 | 5 / 6 hearts against the T-Rex instead of 4 |
+
+**Match 3** (`Scripts/Minigame/`), one per timeline: Fossil dig, Treasure hunt, Workshop. 20 moves; drag a tile to a
+neighbour. 4 in a row cost no move, chains are worth more. Stars at 1000 / 1800 / 2600 points pay 5 / 12 / 25 coins.
+Tiles are drawn in code (`Match3Icons`); art slots `match_1_1` .. `match_3_5`.
+
 ## Boss: the T-Rex (end of 1-5)
 
 1. **Chase** (from 70 % of the level, also the checkpoint): the T-Rex runs right behind you, its jaws at the left
    edge of the screen. Only quick obstacles (rocks, gaps, logs); the camera shows a bit more behind you.
-2. **Cornered**: the arena ends at a cliff. You stop, turn round, the T-Rex roars.
-3. **Rhythm fight** at 120 BPM (generated drum loop, no audio files): notes slide to the ring on the beat.
-   TAP = tap / Space, DOWN = swipe down / S, SIDE = swipe sideways / Q. A hit (PERFECT within 0.06 s, GOOD within 0.15 s)
-   strikes the T-Rex; a miss or a wrong move costs a heart. 24 hits win, 5 misses lose. Losing restarts only the fight.
+2. **Tiers**: the obstacles end, the T-Rex rears up, and two endless decks begin above the ground: three tiers.
+3. **Fight on the run**: you keep running with the T-Rex at your heels. It strikes along whole tiers with its paws.
+   A red outline runs with you and fills up; when it is full the paw lands. TAP / Space = a tier up,
+   SWIPE DOWN / S = a tier down. The blows always aim at your tier; later at two tiers at once, but a tier next to
+   you is always safe. With every blow you dodge the next ones come faster and the run speeds up.
+   18 dodged blows win, 4 hits lose. Losing restarts only the fight.
+4. **Way out**: a portal as high as all three tiers appears ahead; she leaps into it by herself and the level is done.
 
-Code: `Scripts/Runner/RunnerBoss.cs` (chart, timing windows, music). Art slots: `boss_trex`, `boss_cliff`.
+Code: `Scripts/Runner/RunnerBoss.cs` (`WarnTime`, `RestTime`, `DoubleChance`, `RunSpeed` grow with `Rage`; music). Art slots: `boss_trex_0..5`, `boss_trex_open_0..5`, `boss_paw`.
 
 ## More obstacles
 

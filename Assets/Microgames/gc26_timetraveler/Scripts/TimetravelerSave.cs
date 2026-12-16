@@ -27,6 +27,13 @@ namespace GC26.Timetraveler
         }
 
         [Serializable]
+        class Counter
+        {
+            public string key;
+            public int value;
+        }
+
+        [Serializable]
         class Data
         {
             public int version = Version;
@@ -38,6 +45,7 @@ namespace GC26.Timetraveler
             public float mapX, mapY;
             public float playSeconds;
             public List<string> tutorialsSeen = new List<string>();
+            public List<Counter> counters = new List<Counter>();   // shop upgrades and mini-game records
             public string savedAt = "";
         }
 
@@ -49,7 +57,7 @@ namespace GC26.Timetraveler
         /// <summary>How many levels of the story are finished, in order (level N is open when N &lt;= this).</summary>
         public int LevelsDone => _data.levelsDone;
         /// <summary>Anything worth continuing (the menu shows "Continue" and asks before a new game).</summary>
-        public bool HasProgress => _data.levelsDone > 0 || _data.coins > 0 || _data.bestMeters > 0;
+        public bool HasProgress => _data.levelsDone > 0 || _data.coins > 0 || _data.bestMeters > 0 || _data.counters.Count > 0;
         /// <summary>Where the traveler last stood on the world map, if saved.</summary>
         public Vector2? MapPosition => _data.hasMapPosition ? new Vector2(_data.mapX, _data.mapY) : (Vector2?)null;
         public float PlaySeconds => _data.playSeconds;
@@ -72,6 +80,45 @@ namespace GC26.Timetraveler
             if (amount <= 0) return;
             _data.coins += amount;
             Write();
+        }
+
+        int Count(string key)
+        {
+            foreach (var c in _data.counters) if (c.key == key) return c.value;
+            return 0;
+        }
+
+        void SetCount(string key, int value)
+        {
+            _data.counters.RemoveAll(c => c.key == key);
+            _data.counters.Add(new Counter { key = key, value = value });
+        }
+
+        /// <summary>0 = not bought.</summary>
+        public int UpgradeLevel(TimetravelerUpgrade upgrade) => Mathf.Clamp(Count("upgrade_" + upgrade.Key), 0, upgrade.MaxLevel);
+
+        /// <summary>Buys the next level, if there is one and the coins are there.</summary>
+        public bool TryBuy(TimetravelerUpgrade upgrade)
+        {
+            var level = UpgradeLevel(upgrade);
+            if (level >= upgrade.MaxLevel || _data.coins < upgrade.Prices[level]) return false;
+            _data.coins -= upgrade.Prices[level];
+            SetCount("upgrade_" + upgrade.Key, level + 1);
+            Write();
+            TimetravelerLog.Info($"Bought {upgrade.Name} level {level + 1} ({Coins} coins left).");
+            return true;
+        }
+
+        /// <summary>Best match-3 score in a timeline.</summary>
+        public int Match3Best(int era) => Count("match3_" + era);
+
+        /// <returns>True if this is a new record.</returns>
+        public bool ReportMatch3(int era, int score)
+        {
+            if (score <= Match3Best(era)) return false;
+            SetCount("match3_" + era, score);
+            Write();
+            return true;
         }
 
         /// <returns>True if this is a new record.</returns>
@@ -174,6 +221,7 @@ namespace GC26.Timetraveler
                     var loaded = JsonUtility.FromJson<Data>(File.ReadAllText(_path));
                     if (loaded == null) throw new InvalidDataException("empty save file");
                     if (loaded.levelCoins == null) loaded.levelCoins = new List<LevelCoins>();
+                    if (loaded.counters == null) loaded.counters = new List<Counter>();
                     if (loaded.tutorialsSeen == null) loaded.tutorialsSeen = new List<string>();
                     _data = loaded;
                     TimetravelerLog.Info($"Save loaded: {Coins} coins, best {BestMeters} m, {LevelsDone} levels done (saved {SavedAt}).");

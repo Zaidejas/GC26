@@ -8,68 +8,59 @@ namespace GC26.Timetraveler
     /// <summary>
     /// The T-Rex boss at the end of 1-5, in two acts.
     /// CHASE: from the checkpoint on, the T-Rex runs right behind the traveler (its jaws at the left edge of the
-    /// screen) while she dodges quick obstacles. ARENA: she reaches a cliff, stops, turns round, and a rhythm fight
-    /// starts: plain squares pop up around the screen and fill up from the middle; tap a square the moment it is
-    /// full, on the beat of a generated drum loop. HOLD bars: tap the start on the beat and keep the finger down
-    /// until the bar has filled. Hits strike the T-Rex; a miss (or letting go of a bar too soon) lets it bite.
-    /// The fight clock follows the music actually playing, so what you see matches what you hear.
-    /// Bring its health to zero before it takes all your hearts. Losing restarts only the fight.
-    /// Mouse: click, or Z / X / Space with the cursor on the square.
-    /// Art slot: boss_trex (whole T-Rex facing right, feet at the bottom); until then a box-built T-Rex.
+    /// screen) while she dodges quick obstacles. FIGHT: the obstacles end, two endless decks begin above the ground
+    /// (three tiers in all) and she keeps running with the T-Rex at her heels. It strikes along whole tiers with its
+    /// paws; a red outline that runs with her shows where, and fills up until the blow lands. She jumps a tier up or drops a tier down to get out of the way.
+    /// Every dodged blow lets her hit back; being caught costs a heart. One tier next to her is always safe.
+    /// The more it is hurt, the faster it strikes and the faster the run gets.
+    /// Losing restarts only the fight.
+    /// Art slots: boss_trex_0..5 (run cycle facing right), boss_trex_open_0..5 (jaws open), boss_paw;
+    /// until then a box-built T-Rex.
     /// </summary>
     public class RunnerBoss : MonoBehaviour
     {
         public enum State { Waiting, Chase, Intro, Fight, Won, Lost }
-        public enum NoteKind { Circle, Slider }
+        enum Blow { Rest, Warn, Strike, Retract }
 
-        public class Note
-        {
-            public float Time;
-            public float EndTime;           // sliders: when the ball reaches the end
-            public NoteKind Kind;
-            public Vector2 Pos;             // 0..1 inside the playfield
-            public Vector2 EndPos;          // sliders
-            public bool Judged;
-            public bool Holding;            // slider pressed, being followed
-            public bool PerfectStart;
-        }
+        public const int MaxHealth = 18;       // dodged blows to win
+        public const int MaxHearts = 4;        // without the shop's extra hearts
+        public const int Tiers = RunnerTrack.ArenaTiers;
+        const float DangerHeight = 4f;         // fits between two tiers
+        const float ArenaLeft = -4.5f, ArenaRight = 3.5f;   // the part of the tiers a paw reaches, relative to her
+        const float IntroTime = 2.6f;
+        const float StrikeTime = 0.2f, RetractTime = 0.25f;
+        const float PawReach = 0.06f;          // seconds for the paw to shoot out
+        const float FightScale = 1.6f;         // the T-Rex looms as high as the top tier
+        const float ChaseDistance = 5.8f, FightDistance = 12f;
 
-        const float Bpm = 120f;
-        const float Step = 60f / Bpm / 2f;     // one eighth note = 0.25 s
-        const float LeadIn = 2f;               // a 4-beat count-in before the first note
-        const float HitWindow = 0.15f;
-        const float PerfectWindow = 0.06f;
-        const float Approach = 1.1f;           // seconds from a circle appearing to "tap now"
-        const float HoldReleaseGrace = 0.12f;  // HOLD bars: letting go this early still counts
-        const float IntroTime = 2.2f;
-        public const int MaxHealth = 22;
-        public const int MaxHearts = 6;
-
-        // The chart, one bar (8 eighth notes) per string: o circle, L slider (each - after it = one more step long),
-        // . rest. It gets busier as the fight goes on; the last four bars repeat until somebody wins.
-        static readonly string[] Chart =
-        {
-            "o...o...", "o...o...", "o...L-..", "o...o...",
-            "o.o.o...", "L---o...", "o...o.o.", "L-..L-..",
-            "o.o.o.o.", "L---L---", "o.o.L-..", "o.o.o.o.",
-        };
-        const int LoopFrom = 8, LoopTimes = 3;
+        // From the first blow (rage 0) to the last one (rage 1).
+        float Rage => 1f - Health / (float)MaxHealth;
+        float WarnTime => Mathf.Lerp(1.3f, 0.65f, Rage);
+        float RestTime => Mathf.Lerp(0.7f, 0.15f, Rage);
+        float DoubleChance => Mathf.Lerp(-0.25f, 0.9f, Rage);   // two tiers at once: not at the start
+        /// <summary>How fast she runs while the boss is in control.</summary>
+        public float RunSpeed => CurrentState == State.Lost ? 0f : Mathf.Lerp(13f, 17f, Rage);
 
         static readonly Color BossColor = new Color(0.27f, 0.47f, 0.27f);
         static readonly Color BossDark = new Color(0.18f, 0.33f, 0.19f);
         static readonly Color TapColor = new Color(1f, 0.82f, 0.25f);
-        static readonly Color NoteColor = new Color(1f, 0.82f, 0.3f);
+        static readonly Color DangerColor = new Color(1f, 0.12f, 0.1f);
 
         public State CurrentState { get; private set; } = State.Waiting;
         public int Health { get; private set; } = MaxHealth;
         public int Hearts { get; private set; } = MaxHearts;
-        /// <summary>Song clock of the fight in seconds (0 = first bar).</summary>
-        public float SongTime { get; private set; }
-        /// <summary>The fight has taken over the run (no running, no normal input).</summary>
+        /// <summary>From the shop. Counts from the next (re)start of the fight.</summary>
+        internal int ExtraHearts;
+        int StartHearts => MaxHearts + ExtraHearts;
+        /// <summary>The fight has taken over the run (its own speed; only jump and drop work).</summary>
         public bool InControl => CurrentState >= State.Intro;
         /// <summary>Where the camera should frame the traveler (0 left .. 1 right), or null for the normal framing.</summary>
-        public float? CameraAnchor => CurrentState == State.Chase ? 0.34f : InControl ? 0.78f : (float?)null;
+        public float? CameraAnchor => CurrentState == State.Chase ? 0.34f : CurrentState == State.Won && _stateTime > 0.9f ? 0.35f   // the T-Rex is down: look ahead, at the portal
+            : InControl ? 0.74f : (float?)null;
+        /// <summary>The T-Rex is down and she has left through the portal.</summary>
         public event Action Defeated;
+        /// <summary>She has just gone into the exit portal. For effects only.</summary>
+        public event Action WentThroughPortal;
 
         RunnerShapes _shapes;
         RunnerFx _fx;
@@ -79,15 +70,18 @@ namespace GC26.Timetraveler
         TravelerInput _input;
         RunnerTrack _track;
         TimetravelerSettings _settings;
-        /// <summary>The song time the player hears (settings: rhythm offset for phones whose sound comes late).</summary>
-        float HeardTime => SongTime - _settings.RhythmOffsetMs / 1000f;
 
         Transform _root;
         readonly List<SpriteRenderer> _parts = new List<SpriteRenderer>();
         readonly List<Color> _partColors = new List<Color>();
         Transform _jaw, _legA, _legB;
+        const int RunFrames = 6;
+        static readonly Vector2 FeetInFrame = new Vector2(118f, 4f) / 16f;   // from the picture's bottom left corner
+        Sprite[] _frames, _openFrames;    // null = box-built
+        SpriteRenderer _body;
         float _jawRestY;
         float _x, _y;                 // boss feet position
+        float _behind;                // how far its feet are behind her
         float _stateTime;
         float _recoil;                // pushed back when hit (units)
         float _lunge;                 // lunges forward when it bites
@@ -95,11 +89,23 @@ namespace GC26.Timetraveler
         float _stompTimer;
         float _roar;
 
-        readonly List<Note> _notes = new List<Note>();
+        // The three tiers: a red outline that fills up, and a paw, for each.
+        readonly GameObject[] _danger = new GameObject[Tiers];
+        readonly Transform[] _dangerFill = new Transform[Tiers];
+        readonly Transform[] _paw = new Transform[Tiers];
+        readonly bool[] _struck = new bool[Tiers];
+        Blow _blow;
+        float _blowTime;
+        bool _caught;
+
+        const float PortalAhead = 36f;   // about 2 s of running after the last blow
+        float _portalX;
+        bool _jumpedAtPortal;
+        float _goneTime = -1f;           // seconds since she went through (-1 = not yet)
+
         string _judgement = "";
         Color _judgementColor;
         float _judgementTime;
-        int _combo;
 
         AudioSource _music;
         AudioSource _sfx;
@@ -110,7 +116,7 @@ namespace GC26.Timetraveler
         {
             if (_music != null)
             {
-                _music.pitch = Time.timeScale;
+                _music.pitch = Time.timeScale * (1f + 0.35f * Rage);   // the music gets faster with the blows
                 _music.volume = _settings != null ? _settings.MusicVolume : 0.8f;
             }
         }
@@ -129,7 +135,7 @@ namespace GC26.Timetraveler
             _input = input;
             _track = track;
             BuildBody();
-            BuildChart();
+            BuildBlows();
             _music = gameObject.AddComponent<AudioSource>();
             _music.playOnAwake = false;
             _music.spatialBlend = 0f;
@@ -140,6 +146,7 @@ namespace GC26.Timetraveler
             _song = BuildSong();
 
             _hitClip = Blip(1320f, 0.07f, 0.35f);
+            _music.loop = true;
             _missClip = Blip(140f, 0.18f, 0.5f);
             ResetForRun();
         }
@@ -149,32 +156,35 @@ namespace GC26.Timetraveler
         {
             CurrentState = State.Waiting;
             _stateTime = 0f;
+            HideBlows();
+            _traveler.gameObject.SetActive(true);   // she is hidden after the portal
             Health = MaxHealth;
-            Hearts = MaxHearts;
+            Hearts = StartHearts;
             if (_music != null) _music.Stop();
             if (_root != null)
             {
                 _root.gameObject.SetActive(false);
                 _root.localRotation = Quaternion.identity;
+                _root.localScale = Vector3.one;
             }
-            if (_anim != null) _anim.FaceLeft = false;
         }
 
         void BuildBody()
         {
             _root = new GameObject("BossTRex").transform;
             _root.SetParent(transform, false);
-            var art = TimetravelerArt.Sprite(TimetravelerArt.Boss);
-            if (art != null)
+            _body = _shapes.Picture(_root, TimetravelerArt.Boss + "0", 0f, 0f, 4);
+            if (_body != null)
             {
-                var go = new GameObject("Art");
-                go.transform.SetParent(_root, false);
-                var sr = go.AddComponent<SpriteRenderer>();
-                sr.sprite = art;
-                sr.sharedMaterial = _shapes.Material;
-                sr.sortingOrder = 4;
-                go.transform.localPosition = new Vector3(-art.bounds.center.x, art.bounds.extents.y - art.bounds.center.y, 0f);
-                AddPart(sr);
+                _frames = new Sprite[RunFrames];
+                _openFrames = new Sprite[RunFrames];
+                for (var i = 0; i < RunFrames; i++)
+                {
+                    _frames[i] = TimetravelerArt.Sprite(TimetravelerArt.Boss + i);
+                    _openFrames[i] = TimetravelerArt.Sprite(TimetravelerArt.Boss + "open_" + i);
+                }
+                _body.transform.localPosition = -(Vector3)(FeetInFrame + (Vector2)_body.sprite.bounds.min);
+                AddPart(_body);
                 return;
             }
             // Box-built T-Rex facing right, feet at (0, 0): tail, body, neck, head, jaw, teeth, eye, arm, legs.
@@ -205,73 +215,57 @@ namespace GC26.Timetraveler
             _partColors.Add(sr.color);
         }
 
-        /// <summary>
-        /// Times from the chart. Positions: the 9 points of a 3 x 3 grid over the whole screen; each box lands at
-        /// least one grid step away from the last one (never on top of it). Bars run right across the screen.
-        /// </summary>
-        void BuildChart()
+        /// <summary>One warning outline and one paw per tier, hidden until needed.</summary>
+        void BuildBlows()
         {
-            _notes.Clear();
-            var bars = new List<string>(Chart);
-            for (var i = 0; i < LoopTimes; i++)
-                for (var b = LoopFrom; b < Chart.Length; b++) bars.Add(Chart[b]);
-            var rng = new System.Random(26);
-            var col = 1;
-            var row = 1;
-            for (var bar = 0; bar < bars.Count; bar++)
-                for (var s = 0; s < 8; s++)
+            const float w = ArenaRight - ArenaLeft, h = DangerHeight, line = 0.3f;
+            for (var i = 0; i < Tiers; i++)
+            {
+                // Origin: the left end of the tier, at its floor.
+                var danger = new GameObject("BossDanger" + i);
+                danger.transform.SetParent(transform, false);
+                _danger[i] = danger;
+                var fill = DangerColor;
+                fill.a = 0.35f;
+                _dangerFill[i] = _shapes.Visual(danger.transform, "Fill", new Vector2(w, h), fill, 1).transform;
+                Edge(danger.transform, new Vector2(w, line), new Vector2(w / 2f, line / 2f));
+                Edge(danger.transform, new Vector2(w, line), new Vector2(w / 2f, h - line / 2f));
+                Edge(danger.transform, new Vector2(line, h), new Vector2(line / 2f, h / 2f));
+                Edge(danger.transform, new Vector2(line, h), new Vector2(w - line / 2f, h / 2f));
+
+                // Origin: the tips of the claws. The arm goes back behind the T-Rex's body.
+                var paw = new GameObject("BossPaw" + i).transform;
+                paw.SetParent(transform, false);
+                _paw[i] = paw;
+                var art = _shapes.Picture(paw, TimetravelerArt.BossPaw, 0f, 0f, 5);
+                if (art != null)
                 {
-                    var c = bars[bar][s];
-                    if (c != 'o' && c != 'L') continue;
-                    var steps = 1;
-                    while (s + steps < 8 && bars[bar][s + steps] == '-') steps++;
-                    if (_notes.Count > 0)
-                    {
-                        // Another grid point, not next to the last one if it can be helped.
-                        int nc, nr;
-                        var tries = 0;
-                        do
-                        {
-                            nc = rng.Next(3);
-                            nr = rng.Next(3);
-                            tries++;
-                        } while ((Mathf.Abs(nc - col) + Mathf.Abs(nr - row) < 2) && tries < 20);
-                        col = nc;
-                        row = nr;
-                    }
-                    var time = (bar * 8 + s) * Step;
-                    var note = new Note
-                    {
-                        Time = time,
-                        EndTime = time,
-                        Kind = c == 'L' ? NoteKind.Slider : NoteKind.Circle,
-                        Pos = Grid(col, row),
-                    };
-                    note.EndPos = note.Pos;
-                    if (note.Kind == NoteKind.Slider)
-                    {
-                        // Right across the screen: from this edge to the other one, sideways or up/down.
-                        note.EndTime = time + steps * Step;
-                        var across = rng.NextDouble() < 0.6;
-                        if (across)
-                        {
-                            if (col == 1) col = 0;
-                            note.Pos = Grid(col, row);
-                            col = 2 - col;
-                        }
-                        else
-                        {
-                            if (row == 1) row = 0;
-                            note.Pos = Grid(col, row);
-                            row = 2 - row;
-                        }
-                        note.EndPos = Grid(col, row);
-                    }
-                    _notes.Add(note);
+                    art.transform.localPosition = new Vector3(-art.sprite.bounds.max.x, -art.sprite.bounds.min.y, 0f);
+                    continue;
                 }
+                Box(paw, "Arm", new Vector2(13f, 1.5f), new Vector2(-8.5f, 1.9f), BossDark, 3);
+                Box(paw, "Palm", new Vector2(2.2f, 2.8f), new Vector2(-1.9f, 1.9f), BossColor, 5);
+                for (var c = 0; c < 3; c++)
+                    Box(paw, "Claw", new Vector2(0.9f, 0.45f), new Vector2(-0.45f, 0.9f + c), new Color(0.95f, 0.95f, 0.88f), 5);
+            }
         }
 
-        static Vector2 Grid(int col, int row) => new Vector2(0.5f * col, 0.5f * row);
+        void Edge(Transform parent, Vector2 size, Vector2 at) => Box(parent, "Edge", size, at, DangerColor, 6);
+
+        void Box(Transform parent, string name, Vector2 size, Vector2 at, Color color, int order) =>
+            _shapes.Visual(parent, name, size, color, order).transform.localPosition = at;
+
+        void HideBlows()
+        {
+            _blow = Blow.Rest;
+            _blowTime = 0f;
+            for (var i = 0; i < Tiers; i++)
+            {
+                _struck[i] = false;
+                _danger[i].SetActive(false);
+                _paw[i].gameObject.SetActive(false);
+            }
+        }
 
         // ---------- per frame (called by the session) ----------
 
@@ -296,28 +290,34 @@ namespace GC26.Timetraveler
                     if (_traveler.IsDead) break;
                     // Right behind her: the jaws (front of the head, 4.4 units from the feet) about 1.4 units behind.
                     // (It charges in from off screen first.)
-                    _x = Mathf.Lerp(_x, tx - 5.8f + Mathf.Sin(_stateTime * 2.6f) * 0.7f, 1f - Mathf.Exp(-3f * dt));
+                    Follow(tx, ChaseDistance + Mathf.Sin(_stateTime * 2.6f) * 0.7f, dt);
                     if (_traveler.IsGrounded) _y = Mathf.Lerp(_y, Feet.y, 1f - Mathf.Exp(-8f * dt));
                     Stomp(dt);
-                    if (tx >= _track.ArenaX && _traveler.IsGrounded) StartIntro();
+                    if (tx >= _track.ArenaX) StartIntro();
                     break;
                 case State.Intro:
-                    // The T-Rex steps back and roars; she turns round to face it.
-                    _x = Mathf.Lerp(_x, tx - 9f, 1f - Mathf.Exp(-3f * dt));
+                    // The T-Rex drops back a little, rears up and roars. She can try the tiers already.
+                    Follow(tx, FightDistance, dt);
+                    _y = Mathf.Lerp(_y, _track.ArenaGroundY, 1f - Mathf.Exp(-8f * dt));
+                    _root.localScale = Vector3.one * Mathf.Lerp(1f, FightScale, _stateTime / 1.2f);
+                    Stomp(dt);
                     if (_stateTime >= IntroTime) StartFight();
                     break;
                 case State.Fight:
-                    SongTime += dt;
-                    SyncToMusic();
-                    Judge();
+                    Follow(tx, FightDistance + Mathf.Sin(_stateTime * 1.7f) * 0.5f, dt);
+                    Stomp(dt);
+                    TickBlow(dt);
                     if (Health <= 0) Win();
                     else if (Hearts <= 0) Lose();
                     break;
                 case State.Won:
-                    _root.localRotation = Quaternion.Euler(0f, 0f, Mathf.Lerp(0f, 80f, Mathf.Clamp01(_stateTime / 0.8f)));
+                    // It falls forwards, at her heels, and only then drops back out of view.
+                    _behind += RunSpeed * Mathf.Clamp01(_stateTime / 1.2f) * 0.8f * dt;
+                    _x = tx - _behind;
+                    _root.localRotation = Quaternion.Euler(0f, 0f, Mathf.Lerp(0f, -80f, Mathf.Clamp01(_stateTime / 0.8f)));
                     if (_stateTime > 0.4f && _stateTime - dt <= 0.4f)
                         _fx.Burst(new Vector2(_x, _y + 1f), 30, new Color(0.8f, 0.7f, 0.5f), new Vector2(0f, 5f), 10f, 0.5f, 0.9f);
-                    if (_stateTime >= 2f && _stateTime - dt < 2f) Defeated?.Invoke();
+                    TickExit(tx, dt);
                     break;
                 case State.Lost:
                     if (_stateTime > 1f && _input.AnyPressed) StartFight();
@@ -336,11 +336,19 @@ namespace GC26.Timetraveler
 
         Vector2 Feet => (Vector2)_traveler.transform.position - new Vector2(0f, _traveler.ColliderHeight / 2f);
 
+        /// <summary>Keeps pace with her, easing to the given distance.</summary>
+        void Follow(float travelerX, float distance, float dt)
+        {
+            _behind = Mathf.Lerp(_behind, distance, 1f - Mathf.Exp(-3f * dt));
+            _x = travelerX - _behind;
+        }
+
         void StartChase()
         {
             CurrentState = State.Chase;
             _stateTime = 0f;
-            _x = _traveler.transform.position.x - 12f;
+            _behind = 12f;
+            _x = _traveler.transform.position.x - _behind;
             _y = Feet.y;
             _roar = 1.6f;
             _root.gameObject.SetActive(true);
@@ -353,11 +361,9 @@ namespace GC26.Timetraveler
         {
             CurrentState = State.Intro;
             _stateTime = 0f;
-            _traveler.Halt();
-            if (_anim != null) _anim.FaceLeft = true;
             _roar = IntroTime;
             _follow.Shake(0.4f, 0.5f);
-            TimetravelerLog.Info("Boss fight: the traveler is cornered.", this);
+            TimetravelerLog.Info("Boss fight: the tiers begin.", this);
         }
 
         void StartFight()
@@ -365,19 +371,11 @@ namespace GC26.Timetraveler
             CurrentState = State.Fight;
             _stateTime = 0f;
             Health = MaxHealth;
-            Hearts = MaxHearts;
-            _combo = 0;
+            Hearts = StartHearts;
             _judgement = "";
-            SongTime = -LeadIn;
-            foreach (var n in _notes)
-            {
-                n.Judged = false;
-                n.Holding = false;
-            }
-            _effects.Clear();
-            _pointerWasDown = true;   // a finger still down from the intro does not count as a tap
+            HideBlows();
             _root.localRotation = Quaternion.identity;
-            if (_anim != null) _anim.PlayPose(TravelerAnimator.Pose.Attack, 0f);
+            if (_anim != null) _anim.PlayPose(TravelerAnimator.Pose.Attack, 0f);   // ends the beaten pose
             if (_music != null && _song != null)
             {
                 _music.clip = _song;
@@ -392,162 +390,170 @@ namespace GC26.Timetraveler
             CurrentState = State.Won;
             _stateTime = 0f;
             _roar = 0f;
+            HideBlows();
             if (_music != null) _music.Stop();
-            _follow.Shake(0.5f, 0.6f);
+            _follow.Shake(1f, 0.7f);
             Say("T-REX DEFEATED!", TapColor, 3f);
+            _portalX = _traveler.transform.position.x + PortalAhead;
+            _jumpedAtPortal = false;
+            _goneTime = -1f;
+            _track.BuildExitPortal(_portalX);
             TimetravelerLog.Info($"Boss defeated ({Hearts} hearts left).", this);
+        }
+
+        /// <summary>After the win: she runs to the portal, leaps into it and is gone; then the level is done.</summary>
+        void TickExit(float travelerX, float dt)
+        {
+            if (_goneTime >= 0f)
+            {
+                _goneTime += dt;
+                if (_goneTime >= 0.7f && _goneTime - dt < 0.7f) Defeated?.Invoke();
+                return;
+            }
+            if (!_jumpedAtPortal && travelerX >= _portalX - 5f)
+            {
+                _jumpedAtPortal = true;
+                _traveler.JumpNow();
+            }
+            if (travelerX < _portalX + 1.5f) return;
+            _goneTime = 0f;
+            var purple = new Color(0.7f, 0.4f, 1f);
+            _fx.Burst(_traveler.transform.position, 40, purple, Vector2.zero, 12f, 0.5f, 0.7f, falls: false);
+            _fx.Burst(_traveler.transform.position, 12, Color.white, Vector2.zero, 7f, 0.35f, 0.5f, falls: false);
+            _follow.Shake(0.8f, 0.4f);
+            _traveler.gameObject.SetActive(false);
+            WentThroughPortal?.Invoke();
         }
 
         void Lose()
         {
             CurrentState = State.Lost;
             _stateTime = 0f;
+            HideBlows();
             if (_music != null) _music.Stop();
             if (_anim != null) _anim.PlayPose(TravelerAnimator.Pose.Hurt, 999f);
             TimetravelerLog.Info($"Boss fight lost (boss health {Health}).", this);
         }
 
-        // ---------- the rhythm part ----------
+        // ---------- the blows ----------
 
-        /// <summary>
-        /// Keeps the fight clock on the music that is really playing (the audio runs on its own clock and starts
-        /// a little late): small drift is eased out, big drift is snapped. Without audio (tests) the frame clock runs alone.
-        /// </summary>
-        void SyncToMusic()
+        /// <summary>Floor height of a tier: 0 = the ground, 1 and 2 = the decks.</summary>
+        float TierY(int tier) => _track.ArenaGroundY + tier * RunnerTrack.ArenaTierHeight;
+
+        /// <summary>The tier she is on (in the air: the one below her).</summary>
+        internal int TravelerTier =>
+            Mathf.Clamp(Mathf.FloorToInt((Feet.y - _track.ArenaGroundY + 0.5f) / RunnerTrack.ArenaTierHeight), 0, Tiers - 1);
+
+        /// <summary>A blow is announced or landing on this tier.</summary>
+        internal bool Threatens(int tier) => CurrentState == State.Fight && _struck[tier] && _blow != Blow.Retract;
+
+        void TickBlow(float dt)
         {
-            if (_music == null || !_music.isPlaying || _music.clip != _song || _song == null) return;
-            var heard = _music.timeSamples / (float)_song.frequency - LeadIn;
-            var drift = heard - SongTime;
-            if (Mathf.Abs(drift) > 0.08f) SongTime = heard;
-            else SongTime += drift * 0.15f;
-        }
-
-        /// <summary>Tests: a stand-in for the finger (down, position in GUI pixels). Null = the real pointer.</summary>
-        internal Func<(bool down, Vector2 pos)> ScriptedPointer;
-        bool _pointerWasDown;
-        readonly List<(Vector2 pos, float time, Color color, string text)> _effects = new List<(Vector2, float, Color, string)>();
-
-        /// <summary>Finger / mouse (or Z, X, Space with the mouse) this frame: held, newly pressed, where.</summary>
-        void ReadPointer(out bool down, out bool pressed, out Vector2 pos)
-        {
-            if (ScriptedPointer != null)
+            _blowTime += dt;
+            switch (_blow)
             {
-                var f = ScriptedPointer();
-                down = f.down;
-                pos = f.pos;
-                pressed = down && !_pointerWasDown;
-                _pointerWasDown = down;
-                return;
-            }
-            down = pressed = false;
-            pos = default;
-            var pointer = Pointer.current;
-            if (pointer != null)
-            {
-                var raw = pointer.position.ReadValue();
-                pos = TimetravelerUi.ToGui(raw);
-                down = pointer.press.isPressed;
-                pressed = pointer.press.wasPressedThisFrame && !_input.IgnoreRect.Contains(raw);   // not the pause button
-            }
-            var kb = Keyboard.current;
-            if (kb != null)
-            {
-                down |= kb.zKey.isPressed || kb.xKey.isPressed || kb.spaceKey.isPressed;
-                pressed |= kb.zKey.wasPressedThisFrame || kb.xKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame;
-            }
-        }
-
-        void Judge()
-        {
-            ReadPointer(out var down, out var pressed, out var pos);
-            var now = HeardTime;
-            var radius = CircleRadius;
-
-            if (pressed)
-            {
-                // The earliest open note in its window that the tap actually lands on.
-                foreach (var n in _notes)
-                {
-                    if (n.Judged || n.Holding) continue;
-                    if (n.Time - now > HitWindow) break;
-                    if (Mathf.Abs(n.Time - now) > HitWindow) continue;
-                    var d = pos - ToScreen(n.Pos);
-                    if (Mathf.Abs(d.x) > radius * 1.3f || Mathf.Abs(d.y) > radius * 1.3f) continue;
-                    var perfect = Mathf.Abs(n.Time - now) <= PerfectWindow;
-                    if (n.Kind == NoteKind.Circle)
+                case Blow.Rest:
+                    if (_blowTime >= RestTime && _traveler.IsGrounded) Aim();   // never while she is between two tiers
+                    break;
+                case Blow.Warn:
+                    if (_blowTime >= WarnTime)
                     {
-                        n.Judged = true;
-                        Hit(n, perfect, ToScreen(n.Pos));
-                    }
-                    else
-                    {
-                        n.Holding = true;
-                        n.PerfectStart = perfect;
-                        _effects.Add((ToScreen(n.Pos), 0f, NoteColor, ""));
-                        if (_sfx != null && _hitClip != null) _sfx.PlayOneShot(_hitClip, 0.4f * _settings.SoundVolume);
+                        SetBlow(Blow.Strike);
+                        _lunge = 1f;
+                        _follow.Shake(0.55f, 0.25f);
                     }
                     break;
-                }
+                case Blow.Strike:
+                    if (!_caught && Catches()) { _caught = true; Hurt(); }
+                    if (_blowTime >= StrikeTime)
+                    {
+                        SetBlow(Blow.Retract);
+                        if (!_caught) HitBack();
+                    }
+                    break;
+                case Blow.Retract:
+                    if (_blowTime >= RetractTime) HideBlows();
+                    break;
             }
+            DrawBlow();
+        }
 
-            foreach (var n in _notes)
+        void SetBlow(Blow blow)
+        {
+            _blow = blow;
+            _blowTime = 0f;
+        }
+
+        /// <summary>Always her own tier, so standing still never works; later a second one, leaving a safe tier next to her.</summary>
+        void Aim()
+        {
+            var hers = TravelerTier;
+            for (var i = 0; i < Tiers; i++) _struck[i] = i == hers;
+            if (UnityEngine.Random.value < DoubleChance)
             {
-                if (n.Time - now > HitWindow) break;
-                if (n.Judged) continue;
-                if (n.Holding)
-                {
-                    // HOLD: just keep the finger (or key) down until the bar is full; no need to move.
-                    // Letting go a moment before the end still counts.
-                    if (now >= n.EndTime || (!down && now >= n.EndTime - HoldReleaseGrace))
-                    {
-                        n.Holding = false;
-                        n.Judged = true;
-                        Hit(n, n.PerfectStart, ToScreen(n.EndPos));
-                    }
-                    else if (!down)
-                    {
-                        n.Holding = false;
-                        n.Judged = true;
-                        Miss("LET GO TOO SOON", ToScreen(SliderBall(n, now)));
-                    }
-                }
-                else if (now - n.Time > HitWindow)
-                {
-                    n.Judged = true;
-                    Miss("MISS", ToScreen(n.Pos));
-                }
+                var safe = hers == 1 ? (UnityEngine.Random.value < 0.5f ? 0 : 2) : 1;
+                for (var i = 0; i < Tiers; i++) _struck[i] = i != safe;
+            }
+            _caught = false;
+            SetBlow(Blow.Warn);
+        }
+
+        bool Catches()
+        {
+            var body = _traveler.BodyBounds;
+            for (var i = 0; i < Tiers; i++)
+                // A little smaller than the outline: a near miss is a miss.
+                if (_struck[i] && body.min.y < TierY(i) + DangerHeight - 0.4f && body.max.y > TierY(i) + 0.4f) return true;
+            return false;
+        }
+
+        void DrawBlow()
+        {
+            for (var i = 0; i < Tiers; i++)
+            {
+                var on = _struck[i];
+                _danger[i].SetActive(on && (_blow == Blow.Warn || _blow == Blow.Strike));
+                _paw[i].gameObject.SetActive(on);
+                if (!on) continue;
+                const float w = ArenaRight - ArenaLeft;
+                var left = _traveler.transform.position.x + ArenaLeft;
+                _danger[i].transform.position = new Vector3(left, TierY(i), 0f);
+                // The fill grows from the T-Rex's side; full = the blow lands.
+                var full = _blow == Blow.Warn ? Mathf.Clamp01(_blowTime / WarnTime) : 1f;
+                _dangerFill[i].localScale = new Vector3(w * full, DangerHeight, 1f);
+                _dangerFill[i].localPosition = new Vector3(w * full / 2f, DangerHeight / 2f, 0f);
+
+                float reach;                   // 0 = drawn back at the tier's end, 1 = all the way across
+                if (_blow == Blow.Warn) reach = -0.08f * full + Mathf.Sin(Time.time * 40f) * 0.015f * full;
+                else if (_blow == Blow.Strike) reach = Mathf.Clamp01(_blowTime / PawReach);
+                else reach = 1f - Mathf.Clamp01(_blowTime / RetractTime);
+                _paw[i].position = new Vector3(left + w * reach, TierY(i), 0f);
             }
         }
 
-        void Hit(Note note, bool perfect, Vector2 at)
+        /// <summary>The blow missed her: she strikes back with a burst of time energy.</summary>
+        void HitBack()
         {
             Health = Mathf.Max(0, Health - 1);
-            _combo++;
-            _recoil = perfect ? 1f : 0.6f;
-            _flash = 0.1f;
-            var color = NoteColor;
-            _effects.Add((at, 0f, color, perfect ? "PERFECT" : "GOOD"));
-            if (_anim != null)
-                _anim.PlayPose(_combo % 2 == 0 ? TravelerAnimator.Pose.Attack : TravelerAnimator.Pose.Dodge, 0.22f);
-            // A burst of time energy flies from her to the T-Rex's head.
+            _recoil = 0.8f;
+            _flash = 0.12f;
+            Say("DODGED!", TapColor, 0.5f);
+            if (_anim != null) _anim.PlayPose(TravelerAnimator.Pose.Attack, 0.22f);
             var from = (Vector2)_traveler.transform.position;
             var head = HeadPosition;
-            _fx.Burst(from, 6, color, (head - from).normalized * 14f, 2f, 0.3f, 0.3f, falls: false);
-            _fx.Burst(head, perfect ? 14 : 8, color, Vector2.zero, 7f, 0.35f, 0.4f, falls: false);
-            _follow.Shake(perfect ? 0.12f : 0.06f, 0.08f);
-            if (_sfx != null && _hitClip != null) _sfx.PlayOneShot(_hitClip, (perfect ? 0.9f : 0.6f) * _settings.SoundVolume);
+            _fx.Burst(from, 8, TapColor, (head - from).normalized * 14f, 2f, 0.3f, 0.3f, falls: false);
+            _fx.Burst(head, 14, TapColor, Vector2.zero, 7f, 0.35f, 0.4f, falls: false);
+            if (_sfx != null && _hitClip != null) _sfx.PlayOneShot(_hitClip, 0.8f * _settings.SoundVolume);
         }
 
-        void Miss(string text, Vector2 at)
+        void Hurt()
         {
-            Hearts = Mathf.Max(0, Hearts - 1);
-            _combo = 0;
-            _lunge = 1.6f;
-            _effects.Add((at, 0f, new Color(1f, 0.35f, 0.3f), "X"));
-            Say(text, new Color(1f, 0.4f, 0.35f), 0.5f);
+            if (!_traveler.Invulnerable) Hearts = Mathf.Max(0, Hearts - 1);
+            _roar = 0.5f;
+            Say("OUCH!", new Color(1f, 0.4f, 0.35f), 0.6f);
             if (_anim != null) _anim.PlayPose(TravelerAnimator.Pose.Hurt, 0.3f);
-            _fx.Burst(_traveler.transform.position, 8, RunnerShapes.HazardColor, new Vector2(3f, 3f), 5f, 0.3f, 0.4f);
-            _follow.Shake(0.3f, 0.18f);
+            _fx.Burst(_traveler.transform.position, 12, RunnerShapes.HazardColor, new Vector2(3f, 3f), 5f, 0.3f, 0.4f);
+            _follow.Shake(0.95f, 0.4f);
             if (_sfx != null && _missClip != null) _sfx.PlayOneShot(_missClip, 0.8f * _settings.SoundVolume);
         }
 
@@ -558,91 +564,52 @@ namespace GC26.Timetraveler
             _judgementTime = seconds;
         }
 
-        /// <summary>Where a slider's ball is at a song time (0..1 playfield coordinates).</summary>
-        internal Vector2 SliderBall(Note n, float time)
-        {
-            if (n.Kind != NoteKind.Slider || n.EndTime <= n.Time) return n.Pos;
-            return Vector2.Lerp(n.Pos, n.EndPos, Mathf.Clamp01((time - n.Time) / (n.EndTime - n.Time)));
-        }
-
-        // Playfield: nearly the whole screen (under the top bar and the boss health, above the bottom edge).
-        // Grid points are the box centres, so the boxes reach almost to the edges.
-        Rect Playfield
-        {
-            get
-            {
-                var unit = Screen.height / 40f;
-                var safe = Screen.safeArea;
-                var top = Screen.height - safe.yMax;
-                var half = CircleRadius;
-                var y0 = top + unit * 9f + half;
-                var y1 = Screen.height - safe.y - unit * 2f - half;
-                return new Rect(safe.x + unit * 0.6f + half, y0, safe.width - unit * 1.2f - half * 2f, y1 - y0);
-            }
-        }
-
-        /// <summary>Half the size of a box, in pixels: big enough for a thumb, small enough for 3 across.</summary>
-        float CircleRadius
-        {
-            get
-            {
-                var unit = Screen.height / 40f;
-                return Mathf.Min(unit * 3f, Screen.safeArea.width / 7f);
-            }
-        }
-
-        /// <summary>Playfield position (0..1) to GUI pixels.</summary>
-        internal Vector2 ToScreen(Vector2 p)
-        {
-            var f = Playfield;
-            return new Vector2(f.x + p.x * f.width, f.y + p.y * f.height);
-        }
-
         /// <summary>Dev hotkey (F12): the T-Rex falls now (in the fight).</summary>
         internal void DevWin()
         {
             if (CurrentState == State.Fight || CurrentState == State.Intro) Win();
         }
 
-        /// <summary>Tests: the next note still to be played (or being held), or null.</summary>
-        internal Note NextNote()
-        {
-            foreach (var n in _notes) if (!n.Judged) return n;
-            return null;
-        }
-
-        /// <summary>Tests: the song time the judging uses (with the player's rhythm offset).</summary>
-        internal float JudgeTime => HeardTime;
-
         // ---------- look ----------
 
-        Vector2 HeadPosition => new Vector2(_x + 3f - _recoil + _lunge, _y + 7f);
+        Vector2 HeadPosition => _root.TransformPoint(new Vector3(3f, 7f, 0f));
 
         void Stomp(float dt)
         {
             _stompTimer -= dt;
             if (_stompTimer > 0f) return;
-            _stompTimer = 0.6f;
-            _follow.Shake(0.03f, 0.06f);
-            _fx.Burst(new Vector2(_x, _y + 0.1f), 3, new Color(0.78f, 0.68f, 0.52f, 0.9f), new Vector2(-2f, 2f), 1.5f, 0.35f, 0.4f);
+            // Every step shakes the ground; heavier and quicker in the fight.
+            var fight = InControl;
+            _stompTimer = fight ? Mathf.Lerp(0.45f, 0.28f, Rage) : 0.5f;
+            _follow.Shake(fight ? 0.14f : 0.07f, 0.1f);
+            _fx.Burst(new Vector2(_x + 2f, _y + 0.1f), fight ? 6 : 3, new Color(0.78f, 0.68f, 0.52f, 0.9f), new Vector2(2f, 4f), 2.5f, 0.45f, 0.5f);
         }
 
         void Animate()
         {
             if (_root == null || !_root.gameObject.activeSelf) return;
-            _root.position = new Vector3(_x - _recoil + _lunge, _y, 0f);
-            // Running legs in the chase, jaw chomping when it roars or bites.
-            var running = CurrentState == State.Chase;
-            var t = Time.time * 9f;
+            // Running legs and a bouncing body, jaw chomping when it roars or bites.
+            var running = CurrentState >= State.Chase && CurrentState <= State.Fight && !_traveler.IsDead;
+            var t = Time.time * (9f + 5f * Rage);
+            var open = _roar > 0f || _lunge > 0.2f;
+            if (_frames != null)
+            {
+                var frame = running ? (int)Mathf.Repeat(Time.time * (13f + 7f * Rage), RunFrames) : 0;
+                _body.sprite = (open || CurrentState == State.Won ? _openFrames : _frames)[frame];
+            }
+            var bounce = running && _frames == null ? Mathf.Abs(Mathf.Sin(t)) * 0.35f : 0f;
+            // Fallen over, it lies on the ground instead of sinking into it (it turns round its feet).
+            var lying = CurrentState == State.Won ? Mathf.Clamp01(_stateTime / 0.8f) * 4.2f * _root.localScale.y : 0f;
+            _root.position = new Vector3(_x - _recoil + _lunge, _y + bounce + lying, 0f);
             if (_legA != null) _legA.localPosition = new Vector3(-1.9f + (running ? Mathf.Sin(t) * 0.5f : 0f), 1.3f + (running ? Mathf.Max(0f, Mathf.Sin(t)) * 0.4f : 0f), 0f);
             if (_legB != null) _legB.localPosition = new Vector3(0.3f - (running ? Mathf.Sin(t) * 0.5f : 0f), 1.3f + (running ? Mathf.Max(0f, -Mathf.Sin(t)) * 0.4f : 0f), 0f);
             if (_jaw != null)
             {
-                var open = _roar > 0f || _lunge > 0.2f ? 0.5f + 0.5f * Mathf.Abs(Mathf.Sin(Time.time * 14f)) : 0f;
-                _jaw.localPosition = new Vector3(_jaw.localPosition.x, _jawRestY - open * 0.9f, 0f);
+                var drop = open ? 0.5f + 0.5f * Mathf.Abs(Mathf.Sin(Time.time * 14f)) : 0f;
+                _jaw.localPosition = new Vector3(_jaw.localPosition.x, _jawRestY - drop * 0.9f, 0f);
             }
             for (var i = 0; i < _parts.Count; i++)
-                _parts[i].color = _flash > 0f ? Color.white : _partColors[i];
+                _parts[i].color = _flash > 0f ? (_frames != null ? new Color(1f, 0.5f, 0.45f) : Color.white) : _partColors[i];   // a picture cannot get whiter
         }
 
         // ---------- screen ----------
@@ -657,7 +624,7 @@ namespace GC26.Timetraveler
             var top = Screen.height - safe.yMax;
             if (_style == null)
             {
-                _style = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
+                _style = new GUIStyle(TimetravelerUi.Label) { alignment = TextAnchor.MiddleCenter };
                 _small = new GUIStyle(_style);
             }
             _style.fontSize = Mathf.RoundToInt(unit * 1.4f);
@@ -675,23 +642,17 @@ namespace GC26.Timetraveler
             Label(new Rect(safe.x + unit * 0.5f, y - unit * 0.2f, unit * 4f, unit * 1.5f), "T-REX", small, Color.white);
             Fill(barRect, new Color(0f, 0f, 0f, 0.55f));
             Fill(new Rect(barRect.x, barRect.y, barRect.width * Health / MaxHealth, barRect.height), new Color(0.85f, 0.25f, 0.2f));
-            for (var i = 0; i < MaxHearts; i++)
-                Fill(new Rect(safe.x + unit * (0.6f + i * 1.3f), y + unit * 1.6f, unit, unit),
-                    i < Hearts ? new Color(1f, 0.35f, 0.45f) : new Color(0.3f, 0.3f, 0.3f, 0.7f));
-            if (_combo >= 4)
-                Label(new Rect(safe.xMax - unit * 8f, y + unit * 1.3f, unit * 7.5f, unit * 1.5f), $"COMBO x{_combo}", small, TapColor);
-
+            for (var i = 0; i < StartHearts; i++)
+                TimetravelerUi.Icon(new Rect(safe.x + unit * (0.5f + i * 1.4f), y + unit * 1.5f, unit * 1.3f, unit * 1.3f),
+                    TimetravelerArt.UiHeart, new Color(1f, 0.35f, 0.45f), lit: i < Hearts);
             if (CurrentState == State.Intro)
             {
+                Fill(new Rect(safe.x, Screen.height * 0.3f, safe.width, unit * 6.2f), new Color(0f, 0f, 0f, 0.65f));
                 Label(new Rect(0, Screen.height * 0.3f, Screen.width, unit * 2.5f), "FIGHT!", style, TapColor);
                 var touch = Touchscreen.current != null || Application.isMobilePlatform;
-                Label(new Rect(safe.x, Screen.height * 0.3f + unit * 2.5f, safe.width, unit * 3f),
-                    touch ? "Tap the box when it is full.\nHOLD: keep your finger down until the bar fills."
-                          : "Click the box when it is full (or Z / X).\nHOLD: keep it pressed until the bar fills.",
-                    small, Color.white);
+                Label(new Rect(safe.x, Screen.height * 0.3f + unit * 2.5f, safe.width, unit * 3.5f),
+                    "Avoid red boxes!\n" + (touch ? "Tap: up   Swipe: down" : "Space: up   S: down"), style, Color.white);
             }
-
-            if (CurrentState == State.Fight) DrawPlayfield(unit, small);
 
             if (_judgementTime > 0f && !string.IsNullOrEmpty(_judgement))
                 Label(new Rect(0, Screen.height * 0.36f, Screen.width, unit * 2.5f), _judgement, style,
@@ -703,104 +664,6 @@ namespace GC26.Timetraveler
                 if (_stateTime > 1f)
                     Label(new Rect(0, Screen.height * 0.3f + unit * 2.6f, Screen.width, unit * 2f), "Tap to fight again", style, Color.white);
             }
-        }
-
-        /// <summary>
-        /// Only two boxes at a time: the one to hit now (big, bright, "TAP" / "HOLD") and a faint outline of the next,
-        /// linked by a thin line. The scene behind is dimmed so they stand out.
-        /// </summary>
-        void DrawPlayfield(float unit, GUIStyle small)
-        {
-            var now = HeardTime;
-            var r = CircleRadius;
-            Fill(new Rect(0, 0, Screen.width, Screen.height), new Color(0f, 0f, 0f, 0.35f));
-
-            Note current = null, next = null;
-            foreach (var n in _notes)
-            {
-                if (n.Judged) continue;
-                if (current == null) current = n;
-                else { next = n; break; }
-            }
-
-            if (next != null && current != null && next.Time - now < Approach + 0.6f)
-            {
-                var a = ToScreen(current.Kind == NoteKind.Slider ? current.EndPos : current.Pos);
-                var b = ToScreen(next.Pos);
-                Line(a, b, new Color(1f, 1f, 1f, 0.25f));
-                DrawBox(next, now, r * 0.75f, false, small);
-            }
-            if (current != null && current.Time - now < Approach + 0.6f) DrawBox(current, now, r, true, small);
-
-            // Hit marks: a growing frame and the grade, fading out.
-            for (var i = _effects.Count - 1; i >= 0; i--)
-            {
-                var fx = _effects[i];
-                fx.time += Time.deltaTime;
-                if (fx.time > 0.4f) { _effects.RemoveAt(i); continue; }
-                _effects[i] = fx;
-                var alpha = 1f - fx.time / 0.4f;
-                var col = new Color(fx.color.r, fx.color.g, fx.color.b, alpha);
-                Frame(Square(fx.pos, r * (1f + fx.time * 1.5f)), col, 4f);
-                if (!string.IsNullOrEmpty(fx.text))
-                    Label(new Rect(fx.pos.x - r * 2f, fx.pos.y - r * 1.9f, r * 4f, r), fx.text, _style, col);
-            }
-        }
-
-        void DrawBox(Note n, float now, float r, bool active, GUIStyle small)
-        {
-            var c = ToScreen(n.Pos);
-            var white = new Color(1f, 1f, 1f, active ? 1f : 0.45f);
-            if (n.Kind == NoteKind.Slider)
-            {
-                var e = ToScreen(n.EndPos);
-                var bar = Rect.MinMaxRect(Mathf.Min(c.x, e.x) - r, Mathf.Min(c.y, e.y) - r, Mathf.Max(c.x, e.x) + r, Mathf.Max(c.y, e.y) + r);
-                Fill(bar, new Color(0f, 0f, 0f, active ? 0.55f : 0.25f));
-                Frame(bar, white, active ? 4f : 2f);
-                Line(c, e, new Color(NoteColor.r, NoteColor.g, NoteColor.b, active ? 0.8f : 0.3f), 6f);
-                if (active && n.Holding)
-                {
-                    // The bar fills up from the start while it is held.
-                    var tip = ToScreen(SliderBall(n, now));
-                    var done = Rect.MinMaxRect(Mathf.Min(c.x, tip.x) - r, Mathf.Min(c.y, tip.y) - r, Mathf.Max(c.x, tip.x) + r, Mathf.Max(c.y, tip.y) + r);
-                    Fill(done, NoteColor);
-                    Frame(bar, Color.white, 4f);
-                    Label(Square(c, r), "HOLD", _style, Color.black);
-                    return;
-                }
-            }
-            if (!active)
-            {
-                Frame(Square(c, r), white, 2f);
-                Label(Square(c, r), "next", small, white);
-                return;
-            }
-            // Fills from the middle; full = now.
-            var fill = 1f - Mathf.Clamp01((n.Time - now) / Approach);
-            Fill(Square(c, r), new Color(0f, 0f, 0f, 0.7f));
-            Fill(Square(c, r * fill), NoteColor);
-            Frame(Square(c, r), Color.white, 5f);
-            Label(Square(c, r), n.Kind == NoteKind.Slider ? "HOLD" : "TAP", _style, fill > 0.6f ? Color.black : Color.white);
-        }
-
-        static void Line(Vector2 a, Vector2 b, Color color, float width = 3f)
-        {
-            var steps = Mathf.Max(1, Mathf.CeilToInt(Vector2.Distance(a, b) / 6f));
-            for (var i = 0; i <= steps; i++)
-            {
-                var p = Vector2.Lerp(a, b, i / (float)steps);
-                Fill(new Rect(p.x - width / 2f, p.y - width / 2f, width, width), color);
-            }
-        }
-
-        static Rect Square(Vector2 centre, float half) => new Rect(centre.x - half, centre.y - half, half * 2f, half * 2f);
-
-        static void Frame(Rect r, Color c, float w)
-        {
-            Fill(new Rect(r.x, r.y, r.width, w), c);
-            Fill(new Rect(r.x, r.yMax - w, r.width, w), c);
-            Fill(new Rect(r.x, r.y, w, r.height), c);
-            Fill(new Rect(r.xMax - w, r.y, w, r.height), c);
         }
 
         static void Fill(Rect r, Color c)
@@ -825,33 +688,21 @@ namespace GC26.Timetraveler
 
         const int Rate = 22050;
 
-        /// <summary>Count-in, then drums and a bass line at 120 BPM, with a soft pluck on every note of the chart.</summary>
-        AudioClip BuildSong()
+        /// <summary>Eight bars of drums and a bass line at 120 BPM, looped: just background music.</summary>
+        static AudioClip BuildSong()
         {
-            var lastNote = _notes.Count > 0 ? _notes[_notes.Count - 1].Time : 0f;
-            var length = LeadIn + lastNote + 2f;
-            var data = new float[Mathf.CeilToInt(length * Rate)];
+            const float step = 0.25f;      // an eighth note
+            const int steps = 64;
+            var data = new float[(int)(steps * step * Rate)];
             var rng = new System.Random(5);
             float[] roots = { 110f, 87.31f, 130.81f, 98f };   // A, F, C, G
-
-            for (var i = 0; i < 4; i++) Click(data, i * Step * 2f, 1760f, 0.05f, 0.35f);   // count-in
-            var steps = Mathf.FloorToInt((lastNote + 2f) / Step);
             for (var s = 0; s < steps; s++)
             {
-                var t = LeadIn + s * Step;
+                var t = s * step;
                 if (s % 2 == 0) Kick(data, t);
                 if (s % 4 == 2) Noise(data, t, 0.12f, 0.35f, rng);   // snare on 2 and 4
                 Noise(data, t, 0.03f, 0.12f, rng);                   // hi-hat
-                if (s % 2 == 0)
-                {
-                    var root = roots[(s / 8) % roots.Length];
-                    Square(data, t, root, Step * 1.6f, 0.16f);
-                }
-            }
-            foreach (var n in _notes)
-            {
-                Click(data, LeadIn + n.Time, n.Kind == NoteKind.Slider ? 659.25f : 880f, 0.12f, 0.18f);
-                if (n.Kind == NoteKind.Slider) Click(data, LeadIn + n.EndTime, 987.77f, 0.08f, 0.12f);   // slider end
+                if (s % 2 == 0) Square(data, t, roots[(s / 8) % roots.Length], step * 1.6f, 0.16f);
             }
             for (var i = 0; i < data.Length; i++) data[i] = Mathf.Clamp(data[i], -1f, 1f);
             var clip = AudioClip.Create("gc26_timetraveler_boss_song", data.Length, 1, Rate, false);

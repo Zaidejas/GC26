@@ -15,6 +15,8 @@ namespace GC26.Timetraveler
         public static bool Allowed => Application.isEditor || Debug.isDebugBuild;
 
         static readonly float[] Speeds = { 1f, 2f, 0.5f };
+        // Ctrl + 1..9: a track of one mechanic only; Ctrl + 0: the normal mix again.
+        static readonly string[] Mechanics = { null, "tiers", "portal", "spring", "tunnel", "ptero", "gears", "rocklog", "worldwall", "boulders" };
 
         TimetravelerFlow _flow;
         Camera _camera;
@@ -44,6 +46,13 @@ namespace GC26.Timetraveler
             var run = Session;
 
             if (kb.f1Key.wasPressedThisFrame) _help = !_help;
+            if (run != null && kb.ctrlKey.isPressed)
+                for (var d = 0; d <= 9; d++)
+                    if (kb[d == 0 ? Key.Digit0 : Key.Digit1 + (d - 1)].wasPressedThisFrame)   // Digit0 comes after Digit9 in Key
+                    {
+                        run.DevOnlyPattern(Mechanics[d]);
+                        Toast(Mechanics[d] == null ? "Track: normal mix" : $"Track: only {Mechanics[d].ToUpperInvariant()}");
+                    }
             if (kb.f2Key.wasPressedThisFrame && run != null)
             {
                 run.DevGodMode = !run.DevGodMode;
@@ -133,7 +142,7 @@ namespace GC26.Timetraveler
                 Shadow(new Rect(unit * 0.5f, Screen.height - unit * 3f, Screen.width, unit * 1.4f), _toast, new Color(1f, 0.9f, 0.4f));
 
             if (!_help) return;
-            var box = new Rect(unit, Screen.height * 0.25f, Screen.width - unit * 2f, unit * 15f);
+            var box = new Rect(unit, Screen.height * 0.25f, Screen.width - unit * 2f, unit * 19f);
             var old = GUI.color;
             GUI.color = new Color(0f, 0f, 0f, 0.85f);
             GUI.DrawTexture(box, Texture2D.whiteTexture);
@@ -151,7 +160,9 @@ namespace GC26.Timetraveler
                 "F9  +100 coins\n" +
                 "F10 open every level\n" +
                 "F11 show the tutorials again\n" +
-                "F12 win the boss fight", Color.white);
+                "F12 win the boss fight\n" +
+                "Ctrl+1..9  track of one mechanic: 1 tiers 2 portal 3 spring 4 tunnel 5 ptero\n" +
+                "           6 gears 7 rock+log 8 world wall 9 boulders.  Ctrl+0 normal track", Color.white);
         }
 
         /// <summary>Outlines of the traveler's real hitbox (green) and of every live track piece around her.</summary>

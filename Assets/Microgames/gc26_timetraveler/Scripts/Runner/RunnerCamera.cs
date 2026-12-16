@@ -3,10 +3,10 @@ using UnityEngine;
 namespace GC26.Timetraveler
 {
     /// <summary>
-    /// Follows the traveler: he stays at 25% from the left edge so obstacles are visible early.
+    /// Follows the traveler: she stays at 25% from the left edge so obstacles are visible early,
+    /// and the ground is a quarter of the screen up: the floor, an upper deck and a jump all fit without moving the view.
     /// Vertical follow is smoothed and never drops below the base ground view.
-    /// The view is the GDD's 270 x 480 px canvas (16.875 x 30 units at 16 px per unit) zoomed in by <see cref="zoom"/>,
-    /// so the traveler reads big on a phone.
+    /// The view is the GDD's 270 x 480 px canvas (16.875 x 30 units at 16 px per unit) at <see cref="zoom"/> 1.
     /// </summary>
     public class RunnerCamera : MonoBehaviour
     {
@@ -14,15 +14,15 @@ namespace GC26.Timetraveler
         public const float CanvasHeightPx = 480f;
 
         /// <summary>Where the traveler stands while running: 0 = left edge, 1 = right edge.</summary>
-        public const float RunAnchor = 0.3f;
+        public const float RunAnchor = 0.25f;
 
         [Range(0f, 1f)] public float screenAnchorX = RunAnchor;
         [Tooltip("1 = the whole 270x480 canvas; bigger = closer (the traveler looks bigger, less is seen ahead)")]
-        public float zoom = 1.2f;
+        public float zoom = 1f;
         [Tooltip("Camera centre height above the ground the traveler last stood on (not above the traveler: jumps do not move the view)")]
-        public float heightAboveGround = 9f;
-        [Tooltip("Lowest camera centre: keeps about 3.5 units of ground at the bottom of the screen")]
-        public float minCameraY = 9f;
+        public float heightAboveGround = 7.5f;
+        [Tooltip("Lowest camera centre: keeps about 7.5 units of ground at the bottom of the screen")]
+        public float minCameraY = 7.5f;
         [Tooltip("The camera only rises during a jump if the traveler's head gets this close to the top edge")]
         public float topMargin = 3f;
         /// <summary>Height of the ground under the traveler, set by the session while she stands on it.</summary>

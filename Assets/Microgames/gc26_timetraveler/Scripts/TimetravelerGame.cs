@@ -2,6 +2,8 @@ using System;
 using GC26.Core;
 using UnityEngine;
 
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("GC26.Timetraveler.Tests")]
+
 namespace GC26.Timetraveler
 {
     /// <summary>
@@ -82,7 +84,7 @@ namespace GC26.Timetraveler
             return null;
         }
 
-        /// <summary>Call from the pause menu ("To menu") or the game-over screen.</summary>
+        /// <summary>Call from the pause menu ("Lobby") or the game-over screen.</summary>
         public void ExitToMenu(int score)
         {
             // Progress is already saved by TimetravelerSave whenever it changes.

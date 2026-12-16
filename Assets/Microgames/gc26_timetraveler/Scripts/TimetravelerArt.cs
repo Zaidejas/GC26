@@ -15,12 +15,14 @@ namespace GC26.Timetraveler
         public const string Rock = "rock";
         public const string Log = "log";
         public const string TallWall = "tallwall";
+        public const string GiantWall = "giantwall";
         public const string Bridge = "bridge";            // tiled, tinted with the world colour
         public const string WorldWall = "worldwall";      // tiled, tinted with the world colour
         public const string Blade = "blade";
         public const string Flyer = "flyer";
         public const string Boulder = "boulder";
         public const string Crusher = "crusher";
+        public const string Press = "press";
         public const string Coin = "coin";
         public const string Finish = "finish";
         public const string RunnerBackgroundPast = "runner_bg_past";
@@ -31,8 +33,13 @@ namespace GC26.Timetraveler
         public const string Checkpoint = "checkpoint";
         public const string Spring = "spring";
         public const string Tunnel = "tunnel";            // stretched over the tunnel ceiling
-        public const string Boss = "boss_trex";           // whole T-Rex, facing right
-        public const string BossCliff = "boss_cliff";     // tiled, the dead end of the boss arena
+        public const string Portal = "portal";            // entrance and exit of a time portal
+        public const string PortalBig = "portal_big";     // the way out after the boss
+        public const string TravelerLight = "traveler_light";   // soft glow behind her, run and map
+        public const string Pit = "runner_pit";           // seen through gaps in the ground, tiled sideways
+        public const string Decor = "decor_";             // decor_1 .. decor_5: plants along the path, looks only
+        public const string Boss = "boss_trex_";          // run cycle boss_trex_0 .. 5 and boss_trex_open_0 .. 5 (jaws open)
+        public const string BossPaw = "boss_paw";         // claw tips at the right edge
 
         // ---- world map ----
         public const string MapGround = "map_ground";     // tiled
@@ -40,6 +47,8 @@ namespace GC26.Timetraveler
         public const string MapNode = "map_node";
         public const string MapNodeDone = "map_node_done";
         public const string MapNodeLocked = "map_node_locked";
+        public const string MapNodeEndless = "map_node_endless";
+        public const string MapTree = "map_tree";
         public const string MapGate = "map_gate";         // tiled
         public const string MapPlayer = "map_player";
         public const string MapNpc = "map_npc";
@@ -50,13 +59,18 @@ namespace GC26.Timetraveler
         public const string MenuBackground = "menu_background";
         public const string MenuLogo = "menu_logo";
 
+        // ---- interface ----
+        public const string UiButton = "ui_button";       // 48x48, 9-slice, border 15 (and ui_button_down)
+        public const string UiHeart = "ui_heart";
+        public const string UiShield = "ui_shield";
+
         const string Folder = TimetravelerGame.Id + "/Slots/";
 
         /// <summary>The slot's sprite, or null if the artist has not added it yet.</summary>
         public static Sprite Sprite(string slot) => Resources.Load<Sprite>(Folder + slot);
 
         /// <summary>
-        /// A per-timeline variant of a runner slot: "runner_bg_past_era2" for the Age of Exploration
+        /// A per-timeline variant of a slot: "runner_bg_past_era2" for the Age of Exploration
         /// (era index 1 -> "_era2"), falling back to the plain slot. Timeline 1 always uses the plain slot.
         /// </summary>
         public static Sprite EraSprite(string slot, int era) =>
@@ -71,13 +85,14 @@ namespace GC26.Timetraveler
 
         /// <summary>
         /// Puts the slot's picture on a placeholder box (a unit sprite scaled to its size).
-        /// The box's own renderer is hidden and a child "Art" renderer is drawn at exactly the box size,
-        /// so colliders and gameplay sizes never depend on the art. Returns false if there is no art yet.
+        /// The box's own renderer is hidden and a child "Art" renderer is drawn at 16 px per unit, standing on the
+        /// box's bottom edge (or tiled over the whole box). Colliders keep the box's size whatever the picture.
+        /// A twin named "slot_b" makes it a two-frame animation. Returns false if there is no art yet.
         /// </summary>
-        public static bool Dress(GameObject box, string slot, bool tile = false, bool tint = false)
+        public static bool Dress(GameObject box, string slot, bool tile = false, bool tint = false, int era = 0)
         {
             if (string.IsNullOrEmpty(slot)) return false;
-            var sprite = Sprite(slot);
+            var sprite = EraSprite(slot, era);
             if (sprite == null) return false;
             var placeholder = box.GetComponent<SpriteRenderer>();
 
@@ -92,7 +107,7 @@ namespace GC26.Timetraveler
                 sr.color = tint ? placeholder.color : Color.white;
                 placeholder.enabled = false;
             }
-            art.AddComponent<SlotArt>().Setup(sr, tile);
+            art.AddComponent<SlotArt>().Setup(sr, tile, Sprite(sprite.name + "_b"));
             return true;
         }
 
@@ -105,16 +120,20 @@ namespace GC26.Timetraveler
         }
     }
 
-    /// <summary>Keeps a slot picture exactly the size of its (scaled) parent box, stretched or tiled.</summary>
+    /// <summary>Keeps a slot picture at its true pixel size on a (scaled) parent box, or tiled over it. Flips two frames if there are two.</summary>
     public class SlotArt : MonoBehaviour
     {
         SpriteRenderer _renderer;
         bool _tile;
         Vector3 _lastParentScale;
+        const float FrameTime = 0.14f;
+        Sprite _first, _second;
 
-        public void Setup(SpriteRenderer sr, bool tile)
+        public void Setup(SpriteRenderer sr, bool tile, Sprite second = null)
         {
             _renderer = sr;
+            _first = sr.sprite;
+            _second = second;
             _tile = tile;
             if (tile) _renderer.drawMode = SpriteDrawMode.Tiled;
             Fit();
@@ -122,6 +141,7 @@ namespace GC26.Timetraveler
 
         void LateUpdate()
         {
+            if (_second != null) _renderer.sprite = Mathf.Repeat(Time.time, FrameTime * 2f) < FrameTime ? _first : _second;
             // The ground box is stretched while the track grows, so tiled art follows it.
             if (_tile && transform.parent != null && transform.parent.localScale != _lastParentScale) Fit();
         }
@@ -140,9 +160,9 @@ namespace GC26.Timetraveler
             }
             else
             {
-                // Stretch the picture over the unit box (any pivot the artist chose).
-                transform.localScale = new Vector3(1f / bounds.size.x, 1f / bounds.size.y, 1f);
-                transform.localPosition = new Vector3(-bounds.center.x / bounds.size.x, -bounds.center.y / bounds.size.y, 0f);
+                // Undo the parent's scale: no stretched pixels. Centred, feet on the box's bottom (any pivot).
+                transform.localScale = new Vector3(1f / parentScale.x, 1f / parentScale.y, 1f);
+                transform.localPosition = new Vector3(-bounds.center.x / parentScale.x, -0.5f - bounds.min.y / parentScale.y, 0f);
             }
         }
     }

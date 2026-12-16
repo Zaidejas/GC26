@@ -13,6 +13,9 @@ namespace GC26.Timetraveler
         public static readonly Color HazardColor = new Color(0.85f, 0.25f, 0.2f);
         public static readonly Color TravelerColor = new Color(0.98f, 0.55f, 0.3f);
 
+        /// <summary>Timeline whose pictures are used (slot_era2, slot_era3 where they exist).</summary>
+        public int Era;
+
         readonly Sprite _sprite;
         readonly Material _material;
 
@@ -53,8 +56,23 @@ namespace GC26.Timetraveler
             var col = go.AddComponent<BoxCollider2D>();
             col.size = Vector2.one; // scaled by the transform
             col.isTrigger = isTrigger;
-            TimetravelerArt.Dress(go, slot, tile, tint);
+            TimetravelerArt.Dress(go, slot, tile, tint, Era);
             return go;
+        }
+
+        /// <summary>A slot's picture without a box or collider, standing on (x, y). Null if there is no art.</summary>
+        public SpriteRenderer Picture(Transform parent, string slot, float x, float y, int sortingOrder)
+        {
+            var sprite = TimetravelerArt.EraSprite(slot, Era);
+            if (sprite == null) return null;
+            var go = new GameObject("Picture_" + slot);
+            go.transform.SetParent(parent, false);
+            go.transform.position = new Vector3(x - sprite.bounds.center.x, y - sprite.bounds.min.y, 0f);
+            var sr = go.AddComponent<SpriteRenderer>();
+            sr.sprite = sprite;
+            sr.sharedMaterial = _material;
+            sr.sortingOrder = sortingOrder;
+            return sr;
         }
 
         /// <summary>Visual-only box (no collider), centred at (x, y).</summary>

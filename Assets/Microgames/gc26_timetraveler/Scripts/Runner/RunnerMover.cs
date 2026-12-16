@@ -22,6 +22,9 @@ namespace GC26.Timetraveler
         public float speed = 6f;
         public float triggerDistance = 14f;
         public float phase;
+        /// <summary>Shakes the camera when a crusher slams or a boulder lands (stronger when close). Optional.</summary>
+        public RunnerCamera shaker;
+        float _lastY;
 
         Rigidbody2D _body;
         Transform _target;
@@ -45,6 +48,7 @@ namespace GC26.Timetraveler
             _renderer = TimetravelerArt.ShownRenderer(gameObject);
             if (_renderer != null) _baseColor = _renderer.color;
             _time = phase * period;
+            _lastY = transform.position.y;
         }
 
         void FixedUpdate()
@@ -114,6 +118,14 @@ namespace GC26.Timetraveler
                     break;
             }
 
+            // Heavy hits shake the screen: crusher reaching the bottom, boulder hitting the ground.
+            if ((mode == Mode.Crush || mode == Mode.Drop) && shaker != null && _target != null
+                && pos.y <= lowY + 0.01f && _lastY > lowY + 0.01f)
+            {
+                var near = Mathf.Clamp01(1f - Mathf.Abs(transform.position.x - _target.position.x) / 22f);
+                if (near > 0f) shaker.Shake(0.35f * near, 0.18f);
+            }
+            _lastY = pos.y;
             _body.MovePosition(pos);
         }
 

@@ -25,6 +25,7 @@ namespace GC26.Timetraveler.EditorTools
             if (!importer.importSettingsMissing) return;
 
             importer.textureType = TextureImporterType.Sprite;
+            importer.spriteImportMode = SpriteImportMode.Single;   // the default (Multiple) has no sprite until somebody slices it
             importer.mipmapEnabled = false;
             importer.alphaIsTransparency = true;
 

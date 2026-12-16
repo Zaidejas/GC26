@@ -10,14 +10,14 @@ namespace GC26.Timetraveler
     /// </summary>
     public class RunnerFx : MonoBehaviour
     {
-        const int PoolSize = 96;
+        const int PoolSize = 160;
         const float Gravity = 18f;
 
         class Bit
         {
             public SpriteRenderer Renderer;
             public Vector2 Velocity;
-            public float Life, MaxLife, Size;
+            public float Life, MaxLife, Size, Length;
             public Color Color;
             public bool Falls;
         }
@@ -49,9 +49,20 @@ namespace GC26.Timetraveler
                 b.Size = size * Random.Range(0.7f, 1.2f);
                 b.Color = color;
                 b.Falls = falls;
+                b.Length = 1f;
+                b.Renderer.sortingOrder = 4;
                 b.Renderer.transform.position = at + Random.insideUnitCircle * 0.2f;
                 b.Renderer.gameObject.SetActive(true);
             }
+        }
+
+        /// <summary>A thin horizontal line rushing past behind the track: the feeling of speed.</summary>
+        public void Streak(Vector2 at, float speed, float length, float life, Color color)
+        {
+            Burst(at, 1, color, new Vector2(-speed, 0f), 0f, 0.12f, life, falls: false);
+            var b = _bits[(_next + _bits.Count - 1) % _bits.Count];
+            b.Length = length / b.Size;
+            b.Renderer.sortingOrder = -60;
         }
 
         void Update()
@@ -70,7 +81,8 @@ namespace GC26.Timetraveler
                 var t = b.Life / b.MaxLife;
                 var tr = b.Renderer.transform;
                 tr.position += (Vector3)(b.Velocity * dt);
-                tr.localScale = Vector3.one * (b.Size * (0.4f + 0.6f * t));
+                var size = b.Size * (0.4f + 0.6f * t);
+                tr.localScale = new Vector3(size * b.Length, size, 1f);
                 var c = b.Color;
                 c.a *= t;
                 b.Renderer.color = c;

@@ -29,31 +29,24 @@ namespace GC26.Timetraveler
         TravelerController _traveler;
         SpriteRenderer _body;
         SpriteRenderer _aura;
+        SpriteRenderer _light;   // null without the picture
         Sprite[] _run, _runAura, _jump, _jumpAura, _slide, _slideAura, _death, _deathAura;
         float _runPhase;
         float _lastX;
         Vector2 _squash = Vector2.one;   // squash and stretch, springs back to 1
 
         // Boss fight poses: shown for a moment instead of the normal animation.
-        public enum Pose { Attack, Dodge, Hurt }
+        public enum Pose { Attack, Hurt }
         Sprite[] _poseSet, _poseAuraSet;
         int _poseFrame;
         float _poseTime;
 
-        /// <summary>Faces left (the boss fight: the boss is behind her).</summary>
-        public bool FaceLeft
-        {
-            get => _body != null && _body.flipX;
-            set { if (_body != null) { _body.flipX = value; _aura.flipX = value; } }
-        }
-
-        /// <summary>Boss fight: strike, duck or get hit, for <paramref name="seconds"/>.</summary>
+        /// <summary>Boss fight: strike or get hit, for <paramref name="seconds"/>.</summary>
         public void PlayPose(Pose pose, float seconds = 0.25f)
         {
             switch (pose)
             {
                 case Pose.Attack: _poseSet = _jump; _poseAuraSet = _jumpAura; _poseFrame = JumpPush; break;
-                case Pose.Dodge: _poseSet = _slide; _poseAuraSet = _slideAura; _poseFrame = SlideHold; break;
                 default: _poseSet = _death; _poseAuraSet = _deathAura; _poseFrame = 0; break;
             }
             _poseTime = seconds;
@@ -97,11 +90,26 @@ namespace GC26.Timetraveler
                 anim._body.sharedMaterial = material;
                 anim._aura.sharedMaterial = material;
             }
+            anim._light = AddLight(go.transform, material, 1);
             traveler.Jumped += anim.OnJumped;
             traveler.Landed += anim.OnLanded;
             anim._lastX = traveler.transform.position.x;
             anim.Show(run, runAura, 0);
             return anim;
+        }
+
+        /// <summary>The soft glow behind her, around the middle of her body; null if there is no picture for it.</summary>
+        public static SpriteRenderer AddLight(Transform traveler, Material material, int order)
+        {
+            var sprite = TimetravelerArt.Sprite(TimetravelerArt.TravelerLight);
+            if (sprite == null) return null;
+            var light = new GameObject("TravelerLight").AddComponent<SpriteRenderer>();
+            light.transform.SetParent(traveler, false);
+            light.transform.localPosition = new Vector3(0f, 1.8f, 0f);
+            light.sprite = sprite;
+            light.sortingOrder = order;
+            if (material != null) light.sharedMaterial = material;
+            return light;
         }
 
         /// <summary>A set of frames ("run", "jump", "slide", "death") for other screens; null if any is missing.</summary>
@@ -137,6 +145,13 @@ namespace GC26.Timetraveler
 
         void OnJumped(bool isDouble) => _sinceJump = isDouble ? quickFrame : 0f;   // a double jump skips the crouch
         void OnLanded(float impact) => _sinceLand = 0f;
+
+        /// <summary>For blinking while a shield protects her.</summary>
+        public void SetVisible(bool visible)
+        {
+            _body.enabled = _aura.enabled = visible;
+            if (_light != null) _light.enabled = visible;
+        }
 
         public void SetWorldColor(Color color)
         {
@@ -175,15 +190,12 @@ namespace GC26.Timetraveler
                 _sinceJump = _sinceLand = _sinceSlideStart = _sinceSlideEnd = 99f;
             }
 
-            if (_traveler.IsHalted)
+            if (_poseTime > 0f && _poseSet != null)   // boss fight: a pose for a moment
             {
-                // Boss fight: a pose for a moment, else the ready stance (crouched take-off frame).
                 _poseTime -= dt;
-                if (_poseTime > 0f && _poseSet != null) Show(_poseSet, _poseAuraSet, _poseFrame);
-                else Show(_jump, _jumpAura, JumpCrouch);
+                Show(_poseSet, _poseAuraSet, _poseFrame);
                 return;
             }
-            _poseTime = 0f;
 
             var sliding = _traveler.IsSliding;
             if (sliding && !_wasSliding) _sinceSlideStart = 0f;

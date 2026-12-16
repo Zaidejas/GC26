@@ -211,13 +211,61 @@ namespace GC26.Timetraveler.Tests
         }
 
         [Test]
+        public void Shop_TakesCoinsKeepsUpgradesAndStopsAtTheTop()
+        {
+            var save = new TimetravelerSave();
+            var shield = TimetravelerShop.Shield;
+            save.AddCoins(shield.Prices[0] - 1);
+            Assert.IsFalse(save.TryBuy(shield), "bought without enough coins");
+            save.AddCoins(1 + shield.Prices[1] + 7);
+            Assert.IsTrue(save.TryBuy(shield));
+            Assert.IsTrue(save.TryBuy(shield));
+            Assert.IsFalse(save.TryBuy(shield), "bought past the last level");
+            Assert.AreEqual(7, save.Coins);
+            var again = new TimetravelerSave();
+            Assert.AreEqual(2, TimetravelerShop.Shields(again), "upgrades were not saved");
+            again.NewGame();
+            Assert.AreEqual(0, new TimetravelerSave().UpgradeLevel(shield), "a new game must start without upgrades");
+            foreach (var u in TimetravelerShop.All) Assert.AreEqual(u.MaxLevel + 1, u.Effects.Length, $"{u.Name}: one effect text per level");
+        }
+
+        [Test]
+        public void Match3_BoardsStartCleanAlwaysHaveAMoveAndStayFull()
+        {
+            var marked = new bool[Match3Board.Columns, Match3Board.Rows];
+            var fell = new int[Match3Board.Columns, Match3Board.Rows];
+            var scores = new List<int>();
+            for (var seed = 1; seed <= 200; seed++)
+            {
+                var board = new Match3Board(seed);
+                Assert.AreEqual(0, board.Matches(marked, out _), $"seed {seed}: a line is there before the first move");
+                var score = 0;
+                for (var move = 0; move < Match3Game.StartMoves; move++)
+                {
+                    if (!board.FindMove(out var a, out var b)) { board.Shuffle(); Assert.IsTrue(board.FindMove(out a, out b)); }
+                    board.Swap(a, b);
+                    var chain = 0;
+                    int count;
+                    while ((count = board.Matches(marked, out _)) > 0)
+                    {
+                        score += count * 10 * ++chain;
+                        board.ClearAndDrop(marked, fell);
+                    }
+                    Assert.Greater(chain, 0, $"seed {seed}: the suggested move made no line");
+                }
+                scores.Add(score);
+            }
+            scores.Sort();
+            Debug.Log($"[test] match-3, first move found: 10 % {scores[20]}, median {scores[100]}, 90 % {scores[180]}");
+        }
+
+        [Test]
         public void Settings_AreSavedAndSurviveANewGame()
         {
             var settings = TimetravelerSettings.Load();
             settings.MusicVolume = 0.3f;
             settings.Shake = 0;
             settings.TutorialSlowMotion = false;
-            settings.RhythmOffsetMs = 500;                 // clamped to 200
             new TimetravelerSave().NewGame();
 
             var again = TimetravelerSettings.Load();
@@ -225,7 +273,6 @@ namespace GC26.Timetraveler.Tests
             Assert.AreEqual(0, again.Shake);
             Assert.AreEqual(0f, again.ShakeFactor);
             Assert.IsFalse(again.TutorialSlowMotion);
-            Assert.AreEqual(200, again.RhythmOffsetMs);
             again.ResetToDefaults();
             Assert.IsTrue(TimetravelerSettings.Load().TutorialSlowMotion, "reset did not restore the defaults");
         }
@@ -323,6 +370,81 @@ namespace GC26.Timetraveler.Tests
             Assert.AreEqual(0, _camera.GetComponents<RunnerCamera>().Length, "runner camera follow left on the camera");
             Assert.IsNull(Object.FindAnyObjectByType<RunnerSession>(), "the run was not cleaned up");
             Assert.AreEqual(1f, Time.timeScale);
+
+            // Lobby from a paused run: out to the GC26 menu, with time running again (rules 6 and 9).
+            flow.StartRun(TimetravelerLevels.Era1[0]);
+            yield return new WaitForSeconds(0.5f);
+            session = flow.CurrentScreen.GetComponent<RunnerSession>();
+            session.Pause();
+            Assert.AreEqual(-1, exitScore, "left the game too early");
+            session.LobbyRequested();
+            yield return null;
+            yield return null;
+            Assert.GreaterOrEqual(exitScore, 0, "Lobby did not call exit(score)");
+            Assert.IsNull(Object.FindAnyObjectByType<RunnerSession>(), "the run stayed after Lobby");
+            Assert.AreEqual(1f, Time.timeScale, "time stayed stopped after Lobby");
+        }
+
+        /// <summary>Map -> shop -> map -> match-3 played to the end (coins and record saved) -> map.</summary>
+        [UnityTest, Timeout(180000)]
+        public IEnumerator Flow_ShopAndMatch3OpenPayAndReturn()
+        {
+            var root = new GameObject("TestFlow");
+            _spawned.Add(root);
+            var flow = root.AddComponent<TimetravelerFlow>();
+            flow.Init(_camera, _ => { });
+            flow.ShowShop();
+            yield return null;
+            Assert.IsNotNull(flow.CurrentScreen.GetComponent<TimetravelerShopScreen>(), "shop not shown");
+
+            flow.ShowMatch3(2);
+            yield return null;
+            var game = flow.CurrentScreen.GetComponent<Match3Game>();
+            Assert.IsNotNull(game, "match-3 not shown");
+            var moves = game.Moves;
+            Assert.IsFalse(game.TrySwap(new Vector2Int(0, 0), new Vector2Int(2, 0)), "swapped two tiles that are not neighbours");
+            Time.timeScale = 4f;
+            var timeout = Time.realtimeSinceStartup + 120f;
+            while (!game.IsOver)
+            {
+                if (Time.realtimeSinceStartup > timeout) Assert.Fail($"the game never ended ({game.Moves} moves left)");
+                if (game.IsIdle && game.Board.FindMove(out var a, out var b)) game.TrySwap(a, b);
+                yield return null;
+            }
+            Time.timeScale = 1f;
+            Assert.AreEqual(Match3Game.StartMoves, moves);
+            var stars = Match3Game.StarScores.Count(s => game.Score >= s);
+            var save = new TimetravelerSave();
+            Assert.AreEqual(Match3Game.StarCoins[stars], save.Coins, "wrong coins for the stars");
+            Assert.AreEqual(game.Score, save.Match3Best(2), "the record was not saved");
+        }
+
+        /// <summary>The shield saves her once from an obstacle; the next hit kills.</summary>
+        [UnityTest, Timeout(60000)]
+        public IEnumerator Shield_SavesFromOneObstacle()
+        {
+            var save = new TimetravelerSave();
+            save.AddCoins(1000);
+            Assert.IsTrue(save.TryBuy(TimetravelerShop.Shield));
+            var session = NewSession(TimetravelerLevels.Era1[0]);   // reads the same save file
+            session.TutorialSlowMotion = false;
+            session.Input.Scripted = () => default;                  // never jumps
+            session.DevOnlyPattern("rocklog");
+            Assert.AreEqual(1, session.Shields);
+            Time.timeScale = 2f;
+            var timeout = Time.realtimeSinceStartup + 40f;
+            while (session.Shields > 0)
+            {
+                Assert.IsFalse(session.Traveler.IsDead, "died with a shield left");
+                if (Time.realtimeSinceStartup > timeout) Assert.Fail("no obstacle was hit");
+                yield return null;
+            }
+            Assert.IsFalse(session.Traveler.IsDead, "the shield did not save her");
+            while (!session.Traveler.IsDead)
+            {
+                if (Time.realtimeSinceStartup > timeout) Assert.Fail("the second hit did not kill");
+                yield return null;
+            }
         }
 
         [UnityTest]
@@ -353,7 +475,7 @@ namespace GC26.Timetraveler.Tests
         public IEnumerator Level_CanBeFinishedByTheBot([ValueSource(nameof(LevelCases))] int levelIndex)
         {
             var level = TimetravelerLevels.All[levelIndex];
-            yield return Play(level, level.LengthMeters + 80);   // the finish line may sit a bit past the nominal length
+            yield return Play(level, level.Boss ? int.MaxValue : level.LengthMeters + 80);   // the boss fight runs on until it is won; the finish line may sit a bit past the nominal length
         }
 
         [UnityTest, Timeout(240000)]
@@ -406,6 +528,107 @@ namespace GC26.Timetraveler.Tests
             }
         }
 
+        /// <summary>Dev hotkeys Ctrl+1..9: a track of one mechanic really is made of it.</summary>
+        [UnityTest]
+        public IEnumerator DevTrack_OfOneMechanicIsBuiltFromIt()
+        {
+            var session = NewSession(TimetravelerLevels.Era1[0]);   // tier 0: no portals or decks normally
+            session.Traveler.Died += _ => { };
+            session.enabled = false;
+            session.DevOnlyPattern("portal");
+            session.Traveler.RunSpeed = 0f;
+            session.Track.Extend(400f);
+            yield return null;
+            Assert.Greater(session.Track.Pieces.Count(p => p != null && p.GetComponent<RunnerPortal>() != null), 3,
+                "a portal-only track has (almost) no portals");
+            session.DevOnlyPattern("tiers");
+            session.Track.Extend(400f);
+            yield return null;
+            Assert.Greater(session.Track.Pieces.Count(p => p != null && p.GetComponent<PlatformEffector2D>() != null), 3,
+                "a tiers-only track has (almost) no decks");
+        }
+
+        /// <summary>Double jump onto an upper deck and swipe back down: the view must stay on the floor all the time.</summary>
+        [UnityTest, Timeout(60000)]
+        public IEnumerator Deck_UpAndDownKeepsTheFloorInView()
+        {
+            var session = NewSession(TimetravelerLevels.Era1[1]);
+            session.TutorialSlowMotion = false;
+            session.DevOnlyPattern("tiers");
+            session.DevGodMode = true;
+            bool jump = false, slide = false;
+            session.Input.Scripted = () =>
+            {
+                var f = new TravelerInput.ScriptedFrame { Jump = jump, Slide = slide };
+                jump = slide = false;
+                return f;
+            };
+            PlatformEffector2D deck = null;
+            while (deck == null)
+            {
+                deck = session.Track.Pieces.Where(p => p != null).Select(p => p.GetComponent<PlatformEffector2D>()).FirstOrDefault(e => e != null);
+                yield return null;
+            }
+            var left = deck.GetComponent<Collider2D>().bounds.min.x;
+            while (session.Traveler.transform.position.x < left) yield return null;
+            var view = _camera.transform.position.y;
+            jump = true;
+            yield return new WaitForSeconds(0.38f);
+            jump = true;
+            yield return new WaitForSeconds(0.9f);
+            Assert.IsTrue(session.Traveler.OnDeck, "a double jump did not reach the deck");
+            Assert.AreEqual(view, _camera.transform.position.y, 0.5f, "the view left the floor");
+            slide = true;
+            yield return new WaitForSeconds(0.75f);
+            Assert.IsTrue(session.Traveler.IsGrounded && !session.Traveler.OnDeck, "swipe down did not drop her to the floor");
+            Assert.AreEqual(view, _camera.transform.position.y, 0.5f, "the view moved during the drop");
+        }
+
+        /// <summary>Staying on one tier loses the fight (blows aim at her), and a tap starts it again with full hearts.</summary>
+        [UnityTest, Timeout(120000)]
+        public IEnumerator Boss_NotDodgingLosesAndATapRestartsTheFight()
+        {
+            var session = NewSession(TimetravelerLevels.Era1[4]);
+            session.TutorialSlowMotion = false;
+            var tap = false;
+            session.Input.Scripted = () => new TravelerInput.ScriptedFrame { Restart = tap };
+            session.DevSkipToArena();
+            session.DevGodMode = true;                 // through the last obstacles of the chase
+            Time.timeScale = 2f;
+            var timeout = Time.realtimeSinceStartup + 60f;
+            while (session.Boss.CurrentState != RunnerBoss.State.Lost)
+            {
+                if (session.Boss.InControl) session.DevGodMode = false;
+                if (Time.realtimeSinceStartup > timeout || session.Traveler.IsDead)
+                    Assert.Fail($"the fight was not lost (state {session.Boss.CurrentState}, hearts {session.Boss.Hearts})");
+                yield return null;
+            }
+            Assert.AreEqual(RunnerBoss.MaxHealth, session.Boss.Health, "the T-Rex was hurt by someone who never dodged");
+            yield return new WaitForSeconds(1.2f);
+            tap = true;
+            yield return null;
+            yield return null;
+            Time.timeScale = 1f;
+            Assert.AreEqual(RunnerBoss.State.Fight, session.Boss.CurrentState, "a tap did not restart the fight");
+            Assert.AreEqual(RunnerBoss.MaxHearts, session.Boss.Hearts);
+        }
+
+        /// <summary>No endless sliding: holding the button does not keep her down on open ground.</summary>
+        [UnityTest]
+        public IEnumerator Slide_EndsEvenWhileTheButtonIsHeld()
+        {
+            var session = NewSession(TimetravelerLevels.Era1[0]);   // the start is 40 units of flat ground
+            session.TutorialSlowMotion = false;
+            var frame = 0;
+            session.Input.Scripted = () => new TravelerInput.ScriptedFrame { Slide = frame++ == 2, SlideHeld = true };
+            yield return null;
+            yield return null;
+            yield return new WaitForSeconds(0.2f);
+            Assert.IsTrue(session.Traveler.IsSliding, "the slide did not start");
+            yield return new WaitForSeconds(0.8f);
+            Assert.IsFalse(session.Traveler.IsSliding, "holding slide kept her sliding past its time");
+        }
+
         [UnityTest, Timeout(120000)]
         public IEnumerator Checkpoint_DeathAfterItRestartsHalfWay()
         {
@@ -440,7 +663,7 @@ namespace GC26.Timetraveler.Tests
         static string DumpTrack(RunnerSession session)
         {
             var x = session.Traveler.transform.position.x;
-            var parts = session.Track.Pieces.Where(p => p != null && p.GetComponent<RunnerCoin>() == null)
+            var parts = session.Track.Pieces.Where(p => p != null && p.GetComponent<Collider2D>() != null && p.GetComponent<RunnerCoin>() == null)
                 .Select(p => (p, b: p.GetComponent<Collider2D>().bounds))
                 .Where(t => t.b.max.x > x - 20f && t.b.min.x < x + 12f)
                 .OrderBy(t => t.b.min.x)
@@ -474,7 +697,7 @@ namespace GC26.Timetraveler.Tests
             if (level != null && level.Boss)
             {
                 Assert.AreEqual(RunnerBoss.State.Won, session.Boss.CurrentState, $"{name}: the boss was not beaten");
-                Assert.AreEqual(RunnerBoss.MaxHearts, session.Boss.Hearts, $"{name}: notes played on the beat still lost hearts (hit window broken?)");
+                Assert.AreEqual(RunnerBoss.MaxHearts, session.Boss.Hearts, $"{name}: a blow could not be dodged in time");
             }
             Assert.Greater(session.RunCoins, startCoins, $"{name}: no coins collected on the whole run");
             Debug.Log($"[test] {name}: done, {session.DistanceMeters} m, {session.RunCoins} coins");
