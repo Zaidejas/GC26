@@ -12,7 +12,7 @@ namespace GC26.Bomber
             if (Meta.Codex.Contains(id)) return;
             var e = BomberCodex.Get(id); if (e == null) return;
             Meta.Codex.Add(id); SaveMeta();
-            Toast?.Invoke($"Глоссарий: новая запись — {BomberCodex.Name(e)}", 2f);
+            Toast?.Invoke(F("Глоссарий: новая запись — {0}", T(BomberCodex.Name(e))), 2f);
         }
 
         static string CodexId(BomberEnemy e) => e.IsBoss ? "boss:" + e.Boss.Key : e.Kind;

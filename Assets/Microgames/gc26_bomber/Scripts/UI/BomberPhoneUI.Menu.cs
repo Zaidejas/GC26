@@ -84,6 +84,7 @@ namespace GC26.Bomber
         {
             var rows = new List<(string, System.Action)>
             {
+                (Lang == BomberLang.Ru ? "Язык: Русский  (Language)" : "Language: English  (Язык)", () => { SetLanguage(Lang == BomberLang.Ru ? BomberLang.En : BomberLang.Ru); ShowSettings(); }),
                 ("Звук и вибрация", ShowSoundSettings),
                 ("Управление", ShowControlSettings),
                 ("Экран", ShowScreenSettings),
@@ -159,11 +160,11 @@ namespace GC26.Bomber
             ShowPanelEx("codex", "Глоссарий врагов", $"Открыто {got} из {BomberCodex.Entries.Length}. Победи врага, чтобы узнать, чем он атакует и как его побеждать.", 70f, 0f, true, rows.ToArray());
         }
 
-        static string CodexRow(BomberCodexEntry e, bool open)
+        string CodexRow(BomberCodexEntry e, bool open)
         {
             if (!open) return "<size=18><b><color=#5a6680>???</color></b></size>  <size=13><color=#8090b4>ещё не побеждён</color></size>";
-            return $"<size=18><b><color={Hex(BomberCodex.Color(e))}>{BomberCodex.Name(e)}</color></b></size>  <size=12><color=#8090b4>прочность {Mathf.RoundToInt(BomberCodex.Hp(e))}</color></size>\n" +
-                   $"<size=13><color=#ffb347>Атака:</color> {e.Attack}\n<color=#a9b6d6>{e.About}</color>\n<color=#6dffb0>Совет:</color> <color=#dbe6ff>{e.Tip}</color></size>";
+            return $"<size=18><b><color={Hex(BomberCodex.Color(e))}>{T(BomberCodex.Name(e))}</color></b></size>  <size=12><color=#8090b4>прочность {Mathf.RoundToInt(BomberCodex.Hp(e))}</color></size>\n" +
+                   $"<size=13><color=#ffb347>Атака:</color> {T(e.Attack)}\n<color=#a9b6d6>{T(e.About)}</color>\n<color=#6dffb0>Совет:</color> <color=#dbe6ff>{T(e.Tip)}</color></size>";
         }
     }
 }

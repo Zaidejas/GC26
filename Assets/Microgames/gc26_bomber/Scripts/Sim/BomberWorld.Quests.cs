@@ -15,7 +15,7 @@ namespace GC26.Bomber
                 if (!Meta.QActive(q) || q.Type != type || (q.Target != null && q.Target != "any" && q.Target != target)) continue;
                 int p = Meta.QProg(q.Id); if (p >= q.Need) continue;
                 p = Mathf.Min(q.Need, p + n); Meta.SetQProg(q.Id, p);
-                if (p >= q.Need) Toast?.Invoke($"Квест выполнен: «{q.Name}». Вернись к {BomberMetaData.Npc(q.Npc).Name} в хаб за наградой.", 3.2f);
+                if (p >= q.Need) Toast?.Invoke(F("Квест выполнен: «{0}». Вернись к {1} в хаб за наградой.", T(q.Name), T(BomberMetaData.Npc(q.Npc).Name)), 3.2f);
                 SaveMeta();
             }
         }
@@ -39,13 +39,13 @@ namespace GC26.Bomber
             var q = BomberMetaData.Quest(p.Id); if (q == null || !Meta.QActive(q)) return;
             int pr = Mathf.Min(q.Need, Meta.QProg(q.Id) + 1); Meta.SetQProg(q.Id, pr); SaveMeta();
             for (int i = 0; i < 20; i++) Spark(p.X, p.Y, BomberData.C("#b48cff"), 220f);
-            Toast?.Invoke(pr >= q.Need ? $"{q.Item}: {q.Need}/{q.Need}. Квест «{q.Name}» выполнен, вернись к {BomberMetaData.Npc(q.Npc).Name}." : $"Найдено: {q.Item} {pr}/{q.Need}", 2.6f);
+            Toast?.Invoke(pr >= q.Need ? F("{0}: {1}/{1}. Квест «{2}» выполнен, вернись к {3}.", T(q.Item), q.Need, T(q.Name), T(BomberMetaData.Npc(q.Npc).Name)) : F("Найдено: {0} {1}/{2}", T(q.Item), pr, q.Need), 2.6f);
         }
 
         public bool TakeQuest(string id)
         {
             var q = BomberMetaData.Quest(id); if (q == null || Meta.QTaken(id) || Meta.QDone.Contains(id) || Meta.QuestOf(q.Npc) != q) return false;
-            Meta.SetQProg(id, 0); SaveMeta(); Toast?.Invoke($"Квест взят: «{q.Name}»", 2f); return true;
+            Meta.SetQProg(id, 0); SaveMeta(); Toast?.Invoke(F("Квест взят: «{0}»", T(q.Name)), 2f); return true;
         }
 
         public bool TurnInQuest(string id)
@@ -53,7 +53,7 @@ namespace GC26.Bomber
             var q = BomberMetaData.Quest(id); if (!Meta.QReady(q)) return false;
             Sound("ach"); Meta.QDone.Add(id); Meta.Quests.RemoveAll(x => x.Id == id); Meta.Data += q.RewardData;
             SaveMeta(); RefreshHubPlayer();
-            Toast?.Invoke($"Награда: {BomberMetaData.RewardText(q)}" + (q.RewardWeapon != null ? ". Оружие появится в наградах и магазинах, его можно взять на старт в Арсенале." : ""), 3.5f);
+            Toast?.Invoke(F("Награда: {0}", BomberMetaData.RewardText(q, Lang)) + (q.RewardWeapon != null ? T(". Оружие появится в наградах и магазинах, его можно взять на старт в Арсенале.") : ""), 3.5f);
             return true;
         }
 

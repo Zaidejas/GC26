@@ -8,7 +8,7 @@ namespace GC26.Bomber
     public sealed partial class BomberWorld
     {
         public BomberTacticDef TacticDef => BomberMetaData.Tactic(P.Tactic);
-        public string TacticLabel => TacticDef.Name.ToUpper();
+        public string TacticLabel => T(TacticDef.Name).ToUpper();
         public float TacticCd => TacticDef.Cd;
 
         /// <summary>"blink", "grav" or "dyn" when the button is aimed by dragging it; null for a plain tap button.</summary>
@@ -82,7 +82,7 @@ namespace GC26.Bomber
                     Effects.Add(new BomberEffect { Kind = "blast", X = P.X, Y = P.Y, R = 130f, T = 0.4f, Max = 0.4f }); AddRing(P.X, P.Y, 130f, new Color32(255, 179, 71, 255), 0.4f); Shake?.Invoke(0.8f);
                     foreach (var e in Enemies.ToArray()) if (Dist(e, P) < 130f + e.R) DamageEnemy(e, dmg, Ang(P, e), 300f);
                     foreach (var b in Shots) if (b.Enemy && Dist(b.X, b.Y, P.X, P.Y) < 130f) b.Dead = true;
-                    Texts.Add(new BomberText { X = P.X, Y = P.Y - 26f, S = $"ВЫБРОС {dmg}", T = 1f, Color = new Color32(255, 179, 71, 255) });
+                    Texts.Add(new BomberText { X = P.X, Y = P.Y - 26f, S = F("ВЫБРОС {0}", dmg), T = 1f, Color = new Color32(255, 179, 71, 255) });
                     break;
                 }
             }
@@ -100,13 +100,13 @@ namespace GC26.Bomber
             if (Phase != BomberPhase.Play || Room == null) return o;
             if (Mode == BomberMode.Tutorial && TutStep < 7) return o;
             if (Mode == BomberMode.Hub)
-                foreach (var n in Npcs) if (QuestMark(n.Id) == "ready") o.Add((new Vector2(n.X, n.Y), "СДАТЬ КВЕСТ", BomberData.C("#6dffb0")));
+                foreach (var n in Npcs) if (QuestMark(n.Id) == "ready") o.Add((new Vector2(n.X, n.Y), T("СДАТЬ КВЕСТ"), BomberData.C("#6dffb0")));
             if (Mode == BomberMode.Run && Room.Locked && !Room.Cleared) return o;
             foreach (var p in Props)
             {
                 if (p.Opened) continue;
-                if (p.Kind == "chest") { o.Add((new Vector2(p.X, p.Y), "СУНДУК", BomberData.C("#7fe3ff"))); return o; }
-                if (p.Kind == "cell" && Room.Cleared) { var n = BomberMetaData.Npc(p.Id); o.Add((new Vector2(p.X, p.Y), "ВЫЖИВШИЙ", n.Color)); return o; }
+                if (p.Kind == "chest") { o.Add((new Vector2(p.X, p.Y), T("СУНДУК"), BomberData.C("#7fe3ff"))); return o; }
+                if (p.Kind == "cell" && Room.Cleared) { var n = BomberMetaData.Npc(p.Id); o.Add((new Vector2(p.X, p.Y), T("ВЫЖИВШИЙ"), n.Color)); return o; }
             }
             foreach (var d in Doors) if (d.Open) o.Add((new Vector2((d.X0 + d.X1) / 2f, Cell * 0.6f), BomberData.RoomLabel[d.Type], BomberData.RoomColor[d.Type]));
             return o;

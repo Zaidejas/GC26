@@ -255,9 +255,9 @@ namespace GC26.Bomber
             if (Combo % 5 == 0)
             {
                 for (int k = 0; k < 3; k++) Pickups.Add(new BomberPickup { Kind = "scrap", Value = 2, X = e.X + (_rngC.Next() - 0.5f) * 20f, Y = e.Y + (_rngC.Next() - 0.5f) * 20f });
-                Texts.Add(new BomberText { X = e.X, Y = e.Y - 24, S = $"КОМБО ×{Combo}", T = 0.9f, Color = new Color32(255, 214, 92, 255) });
+                Texts.Add(new BomberText { X = e.X, Y = e.Y - 24, S = F("КОМБО ×{0}", Combo), T = 0.9f, Color = new Color32(255, 214, 92, 255) });
             }
-            if (Combo == 10) Toast?.Invoke("В УДАРЕ: +10% скорости, пока держишь комбо", 1.8f);
+            if (Combo == 10) Toast?.Invoke(T("В УДАРЕ: +10% скорости, пока держишь комбо"), 1.8f);
             Score += Mathf.RoundToInt((e.Elite ? 50 : 10) * (1f + Mathf.Min(Combo, 20) * 0.05f));
             if (e.Kind == "splitter") foreach (var o in new[] { -1f, 1f }) { var m = MakeEnemy("mini", e.X + o * 10f, e.Y, false); m.Wave = e.Wave; m.Tm = 0.4f; Enemies.Add(m); }
             if (e.Burn > 0f && HasMod("napalm")) Explode(e.X, e.Y, 60f, 15f, false, true);

@@ -23,7 +23,7 @@ namespace GC26.Bomber
             Log = new BomberDebugLog(() => World != null ? World.DebugState : "starting");
             Log.Attach();
             Art = new BomberArt();
-            World = new BomberWorld { Meta = BomberMeta.Load() };
+            World = new BomberWorld { Meta = BomberMeta.Load(), Lang = BomberLoc.Load() };
             World.MetaChanged += () => World.Meta.Save();
             View = Spawn("gc26_bomber_View").AddComponent<BomberView>();
             View.Init(this);

@@ -1,0 +1,669 @@
+# English for the game. Russian TAB English, 
+ = line break.
+Ближний удар сваркой.	Welding strike at close range.
+Бежит прямо к дрону, на миг замирает и бьёт в упор.	Runs straight at the drone, freezes for a moment and hits point-blank.
+Когда замер — отойди: удар идёт туда, где ты стоял.	When it freezes, step away: the strike lands where you were standing.
+Очередь из 3 пуль (элита — 5).	Burst of 3 bullets (elite: 5).
+Стоит на месте и стреляет, только когда видит дрон.	Stays in place and fires only when it can see the drone.
+Прячься за укрытиями: без прямой видимости она молчит.	Hide behind cover: without line of sight it stays silent.
+Одиночный выстрел (элита — веер из 3).	Single shot (elite: a fan of 3).
+Кружит вокруг дрона на средней дистанции.	Circles the drone at medium range.
+Он хрупкий: сбей его до того, как начнёт кружить.	It is fragile: shoot it down before it starts circling.
+Взрыв рядом с дроном (элита — ещё 8 пуль во все стороны).	Explodes next to the drone (elite: also 8 bullets in all directions).
+Летит на дрон, останавливается и через полсекунды взрывается.	Flies at the drone, stops and explodes half a second later.
+Увидел, что замер — сразу рывок в сторону.	When it stops, dash sideways right away.
+Пара пуль.	A pair of bullets.
+Держится на расстоянии. Погибая, распадается на два Осколка.	Keeps its distance. When destroyed, splits into two Shards.
+Стой подальше, когда добиваешь: осколки быстрые.	Stay back when you finish it off: the shards are fast.
+Ближний удар.	Close-range strike.
+Осколок Делителя: маленький и быстрый, бьёт в упор.	A Splitter shard: small and fast, hits point-blank.
+Добивай, пока они рядом друг с другом.	Finish them while they are close together.
+Веер из 3 оранжевых пуль (элита — 5) и удар вплотную.	A fan of 3 orange bullets (elite: 5) and a close-range bash.
+Спереди закрыт щитом и медленно поворачивается к дрону.	Shielded in front and slowly turns towards the drone.
+Заходи сбоку или со спины: щит держит урон только спереди.	Come from the side or behind: the shield only blocks damage from the front.
+Очень быстрая пуля (элита — две подряд).	A very fast bullet (elite: two in a row).
+Держится далеко, 1 секунду целится лучом, потом стреляет.	Keeps far away, aims a beam for 1 second, then fires.
+За долю секунды до выстрела прицел замирает — сдвинься.	A split second before the shot the sight freezes: move.
+Снаряд по метке на полу (элита — 3 снаряда).	A shell on a floor marker (elite: 3 shells).
+Держится далеко и бьёт туда, куда ты движешься.	Keeps far away and hits where you are heading.
+Увидел метку — уходи с неё и не беги по прямой.	See a marker: get off it and do not run in a straight line.
+Таран и веер из 7 пуль.	A charge and a fan of 7 bullets.
+Тяжёлый. После замаха разгоняется и таранит по прямой.	Heavy. After a wind-up it speeds up and rams in a straight line.
+Во время замаха уходи вбок, после тарана он открыт.	During the wind-up step aside; after the charge it is open.
+Не атакует: лечит раненых врагов на 35% (элита — двоих).	Does not attack: heals wounded enemies by 35% (elite: two of them).
+Прячется за другими врагами и держится подальше от дрона.	Hides behind other enemies and keeps away from the drone.
+Убивай первым, иначе бой затянется.	Kill it first, or the fight drags on.
+Удар клинком.	Blade slash.
+Исчезает и появляется рядом с дроном, через полсекунды бьёт.	Vanishes and reappears next to the drone, strikes half a second later.
+Как только появился рядом — сразу отлетай рывком.	As soon as it appears next to you, dash away.
+Луч, который ведёт по дуге.	A beam that sweeps in an arc.
+Стоит на месте, целится секунду и ведёт лучом почти полторы секунды.	Stays in place, aims for a second and sweeps the beam for almost a second and a half.
+Рывок проходит сквозь луч. Или уходи за укрытие.	Dashing passes through the beam. Or get behind cover.
+Таран, грузы по меткам; во 2-й фазе — кольцо пуль после тарана.	Charge, crates on markers; in phase 2, a ring of bullets after the charge.
+Босс Доков. Во 2-й фазе вызывает жуков-сварщиков.	Boss of the Docks. In phase 2 it calls in welder beetles.
+Таран идёт по прямой — уходи вбок и стреляй в спину.	The charge goes in a straight line: step aside and shoot it in the back.
+Веер из 7 пуль, лужи кислоты; во 2-й фазе — кольца пуль.	A fan of 7 bullets, acid pools; in phase 2, rings of bullets.
+Выпускает камикадзе и жуков-сварщиков.	Releases kamikazes and welder beetles.
+Сначала убирай мелочь, потом бей Матку.	Clear the small fry first, then hit the Queen.
+Кольца пуль, прицельные залпы, спираль; во 2-й фазе — лава.	Bullet rings, aimed volleys, a spiral; in phase 2, lava.
+Медленно плавает по центру комнаты.	Slowly floats around the middle of the room.
+В спирали ищи щель и двигайся вместе с ней.	Find the gap in the spiral and move along with it.
+Вращающийся лазер (во 2-й фазе — 3 луча), мины, залпы.	A rotating laser (3 beams in phase 2), mines, volleys.
+Держится в центре. Во 2-й фазе ставит лазерные турели.	Stays in the center. In phase 2 it places laser turrets.
+Мины мигают перед взрывом — уходи из круга.	Mines blink before exploding: get out of the circle.
+Спираль, тройной снайперский выстрел; дальше — таран, броски, лава и лазеры.	A spiral, a triple sniper shot; later charges, throws, lava and lasers.
+Финальный босс. Телепортируется и с каждой фазой злее, в 3-й вызывает фантомов.	The final boss. Teleports and gets angrier every phase; in phase 3 it summons phantoms.
+Держи дистанцию и береги рывок для лазеров.	Keep your distance and save the dash for the lasers.
+Жук-сварщик	Welder Beetle
+Турель	Turret
+Дрон-разведчик	Scout Drone
+Камикадзе	Kamikaze
+Делитель	Splitter
+Осколок	Shard
+Щитоносец	Shieldbearer
+Снайпер	Sniper
+Мортира	Mortar
+Громила	Brute
+Ремонтник	Repairer
+Фантом	Phantom
+Лазерная турель	Laser Turret
+Быстрый	Fast
+Бронированный	Armored
+Взрывной	Volatile
+Регенерация	Regeneration
+Щит	Shield
+Грузчик МК-II	Loader MK-II
+Матка роя	Swarm Queen
+Плавильщик	Smelter
+Надзиратель	Warden
+ОРАКУЛ	ORACLE
+Доки	Docks
+ОРАКУЛ: Обнаружен ремонтный юнит. Назначена утилизация.	ORACLE: Repair unit detected. Scheduled for disposal.
+Реакторный блок	Reactor Block
+ОРАКУЛ: Реактор встретит тебя тепло.	ORACLE: The reactor will give you a warm welcome.
+Ядро ОРАКУЛА	ORACLE Core
+ОРАКУЛ: Ты не должен был сюда дойти.	ORACLE: You were not supposed to get this far.
+БОЙ	FIGHT
+ЭЛИТА	ELITE
+МАГАЗИН	SHOP
+СУНДУК	CHEST
+БОСС	BOSS
+СЛЕД. СЕКТОР	NEXT SECTOR
+ВЕРСТАК	WORKBENCH
+АЛТАРЬ	ALTAR
+СПАСЕНИЕ	RESCUE
+НАЧАТЬ ЗАБЕГ	START RUN
+В ХАБ	TO HUB
+ОБУЧЕНИЕ	TUTORIAL
+Бластер	Blaster
+Точный стартовый. Заряд: выстрел ×3.	Accurate starter. Charge: a ×3 shot.
+Дробовик «Сноп»	"Sheaf" Shotgun
+7 дробинок, отбрасывание. Дуплет.	7 pellets, knockback. Double shot.
+Импульсная винтовка	Pulse Rifle
+Разброс растёт при стрельбе. Граната.	Spread grows while firing. Grenade.
+Гвоздомёт	Nailgun
+Очень быстрый, гвозди рикошетят.	Very fast, nails ricochet.
+Плазменная пушка	Plasma Cannon
+Медленный шар, взрывается.	Slow orb that explodes.
+Рельсотрон	Railgun
+Пробивает всех врагов на линии.	Pierces every enemy in a line.
+Ракетный рой	Rocket Swarm
+4 самонаводящиеся ракеты.	4 homing rockets.
+Огнемёт	Flamethrower
+Короткий конус огня, поджигает.	Short cone of fire, sets enemies on fire.
+Дуговой разрядник	Arc Discharger
+Молния перескакивает до 3 врагов.	Lightning jumps to up to 3 enemies.
+Крио-пушка	Cryo Cannon
+Замедляет врагов на 50% на 2 с.	Slows enemies by 50% for 2 s.
+Лазерный резак	Laser Cutter
+Непрерывный луч, около 48 урона в секунду.	Continuous beam, about 48 damage per second.
+Пиломёт	Saw Launcher
+Пилы отскакивают от стен и режут насквозь.	Saws bounce off walls and cut straight through.
+Близнецы	Twins
+Два параллельных ствола: стабильный урон без разброса.	Two parallel barrels: steady damage with no spread.
+Гравимолот	Gravi-Hammer
+Тяжёлый гравизаряд с большим взрывом.	Heavy gravity charge with a big explosion.
+Шрапнель	Shrapnel
+Разрывная дробь: каждый осколок взрывается. Дуплет.	Explosive buckshot: every fragment explodes. Double shot.
+Игла	Needle
+Снайперская винтовка, пробивает 2 цели.	Sniper rifle, pierces 2 targets.
+Кислотник	Acid Sprayer
+Струя кислоты: поджигает и замедляет.	Acid stream: burns and slows.
+Миниган	Minigun
+Раскручивается до 20 выстрелов в секунду.	Spins up to 20 shots per second.
+Ракетный шторм	Rocket Storm
+Миниган мини-ракетами. Альт: залп из 8 ракет.	A minigun of mini-rockets. Alt: a volley of 8 rockets.
+Драконье дыхание	Dragon's Breath
+Зажигательная дробь. Альт: конус огня.	Incendiary buckshot. Alt: a cone of fire.
+Гаусс-шторм	Gauss Storm
+Рельса, бьющая молнией от каждого пробитого. Альт: цепь на 5 целей.	A rail that strikes lightning from every enemy it pierces. Alt: a chain to 5 targets.
+Криоплазма	Cryoplasma
+Ледяные взрывы. Альт: крио-очередь.	Icy explosions. Alt: a cryo burst.
+Мясорубка	Meat Grinder
+Поток мини-пил. Альт: огромная пила.	A stream of mini-saws. Alt: a huge saw.
+Пульсар	Pulsar
+Пробивающие импульсы. Альт: веер гранат.	Piercing pulses. Alt: a fan of grenades.
+Тесла-луч	Tesla Beam
+Луч с молниями. Альт: цепь на 5 целей.	A beam with lightning. Alt: a chain to 5 targets.
++1 пробитие	+1 pierce
++2 дробинки	+2 pellets
++1 ракета	+1 rocket
+−30% разброс	−30% spread
++1 рикошет	+1 ricochet
++20% радиус взрыва	+20% explosion radius
++25% урона	+25% damage
++30% дальность	+30% range
++1 цель цепи	+1 chain target
++1 с замедления	+1 s of slow
+раскрутка вдвое быстрее	spins up twice as fast
+Урон	Damage
++20% урона	+20% damage
+Скорострельность	Fire rate
++15% скорострельности	+15% fire rate
+Охлаждение	Cooling
+−15% нагрева за выстрел	−15% heat per shot
+Особое	Special
+Радиатор	Radiator
+Ядро	Core
+Остывание +40%.	Cooling +40%.
+Безумный реактор	Mad Reactor
+Форсаж уже с 60%, но перегрев длится 3 с.	Overdrive from 60% already, but overheat lasts 3 s.
+Термоклей	Thermo Glue
+Огонь	Fire
+Попадания поджигают: 3 урона/с, 3 с.	Hits set enemies on fire: 3 damage/s for 3 s.
+Напалм	Napalm
+Горящие враги взрываются при смерти.	Burning enemies explode when they die.
+Ионный след	Ion Trail
+Движение	Movement
+Рывок оставляет след, который ранит врагов.	Dashing leaves a trail that hurts enemies.
+Отражатель	Reflector
+Рывок сквозь вражескую пулю отражает её.	Dashing through an enemy bullet reflects it.
+Расщепитель	Splitter
+Снаряды	Projectiles
+Снаряды делятся на 2 при попадании.	Projectiles split in 2 on hit.
+Тяжёлые пули	Heavy Bullets
++25% урона, −15% скорострельности.	+25% damage, −15% fire rate.
+Бронепластины	Armor Plates
+Корпус	Hull
++2 ячейки здоровья.	+2 health cells.
+Блокирует одно попадание, восстанавливается за 6 с.	Blocks one hit, recharges in 6 s.
+Магнит	Magnet
+Экономика	Economy
+Радиус сбора скрапа ×2.	Scrap pickup radius ×2.
+Скидочный чип	Discount Chip
+Цены в магазине и на верстаке −25%.	Shop and workbench prices −25%.
+Бонус набора: остывание +15%	Set bonus: cooling +15%
+Бонус набора: огонь перекидывается при смерти горящего	Set bonus: fire spreads when a burning enemy dies
+Бонус набора: перезарядка рывка −0.2 с	Set bonus: dash cooldown −0.2 s
+Бонус набора: +10% урона и скорости снарядов	Set bonus: +10% projectile damage and speed
+Бонус набора: +1 ячейка здоровья	Set bonus: +1 health cell
+Бонус набора: +1 скрап с каждого врага	Set bonus: +1 scrap from every enemy
+Боевой дрон	Combat Drone
+Летает рядом и стреляет в ближайшего врага: 6 урона, 2 выстрела/с.	Flies next to you and shoots the nearest enemy: 6 damage, 2 shots/s.
+Сфера-страж	Guard Sphere
+Кружит вплотную и уничтожает вражеские пули, которых касается.	Circles close by and destroys the enemy bullets it touches.
+Медбот	Medbot
+Чинит 1 ячейку здоровья после каждых 3 зачищенных комнат.	Repairs 1 health cell after every 3 cleared rooms.
+Пикировщик	Diver
+Каждые 2 с бросается на врага: 15 урона.	Every 2 s dives at an enemy: 15 damage.
+Искра	Spark
+Разгон	Overclock
+5 с выстрелы не греют ядро.	For 5 s shots do not heat the core.
+Сборщик: +1 скрап с каждого врага.	Collector: +1 scrap from every enemy.
+Сбалансированный ремонтный дрон.	A balanced repair drone.
+Шёпот	Whisper
+Невидимость	Invisibility
+4 с невидим: враги теряют тебя и не стреляют. Первый залп из невидимости — урон ×3.	Invisible for 4 s: enemies lose you and stop shooting. The first volley from invisibility deals ×3 damage.
+Охотник: +25% урона по элитам и боссам.	Hunter: +25% damage to elites and bosses.
+Хрупкий дрон-разведчик.	A fragile scout drone.
+Бастион	Bastion
+Броня	Armor
+5 с неуязвим и таранит врагов при касании на 25 урона.	Invulnerable for 5 s and rams enemies on contact for 25 damage.
+Толстая броня: неуязвимость после попадания на 50% дольше.	Thick armor: invulnerability after a hit lasts 50% longer.
+Тяжёлый и медленный, трудно убить.	Heavy and slow, hard to kill.
+Сапёр	Sapper
+Динамит	Dynamite
+Бросает динамит в ближайшего врага: фитиль 0.7 с, 80 урона по площади. 3 заряда, каждый восстанавливается за 5 с.	Throws dynamite at the nearest enemy: 0.7 s fuse, 80 area damage. 3 charges, each recharges in 5 s.
+Взрывотехник: радиус всех твоих взрывов +25%.	Demolitionist: the radius of all your explosions +25%.
+Дрон-подрывник.	A demolition drone.
+Стриж	Swift
+Адреналин	Adrenaline
+5 с: скорость +60%, рывок без перезарядки, скорострельность +30%.	For 5 s: speed +60%, dash without cooldown, fire rate +30%.
+Скользкий: рывок на 40% длиннее.	Slippery: the dash is 40% longer.
+Самый быстрый и самый хрупкий.	The fastest and the most fragile.
+Кузня	Forge
+Ставит турель на 9 с, она стреляет в ближайших врагов.	Places a turret for 9 s that shoots the nearest enemies.
+Инженер: ядро греется на 40% медленнее, но Форсажа нет.	Engineer: the core heats up 40% slower, but there is no Overdrive.
+Инженерный дрон. Спасается в забеге.	An engineering drone. Rescued during a run.
+Хронос	Chronos
+Замедление	Slowdown
+4 с враги, боссы и их пули движутся в 3 раза медленнее.	For 4 s enemies, bosses and their bullets move 3 times slower.
+Предвидение: вражеские пули на 12% медленнее.	Foresight: enemy bullets are 12% slower.
+Экспериментальный дрон. Спасается в забеге.	An experimental drone. Rescued during a run.
+Пиявка	Leech
+Вихрь	Vortex
+3 с вихрь стягивает врагов и наносит 30 урона/с.	For 3 s a vortex pulls enemies in and deals 30 damage/s.
+Утилизатор: каждые 12 убийств чинят 1 ячейку.	Recycler: every 12 kills repair 1 cell.
+Дрон-утилизатор. Спасается в забеге.	A recycling drone. Rescued during a run.
++1 к здоровью	+1 health
+Орудия	Guns
++6% урона	+6% damage
+Двигатели	Engines
++5% скорости, рывок −8% перезарядки	+5% speed, dash cooldown −8%
+Способность	Ability
+−10% перезарядки способности	−10% ability cooldown
+Усиленный корпус	Reinforced Hull
++1 к максимальному здоровью	+1 max health
+Радиаторы	Radiators
++10% остывания	+10% cooling
+Калибровка стволов	Barrel Calibration
++6% урона всем оружием	+6% damage for all weapons
+Тайник со скрапом	Scrap Stash
++25 скрапа в начале забега	+25 scrap at the start of a run
+Запас ЭМИ	EMP Supply
++1 ЭМИ-граната в начале	+1 EMP grenade at the start
+Доп. отсек модулей	Extra Module Bay
++1 слот модуля (5 вместо 4)	+1 module slot (5 instead of 4)
+Док компаньонов	Companion Dock
++1 слот компаньона (2 вместо 1)	+1 companion slot (2 instead of 1)
+Удачливый сканер	Lucky Scanner
+Сундуки, алтари, элиты и боссы дают 4 варианта	Chests, altars, elites and bosses offer 4 options
+Диспетчер Кай	Dispatcher Kai
+Всегда в хабе	Always in the hub
+Связь есть, дрон. Станцию захватил ОРАКУЛ — пробейся к его ядру и отправь последний сигнал.	Signal is up, drone. The ORACLE has taken the station: fight your way to its core and send the last signal.
+Механик Ори	Mechanic Ori
+Улучшения на верстаке на 20% дешевле	Workbench upgrades are 20% cheaper
+Я снова у станка! Тащи железо — подкручу.	Back at my bench! Bring me metal and I'll tune it up.
+Интендант Вега	Quartermaster Vega
++15 скрапа в начале каждого забега	+15 scrap at the start of every run
+Запасы — моё всё. Держи на дорогу.	Supplies are everything to me. Here, for the road.
+Доктор Лин	Doctor Lin
+Корпус в норме. Почти. Не лезь под турели.	Hull's fine. Almost. Stay away from turrets.
+Архивист Сол	Archivist Sol
++10% Данных за забег	+10% Data per run
+Каждый байт с этой станции бесценен.	Every byte from this station is priceless.
+Оружейница Тэй	Gunsmith Tay
+В магазинах на 1 товар больше	Shops have 1 more item
+Я знаю, где ОРАКУЛ прячет хорошие стволы.	I know where the ORACLE hides the good guns.
+Открыт играбельный дрон Кузня	Unlocked the playable drone Forge
+Свободна! Дай мне гаечный ключ и пару врагов.	Free! Give me a wrench and a couple of enemies.
+Открыт играбельный дрон Хронос	Unlocked the playable drone Chronos
+Я видел, как ты придёшь. Секунд за сорок до этого.	I saw you coming. About forty seconds before you did.
+Открыт играбельный дрон Пиявка	Unlocked the playable drone Leech
+Их металл — мой металл.	Their metal is my metal.
+Тяжёлая работа	Heavy Lifting
+Победить Грузчика МК-II	Defeat the Loader MK-II
+Дезинсекция	Pest Control
+Победить Матку роя	Defeat the Swarm Queen
+Холодный приём	Cold Welcome
+Победить Плавильщика	Defeat the Smelter
+Побег	Breakout
+Победить Надзирателя	Defeat the Warden
+В пекло	Into the Fire
+Дойти до сектора 2	Reach sector 2
+К ядру	To the Core
+Дойти до сектора 3	Reach sector 3
+Персонаж Бастион	Bastion drone
+Последний сигнал	The Last Signal
+Победить ОРАКУЛА	Defeat the ORACLE
+Сборщик металлолома	Scrap Collector
+Уничтожить 300 машин (всего)	Destroy 300 machines (in total)
+Расплав	Meltdown
+Перегреться 50 раз (всего)	Overheat 50 times (in total)
+Неприкасаемый	Untouchable
+Зачистить 10 комнат без урона (всего)	Clear 10 rooms without taking damage (in total)
+Персонаж Стриж	Swift drone
+Держать линию	Hold the Line
+Зачистить 12 комнат за один забег	Clear 12 rooms in one run
+Компаньон Пикировщик	Diver companion
+Без царапины	Not a Scratch
+Победить босса, не получив урона	Defeat a boss without taking damage
++40 Данных	+40 Data
+Кузнец	Blacksmith
+Слить два оружия на верстаке	Fuse two weapons at the workbench
++50 Данных	+50 Data
+В ударе	On Fire
+Набрать комбо ×25	Reach a ×25 combo
+Спасатель	Rescuer
+Спасти 3 выживших	Rescue 3 survivors
++60 Данных	+60 Data
+Чистка доков	Dock Cleanup
+Уничтожь 40 любых машин.	Destroy any 40 machines.
+Чёрные ящики	Black Boxes
+Найди в забегах 2 чёрных ящика: они лежат в некоторых комнатах.	Find 2 black boxes during runs: they lie in some rooms.
+Чёрный ящик	Black box
+Обезглавить	Behead
+Победи 2 боссов (за любое число забегов).	Defeat 2 bosses (over any number of runs).
+Запчасти	Spare Parts
+Разбери 25 жуков-сварщиков: мне нужны их горелки.	Take apart 25 welder beetles: I need their torches.
+Силовые катушки	Power Coils
+Принеси 3 силовые катушки.	Bring 3 power coils.
+Силовая катушка	Power coil
+Снабжение	Supplies
+Найди 3 ящика припасов.	Find 3 supply crates.
+Ящик припасов	Supply crate
+Охота на элиту	Elite Hunt
+Уничтожь 10 элитных врагов.	Destroy 10 elite enemies.
+Аккуратность	Precision
+Зачисти 5 комнат, не получив урона.	Clear 5 rooms without taking damage.
+Медицинские ядра	Medical Cores
+Принеси 2 медицинских ядра.	Bring 2 medical cores.
+Медицинское ядро	Medical core
+Архив станции	Station Archive
+Найди 3 блока памяти.	Find 3 memory blocks.
+Блок памяти	Memory block
+Ключи Надзирателя	Warden's Keys
+Победи Надзирателя (сектор 2).	Defeat the Warden (sector 2).
+Контрснайпер	Countersniper
+Уничтожь 8 снайперов (сектор 2 и дальше).	Destroy 8 snipers (sector 2 and beyond).
+Трофеи	Trophies
+Победи 3 боссов.	Defeat 3 bosses.
+Металлолом	Scrap Metal
+Разбери 15 турелей.	Take apart 15 turrets.
+Ловец теней	Shadow Catcher
+Уничтожь 12 фантомов (сектор 3).	Destroy 12 phantoms (sector 3).
+Голод	Hunger
+Уничтожь 150 машин.	Destroy 150 machines.
+оружие «{0}»	weapon "{0}"
+{0} Данных	{0} Data
+Обычный режим	Normal mode
+Враги: +12% здоровья, +6% скорость пуль, +6% шанс элиты, +8% врагов. Данные +25%	Enemies: +12% health, +6% bullet speed, +6% elite chance, +8% enemies. Data +25%
+Враги: +24% здоровья, +12% скорость пуль, +12% шанс элиты, +16% врагов. Данные +50%	Enemies: +24% health, +12% bullet speed, +12% elite chance, +16% enemies. Data +50%
+Ещё сильнее, и после босса чинится только 1 ячейка. Данные +75%	Even stronger, and after a boss only 1 cell is repaired. Data +75%
+Враги: +48% здоровья, +24% скорость пуль, стреляют на 20% чаще. Данные +100%	Enemies: +48% health, +24% bullet speed, fire 20% more often. Data +100%
+Максимум: +60% здоровья, +30% скорость пуль, +30% шанс элиты. Данные +125%	Maximum: +60% health, +30% bullet speed, +30% elite chance. Data +125%
+Сброс	Vent
+−50 нагрева и ударная волна, сбивает пули рядом. Чем горячее ядро, тем сильнее и шире волна: 20 урона на холодном, до 70 на горячем.	−50 heat and a shockwave that knocks out nearby bullets. The hotter the core, the stronger and wider the wave: 20 damage when cold, up to 70 when hot.
+Купол	Dome
+3 с купол гасит вражеские пули вокруг тебя. −20 нагрева.	For 3 s a dome destroys enemy bullets around you. −20 heat.
+Блинк	Blink
+Телепорт до 230 px туда, куда потянешь кнопку, и 0.3 с неуязвимости. −20 нагрева.	Teleport up to 230 px where you drag the button, plus 0.3 s of invulnerability. −20 heat.
+Гравиграната	Gravi-Grenade
+Потяни кнопку и отпусти: 1.6 с стягивает врагов в точку, потом взрыв на 45.	Drag the button and release: for 1.6 s it pulls enemies to a point, then explodes for 45.
+Крио-нова	Cryo Nova
+Замораживает врагов в радиусе 150 на 2 с и сбрасывает 40 нагрева.	Freezes enemies within 150 for 2 s and vents 40 heat.
+Выброс ядра	Core Purge
+Весь нагрев превращается в урон по кругу: нагрев ×1.2, а с 90% — ×1.8 (до 180 урона). Нагрев → 0.	All heat turns into damage around you: heat ×1.2, from 90% ×1.8 (up to 180 damage). Heat → 0.
+Капсула персонажей	Drone Pod
+Арсенал	Armory
+Мастерская	Workshop
+Достижения	Achievements
+Тактика	Tactics
+Настройка забега	Run Setup
+Ремкомплект	Repair Kit
+ячейка здоровья.	health cell.
+Оружие	Weapon
+Модуль	Module
+Компаньон	Companion
+Расходник	Consumable
+АЛЬТ	ALT
+ЗАРЯД	CHARGE
+ДУПЛЕТ	DOUBLE
+ГРАНАТА	GRENADE
+Слот оружия 2/2 свободен	Weapon slot 2/2 is free
+Заменит: {0}	Replaces: {0}
+ (пропадут ▲{0})	 (▲{0} will be lost)
+. Смени оружие, чтобы заменить другое	. Switch weapons to replace the other one
+Слот модуля свободен ({0}/{1})	Module slot is free ({0}/{1})
+Слоты заняты: снимется {0}	Slots are full: {0} will be removed
+. Включит бонус набора «{0}»	. Activates the "{0}" set bonus
+Слот компаньона свободен	Companion slot is free
+Улетит: {0}	Leaves: {0}
+Здоровье {0}/{1}	Health {0}/{1}
+Здоровье уже полное	Health is already full
++1 здоровье	+1 health
+{0} заменён на {1}	{0} replaced with {1}
+Можно слить: {0} + {1} → {2}. Прокачай оба до ▲{3} на верстаке.	Can be fused: {0} + {1} → {2}. Upgrade both to ▲{3} at a workbench.
+Слот занят: {0} улетел	Slot taken: {0} flew away
+Слоты заняты: {0} снят	Slots are full: {0} removed
+Сначала зачисти комнату — замок камеры откроется	Clear the room first: the cell lock will open
+Сундук снабжения	Supply Chest
+Выбери один предмет.	Choose one item.
+Алтарю нужна жертва, а у тебя слишком мало корпуса	The altar needs a sacrifice, and your hull is too small
+Алтарь риска	Altar of Risk
+−1 к максимальному здоровью. Выбери награду.	−1 max health. Choose a reward.
+Здоровье полное	Health is full
+Нужно {0} скрапа, у тебя {1}	You need {0} scrap, you have {1}
+Куплено: {0}	Bought: {0}
+Слияние: {0}! Второй слот свободен.	Fusion: {0}! The second slot is free.
+{0}: фаза {1}	{0}: phase {1}
+{0} уничтожен	{0} destroyed
+Починено {0} ячейки. Выбери модуль или компаньона.	Repaired {0} cells. Choose a module or a companion.
+Время замедлено	Time slowed
+Разгон: выстрелы не греют ядро	Overclock: shots do not heat the core
+Тебя снова видно	You are visible again
+Глоссарий: новая запись — {0}	Glossary: new entry — {0}
+КОМБО ×{0}	COMBO ×{0}
+В УДАРЕ: +10% скорости, пока держишь комбо	ON FIRE: +10% speed while you keep the combo
+Хаб	Hub
+Достижение: {0}. Награда: {1}	Achievement: {0}. Reward: {1}
+Спасён: {0}. {1}. Ждёт тебя в хабе.	Rescued: {0}. {1}. Waiting for you in the hub.
+Джойстик справа: проведи пальцем по правой половине экрана, чтобы лететь.	Joystick on the right: drag your finger on the right half of the screen to fly.
+Кнопка РЫВОК — короткий бросок с неуязвимостью. Им уходят от пуль. Нажми её.	The DASH button is a short burst with invulnerability. Use it to dodge bullets. Press it.
+Стрельба автоматическая: дрон сам целится в ближайшего врага. Уничтожь жуков.	Shooting is automatic: the drone aims at the nearest enemy by itself. Destroy the beetles.
+Каждый выстрел греет ядро. Автоогонь держит его в безопасной зоне. СБРОС снимает	Every shot heats the core. Auto-fire keeps it in the safe zone. VENT removes
+нагрева и бьёт волной. Нажми.	heat and fires a shockwave. Press it.
+ФОРСАЖ разгоняет ядро: урон	OVERDRIVE pushes the core: damage
+но можно перегреться и остаться без оружия. Включи его.	but you can overheat and be left without a weapon. Turn it on.
+Ядро горячее! Нажми ФОРСАЖ ещё раз, чтобы вернуться в безопасную зону.	The core is hot! Press OVERDRIVE again to return to the safe zone.
+РАЗГОН — способность дрона	OVERCLOCK is the drone's ability
+с выстрелы не греют ядро. Нажми и разнеси волну врагов.	s shots do not heat the core. Press it and wipe out a wave of enemies.
+Отлично! Подбирай скрап и лети в дверь наверху — там хаб, оттуда начинаются забеги.	Great! Pick up scrap and fly through the top door: that is the hub, runs start from there.
+Обучение. Его можно пропустить кнопкой сверху.	Tutorial. You can skip it with the button at the top.
+Готово!	Done!
+Добро пожаловать в хаб. Подойди к терминалам и нажми E. Дверь наверху — начать забег.	Welcome to the hub. Walk up to a terminal and press E. The top door starts a run.
+Квест выполнен: «{0}». Вернись к {1} в хаб за наградой.	Quest complete: "{0}". Return to {1} in the hub for the reward.
+{0}: {1}/{1}. Квест «{2}» выполнен, вернись к {3}.	{0}: {1}/{1}. Quest "{2}" is complete, return to {3}.
+Найдено: {0} {1}/{2}	Found: {0} {1}/{2}
+Квест взят: «{0}»	Quest taken: "{0}"
+Награда: {0}	Reward: {0}
+. Оружие появится в наградах и магазинах, его можно взять на старт в Арсенале.	. The weapon will appear in rewards and shops; you can take it as a starter in the Armory.
+ВЫБРОС {0}	PURGE {0}
+СДАТЬ КВЕСТ	TURN IN QUEST
+ВЫЖИВШИЙ	SURVIVOR
+Сектор {0}: {1}. {2}	Sector {0}: {1}. {2}
+Босс: {0}	Boss: {0}
+ПЕРЕГРЕВ {0:0.0} с — нет оружия	OVERHEAT {0:0.0} s, no weapon
+ХАБ · у терминала нажми E · дверь наверху — забег	HUB · press E at a terminal · top door starts a run
+РАЗГОН — выстрелы не греют ядро	OVERCLOCK: shots do not heat the core
+{0} — {1:0.0} с	{0}: {1:0.0} s
+ФОРСАЖ — урон +30%	OVERDRIVE: damage +30%
+Почти перегрев! Сбрось или выключи	Almost overheating! Vent or turn it off
+ФОРСАЖ — ядро греется	OVERDRIVE: the core is heating up
+Безопасная зона	Safe zone
+Кузня: ядро без Форсажа, зато греется на 40% медленнее	Forge: the core has no Overdrive, but heats up 40% slower
+ФОРСАЖ: ядро разгоняется, урон	OVERDRIVE: the core speeds up, damage
+Следи за перегревом!	Watch the heat!
+Ядро в безопасной зоне	Core is in the safe zone
+Удар из тени ×3	Strike from the shadows ×3
+СБРОС {0}	VENT {0}
+ЭМИ	EMP
++1 ЭМИ	+1 EMP
+КОМБО ПОТЕРЯНО	COMBO LOST
+БЕЗ УРОНА +50	NO DAMAGE +50
+КОМНАТА ЗАЧИЩЕНА	ROOM CLEARED
+Медбот: +1 здоровье	Medbot: +1 health
+Элита уничтожена	Elite destroyed
+СИГНАЛ ПОТЕРЯН	SIGNAL LOST
+Перетаскивай кнопки пальцем туда, где удобно	Drag the buttons with your finger to where they feel right
+Готово	Done
+Джойстик	Joystick
+Прозрачность	Opacity
+Джойстик: слева	Joystick: left
+Джойстик: справа	Joystick: right
+Видимость	Visibility
+ошибок	errors
+настройки	settings
+журнал)	log)
+Ошибка записана в журнал (Настройки	Error saved to the log (Settings
+Журнал ошибок)	Bug Log)
+Скопировать отчёт	Copy report
+Отчёт скопирован — вставь его в сообщение	Report copied: paste it into a message
+Очистить журнал	Clear log
+Назад	Back
+Журнал ошибок	Bug Log
+Ошибок нет. Если что-то сломается, запись появится здесь.	No errors. If something breaks, an entry will appear here.
+Записей	Entries
+Файл	File
+Сразу к боссу	Straight to the boss
+Зачистить комнату	Clear the room
+Неуязвимость	Invulnerability
+вкл	on
+выкл	off
+Данных	Data
+скрапа	scrap
+Открыть всё	Unlock everything
+Открыты все дроны, оружие, тактики и достижения	All drones, weapons, tactics and achievements unlocked
+Тестовая ошибка (проверить журнал)	Test error (check the log)
+Сбросить весь прогресс	Reset all progress
+Разработка	Developer
+Видно только в редакторе и в	Visible only in the editor and in a
+сборке.	build.
+ВЫБРАНА	SELECTED
+выбрать	select
+купить	buy
+перезарядка	cooldown
+с	s
+Не хватает Данных	Not enough Data
+Закрыть	Close
+Левая кнопка, общая для всех дронов. Блинк и Гравиграната целятся: потяни кнопку и отпусти.	Left button, shared by all drones. Blink and Gravi-Grenade are aimed: drag the button and release.
+ПРОПУСТИТЬ »	SKIP »
+ШАГ	STEP
+Сигнал отправлен	Signal sent
+Забег прерван	Run aborted
+Дрон уничтожен	Drone destroyed
+ОРАКУЛ повержен. Станция свободна.	The ORACLE is defeated. The station is free.
+Сектор	Sector
+комната	room
+Новый рекорд!	New record!
+всего	total
+Счёт	Score
+Комнат	Rooms
+Убийств	Kills
+Боссов	Bosses
+Комбо	Combo
+Угроза	Threat
+Перегрузка	Overload
+Спасён	Rescued
+Достижение	Achievement
+Станция — твоя база: улучшения, арсенал, персонажи.	The station is your base: upgrades, armory, drones.
+выход из игры в меню	returns to the main menu of
+Новый забег	New run
+На станцию	To the station
+ВЫБРАН	SELECTED
+спаси в забеге (комната СПАСЕНИЕ)	rescue during a run (RESCUE room)
+достижение	achievement
+ур.	lv.
+ХП	HP
+Скор.	Spd.
+Пока закрыт	Locked for now
+Улучшения	Upgrades
+максимум	maximum
+Выбери дрона и прокачай его.	Choose a drone and upgrade it.
+СТАРТОВОЕ	STARTER
+брать на старт	take as starter
+квест	quest
+открыть	unlock
+Открывается квестом	Unlocked by a quest
+Открывается достижением	Unlocked by an achievement
+Улучшить до	Upgrade to
+урона	damage
+скорострельности навсегда	fire rate forever
+Открытое оружие попадает в награды и магазины забегов.	Unlocked weapons appear in run rewards and shops.
+Выжившие	Survivors
+в хабе	in the hub
+ждёт спасения	waiting for rescue
+Постоянные улучшения для всех дронов.	Permanent upgrades for all drones.
+Открыто	Unlocked
+из	of
+Рекорд	Record
+Забегов	Runs
+Побед	Wins
+Лучший сектор	Best sector
+Прогресс	Progress
+ГОТОВО — нажми, чтобы сдать	DONE: tap to turn in
+в работе	in progress
+нажми, чтобы взять	tap to take
+Награда	Reward
+Все задания выполнены. Спасибо, дрон.	All tasks are done. Thank you, drone.
+Бонус	Bonus
+Квестов	Quests
+Прогресс копится между забегами, даже если дрон погиб.	Progress carries over between runs, even if the drone was destroyed.
+победи на уровне	win on level
+Открывается победой над ОРАКУЛОМ на предыдущем уровне	Unlocked by defeating the ORACLE on the previous level
+забега	run
+Случайный	Random
+каждый забег новый	a new run every time
+Дневной	Daily
+одинаковый для всех сегодня	the same for everyone today
+Повторить прошлый	Repeat last
+тот же забег ещё раз	the same run once more
+Сначала сыграй хотя бы один забег	Play at least one run first
+Угроза сейчас	Threat now
+чем больше улучшений, тем крепче враги.	the more upgrades, the tougher the enemies.
+Пройти обучение заново	Replay the tutorial
+Перегрузка повышает сложность и награду в Данных	Overload raises the difficulty and the Data reward
+за уровень). Новые уровни открываются победами.	per level). New levels unlock with wins.
+Продолжить	Continue
+Настройки	Settings
+Глоссарий врагов	Enemy Glossary
+Пропустить обучение	Skip tutorial
+Сдаться (в хаб	Give up (to hub
+Данных)	Data)
+Пауза	Pause
+Язык: Русский	Язык: Русский
+Язык)	Язык)
+Звук и вибрация	Sound and vibration
+Управление	Controls
+Экран	Screen
+Громкость	Volume
+Музыка	Music
+Вибрация	Vibration
+Размер кнопок	Button size
+Кнопки крупнее	Bigger buttons
+Кнопки мельче	Smaller buttons
+Расположение кнопок	Button layout
+Тёмная станция	Dark station
+Счётчик	Show
+Боссы	Bosses
+Победи врага, чтобы узнать, чем он атакует и как его побеждать.	Defeat an enemy to learn how it attacks and how to beat it.
+ещё не побеждён	not defeated yet
+прочность	toughness
+Атака	Attack
+Совет	Tip
+СБРОС	VENT
+ФОРСАЖ	OVERDRIVE
+РЫВОК	DASH
+РАЗГОН	OVERCLOCK
+Веди пальцем	Drag your finger
+здесь	here
+СЛИЯНИЕ	FUSION
+нужно	need
+на обоих	on both
+Не хватает скрапа	Not enough scrap
+Нужно	Need
+на обоих оружиях	on both weapons
+за уровень	per level
+Уже максимум	Already at maximum
+Верстак	Workbench
+Скрап	Scrap
+первое улучшение здесь за полцены	the first upgrade here is half price
+ДАННЫХ	DATA
+ЯДРО	CORE
+ХАБ СТАНЦИИ	STATION HUB
+С	S
+П	OL
+КОМБО	COMBO
+В УДАРЕ	ON FIRE
+ФАЗА	PHASE
+ВКЛ	ON
+нажми	press
+освободить	free
+камера открыта	cell is open
+зачисти комнату	clear the room
+Сундук	Chest
+Алтарь	Altar
+корпус за награду	hull for a reward
+поговорить	talk
+ЖАР	LAVA
+НАГРЕВ	HEAT

@@ -124,7 +124,9 @@ namespace GC26.Bomber
         public static BomberQuestDef Quest(string id) { foreach (var q in Quests) if (q.Id == id) return q; return null; }
         /// <summary>Weapon unlocked by turning in a quest.</summary>
         public static string QuestForWeapon(string weapon) { foreach (var q in Quests) if (q.RewardWeapon == weapon) return q.Id; return null; }
-        public static string RewardText(BomberQuestDef q) => q.RewardWeapon != null ? $"оружие «{BomberItems.Weapons[q.RewardWeapon].Name}»" : $"{q.RewardData} Данных";
+        public static string RewardText(BomberQuestDef q, BomberLang lang = BomberLang.Ru) => q.RewardWeapon != null
+            ? string.Format(BomberLoc.Tr(lang, "оружие «{0}»"), BomberLoc.Tr(lang, BomberItems.Weapons[q.RewardWeapon].Name))
+            : string.Format(BomberLoc.Tr(lang, "{0} Данных"), q.RewardData);
 
         /// <summary>Overload levels: unlocked one by one by winning. Index = level.</summary>
         public static readonly string[] Overload =

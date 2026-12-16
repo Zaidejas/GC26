@@ -40,7 +40,7 @@ namespace GC26.Bomber
         readonly List<Text> _floatTexts = new List<Text>(), _doorLabels = new List<Text>(), _propLabels = new List<Text>(), _tagLabels = new List<Text>();
         Image _bossBg, _bossBack, _bossFill, _bossLine; readonly Image[] _bossMarks = new Image[2]; Text _bossName; float _ww, _bossW;
 
-        sealed class Btn { public string Id; public bool AtTop; public Vector2 Local; public Vector2 Pos; public float R, Rad; public int LabelFont; public bool Visible = true; public Color Col; public Image Bg, Cd, Rim, Glow; public Text Label, Sub; }
+        sealed class Btn { public string Id; public bool AtTop; public Vector2 Local; public Vector2 Pos; public float R, Rad; public int LabelFont, FontNow; public bool Visible = true; public Color Col; public Image Bg, Cd, Rim, Glow; public Text Label, Sub; }
         readonly List<Btn> _btns = new List<Btn>();
         Image _joyBase, _joyKnob, _joyHint; Text _joyHintText;
         int _joyId = int.MinValue; Vector2 _joyStart, _joyNow;
@@ -203,7 +203,7 @@ namespace GC26.Bomber
                 b.Pos = AdjustPos(b, b.Pos, fw, fh);
                 Circle(b.Glow.rectTransform, b.Pos, b.Rad + 8 * bk); Circle(b.Bg.rectTransform, b.Pos, b.Rad); Circle(b.Cd.rectTransform, b.Pos, b.Rad); Circle(b.Rim.rectTransform, b.Pos, b.Rad);
                 Place(b.Sub.rectTransform, b.Pos.x - b.Rad, b.Pos.y, b.Rad * 2, b.Rad);
-                b.Label.fontSize = Mathf.RoundToInt(b.LabelFont * bk); b.Sub.fontSize = Mathf.RoundToInt(17 * bk);
+                b.FontNow = b.Label.fontSize = Mathf.RoundToInt(b.LabelFont * bk); b.Sub.fontSize = Mathf.RoundToInt(17 * bk);
             }
             var jh = new Vector2(_leftHand ? 112 * k : fw - 112 * k, fh - PanelH * k / 2f);
             Circle(_joyHint.rectTransform, jh, 62 * k); Place(_joyHintText.rectTransform, jh.x - 80, jh.y - 30, 160, 60);
@@ -297,7 +297,7 @@ namespace GC26.Bomber
             if (_panelKind == null) ReleaseControls();   // a finger held on the joystick must not keep driving the drone
             if (kind != _panelKind) { _pScroll = 0f; _pVel = 0f; }
             _panelTitle.color = new Color(0.5f, 0.89f, 1f);
-            _panelKind = kind; _panel.gameObject.SetActive(true); _panelTitle.text = title; _panelText.text = ScaleRich(body); _btnH = btnH; _btnTop = btnTop; _panelRich = rich; _closeAct = CloseFor(kind); _closeImg.enabled = _closeAct != null;
+            _panelKind = kind; _panel.gameObject.SetActive(true); _panelTitle.text = L(title); _panelText.text = ScaleRich(L(body)); _btnH = btnH; _btnTop = btnTop; _panelRich = rich; _closeAct = CloseFor(kind); _closeImg.enabled = _closeAct != null;
             foreach (var b in _panelButtons) Destroy(b.rt.gameObject);
             _panelButtons.Clear(); _panelLabels.Clear();
             for (int i = 0; i < buttons.Length; i++)
@@ -305,7 +305,7 @@ namespace GC26.Bomber
                 bool header = buttons[i].act == null, primary = !rich && i == 0;
                 var img = Img("Btn", _rows, _ctx.Art.UiWhite, header ? new Color(0, 0, 0, 0) : primary ? new Color(0.5f, 0.89f, 1f) : rich ? new Color(0.09f, 0.13f, 0.22f) : new Color(0.15f, 0.2f, 0.32f));
                 var tx = Txt("Label", img.transform, rich ? 21 : 24, rich ? TextAnchor.MiddleLeft : TextAnchor.MiddleCenter, primary ? new Color(0.02f, 0.07f, 0.1f) : Color.white, rich ? FontStyle.Normal : FontStyle.Bold);
-                tx.supportRichText = true; tx.horizontalOverflow = HorizontalWrapMode.Wrap; tx.lineSpacing = 1.05f; tx.text = ScaleRich(buttons[i].label); Stretch(tx.rectTransform);
+                tx.supportRichText = true; tx.horizontalOverflow = HorizontalWrapMode.Wrap; tx.lineSpacing = 1.05f; tx.text = ScaleRich(L(buttons[i].label)); Stretch(tx.rectTransform);
                 if (rich) { tx.rectTransform.offsetMin = new Vector2(16, 4); tx.rectTransform.offsetMax = new Vector2(-14, -4); }
                 else { tx.rectTransform.offsetMin = new Vector2(10, 2); tx.rectTransform.offsetMax = new Vector2(-10, -2); }
                 if (rich && !header) { var edge = Img("Edge", img.transform, _ctx.Art.UiWhite, new Color(0.5f, 0.89f, 1f, 0.8f)); edge.rectTransform.anchorMin = new Vector2(0, 0); edge.rectTransform.anchorMax = new Vector2(0, 1); edge.rectTransform.offsetMin = Vector2.zero; edge.rectTransform.offsetMax = new Vector2(4, 0); }
@@ -336,8 +336,8 @@ namespace GC26.Bomber
             for (int i = 0; i < r.Options.Count; i++)
             {
                 var it = r.Options[i]; int idx = i; string slot = w.SlotInfo(it);
-                bool busy = slot.StartsWith("Заменит") || slot.StartsWith("Слоты заняты") || slot.StartsWith("Улетит");
-                opts.Add(($"<color=#ffb347><size=13>{it.Tag.ToUpper()}</size></color>\n<size=21><b>{it.Name}</b></size>\n<color=#a9b6d6>{it.Desc}</color>\n<color={(busy ? "#ffb347" : "#6dffb0")}><size=14>{slot}</size></color>",
+                bool busy = w.SlotBusy(it);
+                opts.Add(($"<color=#ffb347><size=13>{T(it.Tag).ToUpper()}</size></color>\n<size=21><b>{T(it.Name)}</b></size>\n<color=#a9b6d6>{T(it.Desc)}</color>\n<color={(busy ? "#ffb347" : "#6dffb0")}><size=14>{slot}</size></color>",
                     () => { w.ChooseReward(idx); HidePanel(); }));
             }
             ShowPanelEx("reward", r.Title, r.Sub, 150f, 110f, true, opts.ToArray());
@@ -352,19 +352,19 @@ namespace GC26.Bomber
                 var wa = p.Weapons.Find(x => x.Id == f.a); var wb = p.Weapons.Find(x => x.Id == f.b);
                 bool ok = wa.UpSum >= BomberItems.FuseNeed && wb.UpSum >= BomberItems.FuseNeed;
                 var fd = BomberItems.Weapons[f.id];
-                rows.Add(($"<color=#ffd65c><b>СЛИЯНИЕ: {fd.Name}</b></color>  {(ok ? $"<color=#ffd65c>{w.FusePrice} скрапа</color>" : $"<color=#ff8a9a>нужно ▲{BomberItems.FuseNeed} на обоих</color>")}\n<size=13><color=#a9b6d6>{fd.Desc} {BomberItems.Weapons[f.a].Name} ▲{wa.UpSum}, {BomberItems.Weapons[f.b].Name} ▲{wb.UpSum}</color></size>",
+                rows.Add(($"<color=#ffd65c><b>СЛИЯНИЕ: {T(fd.Name)}</b></color>  {(ok ? $"<color=#ffd65c>{w.FusePrice} скрапа</color>" : $"<color=#ff8a9a>нужно ▲{BomberItems.FuseNeed} на обоих</color>")}\n<size=13><color=#a9b6d6>{T(fd.Desc)} {T(BomberItems.Weapons[f.a].Name)} ▲{wa.UpSum}, {T(BomberItems.Weapons[f.b].Name)} ▲{wb.UpSum}</color></size>",
                     ok ? (System.Action)(() => { if (w.Fuse()) HidePanelBench(); else { Toast("Не хватает скрапа", 1.2f); ShowBench(); } }) : () => Toast($"Нужно ▲{BomberItems.FuseNeed} на обоих оружиях", 1.4f)));
             }
             for (int wi = 0; wi < p.Weapons.Count; wi++)
             {
                 var wpn = p.Weapons[wi]; int idx = wi;
-                rows.Add(($"<size=19><b>{wpn.Def.Name}</b></size>  <color=#ffd65c>▲{wpn.UpSum}</color>", null));
+                rows.Add(($"<size=19><b>{T(wpn.Def.Name)}</b></size>  <color=#ffd65c>▲{wpn.UpSum}</color>", null));
                 foreach (var u in BomberItems.Upgrades)
                 {
                     int l = wpn.Up[u.id]; string pips = new string('●', l) + new string('○', 3 - l); string key = u.id;
-                    string desc = u.id == "spec" ? BomberItems.SpecText[wpn.Def.Spec] : u.desc;
+                    string desc = u.id == "spec" ? T(BomberItems.SpecText[wpn.Def.Spec]) : T(u.desc);
                     int price = w.UpgradePrice(wpn, key); bool can = l < 3 && p.Scrap >= price;
-                    rows.Add(($"<b>{u.name}</b> <color=#ffb347>{pips}</color>   {(l >= 3 ? "<color=#6dffb0>максимум</color>" : $"<color={(can ? "#ffd65c" : "#ff8a9a")}>{price} скрапа</color>")}\n<size=13><color=#a9b6d6>{desc} за уровень</color></size>",
+                    rows.Add(($"<b>{T(u.name)}</b> <color=#ffb347>{pips}</color>   {(l >= 3 ? "<color=#6dffb0>максимум</color>" : $"<color={(can ? "#ffd65c" : "#ff8a9a")}>{price} скрапа</color>")}\n<size=13><color=#a9b6d6>{desc} за уровень</color></size>",
                         () => { if (!w.BuyUpgrade(idx, key)) Toast(l >= 3 ? "Уже максимум" : "Не хватает скрапа", 1.2f); ShowBench(); }));
                 }
             }
@@ -386,7 +386,7 @@ namespace GC26.Bomber
             _fw = -1f; UpdateScale(); ShowControlSettings();
         }
 
-        public void Toast(string msg, float t) { _toasts.Enqueue((msg, t)); if (_toastT <= 0f) NextToast(); }
+        public void Toast(string msg, float t) { _toasts.Enqueue((L(msg), t)); if (_toastT <= 0f) NextToast(); }
         void NextToast()
         {
             if (_toasts.Count == 0) { _toastT = 0f; _toast.text = ""; _toastBg.enabled = false; return; }
@@ -479,7 +479,21 @@ namespace GC26.Bomber
         }
 
         // ================= per-frame =================
-        public void Sync(float dt)
+        public void Sync(float dt) { try { SyncFrame(dt); } finally { LocalizeTexts(); FitButtonLabels(); } }
+
+        /// <summary>Shrinks a round button's label when its text (often the English one) is wider than the button.</summary>
+        void FitButtonLabels()
+        {
+            foreach (var b in _btns)
+            {
+                if (!b.Visible || b.FontNow <= 0) continue;
+                b.Label.fontSize = b.FontNow;
+                float max = b.Rad * 1.7f, pw = b.Label.preferredWidth;
+                if (pw > max) b.Label.fontSize = Mathf.Max(9, Mathf.FloorToInt(b.FontNow * max / pw));
+            }
+        }
+
+        void SyncFrame(float dt)
         {
             UpdateScale();
             if (_toastT > 0f) { _toastT -= dt; if (_toastT <= 0f) NextToast(); } else if (_toastBg.enabled && _toasts.Count == 0) NextToast();
@@ -526,10 +540,10 @@ namespace GC26.Bomber
             Circle(_routeCur.rectTransform, new Vector2(14 + w.Step * 26 + 9f, 130f), 14);
             var curT = w.Room.Type == "start" ? "combat" : w.Room.Type;
             float roomX = hub || tut ? 14f : 14 + 7 * 26 + 8; _room.rectTransform.anchoredPosition = new Vector2(roomX, -117f);
-            _room.text = hub ? "ХАБ СТАНЦИИ" : tut ? "ОБУЧЕНИЕ" : $"С{w.Sector + 1} · {BomberData.RoomLabel[curT]}" + (w.Ol > 0 ? $" · П{w.Ol}" : "");
+            _room.text = hub ? "ХАБ СТАНЦИИ" : tut ? "ОБУЧЕНИЕ" : $"С{w.Sector + 1} · {T(BomberData.RoomLabel[curT])}" + (w.Ol > 0 ? $" · П{w.Ol}" : "");
             _room.color = hub ? new Color(0.43f, 1f, 0.69f) : tut ? new Color(0.71f, 0.55f, 1f) : (Color)BomberData.RoomColor[curT];
             var wd = p.Weapon.Def; var chd = w.CharDef;
-            _weapon.text = (hub ? chd.Name + " · " : "") + wd.Name + (p.Weapon.UpSum > 0 ? $" ▲{p.Weapon.UpSum}" : "") + (p.Weapons.Count > 1 ? $"  {p.Cur + 1}/2" : "");
+            _weapon.text = (hub ? T(chd.Name) + " · " : "") + T(wd.Name) + (p.Weapon.UpSum > 0 ? $" ▲{p.Weapon.UpSum}" : "") + (p.Weapons.Count > 1 ? $"  {p.Cur + 1}/2" : "");
             _weapon.color = hub ? (Color)chd.Color : wd.Fused ? new Color(1f, 0.84f, 0.36f) : new Color(0.5f, 0.89f, 1f);
             _combo.text = w.Combo >= 2 ? $"КОМБО ×{w.Combo}{(w.Combo >= 10 ? " · В УДАРЕ" : "")}" : "";
             var boss = w.CurrentBoss;
@@ -542,7 +556,7 @@ namespace GC26.Bomber
                 _bossLine.color = bc; _bossFill.color = bc;
                 _bossFill.rectTransform.sizeDelta = new Vector2(_bossW * Mathf.Clamp01(boss.Hp / boss.MaxHp), 12f);
                 for (int i = 0; i < boss.Boss.Phases.Length && i < _bossMarks.Length; i++) Place(_bossMarks[i].rectTransform, bx + _bossW * boss.Boss.Phases[i] - 1f, _wy + 14f, 2f, 16f);
-                _bossName.text = $"{boss.Boss.Name.ToUpper()} · ФАЗА {boss.Phase + 1}";
+                _bossName.text = $"{L(boss.Boss.Name).ToUpper()} · {L("ФАЗА")} {boss.Phase + 1}";
             }
             _combo.color = w.Combo >= 10 ? new Color(1f, 0.84f, 0.36f) : Color.white;
 
@@ -594,7 +608,7 @@ namespace GC26.Bomber
             int m = 0;
             foreach (var d in w.Doors)
             {
-                var tx = GetText(_doorLabels, m++); tx.text = BomberData.RoomLabel[d.Type]; tx.fontSize = 19; tx.color = (Color)BomberData.RoomColor[d.Type];
+                var tx = GetText(_doorLabels, m++); tx.text = T(BomberData.RoomLabel[d.Type]); tx.fontSize = 19; tx.color = (Color)BomberData.RoomColor[d.Type];
                 float dy = BomberData.Cell + 4 - _scroll0; tx.enabled = dy > 0f && dy < _viewH;
                 Place(tx.rectTransform, _wx + (d.X0 + d.X1) / 2f * _ws - 90, _wy + dy * _ws, 180, 26);
             }
@@ -606,9 +620,9 @@ namespace GC26.Bomber
                 string txt; Color col;
                 switch (pr.Kind)
                 {
-                    case "station": { var st = BomberMetaData.Station(pr.Id); txt = pr == near ? $"{st.Name}\n<size=12>нажми E</size>" : st.Name; col = (Color)st.Color; break; }
-                    case "cell": { var npc = BomberMetaData.Npc(pr.Id); txt = w.Room.Cleared ? $"{npc.Name}\n<size=12>{(pr == near ? "E — освободить" : "камера открыта")}</size>" : $"{npc.Name}\n<size=12>зачисти комнату</size>"; col = (Color)npc.Color; break; }
-                    case "shop": int price = w.PriceOf(pr); txt = $"{pr.Item.Name}\n<color={(p.Scrap >= price ? "#ffd65c" : "#ff8a8a")}>{price} скрапа</color>" + (pr == near ? $"\n<size=12><color=#a9b6d6>{pr.Item.Desc}</color>\n<color=#ffb347>{w.SlotInfo(pr.Item)}</color></size>" : ""); col = new Color(0.86f, 0.9f, 1f); break;
+                    case "station": { var st = BomberMetaData.Station(pr.Id); txt = pr == near ? $"{T(st.Name)}\n<size=12>нажми E</size>" : T(st.Name); col = (Color)st.Color; break; }
+                    case "cell": { var npc = BomberMetaData.Npc(pr.Id); txt = w.Room.Cleared ? $"{T(npc.Name)}\n<size=12>{(pr == near ? "E — освободить" : "камера открыта")}</size>" : $"{T(npc.Name)}\n<size=12>зачисти комнату</size>"; col = (Color)npc.Color; break; }
+                    case "shop": int price = w.PriceOf(pr); txt = $"{T(pr.Item.Name)}\n<color={(p.Scrap >= price ? "#ffd65c" : "#ff8a8a")}>{price} скрапа</color>" + (pr == near ? $"\n<size=12><color=#a9b6d6>{T(pr.Item.Desc)}</color>\n<color=#ffb347>{w.SlotInfo(pr.Item)}</color></size>" : ""); col = new Color(0.86f, 0.9f, 1f); break;
                     case "chest": txt = pr == near ? "Сундук · нажми E" : "Сундук"; col = new Color(0.5f, 0.89f, 1f); break;
                     case "altar": txt = pr == near ? "Алтарь: −1 корпус за награду · E" : "Алтарь риска"; col = new Color(1f, 0.35f, 0.82f); break;
                     default: txt = pr == near ? "Верстак · нажми E" : "Верстак"; col = new Color(1f, 0.7f, 0.28f); break;
@@ -620,14 +634,14 @@ namespace GC26.Bomber
             foreach (var hn in w.Npcs)
             {
                 var d = BomberMetaData.Npc(hn.Id); float ty = hn.Y - 18f - _scroll0; if (ty < 0f || ty > _viewH) continue;
-                var tx = GetText(_propLabels, q++); tx.supportRichText = true; var mark = w.QuestMark(hn.Id); tx.text = (mark == "new" ? "<color=#ffd65c><size=21>!</size></color> " : mark == "ready" ? "<color=#6dffb0><size=21>✓</size></color> " : "") + d.Name + (w.NearNpc() == hn ? "\n<size=16>E — поговорить</size>" : ""); tx.fontSize = 18; tx.color = (Color)d.Color; tx.alignment = TextAnchor.LowerCenter;
+                var tx = GetText(_propLabels, q++); tx.supportRichText = true; var mark = w.QuestMark(hn.Id); tx.text = (mark == "new" ? "<color=#ffd65c><size=21>!</size></color> " : mark == "ready" ? "<color=#6dffb0><size=21>✓</size></color> " : "") + T(d.Name) + (w.NearNpc() == hn ? "\n<size=16>E — поговорить</size>" : ""); tx.fontSize = 18; tx.color = (Color)d.Color; tx.alignment = TextAnchor.LowerCenter;
                 Place(tx.rectTransform, _wx + hn.X * _ws - 140, _wy + ty * _ws - 90, 280, 90);
             }
             foreach (var pk in w.Pickups)
             {
                 if (pk.Kind != "quest") continue; var qd = BomberMetaData.Quest(pk.Id); if (qd == null) continue;
                 float ty = pk.Y - 16f - _scroll0; if (ty < 0f || ty > _viewH) continue;
-                var tx = GetText(_propLabels, q++); tx.supportRichText = true; tx.text = $"{qd.Item} · квест"; tx.fontSize = 18; tx.color = new Color(0.71f, 0.55f, 1f); tx.alignment = TextAnchor.LowerCenter;
+                var tx = GetText(_propLabels, q++); tx.supportRichText = true; tx.text = $"{T(qd.Item)} · квест"; tx.fontSize = 18; tx.color = new Color(0.71f, 0.55f, 1f); tx.alignment = TextAnchor.LowerCenter;
                 Place(tx.rectTransform, _wx + pk.X * _ws - 140, _wy + ty * _ws - 90, 280, 90);
             }
             for (int i = q; i < _propLabels.Count; i++) _propLabels[i].enabled = false;
@@ -641,7 +655,7 @@ namespace GC26.Bomber
             {
                 if (!e.Elite || e.Alpha < 0.5f) continue;
                 float ty = e.Y - e.R - 12f - _scroll0; if (ty < 0f || ty > _viewH) continue;
-                var tx = GetText(_tagLabels, g2++); tx.text = e.Affix != null ? BomberData.Affixes[e.Affix].Name.ToUpper() : "ЭЛИТА"; tx.fontSize = 14;
+                var tx = GetText(_tagLabels, g2++); tx.text = e.Affix != null ? L(BomberData.Affixes[e.Affix].Name).ToUpper() : L("ЭЛИТА"); tx.fontSize = 14;
                 tx.color = e.Affix != null ? (Color)BomberData.Affixes[e.Affix].Color : new Color(1f, 0.84f, 0.36f);
                 Place(tx.rectTransform, _wx + e.X * _ws - 80, _wy + ty * _ws - 10, 160, 20);
             }
@@ -672,7 +686,7 @@ namespace GC26.Bomber
         {
             var go = new GameObject(name, typeof(RectTransform)); go.transform.SetParent(parent, false);
             var t = go.AddComponent<Text>(); t.font = _font; t.fontSize = size; t.alignment = align; t.color = color; t.fontStyle = style; t.raycastTarget = false;
-            t.horizontalOverflow = HorizontalWrapMode.Overflow; t.verticalOverflow = VerticalWrapMode.Overflow; return t;
+            t.horizontalOverflow = HorizontalWrapMode.Overflow; t.verticalOverflow = VerticalWrapMode.Overflow; RegisterText(t); return t;
         }
 
         /// <summary>Places a rect by its top-left corner in UI units inside the safe area (y down).</summary>

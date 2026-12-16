@@ -39,7 +39,7 @@ namespace GC26.Bomber
             BomberAchDef a = null; foreach (var x in BomberMetaData.Achs) if (x.Id == id) a = x;
             if (a == null) return;
             Meta.Ach.Add(id); Meta.Data += a.Data; NewAch.Add(id); SaveMeta(); Sound("ach");
-            Toast?.Invoke($"Достижение: {a.Name}. Награда: {a.Reward}", 3.5f);
+            Toast?.Invoke(F("Достижение: {0}. Награда: {1}", T(a.Name), T(a.Reward)), 3.5f);
         }
 
         void PlanRescues()
@@ -64,7 +64,7 @@ namespace GC26.Bomber
             if (!Meta.IsRescued(d.Id)) Meta.Rescued.Add(d.Id);
             RescuedNow.Add(d.Id); SaveMeta(); Sound("ach");
             for (int i = 0; i < 30; i++) Spark(cell.X, cell.Y, d.Color, 260f);
-            Toast?.Invoke($"Спасён: {d.Name}. {d.Bonus}. Ждёт тебя в хабе.", 3.6f);
+            Toast?.Invoke(F("Спасён: {0}. {1}. Ждёт тебя в хабе.", T(d.Name), T(d.Bonus)), 3.6f);
             if (Meta.Rescued.Count >= 3) Unlock("rescue3");
         }
 
@@ -150,7 +150,8 @@ namespace GC26.Bomber
         public const int TutSteps = 8;
         float _tutMoved, _tutWait; bool _tutDashed, _tutSpawned;
 
-        public string TutText => TutStep switch
+        public string TutText => T(TutTextRu);
+        string TutTextRu => TutStep switch
         {
             0 => "Джойстик справа: проведи пальцем по правой половине экрана, чтобы лететь.",
             1 => "Кнопка РЫВОК — короткий бросок с неуязвимостью. Им уходят от пуль. Нажми её.",
@@ -182,7 +183,7 @@ namespace GC26.Bomber
             Core.Vent(HeatModel.Max); Governor.Forsage = false; ApplyCoreMods();
             TutStep = 0; _tutMoved = 0f; _tutWait = 0f; _tutDashed = false; _tutSpawned = false;
             ComputeFlow(); RoomVersion++;
-            Toast?.Invoke("Обучение. Его можно пропустить кнопкой сверху.", 2.5f);
+            Toast?.Invoke(T("Обучение. Его можно пропустить кнопкой сверху."), 2.5f);
         }
 
         void TutSpawn(params string[] kinds)
@@ -208,7 +209,7 @@ namespace GC26.Bomber
                 case 5: done = !Governor.Forsage; break;
                 case 6: done = P.AbCd > 0f && TutCleared; break;
             }
-            if (done) { TutStep++; _tutWait = 0.7f; Toast?.Invoke("Готово!", 0.8f); }
+            if (done) { TutStep++; _tutWait = 0.7f; Toast?.Invoke(T("Готово!"), 0.8f); }
         }
 
         void BeginTutStep()
@@ -229,7 +230,7 @@ namespace GC26.Bomber
         {
             Meta.TutorialDone = true; SaveMeta();
             EnterHub();
-            Toast?.Invoke("Добро пожаловать в хаб. Подойди к терминалам и нажми E. Дверь наверху — начать забег.", 4f);
+            Toast?.Invoke(T("Добро пожаловать в хаб. Подойди к терминалам и нажми E. Дверь наверху — начать забег."), 4f);
         }
     }
 }

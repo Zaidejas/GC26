@@ -96,7 +96,7 @@ namespace GC26.Bomber
             var d = b.Boss; float frac = b.Hp / b.MaxHp;
             while (b.Phase < d.Phases.Length && frac < d.Phases[b.Phase])
             {
-                b.Phase++; Toast?.Invoke($"{d.Name}: фаза {b.Phase + 1}", 1.8f); Shake?.Invoke(1f); b.Act = "idle"; b.Tm = 0.9f;
+                b.Phase++; Toast?.Invoke(F("{0}: фаза {1}", T(d.Name), b.Phase + 1), 1.8f); Shake?.Invoke(1f); b.Act = "idle"; b.Tm = 0.9f;
                 AddRing(b.X, b.Y, b.R + 40f, d.Color, 0.5f);
             }
             if (b.Alpha > 0.5f && Dist(b, P) < b.R + P.R) Hurt();
@@ -270,7 +270,7 @@ namespace GC26.Bomber
             if (Sector >= 2) { Later(1.6f, () => EndRun(true)); return; }
             int heal = Ol >= 3 ? 1 : 2; P.Hp = Mathf.Min(P.MaxHp, P.Hp + heal);
             var name = b.Boss.Name;
-            Later(0.7f, () => OfferReward($"{name} уничтожен", $"Починено {heal} ячейки. Выбери модуль или компаньона.", "module", "companion"));
+            Later(0.7f, () => OfferReward(F("{0} уничтожен", T(name)), F("Починено {0} ячейки. Выбери модуль или компаньона.", heal), "module", "companion"));
         }
     }
 }

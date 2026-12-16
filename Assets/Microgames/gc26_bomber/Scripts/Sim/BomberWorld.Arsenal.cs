@@ -60,7 +60,7 @@ namespace GC26.Bomber
         }
 
         /// <summary>Label of the alt-fire button for the current weapon, or null if it has none.</summary>
-        public string AltLabel { get { var d = P.Weapon.Def; return d.AltW != null ? "АЛЬТ" : d.Alt == "charge" ? "ЗАРЯД" : d.Alt == "double" ? "ДУПЛЕТ" : d.Alt == "grenade" ? "ГРАНАТА" : null; } }
+        public string AltLabel { get { var d = P.Weapon.Def; return T(d.AltW != null ? "АЛЬТ" : d.Alt == "charge" ? "ЗАРЯД" : d.Alt == "double" ? "ДУПЛЕТ" : d.Alt == "grenade" ? "ГРАНАТА" : null); } }
 
         // ================= firing =================
         void UpdateWeapons(float dt, BomberIntent it)
@@ -330,42 +330,45 @@ namespace GC26.Bomber
         }
 
         /// <summary>What happens to the player's slots if this item is taken (shown on reward cards and in the shop).</summary>
+        /// <summary>Taking this item pushes something out of a full slot.</summary>
+        public bool SlotBusy(BomberItem it) => it.Type == "weapon" ? P.Weapons.Count >= 2 : it.Type == "module" ? P.Mods.Count >= P.ModSlots : it.Type == "companion" && P.Comps.Count >= P.CompSlots;
+
         public string SlotInfo(BomberItem it)
         {
             if (it.Type == "weapon")
             {
-                if (P.Weapons.Count < 2) return "Слот оружия 2/2 свободен";
-                var cw = P.Weapon; return $"Заменит: {cw.Def.Name}" + (cw.UpSum > 0 ? $" (пропадут ▲{cw.UpSum})" : "") + ". Смени оружие, чтобы заменить другое";
+                if (P.Weapons.Count < 2) return T("Слот оружия 2/2 свободен");
+                var cw = P.Weapon; return F("Заменит: {0}", T(cw.Def.Name)) + (cw.UpSum > 0 ? F(" (пропадут ▲{0})", cw.UpSum) : "") + T(". Смени оружие, чтобы заменить другое");
             }
             if (it.Type == "module")
             {
                 var cat = BomberItems.Mods[it.Id].Cat; int same = P.Mods.FindAll(m => BomberItems.Mods[m].Cat == cat).Count;
-                var s = P.Mods.Count < P.ModSlots ? $"Слот модуля свободен ({P.Mods.Count}/{P.ModSlots})" : $"Слоты заняты: снимется {BomberItems.Mods[P.Mods[0]].Name}";
-                return same == 1 ? s + ". Включит бонус набора «" + cat + "»" : s;
+                var s = P.Mods.Count < P.ModSlots ? F("Слот модуля свободен ({0}/{1})", P.Mods.Count, P.ModSlots) : F("Слоты заняты: снимется {0}", T(BomberItems.Mods[P.Mods[0]].Name));
+                return same == 1 ? s + F(". Включит бонус набора «{0}»", T(cat)) : s;
             }
-            if (it.Type == "companion") return P.Comps.Count < P.CompSlots ? "Слот компаньона свободен" : $"Улетит: {BomberItems.Comps[P.Comps[0].Id].Name}";
-            return P.Hp < P.MaxHp ? $"Здоровье {P.Hp}/{P.MaxHp}" : "Здоровье уже полное";
+            if (it.Type == "companion") return P.Comps.Count < P.CompSlots ? T("Слот компаньона свободен") : F("Улетит: {0}", T(BomberItems.Comps[P.Comps[0].Id].Name));
+            return P.Hp < P.MaxHp ? F("Здоровье {0}/{1}", P.Hp, P.MaxHp) : T("Здоровье уже полное");
         }
 
         void Grant(BomberItem it)
         {
-            if (it.Type == "repair") { P.Hp = Mathf.Min(P.MaxHp, P.Hp + 1); Toast?.Invoke("+1 здоровье", 1.2f); return; }
+            if (it.Type == "repair") { P.Hp = Mathf.Min(P.MaxHp, P.Hp + 1); Toast?.Invoke(T("+1 здоровье"), 1.2f); return; }
             if (it.Type == "weapon")
             {
                 if (P.Weapons.Count < 2) { P.Weapons.Add(new BomberWeapon { Id = it.Id }); P.Cur = P.Weapons.Count - 1; }
-                else { Toast?.Invoke($"{P.Weapon.Def.Name} заменён на {BomberItems.Weapons[it.Id].Name}", 2f); P.Weapons[P.Cur] = new BomberWeapon { Id = it.Id }; }
+                else { Toast?.Invoke(F("{0} заменён на {1}", T(P.Weapon.Def.Name), T(BomberItems.Weapons[it.Id].Name)), 2f); P.Weapons[P.Cur] = new BomberWeapon { Id = it.Id }; }
                 var f = FusionFor();
-                if (f.id != null) Toast?.Invoke($"Можно слить: {BomberItems.Weapons[f.a].Name} + {BomberItems.Weapons[f.b].Name} → {BomberItems.Weapons[f.id].Name}. Прокачай оба до ▲{BomberItems.FuseNeed} на верстаке.", 4f);
+                if (f.id != null) Toast?.Invoke(F("Можно слить: {0} + {1} → {2}. Прокачай оба до ▲{3} на верстаке.", T(BomberItems.Weapons[f.a].Name), T(BomberItems.Weapons[f.b].Name), T(BomberItems.Weapons[f.id].Name), BomberItems.FuseNeed), 4f);
                 return;
             }
             if (it.Type == "companion")
             {
-                if (P.Comps.Count >= P.CompSlots) { Toast?.Invoke($"Слот занят: {BomberItems.Comps[P.Comps[0].Id].Name} улетел", 1.6f); P.Comps.RemoveAt(0); }
+                if (P.Comps.Count >= P.CompSlots) { Toast?.Invoke(F("Слот занят: {0} улетел", T(BomberItems.Comps[P.Comps[0].Id].Name)), 1.6f); P.Comps.RemoveAt(0); }
                 P.Comps.Add(new BomberComp { Id = it.Id, A = _rngC.Next() * 6.28f, X = P.X, Y = P.Y });
                 return;
             }
             var before = new HashSet<string>(); foreach (var c in BomberItems.Sets.Keys) if (SetOn(c)) before.Add(c);
-            if (P.Mods.Count >= P.ModSlots) { Toast?.Invoke($"Слоты заняты: {BomberItems.Mods[P.Mods[0]].Name} снят", 1.6f); P.Mods.RemoveAt(0); }
+            if (P.Mods.Count >= P.ModSlots) { Toast?.Invoke(F("Слоты заняты: {0} снят", T(BomberItems.Mods[P.Mods[0]].Name)), 1.6f); P.Mods.RemoveAt(0); }
             P.Mods.Add(it.Id);
             foreach (var c in BomberItems.Sets.Keys) if (SetOn(c) && !before.Contains(c)) Toast?.Invoke(BomberItems.Sets[c], 3f);
             ApplyCoreMods(); RecalcHp();
@@ -407,18 +410,18 @@ namespace GC26.Bomber
             switch (p.Kind)
             {
                 case "station": PendingPanel = p.Id; break;
-                case "cell": if (Room.Cleared) Rescue(p); else Toast?.Invoke("Сначала зачисти комнату — замок камеры откроется", 1.8f); break;
-                case "chest": p.Opened = true; OfferReward("Сундук снабжения", "Выбери один предмет.", "weapon", "module", "companion"); break;
+                case "cell": if (Room.Cleared) Rescue(p); else Toast?.Invoke(T("Сначала зачисти комнату — замок камеры откроется"), 1.8f); break;
+                case "chest": p.Opened = true; OfferReward(T("Сундук снабжения"), T("Выбери один предмет."), "weapon", "module", "companion"); break;
                 case "altar":
-                    if (P.MaxHp <= 2) { Toast?.Invoke("Алтарю нужна жертва, а у тебя слишком мало корпуса", 2f); return; }
+                    if (P.MaxHp <= 2) { Toast?.Invoke(T("Алтарю нужна жертва, а у тебя слишком мало корпуса"), 2f); return; }
                     p.Opened = true; P.AltarLoss++; RecalcHp(); Shake?.Invoke(0.5f); Flash = 0.15f;
-                    OfferReward("Алтарь риска", "−1 к максимальному здоровью. Выбери награду.", "weapon", "module", "companion"); break;
+                    OfferReward(T("Алтарь риска"), T("−1 к максимальному здоровью. Выбери награду."), "weapon", "module", "companion"); break;
                 case "bench": BenchOpen = true; break;
                 case "shop":
                     int pr = PriceOf(p);
-                    if (p.Item.Type == "repair" && P.Hp >= P.MaxHp) { Toast?.Invoke("Здоровье полное", 1.2f); return; }
-                    if (P.Scrap < pr) { Toast?.Invoke($"Нужно {pr} скрапа, у тебя {P.Scrap}", 1.6f); return; }
-                    P.Scrap -= pr; p.Sold = true; Sound("buy"); Grant(p.Item); if (p.Item.Type != "repair") Toast?.Invoke($"Куплено: {p.Item.Name}", 1.4f);
+                    if (p.Item.Type == "repair" && P.Hp >= P.MaxHp) { Toast?.Invoke(T("Здоровье полное"), 1.2f); return; }
+                    if (P.Scrap < pr) { Toast?.Invoke(F("Нужно {0} скрапа, у тебя {1}", pr, P.Scrap), 1.6f); return; }
+                    P.Scrap -= pr; p.Sold = true; Sound("buy"); Grant(p.Item); if (p.Item.Type != "repair") Toast?.Invoke(F("Куплено: {0}", T(p.Item.Name)), 1.4f);
                     break;
             }
         }
@@ -458,7 +461,7 @@ namespace GC26.Bomber
             foreach (var k in new[] { "dmg", "rate", "heat", "spec" }) nw.Up[k] = Mathf.Max(wa.Up[k], wb.Up[k]);
             P.Weapons.Clear(); P.Weapons.Add(nw); P.Cur = 0;
             Shake?.Invoke(0.6f); for (int i = 0; i < 40; i++) Spark(P.X, P.Y, new Color32(255, 214, 92, 255), 300f);
-            Toast?.Invoke($"Слияние: {nw.Def.Name}! Второй слот свободен.", 3f);
+            Toast?.Invoke(F("Слияние: {0}! Второй слот свободен.", T(nw.Def.Name)), 3f);
             if (Mode == BomberMode.Run) { Meta.Fusions++; Unlock("fusion"); SaveMeta(); }
             return true;
         }

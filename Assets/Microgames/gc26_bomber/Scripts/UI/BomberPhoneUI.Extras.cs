@@ -287,7 +287,7 @@ namespace GC26.Bomber
             {
                 bool un = m.TacticUnlocked(t.Id), sel = m.Tactic == t.Id; string id = t.Id;
                 string state = sel ? "<color=#6dffb0>ВЫБРАНА</color>" : un ? "<color=#7fe3ff>выбрать</color>" : $"<color={(m.Data >= t.Cost ? "#ffd65c" : "#ff8a9a")}>купить · {t.Cost} Данных</color>";
-                rows.Add(($"<size=18><b>{t.Name}</b></size>  {state}  <size=12><color=#8090b4>перезарядка {t.Cd:0} с</color></size>\n<size=13><color=#a9b6d6>{t.Desc}</color></size>",
+                rows.Add(($"<size=18><b>{T(t.Name)}</b></size>  {state}  <size=12><color=#8090b4>перезарядка {t.Cd:0} с</color></size>\n<size=13><color=#a9b6d6>{T(t.Desc)}</color></size>",
                     () => { if (!(un ? w.SelectTactic(id) : w.BuyTactic(id))) Toast("Не хватает Данных", 1.2f); ShowTactics(); }));
             }
             rows.Add(("<b>Закрыть</b>", HidePanel));

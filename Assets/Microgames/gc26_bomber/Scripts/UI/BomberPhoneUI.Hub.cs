@@ -53,11 +53,11 @@ namespace GC26.Bomber
         {
             bool win = w.Phase == BomberPhase.Victory;
             string title = win ? "Сигнал отправлен" : w.LastAbandoned ? "Забег прерван" : "Дрон уничтожен";
-            string body = (win ? "ОРАКУЛ повержен. Станция свободна." : $"Сектор {w.Sector + 1}: {BomberData.Sectors[w.Sector].Name}, комната {w.Step + 1}.") + (w.LastBest ? " Новый рекорд!" : "") +
+            string body = (win ? "ОРАКУЛ повержен. Станция свободна." : $"Сектор {w.Sector + 1}: {T(BomberData.Sectors[w.Sector].Name)}, комната {w.Step + 1}.") + (w.LastBest ? " Новый рекорд!" : "") +
                 $"\n<color=#b48cff><b>+{w.LastDataGain} Данных</b></color> (всего {w.Meta.Data})\n" +
                 $"Счёт {w.Score} · Комнат {w.Rooms} · Убийств {w.Kills} · Боссов {w.Bosses} · Комбо ×{w.MaxCombo}\n<size=13><color=#8090b4>Seed {w.Seed} · Угроза ×{w.ThreatMul:0.00}" + (w.Ol > 0 ? $" · Перегрузка {w.Ol}" : "") + "</color></size>";
-            foreach (var id in w.RescuedNow) { var n = BomberMetaData.Npc(id); body += $"\n<color={Hex(n.Color)}>Спасён: {n.Name}</color> — {n.Bonus}"; }
-            foreach (var id in w.NewAch) foreach (var a in BomberMetaData.Achs) if (a.Id == id) body += $"\n<color=#ffd65c>Достижение: {a.Name}</color> → {a.Reward}";
+            foreach (var id in w.RescuedNow) { var n = BomberMetaData.Npc(id); body += $"\n<color={Hex(n.Color)}>Спасён: {T(n.Name)}</color> — {T(n.Bonus)}"; }
+            foreach (var id in w.NewAch) foreach (var a in BomberMetaData.Achs) if (a.Id == id) body += $"\n<color=#ffd65c>Достижение: {T(a.Name)}</color> → {T(a.Reward)}";
             _panelText.supportRichText = true;
             body += "\n<size=13><color=#8090b4>Станция — твоя база: улучшения, арсенал, персонажи. Lobby — выход из игры в меню GC26.</color></size>";
             ShowPanelEx("end", title, body, 56f, 250f, false,
@@ -92,17 +92,17 @@ namespace GC26.Bomber
                 int hp = c.Hp + m.CharUp(c.Id, "hp"); float spd = c.Speed * (1f + 0.05f * m.CharUp(c.Id, "spd")), dm = c.Dmg * (1f + 0.06f * m.CharUp(c.Id, "dmg"));
                 string state = sel ? "<color=#6dffb0>ВЫБРАН</color>" : un ? "<color=#7fe3ff>выбрать</color>" : c.Cost > 0 ? $"<color={(m.Data >= c.Cost ? "#ffd65c" : "#ff8a9a")}>купить · {c.Cost} Данных</color>"
                     : c.Rescue ? "<color=#ff9adf>спаси в забеге (комната СПАСЕНИЕ)</color>" : $"<color=#8090b4>достижение «{AchName(c.Ach)}»</color>";
-                rows.Add(($"<size=19><b><color={Hex(c.Color)}>{c.Name}</color></b></size>  {state}  <size=12><color=#8090b4>ур. {m.CharUpSum(c.Id)}/12</color></size>\n" +
+                rows.Add(($"<size=19><b><color={Hex(c.Color)}>{T(c.Name)}</color></b></size>  {state}  <size=12><color=#8090b4>ур. {m.CharUpSum(c.Id)}/12</color></size>\n" +
                           $"<size=13>ХП {Bar(hp, 3, 11)} {hp}   Скор. {Bar(spd, 160, 230)} {Mathf.RoundToInt(spd)}   Урон {Bar(dm, 0.85f, 1.35f)} ×{dm:0.00}</size>\n" +
-                          $"<size=13><color=#ffd65c>{c.Ability}:</color> <color=#a9b6d6>{c.AbilityDesc}</color>\n<color=#a9b6d6>{c.Trait}</color></size>",
+                          $"<size=13><color=#ffd65c>{T(c.Ability)}:</color> <color=#a9b6d6>{T(c.AbilityDesc)}</color>\n<color=#a9b6d6>{T(c.Trait)}</color></size>",
                     () => { if (!(un ? w.SelectChar(cid) : w.BuyChar(cid))) Toast(un ? "" : "Пока закрыт", 1.2f); ShowChars(); }));
             }
             var cur = BomberMetaData.Char(m.Char);
-            rows.Add(($"<size=18><b>Улучшения: <color={Hex(cur.Color)}>{cur.Name}</color></b></size>", null));
+            rows.Add(($"<size=18><b>Улучшения: <color={Hex(cur.Color)}>{T(cur.Name)}</color></b></size>", null));
             foreach (var u in BomberMetaData.CharUps)
             {
                 int l = m.CharUp(cur.Id, u.Id), price = w.CharUpPrice(cur.Id, u.Id); string k = u.Id;
-                rows.Add(($"<b>{u.Name}</b> <color=#ffb347>{Pips(l, u.Cost.Length)}</color>   {(price < 0 ? "<color=#6dffb0>максимум</color>" : $"<color={(m.Data >= price ? "#ffd65c" : "#ff8a9a")}>{price} Данных</color>")}\n<size=13><color=#a9b6d6>{u.Desc}</color></size>",
+                rows.Add(($"<b>{T(u.Name)}</b> <color=#ffb347>{Pips(l, u.Cost.Length)}</color>   {(price < 0 ? "<color=#6dffb0>максимум</color>" : $"<color={(m.Data >= price ? "#ffd65c" : "#ff8a9a")}>{price} Данных</color>")}\n<size=13><color=#a9b6d6>{T(u.Desc)}</color></size>",
                     () => { if (!w.BuyCharUp(cur.Id, k)) Toast("Не хватает Данных", 1.2f); ShowChars(); }));
             }
             rows.Add(("<b>Закрыть</b>", HidePanel));
@@ -119,9 +119,9 @@ namespace GC26.Bomber
                 BomberMetaData.WeaponUnlock.TryGetValue(id, out var lk);
                 var qlock = BomberMetaData.Quest(BomberMetaData.QuestForWeapon(id) ?? "");
                 int mk = m.Mk(id), mkp = w.MkPrice(id);
-                string state = start ? "<color=#6dffb0>СТАРТОВОЕ</color>" : un ? "<color=#7fe3ff>брать на старт</color>" : qlock != null ? $"<color=#8090b4>квест «{qlock.Name}» · {BomberMetaData.Npc(qlock.Npc).Name}</color>" : lk.ach != null ? $"<color=#8090b4>достижение «{AchName(lk.ach)}»</color>"
+                string state = start ? "<color=#6dffb0>СТАРТОВОЕ</color>" : un ? "<color=#7fe3ff>брать на старт</color>" : qlock != null ? $"<color=#8090b4>квест «{T(qlock.Name)}» · {T(BomberMetaData.Npc(qlock.Npc).Name)}</color>" : lk.ach != null ? $"<color=#8090b4>достижение «{AchName(lk.ach)}»</color>"
                     : $"<color={(m.Data >= lk.cost ? "#ffd65c" : "#ff8a9a")}>открыть · {lk.cost} Данных</color>";
-                rows.Add(($"<size=18><b>{d.Name}</b></size> {(un ? $"<color=#ffb347>Mk{mk + 1}</color> " : "")} {state}\n<size=13><color=#a9b6d6>{d.Desc}</color></size>",
+                rows.Add(($"<size=18><b>{T(d.Name)}</b></size> {(un ? $"<color=#ffb347>Mk{mk + 1}</color> " : "")} {state}\n<size=13><color=#a9b6d6>{T(d.Desc)}</color></size>",
                     () => { if (!(un ? w.SetStartWeapon(wid) : w.BuyWeapon(wid))) Toast(qlock != null ? "Открывается квестом" : lk.ach != null ? "Открывается достижением" : "Не хватает Данных", 1.4f); ShowArmory(); }));
                 if (un) rows.Add(($"    <color=#ffb347>{Pips(mk, 2)}</color> {(mkp < 0 ? "<color=#6dffb0>Mk3 — максимум</color>" : $"Улучшить до <b>Mk{mk + 2}</b> · <color={(m.Data >= mkp ? "#ffd65c" : "#ff8a9a")}>{mkp} Данных</color>")} <size=12><color=#8090b4>+10% урона, +8% скорострельности навсегда</color></size>",
                     () => { if (mkp >= 0 && !w.BuyMk(wid)) Toast("Не хватает Данных", 1.2f); ShowArmory(); }));
@@ -136,14 +136,14 @@ namespace GC26.Bomber
             foreach (var u in BomberMetaData.MetaUps)
             {
                 int l = m.Up(u.Id), price = w.MetaUpPrice(u.Id); string k = u.Id;
-                rows.Add(($"<b>{u.Name}</b> <color=#ffb347>{Pips(l, u.Cost.Length)}</color>   {(price < 0 ? "<color=#6dffb0>максимум</color>" : $"<color={(m.Data >= price ? "#ffd65c" : "#ff8a9a")}>{price} Данных</color>")}\n<size=13><color=#a9b6d6>{u.Desc}</color></size>",
+                rows.Add(($"<b>{T(u.Name)}</b> <color=#ffb347>{Pips(l, u.Cost.Length)}</color>   {(price < 0 ? "<color=#6dffb0>максимум</color>" : $"<color={(m.Data >= price ? "#ffd65c" : "#ff8a9a")}>{price} Данных</color>")}\n<size=13><color=#a9b6d6>{T(u.Desc)}</color></size>",
                     () => { if (!w.BuyMetaUp(k)) Toast("Не хватает Данных", 1.2f); ShowWorkshop(); }));
             }
             rows.Add(("<size=18><b>Выжившие</b></size>", null));
             foreach (var n in BomberMetaData.Npcs)
             {
                 if (n.Home) continue; bool ok = m.IsRescued(n.Id);
-                rows.Add(($"<color={Hex(n.Color)}><b>{(ok ? "✓ " : "")}{n.Name}</b></color>  {(ok ? "<color=#6dffb0>в хабе</color>" : "<color=#8090b4>ждёт спасения</color>")}\n<size=13><color=#a9b6d6>{n.Bonus}</color></size>", () => { }));
+                rows.Add(($"<color={Hex(n.Color)}><b>{(ok ? "✓ " : "")}{T(n.Name)}</b></color>  {(ok ? "<color=#6dffb0>в хабе</color>" : "<color=#8090b4>ждёт спасения</color>")}\n<size=13><color=#a9b6d6>{T(n.Bonus)}</color></size>", () => { }));
             }
             rows.Add(("<b>Закрыть</b>", HidePanel));
             ShowPanelEx("workshop", "Мастерская", $"Постоянные улучшения для всех дронов. {DataLine}", 62f, 100f, true, rows.ToArray());
@@ -155,7 +155,7 @@ namespace GC26.Bomber
             foreach (var a in BomberMetaData.Achs)
             {
                 bool ok = m.HasAch(a.Id); if (ok) got++;
-                rows.Add(($"<b>{(ok ? "<color=#ffd65c>✓ " : "<color=#dbe6ff>")}{a.Name}</color></b>  <size=13><color=#a9b6d6>{a.Desc}</color> → <color=#6dffb0>{a.Reward}</color></size>", () => { }));
+                rows.Add(($"<b>{(ok ? "<color=#ffd65c>✓ " : "<color=#dbe6ff>")}{T(a.Name)}</color></b>  <size=13><color=#a9b6d6>{T(a.Desc)}</color> → <color=#6dffb0>{T(a.Reward)}</color></size>", () => { }));
             }
             rows.Add(("<b>Закрыть</b>", HidePanel));
             ShowPanelEx("records", "Достижения",
@@ -172,14 +172,14 @@ namespace GC26.Bomber
             {
                 bool act = m.QActive(q), ready = m.QReady(q); int pr = Mathf.Min(q.Need, m.QProg(q.Id)); string qid = q.Id;
                 string bar = act ? $"\n<color=#ffd65c>Прогресс {pr}/{q.Need}</color>  <color=#7fe3ff>{new string('■', Mathf.RoundToInt(10f * pr / q.Need))}</color><color=#2b3348>{new string('■', 10 - Mathf.RoundToInt(10f * pr / q.Need))}</color>" : "";
-                rows.Add(($"<size=18><b>{q.Name}</b></size>  {(ready ? "<color=#6dffb0>ГОТОВО — нажми, чтобы сдать</color>" : act ? "<color=#ffb347>в работе</color>" : "<color=#7fe3ff>нажми, чтобы взять</color>")}\n<size=14><color=#a9b6d6>{q.Desc}</color>\nНаграда: <color={(q.RewardWeapon != null ? "#ffcf5c" : "#b48cff")}>{BomberMetaData.RewardText(q)}</color>{bar}</size>",
+                rows.Add(($"<size=18><b>{T(q.Name)}</b></size>  {(ready ? "<color=#6dffb0>ГОТОВО — нажми, чтобы сдать</color>" : act ? "<color=#ffb347>в работе</color>" : "<color=#7fe3ff>нажми, чтобы взять</color>")}\n<size=14><color=#a9b6d6>{T(q.Desc)}</color>\nНаграда: <color={(q.RewardWeapon != null ? "#ffcf5c" : "#b48cff")}>{BomberMetaData.RewardText(q, Lang)}</color>{bar}</size>",
                     () => { if (ready) w.TurnInQuest(qid); else if (!act) w.TakeQuest(qid); ShowNpc(id); }));
             }
             else rows.Add(("<color=#6dffb0>Все задания выполнены. Спасибо, дрон.</color>", null));
             int done = 0, total = 0;
-            foreach (var x in BomberMetaData.Quests) { if (x.Npc != id) continue; total++; if (!m.QDone.Contains(x.Id)) continue; done++; rows.Add(($"<color=#6dffb0>✓</color> <b>{x.Name}</b> <size=13><color=#8090b4>→ {BomberMetaData.RewardText(x)}</color></size>", null)); }
+            foreach (var x in BomberMetaData.Quests) { if (x.Npc != id) continue; total++; if (!m.QDone.Contains(x.Id)) continue; done++; rows.Add(($"<color=#6dffb0>✓</color> <b>{T(x.Name)}</b> <size=13><color=#8090b4>→ {BomberMetaData.RewardText(x, Lang)}</color></size>", null)); }
             rows.Add(("<b>Закрыть</b>", HidePanel));
-            ShowPanelEx("npc", n.Name, $"«{n.Line}»" + (n.Home ? "" : $"\n<size=14><color=#a9b6d6>Бонус: {n.Bonus}.</color></size>") + $"\n<size=13><color=#8090b4>Квестов: {done}/{total}. Прогресс копится между забегами, даже если дрон погиб.</color></size>",
+            ShowPanelEx("npc", T(n.Name), $"«{T(n.Line)}»" + (n.Home ? "" : $"\n<size=14><color=#a9b6d6>Бонус: {T(n.Bonus)}.</color></size>") + $"\n<size=13><color=#8090b4>Квестов: {done}/{total}. Прогресс копится между забегами, даже если дрон погиб.</color></size>",
                 112f, 150f, true, rows.ToArray());
             _panelTitle.color = (Color)n.Color;
         }
@@ -190,7 +190,7 @@ namespace GC26.Bomber
             for (int i = 0; i < BomberMetaData.Overload.Length; i++)
             {
                 int lvl = i; bool ok = i <= m.OlMax, sel = m.Ol == i;
-                rows.Add(($"<size=18><b>Перегрузка {i}</b></size>  {(sel ? "<color=#6dffb0>ВЫБРАНА</color>" : ok ? "<color=#7fe3ff>выбрать</color>" : "<color=#8090b4>победи на уровне " + (i - 1) + "</color>")}\n<size=13><color=#a9b6d6>{BomberMetaData.Overload[i]}</color></size>",
+                rows.Add(($"<size=18><b>Перегрузка {i}</b></size>  {(sel ? "<color=#6dffb0>ВЫБРАНА</color>" : ok ? "<color=#7fe3ff>выбрать</color>" : "<color=#8090b4>победи на уровне " + (i - 1) + "</color>")}\n<size=13><color=#a9b6d6>{T(BomberMetaData.Overload[i])}</color></size>",
                     () => { if (!w.SetOverload(lvl)) Toast("Открывается победой над ОРАКУЛОМ на предыдущем уровне", 2f); ShowMission(); }));
             }
             rows.Add(("<size=18><b>Seed забега</b></size>", null));
@@ -205,7 +205,7 @@ namespace GC26.Bomber
             ShowPanelEx("mission", "Настройка забега", "Перегрузка повышает сложность и награду в Данных (+25% за уровень). Новые уровни открываются победами.", 70f, 110f, true, rows.ToArray());
         }
 
-        static string AchName(string id) { foreach (var a in BomberMetaData.Achs) if (a.Id == id) return a.Name; return id; }
+        string AchName(string id) { foreach (var a in BomberMetaData.Achs) if (a.Id == id) return T(a.Name); return id; }
 
         /// <summary>Header rows (act == null) of a rich panel are made shorter.</summary>
         void ResizeRows(float headerH)

@@ -122,7 +122,7 @@ namespace GC26.Bomber
             if (s == 1) Unlock("sector2"); if (s == 2) Unlock("sector3");
             if (s + 1 > Meta.BestSector) { Meta.BestSector = s + 1; SaveMeta(); }
             EnterRoom("start");
-            Toast?.Invoke($"Сектор {s + 1}: {BomberData.Sectors[s].Name}. {BomberData.Sectors[s].Line}", 3.5f);
+            Toast?.Invoke(F("Сектор {0}: {1}. {2}", s + 1, T(BomberData.Sectors[s].Name), T(BomberData.Sectors[s].Line)), 3.5f);
         }
 
         List<string> NextOptions()
@@ -161,7 +161,7 @@ namespace GC26.Bomber
             {
                 Room.Locked = true; Room.StartDelay = 1.2f; RoomDamaged = false; _bossDamaged = false;
                 if (Sector == 1) AddHotZones(free, 2);
-                Toast?.Invoke($"Босс: {BomberData.Bosses[BossOrder[Sector]].Name}", 2.2f);
+                Toast?.Invoke(F("Босс: {0}", T(BomberData.Bosses[BossOrder[Sector]].Name)), 2.2f);
             }
             else
             {
@@ -386,12 +386,12 @@ namespace GC26.Bomber
         {
             get
             {
-                if (Core.State == CoreState.Overheated) return $"ПЕРЕГРЕВ {Core.OverheatLeft:0.0} с — нет оружия";
-                if (Mode == BomberMode.Hub) return "ХАБ · у терминала нажми E · дверь наверху — забег";
-                if (P.AbT > 0f && !Is("sapper")) return Is("spark") ? "РАЗГОН — выстрелы не греют ядро" : $"{CharDef.Ability.ToUpper()} — {P.AbT:0.0} с";
-                if (Core.State == CoreState.Overdrive) return "ФОРСАЖ — урон +30%";
-                if (Governor.Forsage) return Core.Heat >= 88f ? "Почти перегрев! Сбрось или выключи" : "ФОРСАЖ — ядро греется";
-                return "Безопасная зона";
+                if (Core.State == CoreState.Overheated) return F("ПЕРЕГРЕВ {0:0.0} с — нет оружия", Core.OverheatLeft);
+                if (Mode == BomberMode.Hub) return T("ХАБ · у терминала нажми E · дверь наверху — забег");
+                if (P.AbT > 0f && !Is("sapper")) return Is("spark") ? T("РАЗГОН — выстрелы не греют ядро") : F("{0} — {1:0.0} с", T(CharDef.Ability).ToUpper(), P.AbT);
+                if (Core.State == CoreState.Overdrive) return T("ФОРСАЖ — урон +30%");
+                if (Governor.Forsage) return T(Core.Heat >= 88f ? "Почти перегрев! Сбрось или выключи" : "ФОРСАЖ — ядро греется");
+                return T("Безопасная зона");
             }
         }
 
@@ -422,8 +422,8 @@ namespace GC26.Bomber
             if (Core.State == CoreState.Overheated && UnityEngine.Random.value < 0.4f) Spark(P.X + (UnityEngine.Random.value - 0.5f) * 12f, P.Y + (UnityEngine.Random.value - 0.5f) * 12f, new Color32(255, 154, 92, 255), 60f);
             MoveBody(P, P.Vx * dt, P.Vy * dt);
 
-            if (it.ForsageToggle && Is("forge")) Toast?.Invoke("Кузня: ядро без Форсажа, зато греется на 40% медленнее", 1.6f);
-            else if (it.ForsageToggle && Core.CanFire) { Governor.Forsage = !Governor.Forsage; Toast?.Invoke(Governor.Forsage ? "ФОРСАЖ: ядро разгоняется, урон +30%. Следи за перегревом!" : "Ядро в безопасной зоне", 1.4f); }
+            if (it.ForsageToggle && Is("forge")) Toast?.Invoke(T("Кузня: ядро без Форсажа, зато греется на 40% медленнее"), 1.6f);
+            else if (it.ForsageToggle && Core.CanFire) { Governor.Forsage = !Governor.Forsage; Toast?.Invoke(T(Governor.Forsage ? "ФОРСАЖ: ядро разгоняется, урон +30%. Следи за перегревом!" : "Ядро в безопасной зоне"), 1.4f); }
             if (P.BubbleT > 0f) P.BubbleT -= dt;
             if (it.Vent && Mode != BomberMode.Hub) UseTactic(it);
             if (it.Emp && P.Emp > 0) Emp();
@@ -441,7 +441,7 @@ namespace GC26.Bomber
             P.Firing = best != null && bs < range && Governor.AllowShot(Core, Is("spark") && P.AbT > 0f ? 0f : cur.Heat);
             bool wasCloaked = Cloaked;
             UpdateWeapons(dt, it);
-            if (wasCloaked && (P.MuzzleT > 0.05f || P.Beam.On || Bolts.Count > 0)) { P.AbT = 0f; Toast?.Invoke("Удар из тени ×3", 1f); }
+            if (wasCloaked && (P.MuzzleT > 0.05f || P.Beam.On || Bolts.Count > 0)) { P.AbT = 0f; Toast?.Invoke(T("Удар из тени ×3"), 1f); }
             if (!Core.CanFire) Governor.Forsage = false;
 
             // pickups
@@ -463,7 +463,7 @@ namespace GC26.Bomber
             AddRing(P.X, P.Y, vr, hot > 0.7f ? new Color32(255, 179, 71, 255) : new Color32(127, 227, 255, 255), 0.35f);
             foreach (var e in Enemies.ToArray()) if (Dist(P, e) < vr + e.R) DamageEnemy(e, vd, Ang(P, e), 260f);
             foreach (var b in Shots) if (b.Enemy && Dist(b.X, b.Y, P.X, P.Y) < vr + 6f) b.Dead = true;
-            if (hot > 0.6f) Texts.Add(new BomberText { X = P.X, Y = P.Y - 26, S = $"СБРОС {vd}", T = 0.8f, Color = new Color32(255, 179, 71, 255) });
+            if (hot > 0.6f) Texts.Add(new BomberText { X = P.X, Y = P.Y - 26, S = F("СБРОС {0}", vd), T = 0.8f, Color = new Color32(255, 179, 71, 255) });
         }
 
         void Emp()
@@ -472,15 +472,15 @@ namespace GC26.Bomber
             AddRing(P.X, P.Y, 160f, new Color32(159, 208, 255, 255), 0.5f);
             foreach (var e in Enemies) if (Dist(P, e) < 160f) e.Stun = e.IsBoss ? 0.6f : 2f;
             foreach (var b in Shots) if (b.Enemy && Dist(b.X, b.Y, P.X, P.Y) < 160f) b.Dead = true;
-            Toast?.Invoke("ЭМИ", 1f);
+            Toast?.Invoke(T("ЭМИ"), 1f);
         }
 
         void Collect(BomberPickup p)
         {
             Sound("pick");
             if (p.Kind == "scrap") P.Scrap += p.Value;
-            if (p.Kind == "repair") { P.Hp = Mathf.Min(P.MaxHp, P.Hp + 1); Toast?.Invoke("+1 здоровье", 1f); }
-            if (p.Kind == "emp") { P.Emp = Mathf.Min(3, P.Emp + 1); Toast?.Invoke("+1 ЭМИ", 1f); }
+            if (p.Kind == "repair") { P.Hp = Mathf.Min(P.MaxHp, P.Hp + 1); Toast?.Invoke(T("+1 здоровье"), 1f); }
+            if (p.Kind == "emp") { P.Emp = Mathf.Min(3, P.Emp + 1); Toast?.Invoke(T("+1 ЭМИ"), 1f); }
             if (p.Kind == "quest") CollectQuestItem(p);
         }
 
@@ -490,7 +490,7 @@ namespace GC26.Bomber
             if (Is("bastion") && P.AbT > 0f) return;
             if (P.Shield > 0f) { P.Shield = 0f; P.ShieldT = 6f; P.ITime = 0.5f; AddRing(P.X, P.Y, 30f, new Color32(159, 208, 255, 255), 0.3f); return; }
             Sound("hurt"); P.Hp--; DamageTaken++; RoomDamaged = true; _bossDamaged = true; P.ITime = BomberData.IFrames * (Is("bastion") ? 1.5f : 1f); Shake?.Invoke(1f); Flash = 0.15f;
-            if (Combo >= 5) Texts.Add(new BomberText { X = P.X, Y = P.Y - 30, S = "КОМБО ПОТЕРЯНО", T = 0.9f, Color = new Color32(255, 138, 154, 255) });
+            if (Combo >= 5) Texts.Add(new BomberText { X = P.X, Y = P.Y - 30, S = T("КОМБО ПОТЕРЯНО"), T = 0.9f, Color = new Color32(255, 138, 154, 255) });
             Combo = 0; ComboT = 0f;
             for (int i = 0; i < 14; i++) Spark(P.X, P.Y, new Color32(255, 90, 110, 255), 200f);
             if (P.Hp <= 0) StartDeath();
@@ -565,13 +565,13 @@ namespace GC26.Bomber
                 if (!RoomDamaged) { Meta.NoDmg++; if (Meta.NoDmg >= 10) Unlock("nodmg10"); QProgress("nodmg", "any"); }
                 if (Rooms >= 12) Unlock("rooms12");
             }
-            if (!RoomDamaged) { Score += 50; Texts.Add(new BomberText { X = P.X, Y = P.Y - 24, S = "БЕЗ УРОНА +50", T = 1.4f, Color = new Color32(109, 255, 176, 255) }); }
-            Texts.Add(new BomberText { X = W / 2f, Y = H / 2f - 40f, S = "КОМНАТА ЗАЧИЩЕНА", T = 1.2f, Color = new Color32(127, 227, 255, 255), Big = true });
+            if (!RoomDamaged) { Score += 50; Texts.Add(new BomberText { X = P.X, Y = P.Y - 24, S = T("БЕЗ УРОНА +50"), T = 1.4f, Color = new Color32(109, 255, 176, 255) }); }
+            Texts.Add(new BomberText { X = W / 2f, Y = H / 2f - 40f, S = T("КОМНАТА ЗАЧИЩЕНА"), T = 1.2f, Color = new Color32(127, 227, 255, 255), Big = true });
             for (int k = 0; k < 5; k++) Pickups.Add(new BomberPickup { Kind = "scrap", Value = 2, X = W / 2f + (_rngC.Next() - 0.5f) * 60f, Y = H / 2f + (_rngC.Next() - 0.5f) * 60f });
             foreach (var p in Pickups) p.Vacuum = true;
-            if (HasComp("medic")) { _medic++; if (_medic % 3 == 0 && P.Hp < P.MaxHp) { P.Hp++; Toast?.Invoke("Медбот: +1 здоровье", 1.4f); } }
+            if (HasComp("medic")) { _medic++; if (_medic % 3 == 0 && P.Hp < P.MaxHp) { P.Hp++; Toast?.Invoke(T("Медбот: +1 здоровье"), 1.4f); } }
             OpenDoors();
-            if (Room.Type == "elite") OfferReward("Элита уничтожена", "Выбери один предмет.", "weapon", "module", "companion");
+            if (Room.Type == "elite") OfferReward(T("Элита уничтожена"), T("Выбери один предмет."), "weapon", "module", "companion");
         }
 
         void LeaveRoom(int i)

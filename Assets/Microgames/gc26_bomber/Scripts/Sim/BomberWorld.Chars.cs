@@ -42,7 +42,7 @@ namespace GC26.Bomber
             Throws.Clear(); Turrets.Clear();
         }
 
-        public string AbilityLabel => CharDef.Ability.ToUpper();
+        public string AbilityLabel => T(CharDef.Ability).ToUpper();
         /// <summary>0..1 readiness of the ability button and the text under it.</summary>
         public (float ready, string sub) AbilityState
         {
@@ -71,20 +71,20 @@ namespace GC26.Bomber
             AddRing(P.X, P.Y, 40f, ch.Color, 0.4f); Sound("ability");
             switch (P.Char)
             {
-                case "whisper": foreach (var e in Enemies) if (e.Kind == "sniper" && e.St == "aim") { e.St = "idle"; e.Tm = 1.5f; } Toast?.Invoke("Невидимость", 1f); break;
-                case "forge": Turrets.Add(new BomberTurret { X = P.X + Mathf.Cos(P.Aim) * 24f, Y = P.Y + Mathf.Sin(P.Aim) * 24f, A = P.Aim }); Toast?.Invoke("Турель", 1f); break;
-                case "chrono": Toast?.Invoke("Время замедлено", 1f); break;
-                case "leech": Toast?.Invoke("Вихрь", 1f); break;
-                case "bastion": Toast?.Invoke("Броня", 1f); break;
-                case "dart": Toast?.Invoke("Адреналин", 1f); break;
-                default: Toast?.Invoke("Разгон: выстрелы не греют ядро", 1f); break;
+                case "whisper": foreach (var e in Enemies) if (e.Kind == "sniper" && e.St == "aim") { e.St = "idle"; e.Tm = 1.5f; } Toast?.Invoke(T("Невидимость"), 1f); break;
+                case "forge": Turrets.Add(new BomberTurret { X = P.X + Mathf.Cos(P.Aim) * 24f, Y = P.Y + Mathf.Sin(P.Aim) * 24f, A = P.Aim }); Toast?.Invoke(T("Турель"), 1f); break;
+                case "chrono": Toast?.Invoke(T("Время замедлено"), 1f); break;
+                case "leech": Toast?.Invoke(T("Вихрь"), 1f); break;
+                case "bastion": Toast?.Invoke(T("Броня"), 1f); break;
+                case "dart": Toast?.Invoke(T("Адреналин"), 1f); break;
+                default: Toast?.Invoke(T("Разгон: выстрелы не греют ядро"), 1f); break;
             }
         }
 
         void UpdateAbility(float dt)
         {
             if (Is("sapper")) { if (P.Charges < 3) { P.ChargeT -= dt; if (P.ChargeT <= 0f) { P.Charges++; P.ChargeT = P.Charges < 3 ? P.AbilityCd : 0f; } } }
-            else if (P.AbT > 0f) { P.AbT -= dt; if (P.AbT <= 0f && Is("whisper")) Toast?.Invoke("Тебя снова видно", 1f); }
+            else if (P.AbT > 0f) { P.AbT -= dt; if (P.AbT <= 0f && Is("whisper")) Toast?.Invoke(T("Тебя снова видно"), 1f); }
             else P.AbCd -= dt;
 
             if (Is("bastion") && P.AbT > 0f)
