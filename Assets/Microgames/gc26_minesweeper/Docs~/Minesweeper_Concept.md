@@ -16,7 +16,7 @@
 A field of closed cells hides **red flags**. Tap a cell to open it: a number tells how many red flags touch it. Use the numbers to work out where the red flags are, mark them with **yellow flags**, and open every safe cell to win. Open a red flag and you lose. A loss shows a short, light-hearted line about red flags.
 
 ## What makes it different
-- **Fair boards:** the first tap is always safe, and a logic solver checks the layout, so only about 4% of boards ever need a guess.
+- **Fair boards:** the first tap is always safe, and a logic solver checks the layout: Beginner never needs a guess, and on Intermediate and Expert at most 4% of the moves are guesses.
 - **Built for touch:** long press for a yellow flag, a flag mode button, slide-to-aim, a magnifier for small cells, pinch zoom. Expert's 480 cells are rearranged to fit the screen.
 - **Easy to learn:** a short tutorial in the first game, an animated "How to play", and short hints when the player taps the counters or a yellow flag.
 - **Own content only:** all graphics and sounds are made in code.

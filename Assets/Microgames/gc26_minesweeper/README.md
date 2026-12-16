@@ -35,6 +35,7 @@ In Unity: **GC26 → Minesweeper → Version → Bump Version...** — describe 
 
 | Version | Changes |
 |---|---|
+| 0.20.2 | Hand-in: **GC26 → Minesweeper → Build Android APK** (64-bit APK in Builds/Manosweeper_Android, shared settings put back, Editor switched back to Windows); the icon texture is imported at most 1024×1024 (the size rule); the Concept says how guessing works now (Beginner never, other levels at most 4% of moves) |
 | 0.20.1 | Fix: cells didn't react to clicks, and the board zoomed / moved by itself, inside the new EhuOS menu: it draws each game in a window through a camera, and Manosweeper's screen-point sums assumed a plain screen overlay. They now use the canvas's own camera. Also: a cell press follows the device that started it, and the UI's pointer-up ends it as a safety net |
 | 0.20.0 | RULES.md rule 9: a **Lobby** button on the start screen (always shown), in pause (replaces Exit) and on the win/loss panel; Back / Esc on the start screen works as Lobby. It calls `exit(score)` once; on its own it closes the app, only under `MicrogameRunner.IsRunning == false`. No more `SceneManager.LoadScene` of the GC26 menu |
 | 0.19.0 | Guessing per move: Beginner boards are logic only; Intermediate / Expert boards need at least one guess, and at most 4% of their opening clicks are guesses (`MinesweeperSolver.Analyze` counts moves and guesses, `PlaceMinesGuessShare` re-rolls until a board fits). The older "4% of boards" rule stays as a debug-menu switch |

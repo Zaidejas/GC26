@@ -118,5 +118,80 @@ namespace GC26.Minesweeper.EditorTools
             Debug.Log($"[{MinesweeperGame.Id}] build {report.summary.result}: v{MinesweeperVersion.Number}, {BuildPath}, {shipped / (1024f * 1024f):F1} MB to ship, {report.summary.totalErrors} error(s)");
             if (Application.isBatchMode && report.summary.result != BuildResult.Succeeded) EditorApplication.Exit(1);
         }
+
+        const string ApkPath = "Builds/Manosweeper_Android/Manosweeper.apk";
+
+        // Build Android APK – a standalone Manosweeper APK in Builds/Manosweeper_Android/ (not committed).
+        // 64-bit (IL2CPP, ARM64): newer phones can't run 32-bit apps. Signed with Unity's debug key, so it
+        // installs from the file (allow "install unknown apps"), but it isn't for Google Play.
+        // As with Windows, the shared player settings are put back afterwards, and the Editor is switched
+        // back to Windows, so nobody opens the project on Android by surprise.
+        [MenuItem("GC26/Minesweeper/Build Android APK")]
+        public static void BuildAndroid()
+        {
+            if (!File.Exists(ScenePath)) CreateMainScene();
+            string folder = Path.GetDirectoryName(ApkPath);
+            if (Directory.Exists(folder)) Directory.Delete(folder, true);
+
+            var android = NamedBuildTarget.Android;
+            string productName = PlayerSettings.productName;
+            string bundleVersion = PlayerSettings.bundleVersion;
+            int versionCode = PlayerSettings.Android.bundleVersionCode;
+            string appId = PlayerSettings.GetApplicationIdentifier(android);
+            UIOrientation orientation = PlayerSettings.defaultInterfaceOrientation;
+            ScriptingImplementation backend = PlayerSettings.GetScriptingBackend(android);
+            AndroidArchitecture archs = PlayerSettings.Android.targetArchitectures;
+            ManagedStrippingLevel stripping = PlayerSettings.GetManagedStrippingLevel(android);
+            bool splash = PlayerSettings.SplashScreen.show;
+            bool appBundle = EditorUserBuildSettings.buildAppBundle;
+            BuildReport report;
+            try
+            {
+                PlayerSettings.productName = "Manosweeper";
+                PlayerSettings.bundleVersion = MinesweeperVersion.Number;
+                PlayerSettings.Android.bundleVersionCode = VersionCode(MinesweeperVersion.Number);
+                PlayerSettings.SetApplicationIdentifier(android, "com.gc26.manosweeper");
+                PlayerSettings.defaultInterfaceOrientation = UIOrientation.Portrait;
+                PlayerSettings.SetScriptingBackend(android, ScriptingImplementation.IL2CPP);
+                PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
+                PlayerSettings.SetManagedStrippingLevel(android, ManagedStrippingLevel.Medium);
+                PlayerSettings.SplashScreen.show = false;
+                EditorUserBuildSettings.buildAppBundle = false;      // an .apk file, not an .aab for the store
+
+                report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+                {
+                    scenes = new[] { ScenePath },
+                    locationPathName = ApkPath,
+                    target = BuildTarget.Android,
+                    options = BuildOptions.None,
+                });
+            }
+            finally
+            {
+                PlayerSettings.productName = productName;
+                PlayerSettings.bundleVersion = bundleVersion;
+                PlayerSettings.Android.bundleVersionCode = versionCode;
+                PlayerSettings.SetApplicationIdentifier(android, appId);
+                PlayerSettings.defaultInterfaceOrientation = orientation;
+                PlayerSettings.SetScriptingBackend(android, backend);
+                PlayerSettings.Android.targetArchitectures = archs;
+                PlayerSettings.SetManagedStrippingLevel(android, stripping);
+                PlayerSettings.SplashScreen.show = splash;
+                EditorUserBuildSettings.buildAppBundle = appBundle;
+            }
+
+            long size = File.Exists(ApkPath) ? new FileInfo(ApkPath).Length : 0;
+            Debug.Log($"[{MinesweeperGame.Id}] Android build {report.summary.result}: v{MinesweeperVersion.Number}, {ApkPath}, {size / (1024f * 1024f):F1} MB, {report.summary.totalErrors} error(s)");
+            EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.Standalone, BuildTarget.StandaloneWindows64);
+            if (Application.isBatchMode && report.summary.result != BuildResult.Succeeded) EditorApplication.Exit(1);
+        }
+
+        // "0.20.2" -> 2002: grows with every version, as Android requires.
+        static int VersionCode(string version)
+        {
+            string[] p = version.Split('.');
+            int Part(int i) => i < p.Length && int.TryParse(p[i], out int n) ? n : 0;
+            return Part(0) * 10000 + Part(1) * 100 + Part(2);
+        }
     }
 }
