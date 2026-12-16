@@ -19,6 +19,7 @@
 | `gc26_science_snake` | `game/gc26_science_snake` | `Assets/Microgames/gc26_science_snake/` | `GC26.ScienceSnake` |
 | `gc26_2048` | `game/gc26_2048` | `Assets/Microgames/gc26_2048/` | `GC26._2048` |
 | `gc26_flpdrgn` | `game/gc26_flpdrgn` | `Assets/Microgames/gc26_flpdrgn/` | `GC26.Flpdrgn` |
+| `gc26_soaringplane` | `game/gc26_soaringplane` | `Assets/Microgames/gc26_soaringplane/` | `GC26.Soaringplane` |
 
 ID — `gc26_` + строчные латинские буквы, цифры и `_`. Список ID — в `tools/games.txt`, меняет только организатор.
 Неймспейс получается из ID автоматически: части после `gc26_` с заглавной буквы (`science_snake` → `ScienceSnake`);
