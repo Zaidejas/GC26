@@ -4,7 +4,7 @@ namespace GC26.Lines.Core
 {
     /// <summary>
     /// The player's choices in Settings (GDD → Screens → Settings): music, sounds and vibration (all on at
-    /// first) and the language ("en", "ru", or empty until chosen: then the phone's language decides).
+    /// first) and the language ("en", "ru", or empty until chosen: then English, team rule 10).
     /// </summary>
     [Serializable]
     public class GameSettings

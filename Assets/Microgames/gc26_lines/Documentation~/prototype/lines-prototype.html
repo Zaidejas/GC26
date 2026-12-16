@@ -2017,7 +2017,7 @@ body {
   // ---- Settings: music, sounds, vibration (remembered on this device). ----
   const SETTINGS_KEY = "lines-prototype-settings";
   const settings = Object.assign({ music: true, sounds: true, vibration: true,
-      lang: (navigator.language || "").toLowerCase().startsWith("ru") ? "ru" : "en" },
+      lang: "en" }, // team rule 10: the game starts in English; Русский is a choice in Settings (remembered)
     (() => { try { return JSON.parse(localStorage.getItem(SETTINGS_KEY)) || {}; } catch (e) { return {}; } })());
   function renderSettings() {
     document.querySelectorAll("#settings .switch").forEach((sw) => sw.setAttribute("aria-checked", String(!!settings[sw.dataset.key])));

@@ -27,10 +27,11 @@ namespace GC26.Lines.UI
             Changed?.Invoke();
         }
 
-        /// <summary>Russian on a phone set to Russian (or Belarusian/Ukrainian, which usually read Russian), else English.</summary>
-        public static Language FromSystem(SystemLanguage system) =>
-            system == SystemLanguage.Russian || system == SystemLanguage.Belarusian || system == SystemLanguage.Ukrainian
-                ? Language.Russian : Language.English;
+        /// <summary>
+        /// The language before the player has chosen one: always English (team rule 10, Dec 16, 2026: every game
+        /// starts in English; Russian is the second language, chosen in Settings). It used to follow the phone.
+        /// </summary>
+        public const Language FirstLanguage = Language.English;
 
         /// <summary>The short code saved in the settings file ("en", "ru").</summary>
         public static string Code(Language language) => language == Language.Russian ? "ru" : "en";

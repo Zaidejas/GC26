@@ -117,7 +117,7 @@ namespace GC26.Lines.Game
             // The language first, so every screen is built with the right texts.
             settingsFile = new SettingsService();
             Settings = settingsFile.Load();
-            Texts.Set(Texts.FromCode(Settings.language) ?? Texts.FromSystem(Application.systemLanguage));
+            Texts.Set(Texts.FromCode(Settings.language) ?? Texts.FirstLanguage);
             Texts.Changed += OnLanguageChanged;
             boardView = BoardView.Create();
             fireworks = Fireworks.Create(mainCamera);

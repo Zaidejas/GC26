@@ -76,13 +76,12 @@ namespace GC26.Lines.Tests
         }
 
         [Test]
-        public void LanguageCodes_AndThePhonesLanguage()
+        public void LanguageCodes_AndTheFirstLanguage()
         {
             Assert.AreEqual(Language.Russian, Texts.FromCode("ru"));
             Assert.AreEqual(Language.English, Texts.FromCode("en"));
-            Assert.IsNull(Texts.FromCode(""), "Not chosen yet: the phone's language decides");
-            Assert.AreEqual(Language.Russian, Texts.FromSystem(SystemLanguage.Russian));
-            Assert.AreEqual(Language.English, Texts.FromSystem(SystemLanguage.Lithuanian));
+            Assert.IsNull(Texts.FromCode(""), "Not chosen yet");
+            Assert.AreEqual(Language.English, Texts.FirstLanguage, "Team rule 10: the game starts in English, whatever the phone's language");
             Assert.AreEqual("ru", Texts.Code(Language.Russian));
         }
 
@@ -146,7 +145,7 @@ namespace GC26.Lines.Tests
             var file = new SettingsService(folder);
             var fresh = file.Load();
             Assert.IsTrue(fresh.music && fresh.sounds && fresh.vibration, "Everything on at first");
-            Assert.AreEqual("", fresh.language, "The phone's language until chosen");
+            Assert.AreEqual("", fresh.language, "Not chosen yet: English (team rule 10)");
 
             file.Save(new GameSettings { music = false, sounds = true, vibration = false, language = "ru" });
             var back = new SettingsService(folder).Load();
