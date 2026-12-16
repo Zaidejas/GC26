@@ -29,10 +29,12 @@ MonoBehaviour:
   color: {r: 0.239, g: 0.561, b: 0.839, a: 1}
   menuFrame: 4
   menuEmblem: 3
-  baseSheet: {fileID: 0}
-  baseFrameWidth: 64
-  baseFrameHeight: 192
-  baseOffset: {x: 0, y: -0.45}
+  baseSheet: {fileID: 2800000, guid: 58724122472340e084697cdada28ddee, type: 3}
+  baseFrameWidth: 32
+  baseFrameHeight: 64
+  pixelsPerTile: 32
+  baseOffset: {x: 0, y: -0.60625}
+  baseShotFrame: 13
+  baseShotFps: 15
+  shotOrigin: {x: 0, y: 1.003}
   weaponSheets: []
-  weaponOffset: {x: 0, y: 0.8}
-  weaponAims: 0
