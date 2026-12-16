@@ -24,7 +24,7 @@ namespace GC26._2048
         public const string Id = "gc26_2048";
 
         const string Pause = "pause", Settings = "settings", Rules = "rules", Confirm = "confirm", Quit = "quit", Win = "win", Replay = "replay",
-            Cheats = "cheats", MouseIntro = "mouse_intro";
+            Cheats = "cheats", MapCheats = "map_cheats", MouseIntro = "mouse_intro";
 
         /// <summary>The debug button and its cheats exist only in the Editor and in development builds.</summary>
         static bool DebugTools => Debug.isDebugBuild;
@@ -267,6 +267,7 @@ namespace GC26._2048
                     else CloseMouseIntro();
                 }
                 else if (sheets.TryGetValue(Cheats, out var cheats) && cheats.gameObject.activeSelf) Show(null);
+                else if (sheets.TryGetValue(MapCheats, out var mapCheats) && mapCheats.gameObject.activeSelf) Show(null);
                 return;
             }
             if (gameScreen.gameObject.activeSelf && playing) Show(Pause);
@@ -1221,6 +1222,12 @@ namespace GC26._2048
             CheeseUi.RowGroup(row.gameObject, 24f);
             LocButton(row, "main_menu", false, ShowTitle, 40f);
             LocButton(row, "lobby", false, () => AskQuit(null), 40f);
+            if (DebugTools)
+            {
+                // the level cheats (open, close, reset) work here too; the game cheats need a game in progress
+                var debug = LocButton(s, "debug", false, () => Show(MapCheats), 28f);
+                ((RectTransform)debug.transform).Place(0.06f, 0.962f, 0.31f, 0.993f);
+            }
             s.gameObject.SetActive(false);
             return s;
         }
@@ -1440,6 +1447,14 @@ namespace GC26._2048
                 Btn(cheats, "cheat_reset_last", false, CheatResetLastLevel);
                 Btn(cheats, "cheat_reset_all", false, CheatResetAll);
                 Btn(cheats, "close", false, () => Show(null));
+
+                // on the level map: only the cheats that change the levels
+                var mapCheats = Sheet(o, MapCheats, "debug_title");
+                Btn(mapCheats, "cheat_open_next", false, CheatOpenNextLevel);
+                Btn(mapCheats, "cheat_close_last", false, CheatCloseLastLevel);
+                Btn(mapCheats, "cheat_reset_last", false, CheatResetLastLevel);
+                Btn(mapCheats, "cheat_reset_all", false, CheatResetAll);
+                Btn(mapCheats, "close", true, () => Show(null));
             }
 
 
