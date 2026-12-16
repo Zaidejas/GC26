@@ -153,6 +153,8 @@ namespace GC26.Towerdefence
         Sprite[] _hourglassFrames;
         GameObject _pauseMenu;
         GameObject _confirmExit;
+        TMP_Text _confirmTitle;
+        UnityEngine.Events.UnityAction _confirmed; // what Yes does
         TMP_Text _bonus;
         float _goldPunch;
         float _cratePunch;
@@ -181,6 +183,7 @@ namespace GC26.Towerdefence
         static Texture2D _sheet;
         static int _textScale = 5;
         SettingsView _settings;
+        MainMenuView _mainMenu;
 
         public bool IsPaused => _paused;
 
@@ -605,6 +608,7 @@ namespace GC26.Towerdefence
                 else if (_confirmExit.activeSelf) _confirmExit.SetActive(false); // Esc = No
                 else SetPaused(!_paused);
             }
+            else if (keyboard.escapeKey.wasPressedThisFrame) ExitToMainMenu(); // from the result screen
             if (keyboard.spaceKey.wasPressedThisFrame && !_paused) level.StartNextWave();
         }
 
@@ -633,11 +637,29 @@ namespace GC26.Towerdefence
             level.BeginLevel(); // WaveSpawner and BuildManager clear the field
         }
 
-        /// <summary>Back to the game's own main menu (level select); Exit there returns to GC26.</summary>
+        /// <summary>Back to the game's own main menu (level select); Lobby there returns to GC26.</summary>
         void ExitToMainMenu()
         {
             SetPaused(false);
             level.CloseLevel();
+        }
+
+        /// <summary>Rule 9: out of the game, back to the GC26 menu. MainMenuView knows the score to hand over.</summary>
+        void ExitToLobby()
+        {
+            if (_mainMenu == null) _mainMenu = FindAnyObjectByType<MainMenuView>();
+            if (_mainMenu == null) return;
+            // Opened on its own there is no shell to unload the scene: the game goes to its own menu.
+            if (!GC26.Core.MicrogameRunner.IsRunning) ExitToMainMenu();
+            _mainMenu.ExitToLobby();
+        }
+
+        /// <summary>Leaving a level loses its progress, so it is asked first.</summary>
+        void AskToLeave(string question, UnityEngine.Events.UnityAction confirmed)
+        {
+            _confirmTitle.text = question;
+            _confirmed = confirmed;
+            _confirmExit.SetActive(true);
         }
 
         /// <summary>The shell scene has its own EventSystem; create one only when the game runs alone.</summary>
@@ -821,7 +843,7 @@ namespace GC26.Towerdefence
 
             var box = NewRect("Box", SafeAreaFitter.Create(dim));
             box.anchorMin = box.anchorMax = box.pivot = new Vector2(0.5f, 0.5f);
-            box.sizeDelta = new Vector2(620f, 700f);
+            box.sizeDelta = new Vector2(620f, 840f);
             var boxImage = box.gameObject.AddComponent<Image>();
             boxImage.color = new Color(0f, 0f, 0f, 0.95f);
 
@@ -833,8 +855,8 @@ namespace GC26.Towerdefence
             MenuButton(box, "Resume", -150f, Green, () => SetPaused(false));
             MenuButton(box, "Restart level", -280f, Grey, Restart);
             MenuButton(box, "Settings", -410f, Grey, () => { if (Settings != null) Settings.Open(); });
-            // Exit asks first: the level's progress is lost.
-            MenuButton(box, "Exit", -540f, Grey, () => _confirmExit.SetActive(true));
+            MenuButton(box, "Main menu", -540f, Grey, () => AskToLeave("Are you sure?", ExitToMainMenu));
+            MenuButton(box, "Lobby", -670f, Grey, () => AskToLeave("Leave the game?", ExitToLobby), LobbyHeight);
 
             var version = Label("Version", box, 30f, TextAlignmentOptions.BottomRight, new Color(1f, 1f, 1f, 0.45f));
             version.text = "v" + TowerdefenceGame.Version;
@@ -853,7 +875,7 @@ namespace GC26.Towerdefence
 
             var box = NewRect("Box", SafeAreaFitter.Create(dim));
             box.anchorMin = box.anchorMax = box.pivot = new Vector2(0.5f, 0.5f);
-            box.sizeDelta = new Vector2(760f, 760f);
+            box.sizeDelta = new Vector2(760f, 900f);
             var boxImage = box.gameObject.AddComponent<Image>();
             boxImage.color = new Color(0f, 0f, 0f, 0.95f);
 
@@ -908,7 +930,8 @@ namespace GC26.Towerdefence
             Place(_resultText.rectTransform, new Vector2(0f, 1f), Vector2.one, new Vector2(30f, -430f), new Vector2(-30f, -350f));
 
             MenuButton(box, "Restart level", -470f, Green, Restart);
-            MenuButton(box, "Main menu", -610f, Grey, ExitToMainMenu);
+            MenuButton(box, "Main menu", -600f, Grey, ExitToMainMenu);
+            MenuButton(box, "Lobby", -730f, Grey, ExitToLobby, LobbyHeight);
 
             _resultScreen.SetActive(false);
         }
@@ -939,7 +962,7 @@ namespace GC26.Towerdefence
                 : $"You reached wave {level.CurrentWave} of {level.TotalWaves}";
         }
 
-        /// <summary>"Are you sure?" over the pause menu: Yes leaves the level for the main menu, No goes back.</summary>
+        /// <summary>"Are you sure?" over the pause menu: Yes leaves the level (AskToLeave says where to), No goes back.</summary>
         void BuildConfirmExit(Transform pauseLayer)
         {
             var dim = NewRect("ConfirmExit", pauseLayer);
@@ -954,7 +977,7 @@ namespace GC26.Towerdefence
             boxImage.color = new Color(0f, 0f, 0f, 0.95f);
 
             var title = Label("Title", box, 64f, TextAlignmentOptions.Center, Color.white);
-            title.text = "Are you sure?";
+            _confirmTitle = title;
             title.fontStyle = FontStyles.Bold;
             Place(title.rectTransform, new Vector2(0f, 1f), Vector2.one, new Vector2(0f, -110f), new Vector2(0f, -20f));
 
@@ -964,7 +987,7 @@ namespace GC26.Towerdefence
             Place(warning.rectTransform, new Vector2(0f, 1f), Vector2.one, new Vector2(40f, -230f), new Vector2(-40f, -110f));
 
             var yes = NewButton("Yes", box, new Vector2(0.5f, 0f), new Vector2(-150f, 40f), new Vector2(260f, 110f), new Color(0.7f, 0.22f, 0.2f));
-            yes.onClick.AddListener(ExitToMainMenu);
+            yes.onClick.AddListener(() => _confirmed?.Invoke());
             var yesLabel = Label("Label", yes.transform, 52f, TextAlignmentOptions.Center, Color.white);
             yesLabel.text = "Yes";
             Stretch(yesLabel.rectTransform);
@@ -978,9 +1001,13 @@ namespace GC26.Towerdefence
             _confirmExit.SetActive(false);
         }
 
-        void MenuButton(Transform parent, string text, float top, Color color, UnityEngine.Events.UnityAction onClick)
+        /// <summary>The GC26 rules ask for a Lobby button of at least 120 x 120.</summary>
+        const float LobbyHeight = 120f;
+
+        void MenuButton(Transform parent, string text, float top, Color color, UnityEngine.Events.UnityAction onClick,
+            float height = 110f)
         {
-            var button = NewButton(text, parent, new Vector2(0.5f, 1f), new Vector2(0f, top), new Vector2(520f, 110f), color);
+            var button = NewButton(text, parent, new Vector2(0.5f, 1f), new Vector2(0f, top), new Vector2(520f, height), color);
             button.onClick.AddListener(onClick);
             var label = Label("Label", button.transform, 52f, TextAlignmentOptions.Center, Color.white);
             label.text = text;

@@ -3,6 +3,7 @@ using TMPro;
 using GC26.Core;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.UI;
 using UnityEngine.UI;
 
@@ -10,8 +11,8 @@ namespace GC26.Towerdefence
 {
     /// <summary>
     /// The game's own main menu, shown whenever no level is being played (LevelState.Waiting):
-    /// title with Play and How to play (plus "Back to GC26" only inside the GC26 shell; leaving a level
-    /// is done from the pause menu); Play opens the level select,
+    /// title with Play, Settings, How to play and Lobby (back to the GC26 menu, rule 9; also in the pause menu
+    /// and on the result screen); Play opens the level select,
     /// one button per level with its best stars, and Back.
     /// How to play explains the rules, towers, monsters and buttons (text from the prototype).
     /// Built from code with plain uGUI like the HUD; final look comes with the art (W5-W6).
@@ -73,7 +74,8 @@ namespace GC26.Towerdefence
             "<b>Warlord</b>: the boss, with a shield.\n\n" +
             "<size=115%><b>Buttons</b></size>\n" +
             "<b>GO</b> or <b>Space</b>: start the next wave.  <b>1x / 2x</b>: game speed.\n" +
-            "Pause or <b>Esc</b>: pause menu, restart, main menu, turn the screen.";
+            "Pause or <b>Esc</b>: pause menu, restart, settings, main menu.\n" +
+            "<b>Lobby</b>: leave the game, back to all the games.";
 
         CanvasScaler _scaler;
         GameObject _root;
@@ -108,12 +110,25 @@ namespace GC26.Towerdefence
 
             // Visible whenever no level is running, once the game has begun.
             bool show = level.State == LevelState.Waiting && (game == null || game.IsStarted);
-            if (_root.activeSelf != show)
+            bool wasShown = _root.activeSelf;
+            if (wasShown != show)
             {
                 _root.SetActive(show);
                 if (show) ShowMain();
             }
-            if (show) ApplyScreen();
+            if (!show) return;
+            ApplyScreen();
+            if (wasShown) HandleBack(); // not with the key press that has just opened the menu
+        }
+
+        /// <summary>Esc on PC, Back on Android: a page back, on the first page the same as Lobby (rule 9).</summary>
+        void HandleBack()
+        {
+            var keyboard = Keyboard.current;
+            if (keyboard == null || !keyboard.escapeKey.wasPressedThisFrame) return;
+            if (_settings.IsOpen || _settings.ClosedFrame == Time.frameCount) return; // the settings close themselves
+            if (_mainPage.activeSelf) ExitToLobby();
+            else ShowMain();
         }
 
         void ShowMain() => ShowPage(_mainPage);
@@ -150,7 +165,7 @@ namespace GC26.Towerdefence
         }
 
         /// <summary>Back to the GC26 menu; the score is the total of the best stars of all levels.</summary>
-        void Exit()
+        public void ExitToLobby()
         {
             int total = 0;
             if (levels != null)
@@ -238,14 +253,11 @@ namespace GC26.Towerdefence
             Row((RectTransform)howTo.transform, ref y, 110f);
             CenterLabel(howTo.transform, "How to play");
 
-            // Inside the GC26 menu the game must offer a way back to it; a standalone build does not need one.
-            if (MicrogameRunner.IsRunning)
-            {
-                y += 24f;
-                var exit = NewButton("BackToGC26", page, Grey, Exit);
-                Row((RectTransform)exit.transform, ref y, 110f);
-                CenterLabel(exit.transform, "Back to GC26");
-            }
+            y += 24f;
+            // Rule 9: always there, at least 120 tall; without the shell it only writes to the Console.
+            var lobby = NewButton("Lobby", page, Grey, ExitToLobby);
+            Row((RectTransform)lobby.transform, ref y, 120f);
+            CenterLabel(lobby.transform, "Lobby");
 
             page.sizeDelta = new Vector2(page.sizeDelta.x, y);
         }

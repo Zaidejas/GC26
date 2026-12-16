@@ -1,7 +1,7 @@
 {
   "id": "gc26_towerdefence",
   "title": "Last Bastion",
-  "description": "Строй башни и защити замок от 10 волн врагов",
+  "description": "Build towers and defend your base against waves of enemies",
   "entry_scene": "gc26_towerdefence_Main",
   "display": "fullscreen",
   "authors": ["20260182-cmyk"]

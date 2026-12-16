@@ -52,12 +52,11 @@ namespace GC26.Towerdefence
                 Begin(score => Debug.Log($"[{Id}] exit, score = {score}"));
         }
 
-        /// <summary>Call from the pause menu ("Main menu") or the win/lose screen.</summary>
+        /// <summary>The Lobby buttons: hands the score to the shell, once. Stars are saved when a level is won.</summary>
         public void ExitToMenu(int score)
         {
-            // TODO: save progress (MicrogameSave.Folder(Id)) before leaving
             var exit = _exit;
-            _exit = null;
+            if (MicrogameRunner.IsRunning) _exit = null; // alone the scene stays, so the button keeps working
             exit?.Invoke(score);
         }
 
