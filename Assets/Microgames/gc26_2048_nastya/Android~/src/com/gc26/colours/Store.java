@@ -110,6 +110,10 @@ final class Store {
     boolean soundOn() { return prefs.getBoolean("sound", true); }
     void setSoundOn(boolean v) { prefs.edit().putBoolean("sound", v).apply(); }
 
+    /** The language chosen in the settings: Russian, or English (the default). */
+    boolean russian() { return prefs.getBoolean("russian", false); }
+    void setRussian(boolean v) { prefs.edit().putBoolean("russian", v).apply(); }
+
     String themeName() { return prefs.getString("theme", ""); }
     void setThemeName(String v) { prefs.edit().putString("theme", v == null ? "" : v).apply(); }
 

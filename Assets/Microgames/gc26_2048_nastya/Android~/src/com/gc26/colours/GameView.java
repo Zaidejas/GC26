@@ -18,6 +18,10 @@ import android.graphics.Typeface;
 import android.os.Build;
 import android.os.SystemClock;
 import android.text.Layout;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.style.RelativeSizeSpan;
+import android.text.style.StyleSpan;
 import android.text.StaticLayout;
 import android.text.TextPaint;
 import android.util.SparseArray;
@@ -39,7 +43,7 @@ import java.util.Random;
  * Layout is in reference units of a 1080×1920 portrait screen, like the Unity canvas.
  */
 final class GameView extends View {
-    static final String VERSION = "1.0.22";
+    static final String VERSION = "1.0.29";
 
     enum Kind { NONE, WIN, GAME_OVER, PAUSE, MENU, SETTINGS, THEMES, DEBUG, GOAL, LEVELS }
 
@@ -55,7 +59,15 @@ final class GameView extends View {
     private Model.Dir buffered;
     private Model.Tutorial tutorial;
     private boolean canContinue;
-    private String hint; // the line under the board; null = hidden
+    private String hint; // the line under the board, in English (drawn translated); null = hidden
+
+    // The fact panel under the board (FactPanel2048): the fact of the biggest tile of this game
+    private static final float FACT_GLOW = 0.9f, FACT_FADE = 0.3f;
+    private int factValue;
+    private float factChangedAt = -1f;
+    private final TextPaint factText = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+    private StaticLayout factLayout;
+    private String factKey;
 
     // Overlays and the "Are you sure?" dialog
     private Kind open = Kind.NONE;
@@ -128,6 +140,8 @@ final class GameView extends View {
         // Our own font from the APK (the one the Unity build uses), so the game looks the same on every phone.
         text.setTypeface(Typeface.create(Typeface.createFromAsset(activity.getAssets(), "fonts/LiberationSans.ttf"),
                 Typeface.BOLD));
+        factText.setTypeface(Typeface.createFromAsset(activity.getAssets(), "fonts/LiberationSans.ttf"));
+        Lang.russian = save.russian();
         stroke.setStyle(Paint.Style.STROKE);
         for (String n : new String[]{"Undo", "NewGame", "Pause", "Exit", "Settings", "SoundOn", "SoundOff"}) icons.put(n, loadIcon(activity, n));
         applySound();
@@ -164,6 +178,7 @@ final class GameView extends View {
     private static final int GEM_COLOR = 0xFF59E6FF;
     private static final float TOAST_TIME = 2f;
     private String toast;
+    private int toastAmount;
     private float toastStart = -1f;
 
     private static int themePrice(String name) {
@@ -180,7 +195,8 @@ final class GameView extends View {
     private void addGems(int amount) {
         if (amount <= 0) return;
         save.setGems(save.gems() + amount);
-        toast = "+" + amount + " gems";
+        toast = "+";
+        toastAmount = amount;
         toastStart = now();
         invalidate();
     }
@@ -272,6 +288,8 @@ final class GameView extends View {
         animating = false;
         bumpStart = -1f;
         state = s;
+        factValue = Facts.valueFor(s.board.maxValue());
+        factChangedAt = -1f;
         save.setLevel(s.board.size); // the board on screen is the current level
         invalidate();
     }
@@ -320,6 +338,8 @@ final class GameView extends View {
 
     /** After the move animation: tutorial comment, win, game over, then the buffered move. */
     private void onMoveShown() {
+        int fact = Facts.valueFor(state.board.maxValue()); // a bigger tile brings its fact, with a glow
+        if (fact > factValue) { factValue = fact; factChangedAt = now(); }
         advanceTutorial();
         if (open == Kind.GOAL) return;
         if (state.shouldShowWin(result)) {
@@ -349,8 +369,9 @@ final class GameView extends View {
         if (!canPlay() || !state.canUndo()) return;
         if (state.undos == 0) { doUndo(); return; }
         int gems = save.gems();
-        if (gems < UNDO_PRICE) showConfirm("Not enough gems", "An undo costs 1 gem. You have " + gems + ".", "OK", null);
-        else showConfirm("Undo for 1 gem?", "You have " + gems + " gems.", "Undo", this::paidUndo);
+        if (gems < UNDO_PRICE) showConfirm("Not enough gems", fmt("An undo costs {0}. You have {1}.", Lang.gems(UNDO_PRICE), Lang.gems(gems)),
+                "OK", null);
+        else showConfirm(fmt("Undo for {0}?", Lang.gems(UNDO_PRICE)), fmt("You have {0}.", Lang.gems(gems)), "Undo", this::paidUndo);
     }
 
     private void paidUndo() {
@@ -425,6 +446,20 @@ final class GameView extends View {
         applySound();
     }
 
+    /** "Language" in the settings: English <-> Russian, saved and applied at once. */
+    private void toggleLanguage() {
+        save.setRussian(!save.russian());
+        Lang.russian = save.russian();
+        invalidate();
+    }
+
+    /** A text of Lang with {0}, {1}, ... filled in. */
+    private static String fmt(String en, Object... args) {
+        String str = Lang.t(en);
+        for (int i = 0; i < args.length; i++) str = str.replace("{" + i + "}", String.valueOf(args[i]));
+        return str;
+    }
+
     private void applySound() {
         sfx.muted = !save.soundOn();
         invalidate();
@@ -476,8 +511,9 @@ final class GameView extends View {
         String name = Theme.ALL[index].name;
         if (!owns(name)) {
             int price = themePrice(name), gems = save.gems();
-            if (gems < price) showConfirm("Not enough gems", name + " costs " + price + " gems. You have " + gems + ".", "OK", null);
-            else showConfirm("Buy " + name + "?", "It costs " + price + " gems. You have " + gems + ".", "Buy", () -> buyTheme(index));
+            if (gems < price) showConfirm("Not enough gems", fmt("{0} costs {1}. You have {2}.", name, Lang.gems(price), Lang.gems(gems)), "OK", null);
+            else showConfirm(fmt("Buy {0}?", name), fmt("It costs {0}. You have {1}.", Lang.gems(price), Lang.gems(gems)), "Buy",
+                    () -> buyTheme(index));
             return;
         }
         save.setThemeName(name);
@@ -548,6 +584,7 @@ final class GameView extends View {
 
     private void resetProgress() {
         save.deleteAll();
+        Lang.russian = save.russian(); // back to English
         state = null; // the best score must not come back from the old game
         applySound();
         loadOrStartGame(true);
@@ -709,7 +746,7 @@ final class GameView extends View {
             else {
                 int alpha = Math.round(255 * (p < 0.7f ? 1f : 1f - (p - 0.7f) / 0.3f));
                 text.setFakeBoldText(true);
-                drawFit(c, toast, W / 2f, T + (B - T) * 0.28f - 120 * s * easeOut(p), 80 * s,
+                drawFit(c, toast + Lang.gems(toastAmount), W / 2f, T + (B - T) * 0.28f - 120 * s * easeOut(p), 80 * s,
                         (alpha << 24) | (GEM_COLOR & 0xFFFFFF), (R - L) * 0.9f);
                 text.setFakeBoldText(false);
             }
@@ -737,6 +774,7 @@ final class GameView extends View {
         if (animating || splashOn || bumpStart >= 0) return true;
         if (openFades && open != Kind.NONE && t - openedAt < OVERLAY_FADE) return true;
         if (toastStart >= 0) return true;
+        if (factChangedAt >= 0 && t - factChangedAt < FACT_GLOW) return true;
         return state != null && open == Kind.NONE && state.board.maxValue() >= Model.GameState.WIN_VALUE; // glow pulse
     }
 
@@ -765,35 +803,95 @@ final class GameView extends View {
         iconButton(c, save.soundOn() ? "SoundOn" : "SoundOff", right - door, doorTop, right, doorTop + door, true,
                 this::toggleSound);
 
-        // Board, centred between the HUD and the hint band
-        float hintH = 170 * s;
-        float areaTop = hudTop + hudH + 50 * s, areaBottom = doorTop - 30 * s - hintH;
+        // The fact panel above the bottom band; the board, centred between the HUD and the panel
+        float factH = 420 * s, factBottom = doorTop - 30 * s;
+        float areaTop = hudTop + hudH + 50 * s, areaBottom = factBottom - factH - 30 * s;
         float side = Math.min(iw, areaBottom - areaTop);
         float bl = left + (iw - side) / 2f, bt = areaTop + Math.max(0, (areaBottom - areaTop - side) / 2f);
         boardRect.set(bl, bt, bl + side, bt + side);
         drawBoard(c, t);
+        drawFact(c, t, left, factBottom - factH, right, factBottom);
 
+        // The tutorial line: in the bottom band, between the door and the headphones
         if (hint != null) {
+            float hintW = iw - 2 * (door + 20 * s), hintH = door;
             float size = 40 * s;
             StaticLayout lay;
             do {
                 text.setTextSize(size);
-                lay = layout(hint, iw, Layout.Alignment.ALIGN_CENTER);
+                lay = layout(Lang.t(hint), hintW, Layout.Alignment.ALIGN_CENTER);
                 size -= 2 * s;
-            } while (lay.getHeight() > hintH && size > 24 * s);
+            } while (lay.getHeight() > hintH && size > 22 * s);
             text.setColor(theme.hudText);
             c.save();
-            c.translate(left, boardRect.bottom + 30 * s + (hintH - lay.getHeight()) / 2f);
+            c.translate(left + door + 20 * s, doorTop + (hintH - lay.getHeight()) / 2f);
             lay.draw(c);
             c.restore();
         }
+    }
+
+    /**
+     * The fact of the biggest tile (Facts): the text fills the box within its margins (the biggest size that fits),
+     * centred vertically. A new fact fades in and the box glows in the colour of its tile.
+     */
+    private void drawFact(Canvas c, float t, float l, float top, float r, float b) {
+        if (factValue <= 0) return;
+        float e = factChangedAt >= 0 ? t - factChangedAt : 1e3f;
+        float glow = 0.8f * hump(progress(e, FACT_GLOW));
+        if (glow > 0f) {
+            int color = theme.tileColor[theme.styleIndex(factValue)];
+            for (int i = 3; i >= 1; i--) { // soft light around the box
+                fill.setColor((Math.round(glow * 255 / (i + 1)) << 24) | (color & 0xFFFFFF));
+                tmp.set(l - 9 * i * s, top - 9 * i * s, r + 9 * i * s, b + 9 * i * s);
+                c.drawRoundRect(tmp, (24 + 9 * i) * s, (24 + 9 * i) * s, fill);
+            }
+        }
+        fill.setColor(theme.board);
+        tmp.set(l, top, r, b);
+        c.drawRoundRect(tmp, 24 * s, 24 * s, fill);
+
+        float mx = 44 * s, my = 34 * s, w = r - l - 2 * mx, h = b - top - 2 * my;
+        String key = factValue + "|" + Lang.russian + "|" + (int) w + "|" + (int) h;
+        if (!key.equals(factKey)) {
+            String[] fact = Facts.of(factValue);
+            CharSequence str = factText(String.valueOf(factValue), fact[0], fact[1]);
+            float size = 64 * s;
+            do {
+                factText.setTextSize(size);
+                factLayout = StaticLayout.Builder.obtain(str, 0, str.length(), factText, Math.max(1, (int) w))
+                        .setAlignment(Layout.Alignment.ALIGN_NORMAL).build();
+                size -= 1 * s;
+            } while (factLayout.getHeight() > h && size > 18 * s);
+            factKey = key;
+        }
+        factText.setColor(theme.hudText);
+        factText.setAlpha(Math.round(255 * easeOut(progress(e, FACT_FADE))));
+        c.save();
+        c.translate(l + mx, top + my + Math.max(0f, (h - factLayout.getHeight()) / 2f));
+        factLayout.draw(c);
+        c.restore();
+        factText.setAlpha(255);
+    }
+
+    /** "<b><size=130%>number</size>   title</b>" then the body on the next line, as in Facts2048. */
+    private static CharSequence factText(String number, String title, String body) {
+        SpannableStringBuilder sb = new SpannableStringBuilder();
+        if (number != null) {
+            sb.append(number);
+            sb.setSpan(new RelativeSizeSpan(1.3f), 0, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            sb.append("   ");
+        }
+        sb.append(title);
+        sb.setSpan(new StyleSpan(Typeface.BOLD), 0, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        sb.append("\n").append(body);
+        return sb;
     }
 
     private void scoreBox(Canvas c, String caption, int value, float l, float t, float r, float b) {
         fill.setColor(theme.board);
         tmp.set(l, t, r, b);
         c.drawRoundRect(tmp, 24 * s, 24 * s, fill);
-        drawFit(c, caption, (l + r) / 2, t + (b - t) * 0.3f, 34 * s, theme.hudMuted, (r - l) * 0.9f);
+        drawFit(c, Lang.t(caption), (l + r) / 2, t + (b - t) * 0.3f, 34 * s, theme.hudMuted, (r - l) * 0.9f);
         drawFit(c, number(value), (l + r) / 2, t + (b - t) * 0.68f, 64 * s, theme.hudText, (r - l) * 0.9f);
     }
 
@@ -920,8 +1018,8 @@ final class GameView extends View {
         switch (open) {
             case MENU: drawMenu(c); break;
             case SETTINGS:
-                drawScreen(c, "Settings", new String[]{soundLabel(), "Themes", "Debug Menu"}, null,
-                        new Runnable[]{this::toggleSound, () -> showOverlay(Kind.THEMES, false),
+                drawScreen(c, "Settings", new String[]{soundLabel(), "Language: English", "Themes", "Debug Menu"}, null,
+                        new Runnable[]{this::toggleSound, this::toggleLanguage, () -> showOverlay(Kind.THEMES, false),
                                 () -> showOverlay(Kind.DEBUG, false)}, -1,
                         () -> showOverlay(Kind.MENU, false));
                 break;
@@ -931,7 +1029,7 @@ final class GameView extends View {
                 for (int i = 0; i < names.length; i++) {
                     final int index = i;
                     names[i] = Theme.ALL[i].name;
-                    if (!owns(names[i])) names[i] += "  ·  " + themePrice(names[i]) + " gems";
+                    if (!owns(names[i])) names[i] += "  ·  " + Lang.gems(themePrice(names[i]));
                     actions[i] = () -> chooseTheme(index);
                 }
                 int selected = 0;
@@ -963,11 +1061,12 @@ final class GameView extends View {
                         new String[]{"Let's Go"}, new Runnable[]{this::finishTutorial});
                 break;
             case WIN:
-                drawDialog(c, "You made " + state.goal() + "!", "Keep going for a bigger tile?", new String[]{"Keep Going", "New Game"},
+                drawDialog(c, fmt("You made {0}!", state.goal()), state.board.size == Model.LEVELS[0] ? hamilton() : "Keep going for a bigger tile?",
+                        new String[]{"Keep Going", "New Game"},
                         new Runnable[]{this::keepGoing, this::onOverlayNewGame});
                 break;
             case GAME_OVER:
-                drawDialog(c, "No more moves", "Score  " + state.score + "\nBest  " + state.best,
+                drawDialog(c, "No more moves", fmt("Score  {0}\nBest  {1}", state.score, state.best),
                         new String[]{"Try Again", "To Menu"}, new Runnable[]{this::startNewGame, this::onToMenuClicked});
                 break;
             case PAUSE:
@@ -976,6 +1075,22 @@ final class GameView extends View {
                 break;
             default: break;
         }
+    }
+
+    private CharSequence richMessage;
+    private float richInner, richRoom, richSize;
+    private StaticLayout richLayout;
+    private CharSequence hamiltonText;
+    private boolean hamiltonRussian;
+
+    /** The Apollo fact in the win window of the first level: a bold title, then the body (cached per language). */
+    private CharSequence hamilton() {
+        if (hamiltonText == null || hamiltonRussian != Lang.russian) {
+            String[] h = Facts.hamilton();
+            hamiltonText = factText(null, h[0], h[1]);
+            hamiltonRussian = Lang.russian;
+        }
+        return hamiltonText;
     }
 
     private String soundLabel() { return save.soundOn() ? "Sound Effects: On" : "Sound Effects: Off"; }
@@ -1029,7 +1144,7 @@ final class GameView extends View {
     private void drawScreen(Canvas c, String title, String[] labels, Theme[] looks, Runnable[] actions, int selected,
                             Runnable back) {
         float cx = (L + R) / 2;
-        drawFit(c, title, cx, T + (B - T) * 0.2f, 110 * s, theme.hudText, (R - L) * 0.9f);
+        drawFit(c, Lang.t(title), cx, T + (B - T) * 0.2f, 110 * s, theme.hudText, (R - L) * 0.9f);
         float bw = 760 * s, bh = 140 * s, gap = 36 * s;
         float y = T + (B - T) * 0.32f;
         for (int i = 0; i < labels.length; i++) {
@@ -1043,7 +1158,9 @@ final class GameView extends View {
     }
 
     /** A window over the dimmed screen: title, message and a column of buttons (OverlayPanel in the builder). */
-    private void drawDialog(Canvas c, String title, String message, String[] labels, Runnable[] actions) {
+    private void drawDialog(Canvas c, String title, CharSequence message, String[] labels, Runnable[] actions) {
+        title = Lang.t(title);
+        if (message instanceof String) message = Lang.t((String) message);
         fill.setColor((0xD8 << 24) | (theme.background & 0xFFFFFF));
         c.drawRect(0, 0, W, H, fill);
         float dw = Math.min((R - L) - 80 * s, 900 * s), pad = 56 * s, bh = 130 * s, gap = 28 * s;
@@ -1051,12 +1168,27 @@ final class GameView extends View {
         text.setTextSize(72 * s);
         StaticLayout titleLay = layout(title, inner, Layout.Alignment.ALIGN_CENTER);
         StaticLayout msgLay = null;
-        if (message != null) {
-            text.setTextSize(40 * s);
-            msgLay = layout(message, inner, Layout.Alignment.ALIGN_CENTER);
+        float msgSize = 40 * s;
+        float fixed = pad + titleLay.getHeight() + 30 * s + 50 * s + labels.length * bh + (labels.length - 1) * gap + pad;
+        if (message != null) { // a long message (the Apollo fact) gets smaller until the window fits the screen
+            boolean rich = !(message instanceof String);
+            Paint msgPaint = rich ? factText : text;
+            if (rich && message == richMessage && inner == richInner && B - T == richRoom) { // sized once, not every frame
+                msgSize = richSize;
+                msgLay = richLayout;
+            } else for (; ; msgSize -= 1 * s) {
+                msgPaint.setTextSize(msgSize);
+                msgLay = rich ? StaticLayout.Builder.obtain(message, 0, message.length(), factText, Math.max(1, (int) inner))
+                        .setAlignment(Layout.Alignment.ALIGN_NORMAL).build()
+                        : layout(message.toString(), inner, Layout.Alignment.ALIGN_CENTER);
+                if (fixed + msgLay.getHeight() <= (B - T) - 40 * s || msgSize <= 18 * s) {
+                    if (rich) { richMessage = message; richInner = inner; richRoom = B - T; richSize = msgSize; richLayout = msgLay; }
+                    break;
+                }
+            }
+            msgPaint.setTextSize(msgSize);
         }
-        float h = pad + titleLay.getHeight() + (msgLay != null ? 30 * s + msgLay.getHeight() : 0)
-                + 50 * s + labels.length * bh + (labels.length - 1) * gap + pad;
+        float h = fixed - (msgLay != null ? 0 : 30 * s) + (msgLay != null ? msgLay.getHeight() : 0);
         float l = (W - dw) / 2, t = Math.max(T + 20 * s, (T + B - h) / 2);
         fill.setColor(theme.board);
         tmp.set(l, t, l + dw, t + h);
@@ -1072,8 +1204,9 @@ final class GameView extends View {
         y += titleLay.getHeight();
         if (msgLay != null) {
             y += 30 * s;
-            text.setTextSize(40 * s);
+            text.setTextSize(msgSize);
             text.setColor(theme.hudMuted);
+            factText.setColor(theme.hudText);
             c.save();
             c.translate(l + pad, y);
             msgLay.draw(c);
@@ -1119,6 +1252,7 @@ final class GameView extends View {
 
     private void button(Canvas c, String label, float l, float t, float r, float b, int bg, int fg, boolean enabled,
                         Runnable action, boolean frame) {
+        label = Lang.t(label);
         Btn btn = obtainBtn();
         btn.r.set(l, t, r, b);
         btn.action = action;
