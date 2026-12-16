@@ -62,6 +62,8 @@ namespace GC26.Towerdefence
 
             Vector3 origin = path != null ? path.transform.position : Vector3.zero;
             Vector3 center = new Vector3(origin.x + width / 2f, origin.y + height / 2f, origin.z - 10f) + offset;
+            // A level may want its field lower on an upright screen: the camera looks a bit higher.
+            if (vertical && Application.isPlaying) center.y += path.ViewShiftDown;
 
             // Shake fades out over its time; only while playing.
             if (Application.isPlaying && _shakeLeft > 0f)

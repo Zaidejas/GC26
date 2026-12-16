@@ -110,7 +110,10 @@ namespace GC26.Towerdefence
             PlayerPrefs.Save();
         }
 
-        public bool CanStartWave => State == LevelState.Build && CurrentWave < TotalWaves;
+        public bool CanStartWave => State == LevelState.Build && CurrentWave < TotalWaves && !HoldWaves;
+
+        /// <summary>The tutorial keeps the next wave back until the player has been shown the field.</summary>
+        public bool HoldWaves { get; set; }
 
         int _aliveEnemies;
         bool _spawningFinished;
@@ -159,7 +162,7 @@ namespace GC26.Towerdefence
 
         void SaveBestStars()
         {
-            if (levelData == null || Stars <= BestStars(levelData)) return;
+            if (levelData == null || levelData.isTutorial || Stars <= BestStars(levelData)) return;
             PlayerPrefs.SetInt(StarsKey(levelData), Stars);
             PlayerPrefs.Save();
         }

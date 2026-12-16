@@ -183,6 +183,12 @@ namespace GC26.Towerdefence
 
         public bool IsPaused => _paused;
 
+        /// <summary>The crystals and lives panel, and the start wave button (the tutorial points at them).</summary>
+        public RectTransform StatsRect { get; private set; }
+        public RectTransform StartButtonRect => _startButton != null ? (RectTransform)_startButton.transform : null;
+        /// <summary>The tutorial has its own texts: no hint line meanwhile.</summary>
+        public bool HideHints { get; set; }
+
         void Start()
         {
             if (level == null || economy == null)
@@ -310,6 +316,7 @@ namespace GC26.Towerdefence
         /// </summary>
         void SetHint(string text)
         {
+            if (HideHints) text = "";
             float width = ((RectTransform)_hintBox.parent).rect.width;
             if (text == _hintShown && Mathf.Approximately(width, _hintWidth)) return;
             _hintShown = text;
@@ -661,6 +668,7 @@ namespace GC26.Towerdefence
 
             // Top left: gold and lives.
             var stats = Panel("Stats", _safeArea, new Vector2(0f, 1f), new Vector2(m, -m), new Vector2(560f, 110f));
+            StatsRect = stats;
             _gold = Label("Crystals", stats, 54f, TextAlignmentOptions.Left, Crystal);
             Place(_gold.rectTransform, new Vector2(0f, 0f), new Vector2(0.5f, 1f), new Vector2(28f, 0f), Vector2.zero);
             if (crystalsIcon != null)

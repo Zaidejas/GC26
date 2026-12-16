@@ -274,6 +274,7 @@ namespace GC26.Towerdefence
                     nameLabel.alignment = TextAlignmentOptions.Left;
                     Place(nameLabel.rectTransform, Vector2.zero, Vector2.one, new Vector2(40f, 0f), new Vector2(-260f, 0f));
 
+                    if (data.isTutorial) { y += 20f; continue; } // no stars for the tutorial
                     var stars = new Image[3];
                     for (int s = 0; s < 3; s++)
                     {

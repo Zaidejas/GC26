@@ -1,0 +1,40 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 46addbb794ba43c59a8b018e8e9bf7db, type: 3}
+  m_Name: Task
+  m_EditorClassIdentifier: 
+  displayName: Task
+  maxHp: 50
+  speed: 1
+  armor: 0
+  shield: 0
+  healPerSecond: 0
+  flying: 0
+  gold: 5
+  livesLost: 1
+  size: 0.26
+  color: {r: 1, g: 0, b: 0, a: 1}
+  prefab: {fileID: 0}
+  sheet: {fileID: 2800000, guid: 1d72e4445ff74e4d8ca54cc64a967cf4, type: 3}
+  frameSize: 32
+  pixelsPerTile: 32
+  moveFrames: 1
+  deathFrames: 9
+  framesPerSecond: 3
+  sideFacesRight: 1
+  spriteScale: 1.0
+  liftPixels: 2
+  mirrorDeath: 0
+  spawnFrames: 3
+  spawnFps: 6
+  turnFrames: 2
+  turnFps: 6

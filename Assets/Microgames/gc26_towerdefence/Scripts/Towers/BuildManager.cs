@@ -98,6 +98,23 @@ namespace GC26.Towerdefence
             }
         }
 
+        /// <summary>The radial menu is open; on a tower (true) or on an empty slot.</summary>
+        public bool MenuOpen => _selected >= 0 && menu != null && menu.IsOpen;
+        public bool MenuOnTower => MenuOpen && _built != null && _built[_selected] != null;
+
+        /// <summary>Where the first tower on the field stands (the tutorial points at it); null without one.</summary>
+        public Vector3? FirstTowerPosition
+        {
+            get
+            {
+                if (_built == null) return null;
+                foreach (var t in _built) if (t != null) return t.transform.position;
+                return null;
+            }
+        }
+
+        public int SlotCount => slotMapPoints != null ? slotMapPoints.Length : 0;
+
         void Awake()
         {
             _towerRoot = new GameObject("Towers").transform;

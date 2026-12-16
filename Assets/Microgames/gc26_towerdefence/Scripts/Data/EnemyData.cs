@@ -53,5 +53,17 @@ namespace GC26.Towerdefence
         public bool sideFacesRight;
         [Tooltip("Extra size multiplier on top of Pixels Per Tile (1 = as drawn).")]
         [Min(0.1f)] public float spriteScale = 1f;
+        [Tooltip("Draws the sprite (and its HP bar) this many sheet pixels higher, so a tall enemy stands on the road " +
+                 "instead of hanging over its lower edge.")]
+        [Min(0)] public int liftPixels;
+        [Tooltip("Mirror the side death frames with the walking direction. Off for death frames with text in them.")]
+        public bool mirrorDeath = true;
+        [Tooltip("Frames after the death frames, played once where the enemy appears, before it starts walking. 0 = none.")]
+        [Min(0)] public int spawnFrames;
+        [Min(0.1f)] public float spawnFps = 6f;
+        [Tooltip("Frames after the appearing frames, played once at each corner of the road while the enemy stands on it: drawn for a left turn, " +
+                 "played backwards for a right turn. 0 = none.")]
+        [Min(0)] public int turnFrames;
+        [Min(0.1f)] public float turnFps = 8f;
     }
 }

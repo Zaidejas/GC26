@@ -45,6 +45,9 @@ namespace GC26.Towerdefence
         int _dir;           // 0 down, 1 up, 2 side
         bool _flip;
         float _animTime;
+        float _turnTime = -1f; // seconds it has stood on a corner, while the turning frames play; -1 = walking
+        bool _turnLeft;
+        float _spawnTime; // seconds since it appeared, while the appearing frames play; -1 = walking
         Vector3 _lastPos;
         Action<EnemyUnit> _release;
         float _slowUntil;
@@ -119,7 +122,8 @@ namespace GC26.Towerdefence
         }
 
         static Sprite[] SheetFrames(EnemyData data, PlaceholderArt art) =>
-            art.Frames(data.sheet, data.frameSize, data.frameSize, new Vector2(0.5f, 0.5f), data.pixelsPerTile);
+            art.Frames(data.sheet, data.frameSize, data.frameSize,
+                new Vector2(0.5f, 0.5f - (float)data.liftPixels / data.frameSize), data.pixelsPerTile);
 
         /// <summary>Takes the enemy off the field without a kill or a castle hit (restart, back to menu).</summary>
         public void Despawn()
@@ -153,6 +157,13 @@ namespace GC26.Towerdefence
             _dir = 0;
             _flip = false;
             _animTime = UnityEngine.Random.value; // not every enemy on the same frame
+            _turnTime = -1f;
+            _spawnTime = _frames != null && _body != null && data.spawnFrames > 0 ? 0f : -1f;
+            if (_body != null && _frames != null)
+            {
+                _body.flipX = false;
+                if (_spawnTime >= 0f) ShowSpawnFrame();
+            }
             IsAlive = true;
         }
 
@@ -167,7 +178,42 @@ namespace GC26.Towerdefence
                 SpeedMultiplier = 1f;
             }
 
-            Distance += Data.speed * SpeedMultiplier * Time.deltaTime;
+            if (_spawnTime >= 0f)
+            {
+                // Still appearing: stands at the start of the road.
+                _spawnTime += Time.deltaTime;
+                if (_spawnTime * Data.spawnFps < Data.spawnFrames)
+                {
+                    ShowSpawnFrame();
+                    return;
+                }
+                _spawnTime = -1f;
+            }
+
+            if (_turnTime >= 0f)
+            {
+                // Turning: stands on the corner until its turning frames are over (slowed = turns slower too).
+                _turnTime += Time.deltaTime * SpeedMultiplier;
+                if (_turnTime * Data.turnFps < Data.turnFrames)
+                {
+                    ShowTurnFrame();
+                    return;
+                }
+                _turnTime = -1f;
+            }
+
+            float walked = Distance + Data.speed * SpeedMultiplier * Time.deltaTime;
+            if (Data.turnFrames > 0 && _frames != null && _body != null &&
+                _line.FindCorner(Distance, walked, out float corner, out _turnLeft))
+            {
+                Distance = corner;
+                transform.position = _line.PositionAt(Distance);
+                _lastPos = transform.position;
+                _turnTime = 0f;
+                ShowTurnFrame();
+                return;
+            }
+            Distance = walked;
             if (Distance >= _line.Length)
             {
                 transform.position = _line.End;
@@ -177,6 +223,23 @@ namespace GC26.Towerdefence
             }
             transform.position = _line.PositionAt(Distance);
             Animate();
+        }
+
+        void ShowSpawnFrame()
+        {
+            int index = 3 * (Data.moveFrames + Data.deathFrames)
+                        + Mathf.Min(Mathf.FloorToInt(_spawnTime * Data.spawnFps), Data.spawnFrames - 1);
+            if (index < _frames.Length) _body.sprite = _frames[index];
+        }
+
+        /// <summary>The turning frames are drawn for a left turn; a right turn plays them backwards.</summary>
+        void ShowTurnFrame()
+        {
+            int step = Mathf.Min(Mathf.FloorToInt(_turnTime * Data.turnFps), Data.turnFrames - 1);
+            int index = 3 * (Data.moveFrames + Data.deathFrames) + Data.spawnFrames
+                        + (_turnLeft ? step : Data.turnFrames - 1 - step);
+            if (index < _frames.Length) _body.sprite = _frames[index];
+            _body.flipX = false;
         }
 
         /// <summary>Picks the walking frames for the direction it moves (down, up or sideways) and steps them.</summary>
@@ -257,7 +320,7 @@ namespace GC26.Towerdefence
             if (_frames == null || _art == null) return;
             int start = 3 * Data.moveFrames + _dir * Data.deathFrames;
             _art.PlayOnce(_frames, start, Data.deathFrames, Data.framesPerSecond * 1.5f, transform.position,
-                transform.localScale.x, _dir == 2 && _flip, _body.sortingOrder, transform.parent);
+                transform.localScale.x, Data.mirrorDeath && _dir == 2 && _flip, _body.sortingOrder, transform.parent);
         }
 
         /// <summary>The screen turned: same distance walked, on the turned line.</summary>
@@ -265,6 +328,7 @@ namespace GC26.Towerdefence
         {
             _line = _path.For(Data.flying);
             transform.position = _line.PositionAt(Distance);
+            _lastPos = transform.position;
         }
 
         void OnDestroy()

@@ -13,6 +13,8 @@ namespace GC26.Towerdefence
     public class LevelData : ScriptableObject
     {
         public string displayName = "Level 1";
+        [Tooltip("The tutorial: TutorialGuide walks the player through it, no stars, not counted in the score.")]
+        public bool isTutorial;
 
         [Header("Start")]
         [Min(0)] public int startGold = 250;
@@ -33,10 +35,55 @@ namespace GC26.Towerdefence
             new(9.5f, 4.5f), new(9.5f, 7.8f), new(13.5f, 1.5f), new(13.5f, 4.5f), new(13.5f, 8f),
         };
 
+        [Tooltip("Tiles of the field that are not part of the level, drawn as thick forest: one line per map row " +
+                 "(y = 0 first), one character per column (x = 0 first), '#' = forest. Empty = the whole field is open.")]
+        public string[] voidMap;
+
+        [Tooltip("Optional: the level is an island in the void instead of grass and forest (Art/Own/32px/Island). " +
+                 "The open tiles (not '#' in Void Map) are drawn with it, nothing is drawn around them. Frames, 32x32: " +
+                 "0 ground, 1 ground with its edge on the left, 2 corner top-left, 3-5 the same in the darker shade " +
+                 "(laid in a checker), 6 / 7 bottom-left corner turning down into the wall (light / dark), " +
+                 "8 the wall's slanted end under that corner, 9 the wall under the island.")]
+        public Texture2D islandSheet;
+        [Tooltip("Island only: 2x2 tiles of checker repeated over the void around it (e.g. Art/Own/32px/Void, 64x64), " +
+                 "the lighter tile at the bottom left. Empty = plain black.")]
+        public Texture2D voidSheet;
+
         [Header("Base")]
         [Tooltip("Optional base art for this level (e.g. Art/Own/32px/Church_01): frames side by side, one tile each, " +
                  "door at the bottom. Damage stages and the ruin frame are set on EnemyPath. Empty = the default base.")]
         public Texture2D baseSheet;
+        [Tooltip("Height of one base frame in pixels when it is taller than wide (e.g. 64 for a 32x64 block); 0 = square.")]
+        [Min(0)] public int baseFrameHeight;
+        [Tooltip("Height of the base's tile center in its frame, 0 = bottom, 1 = top (0.5 for a square frame). " +
+                 "For Base_Tutorial (32x64, front face on rows 24..55) 0.375 puts the front face on the road's last tile.")]
+        [Range(0f, 1f)] public float basePivotY = 0.5f;
+        [Tooltip("Size of this level's base compared with one tile per frame width (0.8 = a fifth smaller).")]
+        [Min(0.1f)] public float baseScale = 1f;
+
+        [Tooltip("Upright screens: tiles the field sits lower than the middle (more room above it, e.g. for a big " +
+                 "gate behind the island). It moves into the room kept for the bottom HUD.")]
+        public float viewShiftDown;
+
+        [Header("Gate (optional)")]
+        [Tooltip("Gate where the road starts (e.g. Art/Own/32px/Gate_Tutorial), square frames side by side, one tile each. " +
+                 "Drawn only when the road starts on the field. Empty = no gate.")]
+        public Texture2D gateSheet;
+        [Tooltip("Frames the gate loops while it waits (first, count) and how fast.")]
+        public Vector2Int gateIdleFrames = new(0, 6);
+        [Min(0.1f)] public float gateFps = 4f;
+        [Tooltip("Frames played once over the gate each time an enemy comes out (first, count; 0 = none) and how fast.")]
+        public Vector2Int gateSummonFrames = new(7, 4);
+        [Min(0.1f)] public float gateSummonFps = 4f;
+        [Tooltip("Size of the gate's looping drawing compared with one tile (3 = three tiles wide).")]
+        [Min(0.1f)] public float gateScale = 1f;
+        [Tooltip("Tiles the looping drawing moves out past the start of the road, away from the field. More than 0 " +
+                 "puts it behind the island (under the ground tiles); the summon still plays where the road starts.")]
+        [Min(0f)] public float gateBehind;
+        [Tooltip("Optional: the gate fading away once the last wave has sent its last enemy (e.g. " +
+                 "Art/Own/32px/Gate_Tutorial_Close), square frames side by side, played once; the last frame stays.")]
+        public Texture2D gateCloseSheet;
+        [Min(0.1f)] public float gateCloseFps = 4f;
 
         [Header("Road")]
         [Tooltip("Optional road tiles for this level (e.g. Art/Own/32px/Road_Brick), laid out like the default road " +

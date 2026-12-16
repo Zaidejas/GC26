@@ -30,8 +30,8 @@ namespace GC26.Towerdefence
 
         readonly List<PendingSpawn> _schedule = new();
         readonly List<EnemyUnit> _alive = new();
-        int _next;
-        float _waveTime;
+        int _next, _nextSummon;
+        float _waveTime, _lead;
         int _wave;
         bool _running;
 
@@ -58,8 +58,11 @@ namespace GC26.Towerdefence
         void OnWaveStarted(int wave)
         {
             _schedule.Clear();
-            _next = 0;
-            _waveTime = 0f;
+            _next = _nextSummon = 0;
+            // With a gate, each summon starts early enough that its enemy appears on the summon's last frame;
+            // the wave clock starts that much before 0, so the first enemy is summoned too.
+            _lead = path != null ? path.SummonLead : 0f;
+            _waveTime = -_lead;
             _wave = wave;
             _running = false;
 
@@ -110,6 +113,11 @@ namespace GC26.Towerdefence
             {
                 _waveTime += Time.deltaTime;
                 float waveScale = 1f + hpPerWave * (_wave - 1);
+                while (_nextSummon < _schedule.Count && _schedule[_nextSummon].time - _lead <= _waveTime)
+                {
+                    _nextSummon++;
+                    path.PlaySummon();
+                }
                 while (_next < _schedule.Count && _schedule[_next].time <= _waveTime)
                 {
                     var s = _schedule[_next++];
@@ -119,6 +127,7 @@ namespace GC26.Towerdefence
                 if (_running && _next >= _schedule.Count)
                 {
                     _running = false;
+                    if (_wave >= level.TotalWaves) path.CloseGate(); // the last enemy of the level is out
                     level.FinishSpawning();
                 }
             }

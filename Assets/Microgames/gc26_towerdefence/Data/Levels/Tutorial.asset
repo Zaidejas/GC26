@@ -1,0 +1,68 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f46bc57db7574e19b7a20db49b98b525, type: 3}
+  m_Name: Tutorial
+  m_EditorClassIdentifier: 
+  displayName: Tutorial
+  isTutorial: 1
+  startGold: 120
+  startLives: 20
+  path:
+  - {x: 0.5, y: 4.5}
+  - {x: 4.5, y: 4.5}
+  - {x: 4.5, y: 2.5}
+  - {x: 8.5, y: 2.5}
+  - {x: 8.5, y: 6.5}
+  - {x: 12.5, y: 6.5}
+  - {x: 12.5, y: 4.5}
+  - {x: 15.5, y: 4.5}
+  slots:
+  - {x: 6.5, y: 4.5}
+  - {x: 5.5, y: 1.5}
+  - {x: 10.5, y: 7.5}
+  - {x: 10.5, y: 4.5}
+  voidMap:
+  - '###....#########'
+  - '###.....########'
+  - '................'
+  - '................'
+  - '................'
+  - '................'
+  - '#####.........##'
+  - '#####........###'
+  - '#####......#####'
+  baseSheet: {fileID: 2800000, guid: c732ff3213d34dac9e3e17ab7714d462, type: 3}
+  baseFrameHeight: 64
+  basePivotY: 0.375
+  baseScale: 0.8
+  viewShiftDown: 1.5
+  gateSheet: {fileID: 2800000, guid: 83e2e4ba192a4ad9b7d2114492f42dd0, type: 3}
+  gateIdleFrames: {x: 0, y: 6}
+  gateFps: 4
+  gateSummonFrames: {x: 7, y: 4}
+  gateSummonFps: 4
+  gateScale: 4
+  gateBehind: 2.5
+  gateCloseSheet: {fileID: 2800000, guid: bab00cca15e2427e962f78b5aa4f4378, type: 3}
+  gateCloseFps: 4
+  islandSheet: {fileID: 2800000, guid: e0016716004f400e9a57a25344db61c9, type: 3}
+  roadSheet: {fileID: 2800000, guid: 35398cd9272d454f80f5d3b71f787fec, type: 3}
+  voidSheet: {fileID: 2800000, guid: dd7efee8cdd54656b4e53acb263e8ee2, type: 3}
+  towers:
+  - {fileID: 11400000, guid: 10ef69c984d44d00b1394acc26ee07d5, type: 2}
+  - {fileID: 11400000, guid: d75e0669ca90470a81b777f582f789b0, type: 2}
+  - {fileID: 11400000, guid: e725a739dd6440a990a0903a31f11b1e, type: 2}
+  - {fileID: 11400000, guid: d8f0fa21ce2c4bd19774d88c22d15235, type: 2}
+  - {fileID: 11400000, guid: e47be3b159374aec9f3f53432d3808ef, type: 2}
+  waves:
+  - {fileID: 11400000, guid: 3dc1fbe9fce44f3297feca6efa13a8b3, type: 2}
+  - {fileID: 11400000, guid: f6e51ff57566483c841714d988b106f2, type: 2}

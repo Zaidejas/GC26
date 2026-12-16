@@ -30,7 +30,9 @@ namespace GC26.Towerdefence
             float parentScale = Mathf.Max(0.0001f, unit.transform.localScale.x);
             root.transform.localScale = Vector3.one / parentScale;
             float radius = unit.Data.size;
-            root.transform.localPosition = new Vector3(0f, (radius + 0.14f) / parentScale, 0f);
+            // A lifted sprite (EnemyData.liftPixels) takes its bar up with it.
+            float lift = unit.Data.sheet != null ? (float)unit.Data.liftPixels / unit.Data.pixelsPerTile : 0f;
+            root.transform.localPosition = new Vector3(0f, (radius + 0.14f) / parentScale + lift, 0f);
 
             var bar = root.AddComponent<EnemyHealthBar>();
             bar._unit = unit;

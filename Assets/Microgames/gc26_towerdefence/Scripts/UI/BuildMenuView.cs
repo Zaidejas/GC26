@@ -102,6 +102,10 @@ namespace GC26.Towerdefence
 
         public bool IsOpen => _ring != null && _ring.gameObject.activeSelf;
 
+        /// <summary>The open menu's button number `index` (the tutorial points at it); null when there is none.</summary>
+        public RectTransform ButtonRect(int index) =>
+            IsOpen && index >= 0 && index < _buttons.Count ? (RectTransform)_buttons[index].button.transform : null;
+
         void Awake()
         {
             var canvasGo = new GameObject("BuildMenuCanvas", typeof(RectTransform));

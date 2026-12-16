@@ -159,6 +159,56 @@ namespace GC26.Towerdefence
         /// <summary>Flashes the castle red for a moment (an enemy got in).</summary>
         public void FlashCastle() => _castleFlash = 1f;
 
+        /// <summary>Upright screens: how far the level wants the field lower on screen (LevelData.viewShiftDown).</summary>
+        public float ViewShiftDown => level != null && level.Data != null ? level.Data.viewShiftDown : 0f;
+
+        SpriteRenderer _gate;
+        Sprite[] _gateFrames;
+        Vector3 _summonAt;
+        Sprite[] _gateCloseFrames;
+        float _gateClosing = -1f; // seconds since the gate began to fade away; -1 = open
+
+        /// <summary>
+        /// An enemy comes out at the start of the road: the level's gate plays its summon frames once over itself
+        /// (above the enemy, so it steps out of the portal). Nothing without a gate.
+        /// </summary>
+        public void PlaySummon()
+        {
+            var data = level != null ? level.Data : null;
+            if (_gate == null || _gateFrames == null || data == null || data.gateSummonFrames.y <= 0) return;
+            int first = Mathf.Clamp(data.gateSummonFrames.x, 0, _gateFrames.Length - 1);
+            int count = Mathf.Clamp(data.gateSummonFrames.y, 1, _gateFrames.Length - first);
+            art.PlayOnce(_gateFrames, first, count, data.gateSummonFps, _summonAt, 1f, false, SummonOrder, transform);
+        }
+
+        // Gate on the road, or behind the island (over the void, under the ground); the summon over a ground enemy (10).
+        /// <summary>No more enemies will come: the gate plays its fading frames once (LevelData.gateCloseSheet).</summary>
+        public void CloseGate()
+        {
+            var data = level != null ? level.Data : null;
+            if (_gate == null || data == null || data.gateCloseSheet == null || _gateClosing >= 0f) return;
+            _gateCloseFrames = art.Frames(data.gateCloseSheet, grassFrameSize, grassFrameSize, new Vector2(0.5f, 0.5f), grassPixelsPerTile);
+            _gateClosing = 0f;
+        }
+
+        /// <summary>
+        /// Seconds from the start of the summon until its last frame (the enemy stepping out): the spawner starts
+        /// each summon this much before its enemy appears. 0 without a gate.
+        /// </summary>
+        public float SummonLead
+        {
+            get
+            {
+                var data = level != null ? level.Data : null;
+                if (_gate == null || _gateFrames == null || data == null || data.gateSummonFrames.y <= 1) return 0f;
+                int first = Mathf.Clamp(data.gateSummonFrames.x, 0, _gateFrames.Length - 1);
+                int count = Mathf.Clamp(data.gateSummonFrames.y, 1, _gateFrames.Length - first);
+                return (count - 1) / Mathf.Max(0.1f, data.gateSummonFps);
+            }
+        }
+
+        const int GateOrder = 1, GateBehindOrder = -15, SummonOrder = 11;
+
         void LateUpdate()
         {
             UpdateRouteHint();
@@ -167,6 +217,20 @@ namespace GC26.Towerdefence
             foreach (var (renderer, frames, phase) in _grassTiles)
                 if (renderer != null && frames.Length > 1)
                     renderer.sprite = frames[Mathf.FloorToInt(Time.time * grassFps + phase) % frames.Length];
+
+            if (_gate != null && _gateClosing >= 0f && _gateCloseFrames != null && _gateCloseFrames.Length > 0)
+            {
+                _gateClosing += Time.deltaTime;
+                int frame = Mathf.Min(Mathf.FloorToInt(_gateClosing * level.Data.gateCloseFps), _gateCloseFrames.Length - 1);
+                _gate.sprite = _gateCloseFrames[frame];
+            }
+            else if (_gate != null && _gateFrames != null && level.Data != null)
+            {
+                var idle = level.Data.gateIdleFrames;
+                int count = Mathf.Max(1, idle.y);
+                int frame = idle.x + Mathf.FloorToInt(Time.time * level.Data.gateFps) % count;
+                _gate.sprite = _gateFrames[Mathf.Clamp(frame, 0, _gateFrames.Length - 1)];
+            }
 
             if (_castle == null) return;
             if (_baseFrames != null) _castle.sprite = _baseFrames[BaseFrame()];
@@ -198,6 +262,11 @@ namespace GC26.Towerdefence
 
         void Start() => DrawRoad();
 
+        // A restart of the same level does not redraw the map: open the gate again.
+        void OnEnable() { if (level != null) level.LevelBegun += ReopenGate; }
+        void OnDisable() { if (level != null) level.LevelBegun -= ReopenGate; }
+        void ReopenGate() => _gateClosing = -1f;
+
         void Update()
         {
             // Rebuild when the screen turns or the level's points were edited.
@@ -212,6 +281,9 @@ namespace GC26.Towerdefence
             LayoutChanged?.Invoke();
         }
 
+        /// <summary>The tutorial shows the dots at once (still only between waves).</summary>
+        public bool ShowRouteNow { get; set; }
+
         /// <summary>
         /// Between waves, after Route Delay seconds without the next wave called, dots march along the road
         /// (big, small, small...) and fade in; they go as soon as the wave starts.
@@ -222,7 +294,7 @@ namespace GC26.Towerdefence
             bool waiting = can && level.State == LevelState.Build;
             if (waiting) _buildTime += Time.deltaTime;
             // Half a second in after the wait, half a second out when the wave starts (the dots keep moving).
-            float target = waiting && _buildTime >= routeDelay ? 1f : 0f;
+            float target = waiting && (_buildTime >= routeDelay || ShowRouteNow) ? 1f : 0f;
             _routeShow = Mathf.MoveTowards(_routeShow, target, Time.deltaTime / 0.5f);
             if (_routeShow <= 0f)
             {
@@ -241,12 +313,14 @@ namespace GC26.Towerdefence
             float travelled = _routeTime * routeSpeed / routeSpacing; // in dots
             int shift = Mathf.FloorToInt(travelled);
             float part = (travelled - shift) * routeSpacing;
+            // A base drawn on the field covers the end of the road: the dots are gone before its upper edge.
+            float baseReach = _castle != null ? _castle.bounds.max.y - _castle.transform.position.y : 0f;
             for (int k = 0; k < _routeDots.Count; k++)
             {
                 var dot = _routeDots[k];
                 float d = k * routeSpacing + part;
                 // Fade out over the last tiles of the road, so the dots do not run over the base.
-                float end = routeEndFade > 0f ? Mathf.Clamp01((line.Length - d) / routeEndFade) : 1f;
+                float end = Mathf.Clamp01((line.Length - baseReach - d) / Mathf.Max(0.01f, routeEndFade));
                 bool on = k < count && d <= line.Length && end > 0f;
                 dot.gameObject.SetActive(on);
                 if (!on) continue;
@@ -417,7 +491,9 @@ namespace GC26.Towerdefence
             }
 
             // The road comes out of the forest around the field: the first run goes on straight to its edge.
-            if (forestDepth > 0 && runs.Count > 0 && runs[0].Count >= 2 && runs[0][0].frame < 0)
+            // An island (LevelData.islandSheet) has no forest around it: the road stays on the island.
+            bool island = data != null && data.islandSheet != null;
+            if (!island && forestDepth > 0 && runs.Count > 0 && runs[0].Count >= 2 && runs[0][0].frame < 0)
             {
                 var first = runs[0];
                 var outward = first[0].cell - first[1].cell;
@@ -435,7 +511,7 @@ namespace GC26.Towerdefence
             // shows the same picture turned a quarter counter-clockwise, so every tile turns with it.
             float screenTurn = IsVertical ? 0f : 90f;
 
-            int edge = forestDepth;
+            int edge = island ? 0 : forestDepth;
             bool InField(Vector2Int cell) => cell.x >= -edge && cell.x < Columns + edge && cell.y >= -edge && cell.y < Rows + edge;
             void Place(Sprite sprite, Vector2Int cell, float angle, bool flip)
             {
@@ -460,6 +536,25 @@ namespace GC26.Towerdefence
                     var next = k < cells.Count - 1 ? cells[k + 1].cell : cell + (cell - cells[k - 1].cell);
                     Vector2Int a = UprightDir(prev - cell), b = UprightDir(next - cell);
                     bool straight = a == -b;
+                    if (island && straight && k == 0 && cells == runs[0])
+                    {
+                        // The island's edge is a one pixel black line: the road starts after it. A straight tile
+                        // without its lowest pixel row, that side turned to the edge.
+                        int rest = grassFrameSize - 1;
+                        var starts = art.Frames(sheet, grassFrameSize, rest, new Vector2(0.5f, (grassFrameSize / 2f - 1f) / rest), grassPixelsPerTile);
+                        Place(starts[Mathf.Clamp(roadStraightFrames.x, 0, starts.Length - 1)], cell,
+                            Vector2.SignedAngle(Vector2.down, a), false);
+                        continue;
+                    }
+                    if (island && straight && k == cells.Count - 1 && cells == runs[^1])
+                    {
+                        // The base on an island may not cover its whole tile: the road ends in the middle, under it.
+                        // Upper half of a straight tile, its lower edge on the tile center, turned to where it comes from.
+                        var halves = art.Frames(sheet, grassFrameSize, grassFrameSize / 2, new Vector2(0.5f, 0f), grassPixelsPerTile);
+                        Place(halves[Mathf.Clamp(roadStraightFrames.x, 0, halves.Length - 1)], cell,
+                            Vector2.SignedAngle(Vector2.up, a), false);
+                        continue;
+                    }
                     var sprite = Pick(straight ? roadStraightFrames : roadCornerFrames);
                     if (joints)
                     {
@@ -590,7 +685,9 @@ namespace GC26.Towerdefence
 
             _grass = null;
             _grassTiles.Clear();
-            if (!DrawOwnGrass() && grassTile != null)
+            bool island = level != null && level.Data != null && level.Data.islandSheet != null;
+            if (island) DrawIsland(level.Data.islandSheet);
+            else if (!DrawOwnGrass() && grassTile != null)
             {
                 var grass = art.NewShape("Grass", grassTile, transform,
                     transform.position + new Vector3(FieldWidth / 2f, FieldHeight / 2f), 1f, tileTint, -10);
@@ -626,22 +723,111 @@ namespace GC26.Towerdefence
                 _roadView.Add(band.gameObject);
             }
             // The level's own base art first, then the default one set here.
-            Texture2D sheet = level != null && level.Data != null && level.Data.baseSheet != null ? level.Data.baseSheet : baseSheet;
+            bool ownBase = level != null && level.Data != null && level.Data.baseSheet != null;
+            Texture2D sheet = ownBase ? level.Data.baseSheet : baseSheet;
+            int baseHeight = ownBase && level.Data.baseFrameHeight > 0 ? level.Data.baseFrameHeight : baseFrameSize;
+            float pivotY = ownBase ? level.Data.basePivotY : 0.5f;
             _baseFrames = sheet != null
-                ? art.Frames(sheet, baseFrameSize, baseFrameSize, new Vector2(0.5f, 0.5f), basePixelsPerTile)
+                ? art.Frames(sheet, baseFrameSize, baseHeight, new Vector2(0.5f, pivotY), basePixelsPerTile)
                 : null;
+            // The level's gate where the road starts, when that is on the field.
+            _gate = null;
+            _gateFrames = null;
+            _gateClosing = -1f;
+            Vector2 begin = mapPoints[0];
+            if (level != null && level.Data != null && level.Data.gateSheet != null &&
+                begin.x >= 0f && begin.x <= Columns && begin.y >= 0f && begin.y <= Rows)
+            {
+                _gateFrames = art.Frames(level.Data.gateSheet, grassFrameSize, grassFrameSize, new Vector2(0.5f, 0.5f), grassPixelsPerTile);
+                var data = level.Data;
+                _summonAt = MapToWorld(begin);
+                Vector3 outward = (MapToWorld(begin) - MapToWorld(mapPoints[1])).normalized;
+                _gate = art.NewShape("Gate", _gateFrames[0], transform, _summonAt + outward * data.gateBehind,
+                    data.gateScale, Color.white, data.gateBehind > 0f ? GateBehindOrder : GateOrder);
+                _roadView.Add(_gate.gameObject);
+            }
+
             // A road that runs off the field (levels 1 and 2) leads to a base far away: nothing is drawn for it.
             _castle = null;
             Vector2 end = mapPoints[^1];
             if (end.x >= 0f && end.x <= Columns && end.y >= 0f && end.y <= Rows)
             {
                 var castle = _baseFrames != null
-                    ? art.NewShape("Base", _baseFrames[0], transform, MapToWorld(end), 1f, Color.white, 3)
+                    ? art.NewShape("Base", _baseFrames[0], transform, MapToWorld(end), ownBase ? level.Data.baseScale : 1f, Color.white, 3)
                     : art.NewShape("Castle", art.Square, transform, MapToWorld(end), 1.1f, CastleColor, 3);
                 _castle = castle;
                 _roadView.Add(castle.gameObject);
             }
-            DrawDecor();
+            if (!island) DrawDecor();
+        }
+
+        /// <summary>
+        /// The level as an island floating in the void (LevelData.islandSheet): its open tiles in a checker of the
+        /// light and dark ground, a black edge where the island ends, and under its lower edge (as seen on screen)
+        /// the wall it stands on, with slanted ends under the corners like the side of a block.
+        /// </summary>
+        void DrawIsland(Texture2D sheet)
+        {
+            var frames = art.Frames(sheet, grassFrameSize, grassFrameSize, new Vector2(0.5f, 0.5f), grassPixelsPerTile);
+            if (frames.Length < 10) return;
+
+            // Black behind everything: the void.
+            var voidBack = art.NewShape("Void", art.Rect, transform,
+                transform.position + new Vector3(FieldWidth / 2f, FieldHeight / 2f), 1f, Color.black, -20);
+            voidBack.transform.localScale = new Vector3(FieldWidth + 60f, FieldHeight + 60f, 1f);
+            _roadView.Add(voidBack.gameObject);
+            if (level.Data.voidSheet != null)
+            {
+                // One repeated sprite, in step with the island's checker: its center is on a tile corner with an
+                // even x + y (light tile up and right of it) and it reaches an odd number of 2x2 blocks' halves out,
+                // so the pattern is the same whether the engine repeats it from the middle or from a corner.
+                const float reach = 35f;
+                var sheetVoid = level.Data.voidSheet;
+                var pattern = art.Frames(sheetVoid, sheetVoid.width, sheetVoid.height, new Vector2(0.5f, 0.5f), grassPixelsPerTile)[0];
+                int cx = Mathf.FloorToInt(FieldWidth / 2f), cy = Mathf.FloorToInt(FieldHeight / 2f);
+                if ((cx + cy) % 2 != 0) cx++;
+                var checker = art.NewShape("VoidChecker", pattern, transform, transform.position + new Vector3(cx, cy), 1f, Color.white, -19);
+                checker.drawMode = SpriteDrawMode.Tiled;
+                checker.size = new Vector2(reach * 2f, reach * 2f);
+                _roadView.Add(checker.gameObject);
+            }
+
+            // Open tiles by their place on screen (the field may be turned), so "below" is always down the screen.
+            var open = new HashSet<Vector2Int>();
+            Vector2Int OnScreen(Vector3 world) => new(Mathf.FloorToInt(world.x - transform.position.x), Mathf.FloorToInt(world.y - transform.position.y));
+            for (int y = 0; y < Rows; y++)
+            for (int x = 0; x < Columns; x++)
+                if (!IsVoid(x, y)) open.Add(OnScreen(CellCenter(new Vector2Int(x, y))));
+
+            void Put(int frame, Vector2Int cell, bool flip, float turn = 0f)
+            {
+                var at = transform.position + new Vector3(cell.x + 0.5f, cell.y + 0.5f);
+                var sr = art.NewShape("Island", frames[frame], transform, at, 1f, Color.white, -10);
+                sr.flipX = flip;
+                sr.transform.rotation = Quaternion.Euler(0f, 0f, turn);
+                _roadView.Add(sr.gameObject);
+            }
+
+            foreach (var c in open)
+            {
+                bool left = open.Contains(c + Vector2Int.left), right = open.Contains(c + Vector2Int.right);
+                bool up = open.Contains(c + Vector2Int.up), down = open.Contains(c + Vector2Int.down);
+                int shade = (c.x + c.y) % 2 == 0 ? 0 : 3; // checker: light, dark
+                if (!down && (!left || !right))
+                    Put(shade == 0 ? 6 : 7, c, !right && left); // lower corner: the edge turns down into the wall
+                else if (!up && (!left || !right)) Put(2 + shade, c, !right && left);
+                else if (!left) Put(1 + shade, c, false);
+                else if (!right) Put(1 + shade, c, true);
+                else if (!up) Put(1 + shade, c, false, -90f); // the left edge turned to the top
+                else Put(shade, c, false);
+
+                if (down) continue;
+                // The wall under the lower edge; slanted under the corners.
+                var below = c + Vector2Int.down;
+                if (!left && right) Put(8, below, false);
+                else if (!right && left) Put(8, below, true);
+                else Put(9, below, false);
+            }
         }
 
         /// <summary>
@@ -710,7 +896,7 @@ namespace GC26.Towerdefence
                 {
                     var c = CellCenter(new Vector2Int(x, y));
                     if (RoadDistance(c) < 0.8f || RoadDistance(c + Vector3.up) < 0.8f) continue;
-                    if (UnderTower(c, true) || Vector3.Distance(c, castle) < 1.5f) continue;
+                    if (IsVoid(x, y) || UnderTower(c, true) || Vector3.Distance(c, castle) < 1.5f) continue;
                     if (RoadDistance(c + Vector3.left) < 0.1f) spots.Add((new Vector2Int(x, y), c, false));
                     else if (RoadDistance(c + Vector3.right) < 0.1f) spots.Add((new Vector2Int(x, y), c, true));
                 }
@@ -736,7 +922,7 @@ namespace GC26.Towerdefence
             {
                 var cell = new Vector2Int(x, y);
                 var c = CellCenter(cell);
-                bool inField = x >= 0 && x < Columns && y >= 0 && y < Rows;
+                bool inField = x >= 0 && x < Columns && y >= 0 && y < Rows && !IsVoid(x, y);
                 double roll = random.NextDouble();
                 if (taken.Contains(cell) || RoadDistance(c) < 0.8f) continue;
                 bool treeFits = RoadDistance(c + Vector3.up) >= 0.8f && !UnderTower(c, true) &&
@@ -758,6 +944,13 @@ namespace GC26.Towerdefence
                          !UnderTower(c, false) && Vector3.Distance(c, castle) > 0.9f)
                     Put(frames[stoneFrame], c + new Vector3(Jitter(0.2f), -0.3f + Jitter(0.15f)));
             }
+        }
+
+        /// <summary>A field tile the level marks as not part of it (LevelData.voidMap): grown over with forest.</summary>
+        bool IsVoid(int x, int y)
+        {
+            var map = level != null && level.Data != null ? level.Data.voidMap : null;
+            return map != null && y < map.Length && map[y] != null && x < map[y].Length && map[y][x] == '#';
         }
 
         bool WantVertical() => allowVertical && Screen.height > Screen.width;
@@ -854,6 +1047,28 @@ namespace GC26.Towerdefence
                 _startDistance[i] = total;
             }
             Length = total;
+        }
+
+        /// <summary>
+        /// The first corner after `from` and up to `to` (distances along the line): where it is and whether
+        /// the line turns left there, as seen by the walker. False when the line goes straight in between.
+        /// </summary>
+        public bool FindCorner(float from, float to, out float at, out bool left)
+        {
+            for (int i = 1; i < _points.Length - 1; i++)
+            {
+                at = _startDistance[i];
+                if (at <= from) continue;
+                if (at > to) break;
+                Vector3 a = _points[i] - _points[i - 1], b = _points[i + 1] - _points[i];
+                float side = a.x * b.y - a.y * b.x;
+                if (Mathf.Abs(side) < 0.001f) continue; // a point on a straight run
+                left = side > 0f;
+                return true;
+            }
+            at = 0f;
+            left = false;
+            return false;
         }
 
         public Vector3 PositionAt(float distance)
