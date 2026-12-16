@@ -854,6 +854,49 @@ namespace GC26._2048
             else StartCoroutine(Toast(loc["no_level_hints"]));
         }
 
+        /// <summary>Resets every level as for a new player and opens the map (the game in progress is dropped).</summary>
+        void CheatResetAll()
+        {
+            ShowMap();
+            storage.ResetAllProgress();
+            RefreshMap();
+            sound.Play(CheeseSound.Beep);
+            StartCoroutine(Toast(loc["progress_reset"], null, mapScreen));
+        }
+
+        /// <summary>
+        /// The last open level becomes just opened (see <see cref="CheeseStorage.ResetLastLevel"/>) and the map opens,
+        /// so its hints can be seen again from its start; a game of a lower level is saved and can be continued.
+        /// </summary>
+        void CheatResetLastLevel()
+        {
+            ShowMap();
+            int level = storage.ResetLastLevel();
+            RefreshMap();
+            sound.Play(CheeseSound.Beep);
+            StartCoroutine(Toast(string.Format(loc["level_reset"], level), null, mapScreen));
+        }
+
+        /// <summary>The next level opens as just opened (see <see cref="CheeseStorage.OpenNextLevel"/>); the map opens.</summary>
+        void CheatOpenNextLevel()
+        {
+            ShowMap();
+            int level = storage.OpenNextLevel();
+            RefreshMap();
+            sound.Play(level > 0 ? CheeseSound.Chime : CheeseSound.Beep, 2);
+            StartCoroutine(Toast(level > 0 ? string.Format(loc["level_opened"], level) : loc["all_levels_open"], null, mapScreen));
+        }
+
+        /// <summary>The last open level is locked, the one before it is just opened (see <see cref="CheeseStorage.CloseLastLevel"/>).</summary>
+        void CheatCloseLastLevel()
+        {
+            ShowMap();
+            int level = storage.CloseLastLevel();
+            RefreshMap();
+            sound.Play(CheeseSound.Beep);
+            StartCoroutine(Toast(level > 0 ? string.Format(loc["level_closed"], level) : loc["first_level_stays"], art.Lock, mapScreen));
+        }
+
         void CheatFillCat()
         {
             Show(null);
@@ -1392,6 +1435,10 @@ namespace GC26._2048
                 Btn(cheats, "cheat_fill_cat", false, CheatFillCat);
                 Btn(cheats, "cheat_empty_cat", false, CheatEmptyCat);
                 Btn(cheats, "cheat_level_hints", false, CheatLevelHints);
+                Btn(cheats, "cheat_open_next", false, CheatOpenNextLevel);
+                Btn(cheats, "cheat_close_last", false, CheatCloseLastLevel);
+                Btn(cheats, "cheat_reset_last", false, CheatResetLastLevel);
+                Btn(cheats, "cheat_reset_all", false, CheatResetAll);
                 Btn(cheats, "close", false, () => Show(null));
             }
 

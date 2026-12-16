@@ -95,6 +95,80 @@ namespace GC26._2048
             set { PlayerPrefs.SetInt(MicrogameSave.Key(gameId, "mouse_intro"), value ? 1 : 0); PlayerPrefs.Save(); }
         }
 
+        /// <summary>
+        /// Cheat "Reset all progress": as if the player has just installed the game — only level 1 is open, no level
+        /// results, no record or best item, no saved game, and the stone and mouse hints show again.
+        /// Sound and language stay as they are.
+        /// </summary>
+        public void ResetAllProgress()
+        {
+            for (int level = 1; level <= CheeseLevels.Count; level++)
+                PlayerPrefs.DeleteKey(MicrogameSave.Key(gameId, $"level_best_{level}"));
+            PlayerPrefs.DeleteKey(MicrogameSave.Key(gameId, "levels_done"));
+            PlayerPrefs.DeleteKey(MicrogameSave.Key(gameId, "best"));
+            PlayerPrefs.DeleteKey(MicrogameSave.Key(gameId, "best_level"));
+            PlayerPrefs.DeleteKey(MicrogameSave.Key(gameId, "stone_hint"));
+            PlayerPrefs.DeleteKey(MicrogameSave.Key(gameId, "mouse_intro"));
+            PlayerPrefs.Save();
+            DeleteGame();
+        }
+
+        /// <summary>
+        /// Cheat "Reset the last level": the last open level (the one after the complete ones; level 5 when all are
+        /// complete) becomes just opened — not complete, no best result, no saved game of it, and its hints show again
+        /// at its start. Lower levels keep their progress. Returns the reset level.
+        /// </summary>
+        public int ResetLastLevel()
+        {
+            int level = LastOpenLevel;
+            if (LevelsDone >= level) LevelsDone = level - 1;
+            MakeJustOpened(level);
+            return level;
+        }
+
+        /// <summary>
+        /// Cheat "Close the last level": the last open level is locked again and the one before it becomes the last
+        /// open level, just opened (as <see cref="ResetLastLevel"/>). Returns the closed level, or 0 when only level 1
+        /// is open (it cannot be closed).
+        /// </summary>
+        public int CloseLastLevel()
+        {
+            int level = LastOpenLevel;
+            if (level <= 1) return 0;
+            LevelsDone = level - 2;
+            MakeJustOpened(level); // locked now; when it opens again, it is new again
+            MakeJustOpened(level - 1);
+            return level;
+        }
+
+        /// <summary>
+        /// Cheat "Open a new level": the last open level counts as complete (no best result is made up), so the next
+        /// one opens, just opened. Returns the opened level, or 0 when every level is already open.
+        /// </summary>
+        public int OpenNextLevel()
+        {
+            int done = LevelsDone;
+            int level = done + 2;
+            if (level > CheeseLevels.Count) return 0;
+            LevelsDone = done + 1;
+            MakeJustOpened(level);
+            return level;
+        }
+
+        /// <summary>The level after the complete ones; level <see cref="CheeseLevels.Count"/> when all are complete.</summary>
+        public int LastOpenLevel => Math.Min(LevelsDone + 1, CheeseLevels.Count);
+
+        /// <summary>A level as just opened: no best result, no saved game of it, its hints show at its start.</summary>
+        void MakeJustOpened(int level)
+        {
+            PlayerPrefs.DeleteKey(MicrogameSave.Key(gameId, $"level_best_{level}"));
+            if (CheeseLevels.HasStone(level)) PlayerPrefs.DeleteKey(MicrogameSave.Key(gameId, "stone_hint"));
+            if (CheeseLevels.HasMouse(level)) PlayerPrefs.DeleteKey(MicrogameSave.Key(gameId, "mouse_intro"));
+            PlayerPrefs.Save();
+            var saved = LoadGame();
+            if (saved != null && saved.Level == level) DeleteGame();
+        }
+
         public bool Sound
         {
             get => PlayerPrefs.GetInt(MicrogameSave.Key(gameId, "sound"), 1) == 1;
