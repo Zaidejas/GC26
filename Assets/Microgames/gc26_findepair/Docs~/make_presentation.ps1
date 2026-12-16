@@ -1,4 +1,4 @@
-﻿# Builds docs/Presentation_findepair.pptx through PowerPoint (COM). 5 slides, as the exam asks.
+﻿# Builds Docs~/Presentation_findepair.pptx through PowerPoint (COM). 5 slides, as the exam asks.
 param([string]$Root = 'C:\Users\20260185\unity\gc26_findepair', [string]$Preview = '')
 $ErrorActionPreference = 'Stop'
 
@@ -8,8 +8,9 @@ $VIOLET = RGB '9B5CFF'; $ACID = RGB '39FF88'; $INK = RGB 'FCEBFF'; $MUTED = RGB 
 $HEAD = 'Segoe UI Black'; $BODY = 'Segoe UI'
 
 $art = "$Root\Assets\Microgames\gc26_findepair\Art"
-$shots = "$Root\docs\screenshots"
-$out = "$Root\docs\Presentation_findepair.pptx"
+$docs = "$Root\Assets\Microgames\gc26_findepair\Docs~"
+$shots = "$docs\screenshots"
+$out = "$docs\Presentation_findepair.pptx"
 
 $pp = New-Object -ComObject PowerPoint.Application
 $pres = $pp.Presentations.Add(0)

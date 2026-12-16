@@ -86,7 +86,7 @@ namespace GC26.Findepair.Tests
         {
             _game.UI.Show(FindepairScreen.Menu);
             yield return null;
-            Assert.IsFalse(_game.GetComponentsInChildren<Button>().Any(b => b.name == "Exit"), "no Exit button when run on its own");
+            Assert.IsFalse(_game.GetComponentsInChildren<Button>().Any(b => b.name == "Lobby"), "no Lobby button when run on its own");
             _game.UI.AskExit(); // what the Back key does
             yield return null;
             Assert.IsTrue(_game.UI.ExitConfirmVisible, "\"Exit the game?\" shown");

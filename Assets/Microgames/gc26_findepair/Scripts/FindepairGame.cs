@@ -21,6 +21,9 @@ namespace GC26.Findepair
 
         [SerializeField] FindepairArt art = new FindepairArt();
 
+        [Tooltip("The FindepairCanvas prefab instance under this object: all screens, edited in Unity.")]
+        [SerializeField] RectTransform ui;
+
         Action<int> _exit;
         bool _started;
         int _sessionScore;
@@ -48,7 +51,8 @@ namespace GC26.Findepair
             Audio.Init(Save);
             Board = gameObject.AddComponent<FindepairBoard>();
             UI = gameObject.AddComponent<FindepairUI>();
-            UI.Build(this, art, Board, Save, Audio);
+            ui.gameObject.SetActive(true);
+            UI.Bind(ui, this, art, Board, Save, Audio);
             Board.Setup(UI.Grid, UI.Sparkles, art);
 
             Board.CardFlipped += () => Audio.Play(FindepairSfx.Flip);
@@ -58,6 +62,13 @@ namespace GC26.Findepair
 
             UI.Show(FindepairScreen.Splash);
             Audio.SetMusic(true);
+        }
+
+        void Awake()
+        {
+            if (ui == null) ui = GetComponentInChildren<Canvas>(true)?.transform as RectTransform;
+            if (ui == null) Debug.LogError($"[{Id}] the UI canvas is not set: run GC26 → Findepair → Rebuild Scene and Assets", this);
+            else ui.gameObject.SetActive(false); // hidden until Begin, so the shell doesn't show a half-ready menu
         }
 
         void Start()
@@ -79,7 +90,7 @@ namespace GC26.Findepair
             UI.Show(FindepairScreen.Menu);
         }
 
-        /// <summary>"Exit" button: save, stop, and hand control back to the GC26 menu (once).</summary>
+        /// <summary>"Lobby" button (pause, win screen): save, stop, and hand control back to the GC26 menu (once).</summary>
         public void ExitToShell()
         {
             Board.Stop();
@@ -92,7 +103,7 @@ namespace GC26.Findepair
             if (!MicrogameRunner.IsRunning) UI.Show(FindepairScreen.Menu);
         }
 
-        /// <summary>Menu "Exit" after the player confirmed: back to the GC26 shell, or close the app when run on its own.</summary>
+        /// <summary>Menu "Lobby" (or the Back key) after the player confirmed: back to the GC26 shell, or close the app when run on its own.</summary>
         public void QuitGame()
         {
             if (MicrogameRunner.IsRunning) { ExitToShell(); return; }

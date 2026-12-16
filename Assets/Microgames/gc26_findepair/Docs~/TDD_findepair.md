@@ -69,7 +69,7 @@ Assets/Microgames/gc26_findepair/
         FindepairRulesTests.cs, FindepairPlayTests.cs
 ```
 
-There is no card prefab, audio folder or font folder: cards and screens are built from code, sounds are synthesized at startup (section 7), and text uses the project's TextMesh Pro default font (LiberationSans). The PNGs are exported from the prototype's SVGs (`docs/prototype_findepair/images/`); after replacing one, run **GC26 → Findepair → Rebuild Scene and Assets**.
+There is no card prefab, audio folder or font folder: cards and screens are built from code, sounds are synthesized at startup (section 7), and text uses the project's TextMesh Pro default font (LiberationSans). The PNGs are exported from the prototype's SVGs (`Docs~/prototype_findepair/images/`); after replacing one, run **GC26 → Findepair → Rebuild Scene and Assets**.
 
 ### `microgame.json`
 
@@ -314,7 +314,7 @@ To replace a picture, either edit the SVG or put a PNG with the **same name** ne
 To run it, double-click `prototype_findepair/index.html`. From a phone on the same Wi-Fi network:
 
 ```bash
-python -m http.server 8000 --directory docs/prototype_findepair
+python -m http.server 8000 --directory "Assets/Microgames/gc26_findepair/Docs~/prototype_findepair"
 ```
 
 and open `http://<computer-IP>:8000`.

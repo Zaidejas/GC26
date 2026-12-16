@@ -113,14 +113,20 @@ namespace GC26.Findepair
         public static TextMeshProUGUI Neon(this TextMeshProUGUI t, Color glow, float softness = 0.6f, float dilate = 0.45f)
         {
             var m = t.fontMaterial; // per-text instance
+            SetNeon(m, glow, softness, dilate);
+            t.fontMaterial = m;
+            return t;
+        }
+
+        /// <summary>Turns on the soft underlay of a TextMeshPro material (used for neon text).</summary>
+        public static void SetNeon(Material m, Color glow, float softness, float dilate)
+        {
             m.EnableKeyword(ShaderUtilities.Keyword_Underlay);
             m.SetColor(ShaderUtilities.ID_UnderlayColor, glow);
             m.SetFloat(ShaderUtilities.ID_UnderlaySoftness, softness);
             m.SetFloat(ShaderUtilities.ID_UnderlayDilate, dilate);
             m.SetFloat(ShaderUtilities.ID_UnderlayOffsetX, 0);
             m.SetFloat(ShaderUtilities.ID_UnderlayOffsetY, 0);
-            t.fontMaterial = m;
-            return t;
         }
 
         /// <summary>A neon frame: soft glow + rounded dark fill + bright border, all inside <paramref name="rt"/>.</summary>
@@ -147,7 +153,7 @@ namespace GC26.Findepair
             var hit = rt.gameObject.AddComponent<Image>();
             hit.color = Color.clear;
             NeonPanel(rt, art, accent, 0.85f, 1.1f);
-            var text = Text("Label", rt, label, fontSize, Ink, FontStyles.Bold).Neon(Alpha(accent, 0.9f), 0.7f, 0.3f);
+            var text = Text("Label", rt, label, fontSize, Ink, FontStyles.Bold); // neon glow: see FindepairUILayout
             text.rectTransform.Stretch(20, 0, 20, 0);
             text.characterSpacing = 4;
             var b = rt.gameObject.AddComponent<Button>();

@@ -10,6 +10,8 @@ namespace GC26.Findepair
         [Header("Cards")]
         public CardData[] cards = Array.Empty<CardData>();
         public Sprite cardBack;
+        [Tooltip("Prefabs/FindepairCard.prefab: what one card on the board looks like.")]
+        public Card cardPrefab;
 
         [Header("Backgrounds")]
         public Sprite menuWall;

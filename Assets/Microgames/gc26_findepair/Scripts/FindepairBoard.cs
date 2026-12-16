@@ -65,7 +65,7 @@ namespace GC26.Findepair
             }
             _cards.Clear();
             foreach (var data in FindepairRules.BuildDeck(_art.cards, _rng))
-                _cards.Add(Card.Create(_grid, data, _art, () => Delta, OnCardClicked));
+                _cards.Add(Card.Spawn(_art.cardPrefab, _grid, data, () => Delta, OnCardClicked));
             var fitter = _grid.GetComponent<BoardFitter>();
             if (fitter != null) fitter.cardCount = _cards.Count;
 
