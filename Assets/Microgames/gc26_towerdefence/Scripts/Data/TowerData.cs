@@ -95,5 +95,16 @@ namespace GC26.Towerdefence
         [Tooltip("Optional: drawn under the weapon at the same spot and size as a weapon frame, never turns " +
                  "(a platform the weapon stands on).")]
         public Texture2D weaponPlate;
+        [Tooltip("-1: the weapon shoots at once, then plays its sheet. 1 or more: it charges first (rows 1..) while it " +
+                 "follows the enemy, shoots on this row, then plays the rest back to the resting row.")]
+        public int weaponShotFrame = -1;
+        [Tooltip("Rows per second of the charge animation (weaponShotFrame).")]
+        [Min(1f)] public float weaponShotFps = 10f;
+        [Tooltip("Shots start this far from the weapon's center in the direction it points, in tiles. " +
+                 "0 = at shotOrigin.")]
+        [Min(0f)] public float weaponMuzzle;
+        [Tooltip("A built tower reacts to taps up to this far above the slot's center, in tiles: the top of its art. " +
+                 "0.55 = only the slot itself.")]
+        [Min(0.55f)] public float tapTop = 0.55f;
     }
 }

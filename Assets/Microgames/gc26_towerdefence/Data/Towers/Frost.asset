@@ -38,3 +38,4 @@ MonoBehaviour:
   baseShotFps: 15
   shotOrigin: {x: 0, y: 1.003}
   weaponSheets: []
+  tapTop: 1.3

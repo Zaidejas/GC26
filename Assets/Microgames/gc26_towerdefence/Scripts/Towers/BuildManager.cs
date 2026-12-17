@@ -436,6 +436,13 @@ namespace GC26.Towerdefence
                 Vector3 d = world - SlotPosition(i);
                 if (Mathf.Abs(d.x) <= TapHalfSize && Mathf.Abs(d.y) <= TapHalfSize) return i;
             }
+            // No slot right there: maybe the upper part of a tower that is taller than its slot.
+            for (int i = 0; i < _built.Length; i++)
+            {
+                if (_built[i] == null) continue;
+                Vector3 d = world - SlotPosition(i);
+                if (Mathf.Abs(d.x) <= TapHalfSize && d.y > 0f && d.y <= _built[i].Data.tapTop) return i;
+            }
             return -1;
         }
 

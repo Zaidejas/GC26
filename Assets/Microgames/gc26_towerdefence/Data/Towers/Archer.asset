@@ -42,3 +42,4 @@ MonoBehaviour:
   weaponFineTurn: 1
   weaponStraightDegrees: 0
   weaponPlate: {fileID: 2800000, guid: aa768dae3eac4b7098d42d018de7bffa, type: 3}
+  tapTop: 1.15

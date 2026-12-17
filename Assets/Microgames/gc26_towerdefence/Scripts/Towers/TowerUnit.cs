@@ -64,10 +64,14 @@ namespace GC26.Towerdefence
         Sprite[] _weaponFrames;
         float _shotAge = 1f;
         float _aim; // degrees counter-clockwise from up; turns smoothly even when the sheet shows 8 directions
-        // Base attack animation (TowerData.baseShotFrame): seconds since the charge began, < 0 while resting.
+        // Attack animation with a charge (TowerData.baseShotFrame or weaponShotFrame): seconds since the charge
+        // began, < 0 while resting, and the frame shown now.
         float _chargeAge = -1f;
         bool _chargeFired;
+        int _chargeFrame;
         bool BaseAnimates => _base != null && Data.baseShotFrame >= 1 && _baseFrames.Length > Data.baseShotFrame;
+        int WeaponRows => Mathf.Max(1, _weaponFrames.Length / Mathf.Max(1, Data.weaponDirections));
+        bool WeaponCharges => _weapon != null && _weaponFrames != null && Data.weaponShotFrame >= 1 && WeaponRows > Data.weaponShotFrame;
         const float ShotSeconds = 0.35f;
         // Aiming weapons follow their target all the time and shoot once they point at it.
         const float TurnDegreesPerSecond = 300f;
@@ -101,26 +105,31 @@ namespace GC26.Towerdefence
             label.GetComponent<MeshRenderer>().sortingOrder = 6;
             tower._label = label;
 
-            if (data.baseSheet != null)
+            bool hasWeapon = data.weaponSheets != null && data.weaponSheets.Length > 0 && data.weaponSheets[0] != null;
+            if (data.baseSheet != null || hasWeapon)
             {
                 // Real art: the square stays invisible, the base and the weapon are children.
                 body.sprite = null;
                 tower._bodySize = 1f;
                 label.gameObject.SetActive(false);
+            }
+            if (data.baseSheet != null)
+            {
                 tower._baseFrames = art.Frames(data.baseSheet, data.baseFrameWidth, data.baseFrameHeight, new Vector2(0.5f, 0f), data.pixelsPerTile);
                 tower._base = art.NewShape("Base", tower._baseFrames[0], body.transform, position, 1f, Color.white, 5);
                 tower._base.transform.localPosition = data.baseOffset;
-                if (data.weaponSheets != null && data.weaponSheets.Length > 0 && data.weaponSheets[0] != null)
+            }
+            if (hasWeapon)
+            {
+                // Without a base the weapon is the whole tower, so it is drawn in the order of the bases.
+                tower._weapon = art.NewShape("Weapon", null, body.transform, position, 1f, Color.white, data.baseSheet != null ? 7 : 5);
+                tower._weapon.transform.localPosition = data.weaponOffset;
+                if (data.weaponPlate != null)
                 {
-                    tower._weapon = art.NewShape("Weapon", null, body.transform, position, 1f, Color.white, 7);
-                    tower._weapon.transform.localPosition = data.weaponOffset;
-                    if (data.weaponPlate != null)
-                    {
-                        var plate = art.Frames(data.weaponPlate, data.weaponPlate.width, data.weaponPlate.height,
-                            new Vector2(0.5f, 0.5f), data.pixelsPerTile)[0];
-                        art.NewShape("Plate", plate, body.transform, position, 1f, Color.white, 6)
-                            .transform.localPosition = data.weaponOffset;
-                    }
+                    var plate = art.Frames(data.weaponPlate, data.weaponPlate.width, data.weaponPlate.height,
+                        new Vector2(0.5f, 0.5f), data.pixelsPerTile)[0];
+                    art.NewShape("Plate", plate, body.transform, position, 1f, Color.white, data.baseSheet != null ? 6 : 4)
+                        .transform.localPosition = data.weaponOffset;
                 }
             }
 
@@ -182,7 +191,8 @@ namespace GC26.Towerdefence
 
             if (BaseAnimates)
             {
-                ChargeAndFire();
+                ChargeAndFire(true, _baseFrames.Length, Data.baseShotFrame, Data.baseShotFps);
+                _base.sprite = _baseFrames[_chargeFrame];
                 return;
             }
 
@@ -199,11 +209,21 @@ namespace GC26.Towerdefence
 
             // Track every frame, so the player sees which enemy the tower picked; turn at a steady speed.
             var aimed = PickTarget();
-            if (aimed == null) return;
-            Vector3 d = aimed.transform.position - _weapon.transform.position;
-            float want = Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg - 90f;
-            _aim = Mathf.MoveTowardsAngle(_aim, want, TurnDegreesPerSecond * Time.deltaTime);
-            if (_cooldown > 0f || Mathf.Abs(Mathf.DeltaAngle(_aim, want)) > AimToleranceDegrees) return;
+            bool onTarget = false;
+            if (aimed != null)
+            {
+                Vector3 d = aimed.transform.position - _weapon.transform.position;
+                float want = Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg - 90f;
+                _aim = Mathf.MoveTowardsAngle(_aim, want, TurnDegreesPerSecond * Time.deltaTime);
+                onTarget = Mathf.Abs(Mathf.DeltaAngle(_aim, want)) <= AimToleranceDegrees;
+            }
+            if (WeaponCharges)
+            {
+                // Runs without a target too: a charge that has begun plays out.
+                ChargeAndFire(onTarget, WeaponRows, Data.weaponShotFrame, Data.weaponShotFps);
+                return;
+            }
+            if (_cooldown > 0f || !onTarget) return;
             _cooldown = 1f / Data.fireRate;
             Fire(aimed);
         }
@@ -215,8 +235,9 @@ namespace GC26.Towerdefence
         void ShowWeapon()
         {
             int dirs = Mathf.Max(1, Data.weaponDirections);
-            int rows = Mathf.Max(1, _weaponFrames.Length / dirs);
-            int row = _shotAge >= 1f ? 0 : Mathf.Min(rows - 1, 1 + Mathf.FloorToInt(_shotAge * (rows - 1)));
+            int rows = WeaponRows;
+            int row = WeaponCharges ? _chargeFrame
+                : _shotAge >= 1f ? 0 : Mathf.Min(rows - 1, 1 + Mathf.FloorToInt(_shotAge * (rows - 1)));
             float step = 360f / dirs;
             int dir = dirs == 1 ? 0 : Mathf.RoundToInt(Mathf.Repeat(_aim, 360f) / step) % dirs;
             if (dirs > 1 && dirs % 2 == 0 && Data.weaponStraightDegrees > 0f)
@@ -234,34 +255,34 @@ namespace GC26.Towerdefence
         }
 
         /// <summary>
-        /// Towers whose base sheet is an attack animation: an enemy in range starts the charge (frames 1..),
-        /// the shot leaves on baseShotFrame at whoever is the target then, the rest of the frames play out.
+        /// Towers with a charge: an enemy in range starts the attack animation (frames 1..), the shot leaves on
+        /// shotFrame at whoever is the target then, the rest of the frames play out. Sets _chargeFrame.
         /// </summary>
-        void ChargeAndFire()
+        void ChargeAndFire(bool canStart, int frames, int shotFrame, float fps)
         {
             if (_chargeAge < 0f)
             {
-                if (_cooldown > 0f || PickTarget() == null) return;
+                if (!canStart || _cooldown > 0f || PickTarget() == null) return;
                 _chargeAge = 0f;
                 _chargeFired = false;
                 // The next charge may start only once this one has played out, however fast the tower shoots.
-                _cooldown = Mathf.Max(1f / Data.fireRate, (_baseFrames.Length - 1) / Data.baseShotFps);
+                _cooldown = Mathf.Max(1f / Data.fireRate, (frames - 1) / fps);
             }
             else _chargeAge += Time.deltaTime;
 
-            int frame = 1 + Mathf.FloorToInt(_chargeAge * Data.baseShotFps);
-            if (!_chargeFired && frame >= Data.baseShotFrame)
+            int frame = 1 + Mathf.FloorToInt(_chargeAge * fps);
+            if (!_chargeFired && frame >= shotFrame)
             {
                 _chargeFired = true;
                 var target = PickTarget(); // the enemy may have left or died while the tower charged
                 if (target != null) Fire(target);
             }
-            if (frame >= _baseFrames.Length)
+            if (frame >= frames)
             {
                 _chargeAge = -1f;
                 frame = 0;
             }
-            _base.sprite = _baseFrames[frame];
+            _chargeFrame = frame;
         }
 
         EnemyUnit PickTarget()
@@ -296,6 +317,8 @@ namespace GC26.Towerdefence
         {
             if (_weapon != null) _shotAge = 0f; // aiming weapons already point at the target (Update)
             var origin = transform.position + (Vector3)Data.shotOrigin;
+            if (_weapon != null && Data.weaponMuzzle > 0f)
+                origin = _weapon.transform.position + Quaternion.Euler(0f, 0f, _aim) * Vector3.up * Data.weaponMuzzle;
 
             switch (Data.attack)
             {
