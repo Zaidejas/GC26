@@ -8,7 +8,7 @@ namespace GC26.Towerdefence
     {
         /// <summary>Before the game has begun.</summary>
         Waiting,
-        /// <summary>Between waves: build towers. The countdown only measures the early-call bonus; the wave never starts by itself.</summary>
+        /// <summary>Between waves: build towers. No time limit: the player starts the next wave.</summary>
         Build,
         /// <summary>A wave is running.</summary>
         Wave,
@@ -33,27 +33,16 @@ namespace GC26.Towerdefence
         [SerializeField] LevelData levelData;
         [Tooltip("Start this level right away, without the main menu (handy for testing).")]
         [SerializeField] bool startWithoutMenu;
-        [Tooltip("Seconds on the build timer. Calling the wave early pays the seconds left as gold.")]
-        [SerializeField, Min(0f)] float buildCountdown = 20f;
-        [Tooltip("Wave-clear bonus = base + per wave x wave number (prototype: 20 + 5 x wave).")]
-        [SerializeField, Min(0)] int waveClearBase = 20;
+        [Tooltip("Wave-clear bonus = base + per wave x wave number (prototype: 20 + 5 x wave, plus up to 20 for an " +
+                 "early start; players forgot about that one, so it is part of the base here).")]
+        [SerializeField, Min(0)] int waveClearBase = 40;
         [SerializeField, Min(0)] int waveClearPerWave = 5;
         [Tooltip("Lives left needed for 3 and for 2 stars.")]
         [SerializeField, Min(0)] int threeStarLives = 18;
         [SerializeField, Min(0)] int twoStarLives = 10;
 
-        /// <summary>Raised when bonus gold is paid: a short reason ("Early", "Wave 3 cleared") and the amount.</summary>
+        /// <summary>Raised when bonus gold is paid: a short reason ("Wave 3 cleared") and the amount.</summary>
         public event Action<string, int> BonusPaid;
-
-        /// <summary>Gold the player gets for starting the next wave right now.</summary>
-        public int EarlyCallBonus => State == LevelState.Build && !FirstTutorialWave
-            ? Mathf.CeilToInt(Countdown * buildCountdown / Mathf.Max(0.01f, BonusSeconds)) : 0;
-
-        /// <summary>How long the early start bonus lasts: the level's own time, or the build countdown.</summary>
-        float BonusSeconds => levelData != null && levelData.bonusSeconds > 0f ? levelData.bonusSeconds : buildCountdown;
-
-        /// <summary>The tutorial's first wave waits for the player to read: nothing to earn by being quick.</summary>
-        bool FirstTutorialWave => levelData != null && levelData.isTutorial && CurrentWave == 0;
 
         /// <summary>Raised at the start of every attempt (first start and restarts): clear towers, effects, etc.</summary>
         public event Action LevelBegun;
@@ -78,8 +67,6 @@ namespace GC26.Towerdefence
         /// <summary>Last started wave, 1-based; 0 before the first wave.</summary>
         public int CurrentWave { get; private set; }
         public int TotalWaves => levelData != null && levelData.waves != null ? levelData.waves.Length : 0;
-        /// <summary>Seconds left on the build timer (stops at 0).</summary>
-        public float Countdown { get; private set; }
 
         public bool IsOver => State == LevelState.Won || State == LevelState.Lost;
 
@@ -117,10 +104,21 @@ namespace GC26.Towerdefence
             PlayerPrefs.Save();
         }
 
-        public bool CanStartWave => State == LevelState.Build && CurrentWave < TotalWaves && !HoldWaves;
+        public bool CanStartWave => State == LevelState.Build && CurrentWave < TotalWaves && !HoldWaves && !Choosing;
 
         /// <summary>The tutorial keeps the next wave back until the player has been shown the field.</summary>
         public bool HoldWaves { get; set; }
+
+        /// <summary>The player has a bonus card to pick first (LevelPerks).</summary>
+        public bool Choosing { get; set; }
+
+        /// <summary>Gives back lost lives, never more than the level starts with (bonus card).</summary>
+        public void RestoreLives(int count)
+        {
+            if (IsOver || count <= 0) return;
+            Lives = Mathf.Max(Lives, Mathf.Min(StartLives, Lives + count));
+            LivesChanged?.Invoke(Lives);
+        }
 
         int _aliveEnemies;
         bool _spawningFinished;
@@ -191,17 +189,13 @@ namespace GC26.Towerdefence
             if (economy != null) economy.ResetGold(levelData.startGold);
             LevelBegun?.Invoke();
             LivesChanged?.Invoke(Lives);
-            EnterBuild();
+            SetState(LevelState.Build);
         }
 
         /// <summary>"Start wave" button. Does nothing outside the build phase.</summary>
         public void StartNextWave()
         {
             if (!CanStartWave) return;
-
-            // Early call: the seconds left on the build timer are paid as gold.
-            int early = EarlyCallBonus;
-            if (early > 0) PayBonus("Early", early);
 
             CurrentWave++;
             _aliveEnemies = 0;
@@ -226,12 +220,6 @@ namespace GC26.Towerdefence
             if (State != LevelState.Wave) return;
             _spawningFinished = true;
             CheckWaveCleared();
-        }
-
-        void Update()
-        {
-            if (State == LevelState.Build && Countdown > 0f && !HoldWaves) // reading in the tutorial costs no bonus
-                Countdown = Mathf.Max(0f, Countdown - Time.deltaTime);
         }
 
         void OnEnemyDied(EnemyUnit enemy)
@@ -284,7 +272,7 @@ namespace GC26.Towerdefence
             }
             else
             {
-                EnterBuild();
+                SetState(LevelState.Build);
             }
         }
 
@@ -293,12 +281,6 @@ namespace GC26.Towerdefence
             if (gold <= 0) return;
             if (economy != null) economy.Add(gold);
             BonusPaid?.Invoke(reason, gold);
-        }
-
-        void EnterBuild()
-        {
-            Countdown = BonusSeconds;
-            SetState(LevelState.Build);
         }
 
         void SetState(LevelState state)

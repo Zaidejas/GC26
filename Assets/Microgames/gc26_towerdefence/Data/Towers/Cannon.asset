@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   displayName: Cannon
   letter: C
-  cost: 150
+  cost: 200
   damage: 35
   fireRate: 0.5
   range: 3.0

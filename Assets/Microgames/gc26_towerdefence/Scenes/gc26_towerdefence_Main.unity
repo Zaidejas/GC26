@@ -443,6 +443,8 @@ GameObject:
   - component: {fileID: 100000044}
   - component: {fileID: 100000045}
   - component: {fileID: 100000046}
+  - component: {fileID: 100000047}
+  - component: {fileID: 100000048}
   m_Layer: 0
   m_Name: LevelFlow
   m_TagString: Untagged
@@ -492,8 +494,7 @@ MonoBehaviour:
   game: {fileID: 100000013}
   economy: {fileID: 100000043}
   levelData: {fileID: 11400000, guid: 92b90b1e49e14f1468f27a9469f6c5a7, type: 2}
-  buildCountdown: 20
-  waveClearBase: 20
+  waveClearBase: 40
   waveClearPerWave: 5
   threeStarLives: 18
   twoStarLives: 10
@@ -526,6 +527,49 @@ MonoBehaviour:
   livesIcon: {fileID: 2800000, guid: d12f3687bc834af596c99ebd8ed1b5dd, type: 3}
   livesIconFrameSize: 32
   livesIconFps: 1.5
+--- !u!114 &100000047
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 100000041}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ca7fd48d0ae34ceb908e4398c17a8328, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  level: {fileID: 100000044}
+  economy: {fileID: 100000043}
+  perks:
+  - {fileID: 11400000, guid: f6f0380e3e8b49e6ab7fbdd9cb007a39, type: 2}
+  - {fileID: 11400000, guid: 22506ee71e244fcdbed4e097096987c4, type: 2}
+  - {fileID: 11400000, guid: 1c96bf4c847c48ffa3b19bc8051a7e77, type: 2}
+  - {fileID: 11400000, guid: 1d26d94e370d431ab23392f7f66a351a, type: 2}
+  - {fileID: 11400000, guid: 13affa9f371d4905b2d5d5333bb59568, type: 2}
+  - {fileID: 11400000, guid: e34472ceb0fd42c5bb1ac98d0717c246, type: 2}
+  - {fileID: 11400000, guid: 328e1bd2766e4332a419aa458dbcd0b0, type: 2}
+  - {fileID: 11400000, guid: 34425d265b404a41a45c68d341171285, type: 2}
+  firstWave: 1
+  everyWaves: 3
+  cardsOffered: 3
+  delay: 1.5
+--- !u!114 &100000048
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 100000041}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 61d8345432cb477580d91eec1fd23d68, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  perks: {fileID: 100000047}
+  buttonSheet: {fileID: 2800000, guid: 217f7522caf9476f8a129e6332beb942, type: 3}
+  menuSheet: {fileID: 2800000, guid: 4bef744058594cd2b0eae600b0ed7df8, type: 3}
+  emblemSheet: {fileID: 2800000, guid: 63bfaf35a1dd41f19b4f33bf5062ba54, type: 3}
 --- !u!1 &100000051
 GameObject:
   m_ObjectHideFlags: 0

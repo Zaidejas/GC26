@@ -58,10 +58,11 @@ namespace GC26.Towerdefence
             "<b>Goal:</b> stop the monsters before they reach your castle. You have 20 lives. " +
             "Every monster that gets in takes lives.\n\n" +
             "<b>1. Build:</b> tap a grey square and choose a tower.\n" +
-            "<b>2. Start:</b> press <b>GO</b>. Starting early gives bonus crystals.\n" +
+            "<b>2. Start:</b> press <b>GO</b> when you are ready, there is no time limit.\n" +
             "<b>3. Earn:</b> you get crystals for every monster you kill and every wave you clear.\n" +
             "<b>4. Improve:</b> tap a tower to upgrade it, sell it (50% back) or change who it shoots first.\n" +
-            "<b>5. Win:</b> survive all the waves. 3 stars with 18+ lives left, 2 with 10+, 1 for any win.\n\n" +
+            "<b>5. Choose:</b> after wave 1 and then every 3 waves pick one of three bonus cards. It works until the level ends.\n" +
+            "<b>6. Win:</b> survive all the waves. 3 stars with 18+ lives left, 2 with 10+, 1 for any win.\n\n" +
             "<size=115%><b>Towers</b></size>\n" +
             "<b>Archer</b>: cheap, hits flying monsters\n" +
             "<b>Cannon</b>: hits a group, cannot hit flying monsters\n" +

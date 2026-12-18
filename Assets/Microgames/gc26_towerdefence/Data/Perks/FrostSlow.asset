@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4fc24c98cdc94421a9c1eaf46b54f9a5, type: 3}
+  m_Name: FrostSlow
+  m_EditorClassIdentifier: 
+  title: Deep cold
+  text: 'Frost: enemies stay slow for 1 more second'
+  tower: {fileID: 11400000, guid: e725a739dd6440a990a0903a31f11b1e, type: 2}
+  effect: 2
+  amount: 1
+  strongHp: 100
+  icon: {fileID: 0}
+  iconFrameSize: 32
+  iconFrame: 0

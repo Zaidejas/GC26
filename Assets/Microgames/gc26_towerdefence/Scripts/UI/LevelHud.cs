@@ -11,7 +11,7 @@ namespace GC26.Towerdefence
     /// <summary>
     /// First version of the HUD, laid out like the prototype:
     /// gold and lives top left, wave X/10 top center, pause top right,
-    /// a "start wave" play button with the build timer bottom right,
+    /// a "start wave" play button bottom right,
     /// and a result screen when the level ends: Victory with 1-3 stars or Defeat, plus Restart / Main menu.
     /// Pause opens a small menu: Resume, Restart level, Settings, Exit (with "Are you sure?").
     /// Next to pause, a 1x/2x speed toggle.
@@ -62,16 +62,18 @@ namespace GC26.Towerdefence
         [Tooltip("Screen units per pixel of the drawing.")]
         [SerializeField, Min(1f)] float startButtonPixelScale = 6f;
 
-        [Header("Hourglass (optional; next to the early-start bonus)")]
+        [Header("Hourglass (optional; above the pause menu)")]
         [Tooltip("Hourglass frames side by side, square (e.g. Art/Own/32px/Icon_Hourglass).")]
         [SerializeField] Texture2D hourglassIcon;
         [SerializeField, Min(1)] int hourglassFrameSize = 24;
         [Tooltip("Upright frames in the order the sand runs down: full top ... all at the bottom. " +
-                 "Every second of the build timer the sand runs through them, then the code turns the glass over.")]
+                 "The sand runs through them, then the code turns the glass over.")]
         [SerializeField] int[] hourglassSandFrames = { 0, 1, 2, 3, 4, 5, 6 };
-        [Tooltip("Part of each second spent turning the glass over (the rest is the sand running).")]
-        [SerializeField, Range(0.1f, 0.9f)] float hourglassFlipShare = 0.3f;
-        [SerializeField, Min(8f)] float hourglassSize = 72f;
+        [Tooltip("Seconds from one turn of the glass to the next.")]
+        [SerializeField, Min(0.2f)] float hourglassSeconds = 2f;
+        [Tooltip("Part of that time spent turning the glass over (the rest is the sand running).")]
+        [SerializeField, Range(0.1f, 0.9f)] float hourglassFlipShare = 0.2f;
+        [SerializeField, Min(8f)] float hourglassSize = 192f;
 
         [Header("Crystals icon (optional; replaces the word Crystals)")]
         [Tooltip("Icon frames side by side, square (e.g. Art/Own/32px/Icon_Crystals): a shining crystal, then a crate from empty to full.")]
@@ -148,8 +150,8 @@ namespace GC26.Towerdefence
         Button _startButton;
         Image _startImage;
         Sprite[] _startFrames;
-        TMP_Text _startTimer;
         Image _hourglass;
+        float _pausedAt;
         Sprite[] _hourglassFrames;
         GameObject _pauseMenu;
         GameObject _confirmExit;
@@ -276,7 +278,6 @@ namespace GC26.Towerdefence
             _lives.rectTransform.localScale = Vector3.one * (1f + 0.3f * _livesPunch);
             _wave.text = $"Wave  <b>{level.CurrentWave}/{level.TotalWaves}</b>";
 
-            bool build = level.State == LevelState.Build;
             _startButton.gameObject.SetActive(!level.IsOver && ShowWave);
             StatsRect.gameObject.SetActive(ShowStats);
             _wavePanel.gameObject.SetActive(ShowWave);
@@ -288,10 +289,7 @@ namespace GC26.Towerdefence
                 int frame = _startButton.interactable ? Mathf.FloorToInt(Time.unscaledTime * startButtonFps) % _startFrames.Length : 0;
                 _startImage.sprite = _startFrames[frame];
             }
-            // The timer shows what an early start pays right now.
-            int early = level.EarlyCallBonus;
-            _startTimer.text = build && early > 0 ? $"+{early}" : "";
-            UpdateHourglass(build && early > 0);
+            UpdateHourglass();
 
             if (_bonusUntil > 0f)
             {
@@ -315,8 +313,9 @@ namespace GC26.Towerdefence
                 _speedImage.sprite = UiSkin.Frame(_sheet, _speed > 1f ? UiSkin.Speed2 : UiSkin.Speed1);
             SetHint(level.State switch
             {
+                LevelState.Build when level.Choosing => "", // the cards say what to do
                 LevelState.Build when level.CurrentWave == 0 => "Tap a grey square to build a tower, then press GO",
-                LevelState.Build => "Tap a tower to upgrade or sell it. Start early for bonus crystals",
+                LevelState.Build => "Tap a tower to upgrade or sell it. Press GO for the next wave",
                 LevelState.Wave => "Tap a tower to change its target",
                 _ => "",
             });
@@ -530,20 +529,13 @@ namespace GC26.Towerdefence
         }
 
         /// <summary>
-        /// The bonus drops by one every second of the build timer: in that second the sand runs down through the
-        /// sand frames, then the glass turns over (rotated in code, 180 degrees) and the next second starts full again.
-        /// Uses the level countdown, so it stops on pause and runs faster at 2x.
+        /// The hourglass of the pause menu: the sand runs down through the sand frames, then the glass turns over
+        /// (rotated in code, 180 degrees) and starts full again. Uses real time, as the game's own stands still.
         /// </summary>
-        void UpdateHourglass(bool show)
+        void UpdateHourglass()
         {
-            if (_hourglass == null) return;
-            _hourglass.enabled = show;
-            if (!show) return;
-            // Left of the "+N" text, whatever its length.
-            float half = _startTimer.preferredWidth * 0.5f;
-            _hourglass.rectTransform.anchoredPosition = new Vector2(-half - hourglassSize * 0.45f, 38f);
-
-            float phase = 1f - Mathf.Repeat(level.Countdown, 1f); // 0 at the start of a second, 1 at its end
+            if (_hourglass == null || !_paused) return;
+            float phase = Mathf.Repeat((Time.unscaledTime - _pausedAt) / hourglassSeconds, 1f); // 0 = full, 1 = turned over
             float run = 1f - hourglassFlipShare;
             int last = hourglassSandFrames.Length - 1;
             if (last < 0) return;
@@ -625,6 +617,7 @@ namespace GC26.Towerdefence
 
         void SetPaused(bool paused)
         {
+            if (paused && !_paused) _pausedAt = Time.unscaledTime;
             _paused = paused;
             Time.timeScale = paused ? 0f : _speed;
             _pauseMenu.SetActive(paused);
@@ -776,7 +769,7 @@ namespace GC26.Towerdefence
                 Stretch(_hint.rectTransform);
             }
 
-            // Bottom right: start wave (play triangle) with the build timer above it.
+            // Bottom right: start wave (play triangle).
             _startButton = NewButton("StartWave", _safeArea, new Vector2(1f, 0f), new Vector2(-m, m), new Vector2(200f, 200f), Green);
             _startButton.onClick.AddListener(level.StartNextWave);
             var icon = NewRect("Play", _startButton.transform);
@@ -803,22 +796,7 @@ namespace GC26.Towerdefence
                 icon.gameObject.SetActive(false);
             }
 
-            _startTimer = Label("Timer", _startButton.transform, 46f, TextAlignmentOptions.Center, Crystal);
-            var timerRect = _startTimer.rectTransform;
-            timerRect.anchorMin = new Vector2(0f, 1f);
-            timerRect.anchorMax = new Vector2(1f, 1f);
-            timerRect.pivot = new Vector2(0.5f, 0f);
-            timerRect.anchoredPosition = new Vector2(0f, 8f);
-            timerRect.sizeDelta = new Vector2(0f, 60f);
-            if (hourglassIcon != null)
-            {
-                _hourglassFrames = CutFrames(hourglassIcon, hourglassFrameSize);
-                _hourglass = IconImage("Hourglass", _startButton.transform, new Vector2(0.5f, 1f), new Vector2(0f, 38f), hourglassSize);
-                _hourglass.sprite = _hourglassFrames[0];
-                _hourglass.enabled = false;
-            }
-
-            // Bottom center: "+19 gold Early" / "+35 gold Wave 3 cleared", shown for 2 seconds.
+            // Bottom center: "+55 Wave 3 cleared", shown for 2 seconds.
             _bonus = Label("Bonus", _safeArea, 60f, TextAlignmentOptions.Center, Crystal);
             _bonus.fontStyle = FontStyles.Bold;
             Place(_bonus.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0f, 260f), new Vector2(0f, 340f));
@@ -851,6 +829,15 @@ namespace GC26.Towerdefence
             title.text = "Paused";
             title.fontStyle = FontStyles.Bold;
             Place(title.rectTransform, new Vector2(0f, 1f), Vector2.one, new Vector2(0f, -120f), new Vector2(0f, -20f));
+            if (hourglassIcon != null)
+            {
+                _hourglassFrames = CutFrames(hourglassIcon, hourglassFrameSize);
+                // On top of the box; the box moves down by half of it, so the two are centred together
+                // (840 + 192 still fits a sideways screen, 1080 high).
+                _hourglass = IconImage("Hourglass", box, new Vector2(0.5f, 1f), new Vector2(0f, hourglassSize / 2f), hourglassSize);
+                box.anchoredPosition = new Vector2(0f, -hourglassSize / 2f);
+                _hourglass.sprite = _hourglassFrames[0];
+            }
 
             MenuButton(box, "Resume", -150f, Green, () => SetPaused(false));
             MenuButton(box, "Restart level", -280f, Grey, Restart);

@@ -43,4 +43,10 @@ MonoBehaviour:
   weaponShotFrame: 8
   weaponShotFps: 12
   weaponMuzzle: 0.97
+  trailSheet: {fileID: 2800000, guid: 0caac924b1864453a8da76bb640a59c0, type: 3}
+  trailFrameSize: 32
+  trailFrames: 3
+  trailFps: 12
+  trailFlight: 0.07
+  markFrames: 4
   tapTop: 1.2

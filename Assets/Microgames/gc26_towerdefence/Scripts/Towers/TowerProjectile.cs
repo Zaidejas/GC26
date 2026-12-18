@@ -20,6 +20,9 @@ namespace GC26.Towerdefence
 
         TowerData _data;
         float _damage;
+        // With the bonus cards picked when the shot left (LevelPerks).
+        float _splash;
+        float _slowSeconds;
         EnemyUnit _target;
         int _targetLife;
         Vector3 _aim;
@@ -63,6 +66,8 @@ namespace GC26.Towerdefence
             p._key = key;
             p._data = data;
             p._damage = damage;
+            p._splash = data.splashRadius * (1f + LevelPerks.Sum(PerkEffect.SplashRadius, data));
+            p._slowSeconds = data.slowDuration + LevelPerks.Sum(PerkEffect.SlowSeconds, data);
             p._target = target;
             p._targetLife = target.Life;
             p._aim = target.transform.position;
@@ -123,15 +128,15 @@ namespace GC26.Towerdefence
 
         void Impact()
         {
-            if (_data.splashRadius > 0f)
+            if (_splash > 0f)
             {
                 var drawn = _data.ShotFrames(_art);
                 int first = _data.shotChargeFrames + _data.shotFlightFrames;
                 if (drawn != null && _data.shotHitFrames > 0 && first + _data.shotHitFrames <= drawn.Length)
                     _art.PlayOnce(drawn, first, _data.shotHitFrames, _data.shotHitFps, _aim + Vector3.back * GroundNearer,
-                        _data.splashRadius, false, GroundOrder, _effects);
+                        _splash, false, GroundOrder, _effects);
                 else
-                    _art.FlashRing(_aim, _data.splashRadius, new Color(1f, 0.67f, 0.25f, 0.9f), 0.2f, _effects);
+                    _art.FlashRing(_aim, _splash, new Color(1f, 0.67f, 0.25f, 0.9f), 0.2f, _effects);
                 // The camera goes back, so the picture jumps the way the shell was flying.
                 if (_data.hitKick > 0f && TowerdefenceSettings.CameraShake && FieldCameraFit.Current != null)
                     FieldCameraFit.Current.Kick(-_heading * _data.hitKick, _data.hitKickSeconds);
@@ -145,7 +150,7 @@ namespace GC26.Towerdefence
                     Explode(); // the center at once
                 }
                 else
-                    foreach (var e in GroundEnemies(_data.splashRadius))
+                    foreach (var e in GroundEnemies(_splash))
                         e.TakeDamage(_damage, _data.ignoresArmor);
                 return;
             }
@@ -153,7 +158,7 @@ namespace GC26.Towerdefence
             if (!TargetValid) return;
             _target.TakeDamage(_damage, _data.ignoresArmor);
             if (_data.slowAmount > 0f && _target != null && _target.IsAlive)
-                _target.ApplySlow(_data.slowAmount, _data.slowDuration);
+                _target.ApplySlow(_data.slowAmount, _slowSeconds);
         }
 
         /// <summary>
@@ -166,11 +171,11 @@ namespace GC26.Towerdefence
             var zones = _data.splashZones;
             float frame = _age * _data.shotHitFps;
             int open = Mathf.Min(zones.Length, Mathf.FloorToInt(frame) + 1);
-            foreach (var e in GroundEnemies(_data.splashRadius * zones[open - 1].radius))
+            foreach (var e in GroundEnemies(_splash * zones[open - 1].radius))
             {
                 float distance = Vector2.Distance(e.transform.position, _aim);
                 int zone = 0;
-                while (zone < open - 1 && distance > _data.splashRadius * zones[zone].radius) zone++;
+                while (zone < open - 1 && distance > _splash * zones[zone].radius) zone++;
                 // A pooled enemy that died and came back is a new one (Life).
                 float paid = _paid.TryGetValue(e, out var before) && before.life == e.Life ? before.share : 0f;
                 if (zones[zone].damage <= paid) continue;

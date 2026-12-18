@@ -39,7 +39,7 @@ namespace GC26.Towerdefence
 
         enum Step { Off, Intro, Plan, Base, TapSlot, PickTower, Crystals, Road, PressGo, TowersShoot, TowerMenu, WaitWave,
             // Lessons between waves, see BetweenWaves.
-            EarlyStart, FreeSquare, TowerTour, BuildOther, ChooseTower, TowerTarget, SellTower, SellWhen, Ready }
+            WaveBonus, FreeSquare, TowerTour, BuildOther, ChooseTower, TowerTarget, SellTower, SellWhen, Ready }
 
         Step _step = Step.Off;
         float _stepTime;
@@ -148,7 +148,7 @@ namespace GC26.Towerdefence
             Rect? target = null;
             var focus = Focus.Corners;
             bool read = false; // only something to read: NEXT moves on, the field takes no taps
-            if (_step >= Step.EarlyStart && level.State == LevelState.Wave) Go(Step.WaitWave); // started: the lesson is over
+            if (_step >= Step.WaveBonus && level.State == LevelState.Wave) Go(Step.WaitWave); // started: the lesson is over
             switch (_step)
             {
                 case Step.Intro:
@@ -223,10 +223,10 @@ namespace GC26.Towerdefence
                     if (build.MenuOpen) text = "The wave is over! Tap anywhere else to close the menu";
                     else Go(BetweenWaves);
                     break;
-                case Step.EarlyStart:
+                case Step.WaveBonus:
                     text = CanBuildAny()
-                        ? "Well done! Build another tower, then press GO. The sooner you press, the more bonus crystals you get"
-                        : "Well done! No crystals for a new tower yet, so press GO. The sooner you press, the more bonus crystals you get";
+                        ? "Well done! Every wave you clear gives you bonus crystals, and each next one gives more. Build another tower, then press GO"
+                        : "Well done! Every wave you clear gives you bonus crystals, and each next one gives more. Not enough for a new tower yet, so press GO";
                     target = UiTarget(hud != null ? hud.StartButtonRect : null);
                     focus = Focus.Arrow;
                     break;
@@ -307,9 +307,9 @@ namespace GC26.Towerdefence
                     focus = Focus.Arrow;
                     break;
             }
-            // Between waves GO waits for the lesson to end and the menu to close; the bonus waits with it.
+            // Between waves GO waits for the lesson to end and the menu to close.
             if (level.CurrentWave > 0)
-                level.HoldWaves = build.MenuOpen || (_step != Step.EarlyStart && _step != Step.Ready);
+                level.HoldWaves = build.MenuOpen || (_step != Step.WaveBonus && _step != Step.Ready);
             if (level.State != LevelState.Wave) _leakTime = 0f; // a lesson is not covered by it
             if (_leakTime > 0f)
             {
@@ -326,7 +326,7 @@ namespace GC26.Towerdefence
         /// <summary>The lesson after each wave of the tutorial level.</summary>
         Step BetweenWaves => level.CurrentWave switch
         {
-            1 => Step.EarlyStart,
+            1 => Step.WaveBonus,
             2 => Step.FreeSquare,
             3 => Step.ChooseTower,
             4 => Step.SellTower,

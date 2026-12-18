@@ -36,7 +36,8 @@
 ## 3. Rules
 - **Lives:** 20 per level. An enemy that reaches the castle removes lives (1 for most enemies, more for big ones).
 - **Waves:** 8–15 per level. Between waves there is a build phase with no time limit.
-- **Early call:** starting the next wave early gives bonus gold equal to the seconds left on the timer.
+- **Wave bonus:** every cleared wave gives 40 + 5 × wave number gold. There is no bonus for an early start: new players forgot about it.
+- **Bonus cards:** after wave 1 and then every 3 waves (4, 7) the player picks one of three cards; it works until the level ends and is not offered twice. Cards for towers the level does not have are not offered. Not in the tutorial. Cards: Cannon radius +25%, Archer fire rate +20%, Frost slow +1 s, Tesla +1 target, Sniper +50% damage to strong enemies, +100 gold, upgrades 20% cheaper, up to 3 lost lives back. Later, if there is time: cards kept between levels.
 - **Speed:** 1× / 2×, plus pause.
 - **Stars:** 3★ with 18 or more lives left, 2★ with 10 or more, 1★ for any win.
 
@@ -55,7 +56,7 @@ Every tower has 3 levels (base + 2 upgrades). Each upgrade adds about +40% damag
 | Tower | Cost | Role | Damage | Fire rate | Range | Hits air | Unlock |
 |---|---|---|---|---|---|---|---|
 | **Archer** | 100 | Cheap single target | 10 | 1.0/s | 3.5 | ✅ | Start |
-| **Cannon** | 150 | Splash (radius 1.0; 100% in the center, 90/80/70/60% in the four waves) | 35 | 0.5/s | 3.0 | ❌ | Start |
+| **Cannon** | 200 | Splash (radius 1.0; 100% in the center, 90/80/70/60% in the four waves) | 35 | 0.5/s | 3.0 | ❌ | Start |
 | **Frost** | 125 | 40% slow for 2 s | 4 | 1.0/s | 3.0 | ✅ | Level 1-3 |
 | **Tesla** | 200 | Chains to 3 targets | 15 | 0.8/s | 3.0 | ✅ | Level 2-1 |
 | **Sniper** | 250 | Long range, ignores armor | 60 | 0.33/s | 7.0 | ✅ | Level 3-1 |
@@ -97,7 +98,7 @@ Enemy HP is multiplied by **1 + 0.08 × (wave number − 1)** to scale difficult
 
 ## 7. Economy
 - **Starting gold:** 250 (enough for 2 towers)
-- **Income:** gold per kill (see the table) plus a wave-clear bonus of **20 + 5 × wave number**
+- **Income:** gold per kill (see the table) plus a wave-clear bonus of **40 + 5 × wave number**
 - **Balance target:** a player who builds sensibly ends a level with about 10–15% of their gold unspent
 - All values live in ScriptableObjects so they can be tuned without code changes
 
@@ -162,7 +163,8 @@ Endless mode, hero units, global upgrade tree, multiplayer, in-app purchases, le
 ## 3. Правила
 - **Жизни:** 20 на уровень. Враг, дошедший до замка, отнимает жизни (1 у большинства врагов, больше у крупных).
 - **Волны:** 8–15 на уровень. Между волнами идёт фаза строительства без ограничения по времени.
-- **Ранний вызов:** если запустить следующую волну раньше, игрок получает бонусное золото, равное оставшимся секундам таймера.
+- **Бонус за волну:** каждая отбитая волна даёт 40 + 5 × номер волны золота. Бонуса за ранний запуск нет: новички о нём забывали.
+- **Карточки бонусов:** после 1-й волны и дальше каждые 3 волны (4, 7) игрок выбирает одну из трёх карточек; она действует до конца уровня и второй раз не выпадает. Карточки башен, которых нет на уровне, не предлагаются. В обучении их нет. Карточки: радиус пушки +25%, скорость лучника +20%, замедление мороза +1 с, тесла +1 цель, снайперка +50% урона по сильным врагам, +100 золота, улучшения дешевле на 20%, до 3 потерянных жизней назад. Позже, если хватит времени: карточки, которые остаются между уровнями.
 - **Скорость:** 1× / 2×, а также пауза.
 - **Звёзды:** 3★, если осталось 18 и больше жизней, 2★ — 10 и больше, 1★ — за любую победу.
 
@@ -181,7 +183,7 @@ Endless mode, hero units, global upgrade tree, multiplayer, in-app purchases, le
 | Башня | Цена | Роль | Урон | Скорострельность | Радиус | По воздуху | Открывается |
 |---|---|---|---|---|---|---|---|
 | **Лучник** | 100 | Дешёвый урон по одной цели | 10 | 1,0/с | 3,5 | ✅ | С начала |
-| **Пушка** | 150 | Урон по площади (радиус 1,0; 100% в центре, 90/80/70/60% в четырёх волнах) | 35 | 0,5/с | 3,0 | ❌ | С начала |
+| **Пушка** | 200 | Урон по площади (радиус 1,0; 100% в центре, 90/80/70/60% в четырёх волнах) | 35 | 0,5/с | 3,0 | ❌ | С начала |
 | **Ледяная** | 125 | Замедление на 40% на 2 с | 4 | 1,0/с | 3,0 | ✅ | Уровень 1-3 |
 | **Тесла** | 200 | Цепь на 3 цели | 15 | 0,8/с | 3,0 | ✅ | Уровень 2-1 |
 | **Снайпер** | 250 | Большая дальность, игнорирует броню | 60 | 0,33/с | 7,0 | ✅ | Уровень 3-1 |
@@ -223,7 +225,7 @@ Endless mode, hero units, global upgrade tree, multiplayer, in-app purchases, le
 
 ## 7. Экономика
 - **Стартовое золото:** 250 (хватает на 2 башни)
-- **Доход:** золото за убийство (см. таблицу) плюс бонус за волну **20 + 5 × номер волны**
+- **Доход:** золото за убийство (см. таблицу) плюс бонус за волну **40 + 5 × номер волны**
 - **Цель баланса:** игрок, который строит разумно, заканчивает уровень с запасом примерно 10–15% золота
 - Все значения хранятся в ScriptableObjects, чтобы их можно было настраивать без изменения кода
 

@@ -133,6 +133,19 @@ namespace GC26.Towerdefence
         [Min(0)] public int shotHitFrames;
         [Min(1f)] public float shotHitFps = 12f;
 
+        [Header("Instant shot sprites (optional; Hitscan only, replace the flashing line)")]
+        [Tooltip("Square frames side by side, at pixelsPerTile, drawn pointing up: the bullet, then the trail (trailFrames, " +
+                 "repeats along the way; the later ones are it falling apart), then the mark on the target (markFrames).")]
+        public Texture2D trailSheet;
+        [Min(1)] public int trailFrameSize = 32;
+        [Min(1)] public int trailFrames = 3;
+        [Min(1f)] public float trailFps = 12f;
+        [Tooltip("Seconds the bullet takes to the target, however far it is. Only a picture: the damage comes at once.")]
+        [Min(0.01f)] public float trailFlight = 0.07f;
+        [Tooltip("Stays on the enemy the tower has picked: plays up to the last frame but one when the target changes, " +
+                 "and blinks between the last two while the tower charges. 0 = no mark.")]
+        [Min(0)] public int markFrames;
+
         [Header("Screen kick")]
         [Tooltip("Splash only: the explosion pushes the picture by this many tiles, the way the shell was flying " +
                  "(Settings: Camera shake). 0 = none.")]
@@ -144,6 +157,10 @@ namespace GC26.Towerdefence
         [Tooltip("A built tower reacts to taps up to this far above the slot's center, in tiles: the top of its art. " +
                  "0.55 = only the slot itself.")]
         [Min(0.55f)] public float tapTop = 0.55f;
+
+        /// <summary>The cut trail sheet, the sprites held at their middle; null without one.</summary>
+        public Sprite[] TrailFrames(PlaceholderArt art) => trailSheet == null ? null
+            : art.Frames(trailSheet, trailFrameSize, trailFrameSize, new Vector2(0.5f, 0.5f), pixelsPerTile);
 
         /// <summary>The cut shot sheet, or null without one.</summary>
         public Sprite[] ShotFrames(PlaceholderArt art) => shotSheet == null ? null

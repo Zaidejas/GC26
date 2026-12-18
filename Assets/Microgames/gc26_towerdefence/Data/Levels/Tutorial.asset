@@ -16,7 +16,6 @@ MonoBehaviour:
   isTutorial: 1
   startGold: 175
   startLives: 20
-  bonusSeconds: 40
   path:
   - {x: 0.5, y: 4.5}
   - {x: 4.5, y: 4.5}

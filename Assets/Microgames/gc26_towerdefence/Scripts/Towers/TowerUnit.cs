@@ -42,9 +42,13 @@ namespace GC26.Towerdefence
         public float DamageAt(int level) => Data.damage * Mathf.Pow(UpgradeDamage, level);
         public float RangeAt(int level) => Data.range * Mathf.Pow(UpgradeRange, level);
 
+        /// <summary>Shots per second, with the bonus cards (LevelPerks).</summary>
+        float FireRate => Data.fireRate * (1f + LevelPerks.Sum(PerkEffect.FireRate, Data));
+
         public bool CanUpgrade => Level < MaxLevel;
         /// <summary>Price of the next upgrade, or 0 at max level.</summary>
-        public int UpgradeCost => CanUpgrade ? Mathf.RoundToInt(Data.cost * UpgradeCostShare[Level]) : 0;
+        public int UpgradeCost => CanUpgrade ? Mathf.RoundToInt(Data.cost * UpgradeCostShare[Level]
+            * (1f - LevelPerks.Sum(PerkEffect.UpgradeDiscount, Data))) : 0;
         public int SellValue => Mathf.FloorToInt(Spent * SellRefund);
 
         WaveSpawner _enemies;
@@ -72,6 +76,13 @@ namespace GC26.Towerdefence
         // The shell gathering inside the weapon while it charges (TowerData.shotSheet, optional).
         SpriteRenderer _shell;
         Sprite[] _shellFrames;
+        // The mark on the enemy the tower has picked (TowerData.markFrames, optional).
+        SpriteRenderer _mark;
+        Sprite[] _markFrames;
+        EnemyUnit _marked;
+        int _markedLife;
+        float _markAge;
+        const float MarkFps = 10f;
         bool BaseAnimates => _base != null && Data.baseShotFrame >= 1 && _baseFrames.Length > Data.baseShotFrame;
         int WeaponRows => Mathf.Max(1, _weaponFrames.Length / Mathf.Max(1, Data.weaponDirections));
         bool WeaponCharges => _weapon != null && _weaponFrames != null && Data.weaponShotFrame >= 1 && WeaponRows > Data.weaponShotFrame;
@@ -142,6 +153,12 @@ namespace GC26.Towerdefence
                 }
             }
 
+            if (data.trailSheet != null && data.markFrames > 0)
+            {
+                tower._markFrames = data.TrailFrames(art);
+                tower._mark = art.NewShape("Mark", null, body.transform, position, 1f, Color.white, 28); // over the enemies
+            }
+
             tower.RefreshLabel();
             tower._popAge = 0f;
             body.transform.localScale = Vector3.one * tower._bodySize * 0.6f;
@@ -178,8 +195,36 @@ namespace GC26.Towerdefence
             }
         }
 
+        /// <summary>The mark closes in on a newly picked enemy, stays on it and blinks while the tower charges.</summary>
+        void ShowMark()
+        {
+            if (_mark == null) return;
+            var target = PickTarget();
+            if (target == null)
+            {
+                _marked = null;
+                _mark.sprite = null;
+                return;
+            }
+            if (target != _marked || target.Life != _markedLife)
+            {
+                _marked = target;
+                _markedLife = target.Life;
+                _markAge = 0f;
+            }
+            else _markAge += Time.deltaTime;
+            int count = Data.markFrames, first = 1 + Data.trailFrames;
+            int frame = Mathf.Min(Mathf.FloorToInt(_markAge * MarkFps), Mathf.Max(0, count - 2));
+            bool charging = _chargeAge >= 0f && !_chargeFired;
+            if (charging && frame == count - 2 && Mathf.FloorToInt(_chargeAge * MarkFps) % 2 == 1) frame = count - 1;
+            _mark.sprite = _markFrames[Mathf.Min(first + frame, _markFrames.Length - 1)];
+            _mark.transform.position = target.transform.position;
+        }
+
         void LateUpdate()
         {
+            ShowMark();
+
             // Weapon shot: play the sheet once, then back to the resting frame.
             if (_weapon != null && _weaponFrames != null)
             {
@@ -211,7 +256,7 @@ namespace GC26.Towerdefence
                 if (_cooldown > 0f) return;
                 var target = PickTarget();
                 if (target == null) return;
-                _cooldown = 1f / Data.fireRate;
+                _cooldown = 1f / FireRate;
                 Fire(target);
                 return;
             }
@@ -234,7 +279,7 @@ namespace GC26.Towerdefence
                 return;
             }
             if (_cooldown > 0f || !onTarget) return;
-            _cooldown = 1f / Data.fireRate;
+            _cooldown = 1f / FireRate;
             Fire(aimed);
         }
 
@@ -290,7 +335,7 @@ namespace GC26.Towerdefence
                 _chargeAge = 0f;
                 _chargeFired = false;
                 // The next charge may start only once this one has played out, however fast the tower shoots.
-                _cooldown = Mathf.Max(1f / Data.fireRate, (frames - 1) / fps);
+                _cooldown = Mathf.Max(1f / FireRate, (frames - 1) / fps);
             }
             else _chargeAge += Time.deltaTime;
 
@@ -351,8 +396,9 @@ namespace GC26.Towerdefence
                     break;
 
                 case TowerAttack.Hitscan:
-                    _art.FlashLine(origin, target.transform.position, new Color(0.88f, 0.75f, 0.9f), 0.06f, 0.1f, _effects);
-                    target.TakeDamage(Damage, Data.ignoresArmor);
+                    if (Data.trailSheet != null) ShotTrail.Show(Data, origin, target.transform.position, _art, _effects, _pool);
+                    else _art.FlashLine(origin, target.transform.position, new Color(0.88f, 0.75f, 0.9f), 0.06f, 0.1f, _effects);
+                    target.TakeDamage(Damage * LevelPerks.DamageFactor(Data, target.Data), Data.ignoresArmor);
                     break;
 
                 case TowerAttack.Chain:
@@ -374,8 +420,9 @@ namespace GC26.Towerdefence
         {
             var hit = new List<EnemyUnit> { first };
             var last = first;
+            int count = Data.chainCount + Mathf.RoundToInt(LevelPerks.Sum(PerkEffect.ChainTargets, Data));
             float jump2 = Data.chainJumpRange * Data.chainJumpRange;
-            while (hit.Count < Data.chainCount)
+            while (hit.Count < count)
             {
                 EnemyUnit next = null;
                 float nearest = jump2;
