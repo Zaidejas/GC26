@@ -69,6 +69,9 @@ namespace GC26.Towerdefence
         float _chargeAge = -1f;
         bool _chargeFired;
         int _chargeFrame;
+        // The shell gathering inside the weapon while it charges (TowerData.shotSheet, optional).
+        SpriteRenderer _shell;
+        Sprite[] _shellFrames;
         bool BaseAnimates => _base != null && Data.baseShotFrame >= 1 && _baseFrames.Length > Data.baseShotFrame;
         int WeaponRows => Mathf.Max(1, _weaponFrames.Length / Mathf.Max(1, Data.weaponDirections));
         bool WeaponCharges => _weapon != null && _weaponFrames != null && Data.weaponShotFrame >= 1 && WeaponRows > Data.weaponShotFrame;
@@ -124,6 +127,12 @@ namespace GC26.Towerdefence
                 // Without a base the weapon is the whole tower, so it is drawn in the order of the bases.
                 tower._weapon = art.NewShape("Weapon", null, body.transform, position, 1f, Color.white, data.baseSheet != null ? 7 : 5);
                 tower._weapon.transform.localPosition = data.weaponOffset;
+                if (data.shotSheet != null && data.shotChargeFrames > 0)
+                {
+                    tower._shellFrames = data.ShotFrames(art);
+                    tower._shell = art.NewShape("Shell", null, tower._weapon.transform, tower._weapon.transform.position, 1f, Color.white, 8);
+                    tower._shell.transform.localPosition = Vector3.up * data.weaponMuzzle;
+                }
                 if (data.weaponPlate != null)
                 {
                     var plate = art.Frames(data.weaponPlate, data.weaponPlate.width, data.weaponPlate.height,
@@ -221,6 +230,7 @@ namespace GC26.Towerdefence
             {
                 // Runs without a target too: a charge that has begun plays out.
                 ChargeAndFire(onTarget, WeaponRows, Data.weaponShotFrame, Data.weaponShotFps);
+                ShowShell();
                 return;
             }
             if (_cooldown > 0f || !onTarget) return;
@@ -252,6 +262,20 @@ namespace GC26.Towerdefence
             // The drawn direction, plus a share of what is left to the target (at most half a step).
             float turn = dirs == 1 ? _aim : Mathf.DeltaAngle(dir * step, _aim) * Data.weaponFineTurn;
             _weapon.transform.rotation = Quaternion.Euler(0f, 0f, turn);
+        }
+
+        /// <summary>The shell gathers in the weapon during the charge; once the shot has left, the projectile shows it.</summary>
+        void ShowShell()
+        {
+            if (_shell == null) return;
+            if (_chargeAge < 0f || _chargeFired)
+            {
+                _shell.sprite = null;
+                return;
+            }
+            float chargeSeconds = Mathf.Max(1, Data.weaponShotFrame - 1) / Data.weaponShotFps;
+            int last = Mathf.Min(Data.shotChargeFrames, _shellFrames.Length) - 1;
+            _shell.sprite = _shellFrames[Mathf.Clamp(Mathf.FloorToInt(_chargeAge / chargeSeconds * (last + 1)), 0, last)];
         }
 
         /// <summary>

@@ -26,6 +26,12 @@ namespace GC26.Towerdefence
         float _shakeStrength;
         float _shakeLeft;
         float _shakeTotal;
+        Vector2 _kick;
+        float _kickLeft;
+        float _kickTotal;
+
+        /// <summary>The game camera while playing (explosions kick it).</summary>
+        public static FieldCameraFit Current { get; private set; }
 
         /// <summary>Shakes the view for a moment (castle hit). Stronger calls replace weaker ones.</summary>
         public void Shake(float strength, float seconds)
@@ -35,10 +41,19 @@ namespace GC26.Towerdefence
             _shakeLeft = _shakeTotal = Mathf.Max(0.01f, seconds);
         }
 
+        /// <summary>One short push of the view (an explosion): jumps by `offset` tiles and slides back.</summary>
+        public void Kick(Vector2 offset, float seconds)
+        {
+            _kick = offset;
+            _kickLeft = _kickTotal = Mathf.Max(0.01f, seconds);
+        }
+
         void OnEnable()
         {
             _camera = GetComponent<Camera>();
-            if (Application.isPlaying) GameView.Use(_camera);
+            if (!Application.isPlaying) return;
+            GameView.Use(_camera);
+            Current = this;
         }
 
         void LateUpdate()
@@ -75,6 +90,12 @@ namespace GC26.Towerdefence
                 _shakeLeft -= Time.deltaTime;
                 float k = Mathf.Clamp01(_shakeLeft / _shakeTotal);
                 center += (Vector3)(Random.insideUnitCircle * _shakeStrength * k);
+            }
+            if (Application.isPlaying && _kickLeft > 0f)
+            {
+                _kickLeft -= Time.deltaTime;
+                float k = Mathf.Clamp01(_kickLeft / _kickTotal);
+                center += (Vector3)(_kick * (k * k));
             }
             transform.position = center;
         }

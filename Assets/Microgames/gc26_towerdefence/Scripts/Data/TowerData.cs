@@ -12,6 +12,16 @@ namespace GC26.Towerdefence
         Hitscan,
     }
 
+    /// <summary>One part of an explosion (TowerData.splashZones).</summary>
+    [System.Serializable]
+    public struct SplashZone
+    {
+        [Tooltip("Outer edge, as a share of splashRadius.")]
+        [Range(0f, 1f)] public float radius;
+        [Tooltip("Share of the tower's damage, 1 = all of it.")]
+        [Range(0f, 1f)] public float damage;
+    }
+
     /// <summary>
     /// One tower type. Values come from TOWERS in Docs~/towerdefence_prototype/game.js.
     /// Distances are in tiles, fire rate in shots per second.
@@ -38,6 +48,10 @@ namespace GC26.Towerdefence
         public TowerAttack attack = TowerAttack.Projectile;
         [Tooltip("Projectile only: damages every ground enemy within this radius of the impact (Cannon). 0 = single target.")]
         [Min(0f)] public float splashRadius;
+        [Tooltip("Splash only: the center and the rings of the explosion, from the center outwards. Zone n opens with " +
+                 "explosion frame n (shotHitFps) and stays until the explosion is gone (shotHitFrames): an enemy gets the " +
+                 "damage of the zone it is in, also when it walks in later. Empty = full damage at once in the radius.")]
+        public SplashZone[] splashZones;
         [Tooltip("Projectile only: speed is reduced by this share, 0..1 (Frost 0.4 = 40% slower).")]
         [Range(0f, 0.9f)] public float slowAmount;
         [Tooltip("Seconds the slow lasts.")]
@@ -103,8 +117,37 @@ namespace GC26.Towerdefence
         [Tooltip("Shots start this far from the weapon's center in the direction it points, in tiles. " +
                  "0 = at shotOrigin.")]
         [Min(0f)] public float weaponMuzzle;
+        [Header("Shot sprites (optional; replace the round projectile and the splash ring)")]
+        [Tooltip("Square frames, left to right and top to bottom, at pixelsPerTile: first the shell gathering inside " +
+                 "the weapon (shotChargeFrames), then the shell in flight (shotFlightFrames), then the explosion (shotHitFrames).")]
+        public Texture2D shotSheet;
+        [Min(1)] public int shotFrameSize = 64;
+        [Tooltip("The shell's center in a frame, in pixels from its top left corner.")]
+        public Vector2 shotCenter = new(32f, 32f);
+        [Tooltip("Shown over the weapon, where the shot starts (weaponMuzzle), while it charges (needs weaponShotFrame). 0 = none.")]
+        [Min(0)] public int shotChargeFrames;
+        [Tooltip("Played once from the moment the shot leaves (the shell grows on its way); the last one stays until the hit.")]
+        [Min(1)] public int shotFlightFrames = 1;
+        [Min(1f)] public float shotFlightFps = 12f;
+        [Tooltip("The explosion, drawn for a splash radius of 1 tile; it is scaled to splashRadius. 0 = none.")]
+        [Min(0)] public int shotHitFrames;
+        [Min(1f)] public float shotHitFps = 12f;
+
+        [Header("Screen kick")]
+        [Tooltip("Splash only: the explosion pushes the picture by this many tiles, the way the shell was flying " +
+                 "(Settings: Camera shake). 0 = none.")]
+        [Min(0f)] public float hitKick;
+        [Tooltip("Seconds until the view is back in place.")]
+        [Min(0.01f)] public float hitKickSeconds = 0.18f;
+
+        [Header("Taps")]
         [Tooltip("A built tower reacts to taps up to this far above the slot's center, in tiles: the top of its art. " +
                  "0.55 = only the slot itself.")]
         [Min(0.55f)] public float tapTop = 0.55f;
+
+        /// <summary>The cut shot sheet, or null without one.</summary>
+        public Sprite[] ShotFrames(PlaceholderArt art) => shotSheet == null ? null
+            : art.Frames(shotSheet, shotFrameSize, shotFrameSize,
+                new Vector2(shotCenter.x / shotFrameSize, 1f - shotCenter.y / shotFrameSize), pixelsPerTile);
     }
 }
