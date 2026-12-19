@@ -13,7 +13,7 @@ namespace GC26.Towerdefence
     /// gold and lives top left, wave X/10 top center, pause top right,
     /// a "start wave" play button bottom right,
     /// and a result screen when the level ends: Victory or Defeat, plus Restart / Main menu.
-    /// Pause opens a small menu: Resume, Restart level, Settings, Exit (with "Are you sure?").
+    /// Pause opens a small menu: Resume, Restart level, Settings, Help (How to play), Exit (with "Are you sure?").
     /// Next to pause, a 1x/2x speed toggle.
     /// Keys: Esc pauses / resumes, Space starts the next wave. A hint line at the bottom says what to do next.
     /// Built from code with plain uGUI: works with touches (Input System) and stays inside the safe area.
@@ -170,9 +170,23 @@ namespace GC26.Towerdefence
         static Texture2D _sheet;
         static int _textScale = 5;
         SettingsView _settings;
+        HandbookView _handbook;
         MainMenuView _mainMenu;
 
         public bool IsPaused => _paused;
+
+        /// <summary>For How to play: the start button, the shining crystals, the beating heart. Null without the sheets.</summary>
+        public Sprite[] GoPicture => _startFrames;
+        public Sprite[] CrystalsPicture => Part(_crystalFrames, crystalsShineFrames);
+        public Sprite[] LivesPicture => Part(_livesFrames, livesIdleFrames);
+
+        static Sprite[] Part(Sprite[] frames, Vector2Int firstAndCount)
+        {
+            if (frames == null || firstAndCount.y <= 0 || firstAndCount.x + firstAndCount.y > frames.Length) return null;
+            var part = new Sprite[firstAndCount.y];
+            System.Array.Copy(frames, firstAndCount.x, part, 0, part.Length);
+            return part;
+        }
 
         /// <summary>The crystals and lives panel, and the start wave button (the tutorial points at them).</summary>
         public RectTransform StatsRect { get; private set; }
@@ -584,9 +598,10 @@ namespace GC26.Towerdefence
             if (keyboard == null) return;
             if (keyboard.escapeKey.wasPressedThisFrame && !level.IsOver)
             {
-                if (Settings != null && (Settings.IsOpen || Settings.ClosedFrame == Time.frameCount))
+                if ((Settings != null && (Settings.IsOpen || Settings.ClosedFrame == Time.frameCount)) ||
+                    (Handbook != null && (Handbook.IsOpen || Handbook.ClosedFrame == Time.frameCount)))
                 {
-                    // Esc belongs to the settings screen, which closes itself.
+                    // Esc belongs to the settings or How to play, which close themselves.
                 }
                 else if (_confirmExit.activeSelf) _confirmExit.SetActive(false); // Esc = No
                 else SetPaused(!_paused);
@@ -605,6 +620,8 @@ namespace GC26.Towerdefence
 
         /// <summary>The settings screen; MainMenuView creates it, so it is looked up on first use.</summary>
         SettingsView Settings => _settings != null ? _settings : _settings = FindAnyObjectByType<SettingsView>();
+
+        HandbookView Handbook => _handbook != null ? _handbook : _handbook = FindAnyObjectByType<HandbookView>();
 
         void SetPaused(bool paused)
         {
@@ -832,7 +849,9 @@ namespace GC26.Towerdefence
 
             MenuButton(box, "Resume", -150f, Green, () => SetPaused(false));
             MenuButton(box, "Restart level", -280f, Grey, Restart);
-            MenuButton(box, "Settings", -410f, Grey, () => { if (Settings != null) Settings.Open(); });
+            // Two in one row: a sixth row would not fit a sideways screen.
+            MenuButton(box, "Settings", -410f, Grey, () => { if (Settings != null) Settings.Open(); }, width: 300f, x: -110f);
+            MenuButton(box, "Help", -410f, Grey, () => { if (Handbook != null) Handbook.Open(); }, width: 200f, x: 160f);
             MenuButton(box, "Main menu", -540f, Grey, () => AskToLeave("Are you sure?", ExitToMainMenu));
             MenuButton(box, "Lobby", -670f, Grey, () => AskToLeave("Leave the game?", ExitToLobby), LobbyHeight);
 
@@ -928,9 +947,9 @@ namespace GC26.Towerdefence
         const float LobbyHeight = 120f;
 
         void MenuButton(Transform parent, string text, float top, Color color, UnityEngine.Events.UnityAction onClick,
-            float height = 110f)
+            float height = 110f, float width = 520f, float x = 0f)
         {
-            var button = NewButton(text, parent, new Vector2(0.5f, 1f), new Vector2(0f, top), new Vector2(520f, height), color);
+            var button = NewButton(text, parent, new Vector2(0.5f, 1f), new Vector2(x, top), new Vector2(width, height), color);
             button.onClick.AddListener(onClick);
             var label = Label("Label", button.transform, 52f, TextAlignmentOptions.Center, Color.white);
             label.text = text;

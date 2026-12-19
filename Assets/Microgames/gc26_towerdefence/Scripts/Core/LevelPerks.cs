@@ -22,6 +22,11 @@ namespace GC26.Towerdefence
         [Tooltip("Seconds between the end of the wave and the cards (the wave's crystals are shown meanwhile).")]
         [SerializeField, Min(0f)] float delay = 1.5f;
 
+        /// <summary>For How to play.</summary>
+        public IReadOnlyList<PerkData> All => perks;
+        public int FirstWave => firstWave;
+        public int EveryWaves => everyWaves;
+
         /// <summary>The running game's cards; null without this component (then nothing is added).</summary>
         public static LevelPerks Current { get; private set; }
 

@@ -14,7 +14,7 @@ namespace GC26.Towerdefence
     /// title with Play, Settings, How to play and Lobby (back to the GC26 menu, rule 9; also in the pause menu
     /// and on the result screen); Play opens the level select,
     /// one button per level, and Back.
-    /// How to play explains the rules, towers, monsters and buttons (text from the prototype).
+    /// How to play is a screen of its own with pictures of everything (HandbookView).
     /// Built from code with plain uGUI like the HUD; final look comes with the art (W5-W6).
     /// </summary>
     public class MainMenuView : MonoBehaviour
@@ -48,36 +48,12 @@ namespace GC26.Towerdefence
         static Texture2D _sheet;
         static int _textScale = 5;
 
-        const string HowToText =
-            "<b>Goal:</b> stop the monsters before they reach your castle. You have 20 lives. " +
-            "Every monster that gets in takes lives.\n\n" +
-            "<b>1. Build:</b> tap a grey square and choose a tower.\n" +
-            "<b>2. Start:</b> press <b>GO</b> when you are ready, there is no time limit.\n" +
-            "<b>3. Earn:</b> you get crystals for every monster you kill and every wave you clear.\n" +
-            "<b>4. Improve:</b> tap a tower to upgrade it, sell it (50% back) or change who it shoots first.\n" +
-            "<b>5. Choose:</b> after wave 1 and then every 3 waves pick one of three bonus cards. It works until the level ends.\n" +
-            "<b>6. Win:</b> survive all the waves.\n\n" +
-            "<size=115%><b>Towers</b></size>\n" +
-            "<b>Archer</b>: cheap, hits flying monsters\n" +
-            "<b>Cannon</b>: hits a group, cannot hit flying monsters\n" +
-            "<b>Frost</b>: slows monsters down\n" +
-            "<b>Tesla</b>: lightning jumps to 3 monsters\n" +
-            "<b>Sniper</b>: very long range, ignores armor\n\n" +
-            "<size=115%><b>Monsters</b></size>\n" +
-            "<b>Grunt</b>: basic.  <b>Runner</b>: fast.  <b>Brute</b>: armored, slow.\n" +
-            "<b>Bat</b>: flies straight over the map.  <b>Shaman</b>: heals monsters near it.\n" +
-            "<b>Warlord</b>: the boss, with a shield.\n\n" +
-            "<size=115%><b>Buttons</b></size>\n" +
-            "<b>GO</b> or <b>Space</b>: start the next wave.  <b>1x / 2x</b>: game speed.\n" +
-            "Pause or <b>Esc</b>: pause menu, restart, settings, main menu.\n" +
-            "<b>Lobby</b>: leave the game, back to all the games.";
-
         CanvasScaler _scaler;
         GameObject _root;
         GameObject _mainPage;
         GameObject _levelsPage;
-        GameObject _howToPage;
         SettingsView _settings;
+        HandbookView _handbook;
         Vector2Int _appliedScreen;
 
         void Start()
@@ -92,6 +68,8 @@ namespace GC26.Towerdefence
             // The settings screen is built from code here, so the scene needs no extra object.
             _settings = gameObject.AddComponent<SettingsView>();
             _settings.UseArt(buttonSheet, textButtonScale, settingsIconScale, backArrowScale);
+            _handbook = gameObject.AddComponent<HandbookView>();
+            _handbook.Use(levels, art, buttonSheet, textButtonScale, backArrowScale);
             _sheet = buttonSheet;
             _textScale = textButtonScale;
             Build();
@@ -121,12 +99,12 @@ namespace GC26.Towerdefence
             var keyboard = Keyboard.current;
             if (keyboard == null || !keyboard.escapeKey.wasPressedThisFrame) return;
             if (_settings.IsOpen || _settings.ClosedFrame == Time.frameCount) return; // the settings close themselves
+            if (_handbook.IsOpen || _handbook.ClosedFrame == Time.frameCount) return;
             if (_mainPage.activeSelf) ExitToLobby();
             else ShowMain();
         }
 
         void ShowMain() => ShowPage(_mainPage);
-        void ShowHowTo() => ShowPage(_howToPage);
 
         void ShowLevels() => ShowPage(_levelsPage);
 
@@ -134,7 +112,6 @@ namespace GC26.Towerdefence
         {
             _mainPage.SetActive(page == _mainPage);
             _levelsPage.SetActive(page == _levelsPage);
-            _howToPage.SetActive(page == _howToPage);
         }
 
         /// <summary>Back to the GC26 menu; the score is the number of levels won.</summary>
@@ -190,7 +167,6 @@ namespace GC26.Towerdefence
             var safe = SafeAreaFitter.Create(dim);
             BuildMainPage(safe);
             BuildLevelsPage(safe);
-            BuildHowToPage(safe);
 
             var version = Label("Version", safe, 32f, new Color(1f, 1f, 1f, 0.45f));
             version.text = "v" + TowerdefenceGame.Version;
@@ -222,7 +198,7 @@ namespace GC26.Towerdefence
             Row((RectTransform)settings.transform, ref y, 110f);
             CenterLabel(settings.transform, "Settings");
             y += 24f;
-            var howTo = NewButton("HowTo", page, Grey, ShowHowTo);
+            var howTo = NewButton("HowTo", page, Grey, () => _handbook.Open());
             Row((RectTransform)howTo.transform, ref y, 110f);
             CenterLabel(howTo.transform, "How to play");
 
@@ -267,57 +243,6 @@ namespace GC26.Towerdefence
             CenterLabel(back.transform, "Back");
 
             page.sizeDelta = new Vector2(page.sizeDelta.x, y);
-        }
-
-        void BuildHowToPage(Transform parent)
-        {
-            var page = NewRect("HowTo", parent);
-            page.anchorMin = new Vector2(0.5f, 0f);
-            page.anchorMax = new Vector2(0.5f, 1f);
-            page.sizeDelta = new Vector2(980f, -80f); // full height minus 40 px top and bottom
-            page.gameObject.AddComponent<Image>().color = new Color(0.12f, 0.14f, 0.12f, 0.97f);
-            _howToPage = page.gameObject;
-
-            var title = Label("Title", page, 72f, Gold);
-            title.text = "How to play";
-            title.fontStyle = FontStyles.Bold;
-            Place(title.rectTransform, new Vector2(0f, 1f), Vector2.one, new Vector2(0f, -120f), new Vector2(0f, -20f));
-
-            // Scrollable text: drag with a finger or the mouse wheel.
-            // With the drawings the back arrow sits left of the title and the text gets the bottom too.
-            bool arrow = SettingsView.BackArrow(page, _sheet, backArrowScale, -70f, ShowMain) != null;
-            var viewport = NewRect("Viewport", page);
-            Place(viewport, Vector2.zero, Vector2.one, new Vector2(40f, arrow ? 40f : 160f), new Vector2(-40f, -130f));
-            viewport.gameObject.AddComponent<RectMask2D>();
-            viewport.gameObject.AddComponent<Image>().color = new Color(0f, 0f, 0f, 0.01f); // catches drags
-
-            var text = Label("Text", viewport, 40f, Color.white);
-            text.text = HowToText;
-            text.alignment = TextAlignmentOptions.TopLeft;
-            text.textWrappingMode = TextWrappingModes.Normal;
-            var content = text.rectTransform;
-            content.anchorMin = new Vector2(0f, 1f);
-            content.anchorMax = new Vector2(1f, 1f);
-            content.pivot = new Vector2(0.5f, 1f);
-            content.offsetMin = content.offsetMax = Vector2.zero;
-            text.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
-
-            var scroll = viewport.gameObject.AddComponent<ScrollRect>();
-            scroll.content = content;
-            scroll.viewport = viewport;
-            scroll.horizontal = false;
-            scroll.movementType = ScrollRect.MovementType.Clamped;
-            scroll.scrollSensitivity = 40f;
-
-            if (!arrow)
-            {
-                var back = NewButton("Back", page, Green, ShowMain);
-                var rect = (RectTransform)back.transform;
-                rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0f);
-                rect.anchoredPosition = new Vector2(0f, 30f);
-                rect.sizeDelta = new Vector2(520f, 110f);
-                CenterLabel(back.transform, "Back");
-            }
         }
 
         // ---------- small builders ----------

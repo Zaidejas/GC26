@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: Frost
   m_EditorClassIdentifier: 
   displayName: Frost
+  about: 'Makes enemies slow for a short time. Put it next to strong towers.'
   letter: F
   cost: 125
   damage: 4
@@ -38,4 +39,12 @@ MonoBehaviour:
   baseShotFps: 15
   shotOrigin: {x: 0, y: 1.003}
   weaponSheets: []
+  shotSheet: {fileID: 2800000, guid: 39311c21d0d748ea9f29ccdee36b6ec7, type: 3}
+  shotFrameSize: 16
+  shotCenter: {x: 8, y: 8}
+  shotFlightFrames: 4
+  shotFlightFps: 12
+  shotLoops: 1
+  shotHitFrames: 3
+  shotHitFps: 8
   tapTop: 1.3

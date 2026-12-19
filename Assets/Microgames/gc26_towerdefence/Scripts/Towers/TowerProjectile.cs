@@ -17,6 +17,7 @@ namespace GC26.Towerdefence
         // road and empty slots, and trees, lanterns, towers, the castle and enemies (3 and more) cover it.
         const int GroundOrder = 1;
         const float GroundNearer = 0.5f;
+        const int HitOrder = 31; // over the enemy and the projectiles
 
         TowerData _data;
         float _damage;
@@ -91,7 +92,10 @@ namespace GC26.Towerdefence
         void ShowFlight()
         {
             if (_drawn == null) return;
-            int frame = Mathf.Min(Mathf.FloorToInt(_age * _data.shotFlightFps), _data.shotFlightFrames - 1);
+            int frame = Mathf.FloorToInt(_age * _data.shotFlightFps);
+            frame = _data.shotLoops ? frame % _data.shotFlightFrames : Mathf.Min(frame, _data.shotFlightFrames - 1);
+            if (_data.shotTurns)
+                transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(_heading.y, _heading.x) * Mathf.Rad2Deg - 90f);
             _renderer.sprite = _drawn[_data.shotChargeFrames + frame];
         }
 
@@ -132,6 +136,9 @@ namespace GC26.Towerdefence
             {
                 var drawn = _data.ShotFrames(_art);
                 int first = _data.shotChargeFrames + _data.shotFlightFrames;
+                int smoke = first + _data.shotHitFrames;
+                if (drawn != null && _data.shotSmokeFrames > 0)
+                    _art.PlaySmoke(drawn, smoke, _data.shotSmokeFrames, _aim + Vector3.back * GroundNearer, _splash, _effects);
                 if (drawn != null && _data.shotHitFrames > 0 && first + _data.shotHitFrames <= drawn.Length)
                     _art.PlayOnce(drawn, first, _data.shotHitFrames, _data.shotHitFps, _aim + Vector3.back * GroundNearer,
                         _splash, false, GroundOrder, _effects);
@@ -154,6 +161,10 @@ namespace GC26.Towerdefence
                         e.TakeDamage(_damage, _data.ignoresArmor);
                 return;
             }
+
+            int hit = _data.shotChargeFrames + _data.shotFlightFrames;
+            if (_drawn != null && _data.shotHitFrames > 0 && hit + _data.shotHitFrames <= _drawn.Length)
+                _art.PlayOnce(_drawn, hit, _data.shotHitFrames, _data.shotHitFps, _aim, 1f, false, HitOrder, _effects);
 
             if (!TargetValid) return;
             _target.TakeDamage(_damage, _data.ignoresArmor);

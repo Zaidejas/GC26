@@ -174,13 +174,22 @@ namespace GC26.Towerdefence
             image.raycastTarget = false;
         }
 
-        /// <summary>A square frame of a one-row sheet; null without the sheet or the frame.</summary>
+        /// <summary>A tower's button in the build menu and the emblem over it; also for How to play.</summary>
+        public (Sprite plate, Sprite emblem) TowerIcon(TowerData tower) =>
+            (Cut(menuSheet, 32, tower.menuFrame), Cut(emblemSheet, 16, tower.menuEmblem));
+
+        /// <summary>The picture of a card without a tower.</summary>
+        public Sprite Icon(PerkData perk) => Cut(perk.icon, perk.iconFrameSize, perk.iconFrame);
+
+        /// <summary>A square frame of a sheet, left to right and top to bottom; null without the sheet or the frame.</summary>
         Sprite Cut(Texture2D sheet, int size, int frame)
         {
-            if (sheet == null || frame < 0 || (frame + 1) * size > sheet.width) return null;
+            if (sheet == null || frame < 0) return null;
+            int columns = Mathf.Max(1, sheet.width / size), row = frame / columns;
+            if ((row + 1) * size > sheet.height) return null;
             var key = (sheet, size, frame);
             if (!_sprites.TryGetValue(key, out var sprite))
-                _sprites[key] = sprite = Sprite.Create(sheet, new Rect(frame * size, sheet.height - size, size, size),
+                _sprites[key] = sprite = Sprite.Create(sheet, new Rect(frame % columns * size, sheet.height - (row + 1) * size, size, size),
                     new Vector2(0.5f, 0.5f), size, 0, SpriteMeshType.FullRect);
             return sprite;
         }
@@ -194,6 +203,7 @@ namespace GC26.Towerdefence
             label.color = color;
             label.textWrappingMode = TextWrappingModes.NoWrap;
             label.raycastTarget = false;
+            PixelLabel.Attach(label); // numbers in the drawn digits
             return label;
         }
 

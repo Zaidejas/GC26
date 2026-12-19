@@ -10,6 +10,7 @@ namespace GC26.Towerdefence
     /// Introduces every enemy once: before the first wave that brings it, a card with its walking picture, its name
     /// and what is special about it (EnemyData.introText). The next wave waits until the card is closed. Which
     /// enemies the player has met is saved, so a card does not come back after a restart. Not in the tutorial.
+    /// The mine gets such a card too, in the first build phase with an open tunnel it can be put in.
     /// The same kind of screen as PerkChoiceView, under the HUD.
     /// </summary>
     public class EnemyIntroView : MonoBehaviour
@@ -39,6 +40,8 @@ namespace GC26.Towerdefence
         int _checkedWave = -1; // LevelFlow.CurrentWave for which the next wave was already looked through
         float _wait;
         EnemyData _shown;
+        MineData _shownMine;
+        BuildManager _build;
         Sprite[] _frames;
         float _age;
 
@@ -78,7 +81,7 @@ namespace GC26.Towerdefence
                 if (level.Introducing) Forget();
                 return;
             }
-            if (_shown != null)
+            if (_shown != null || _shownMine != null)
             {
                 Animate();
                 return;
@@ -90,9 +93,17 @@ namespace GC26.Towerdefence
                 _checkedWave = level.CurrentWave;
                 FindNew();
             }
-            if (_queue.Count == 0 || Time.timeScale == 0f) return;
+            if (_queue.Count == 0 && !MineIsNew) return;
+            if (!level.Introducing) // a tunnel opened while the enemies of the next wave are known already
+            {
+                level.Introducing = true;
+                _wait = delay;
+            }
+            if (Time.timeScale == 0f) return;
             _wait -= Time.deltaTime;
-            if (_wait <= 0f) Show(_queue.Dequeue());
+            if (_wait > 0f) return;
+            if (_queue.Count > 0) Show(_queue.Dequeue());
+            else Show(_build.Mine);
         }
 
         void FindNew()
@@ -107,6 +118,22 @@ namespace GC26.Towerdefence
             level.Introducing = _queue.Count > 0;
             _wait = delay;
         }
+
+        static string MineKey => MicrogameSave.Key(TowerdefenceGame.Id, "met_mine");
+
+        /// <summary>There is a place for a mine, and the player has not read about it yet.</summary>
+        bool MineIsNew
+        {
+            get
+            {
+                if (_build == null) _build = FindAnyObjectByType<BuildManager>();
+                return _build != null && _build.Mine != null && _build.HasFreeMineSpot && PlayerPrefs.GetInt(MineKey, 0) == 0;
+            }
+        }
+
+        /// <summary>The player has seen the card of this enemy (`smashes`: the boss's card about breaking towers).</summary>
+        public static bool WasMet(EnemyData enemy, bool smashes = false) =>
+            PlayerPrefs.GetInt(Key(enemy, true), 0) == 1 || (!smashes && PlayerPrefs.GetInt(Key(enemy, false), 0) == 1);
 
         /// <summary>The boss who breaks towers is introduced again on the first level where he does it.</summary>
         bool Smashes(EnemyData enemy) => enemy.smashEvery > 0f && level.Data.bossSmashes;
@@ -131,6 +158,7 @@ namespace GC26.Towerdefence
                     }
                 }
             }
+            PlayerPrefs.DeleteKey(MineKey);
             PlayerPrefs.Save();
         }
 
@@ -148,7 +176,25 @@ namespace GC26.Towerdefence
                 ? art.Frames(enemy.sheet, enemy.frameSize, enemy.frameSize, new Vector2(0.5f, 0.5f), enemy.frameSize) : null;
             _picture.sprite = _frames != null ? _frames[0] : art.Circle;
             _picture.color = _frames != null ? Color.white : enemy.color;
+            Appear();
+        }
 
+        void Show(MineData mine)
+        {
+            _shownMine = mine;
+            _title.text = "New weapon";
+            _title.color = Color.white;
+            _name.text = mine.displayName;
+            _name.color = NameColor;
+            _text.text = mine.about;
+            _frames = MineUnit.Frames(mine, art);
+            _picture.sprite = _frames != null ? _frames[0] : art.Circle;
+            _picture.color = _frames != null ? Color.white : mine.color;
+            Appear();
+        }
+
+        void Appear()
+        {
             _screen.SetActive(true);
             _age = 0f;
             Animate();
@@ -157,8 +203,8 @@ namespace GC26.Towerdefence
         /// <summary>The button: the card will not come again; the next one, or the game goes on.</summary>
         void Next()
         {
-            if (_shown == null) return;
-            PlayerPrefs.SetInt(Key(_shown, Smashes(_shown)), 1);
+            if (_shown == null && _shownMine == null) return;
+            PlayerPrefs.SetInt(_shownMine != null ? MineKey : Key(_shown, Smashes(_shown)), 1);
             PlayerPrefs.Save();
             Hide();
             _wait = 0f;
@@ -168,6 +214,7 @@ namespace GC26.Towerdefence
         void Hide()
         {
             _shown = null;
+            _shownMine = null;
             if (_screen != null) _screen.SetActive(false);
         }
 
@@ -185,7 +232,10 @@ namespace GC26.Towerdefence
             _group.interactable = _age >= SafeSeconds && Time.timeScale > 0f;
 
             if (_frames == null) return;
-            int frame = Mathf.FloorToInt(_age * _shown.framesPerSecond) % Mathf.Max(1, _shown.moveFrames);
+            int frame = _shownMine != null
+                // Waits a second, then heats up.
+                ? Mathf.Max(0, Mathf.FloorToInt((_age % (1f + _frames.Length / _shownMine.fuseFps) - 1f) * _shownMine.fuseFps))
+                : Mathf.FloorToInt(_age * _shown.framesPerSecond) % Mathf.Max(1, _shown.moveFrames);
             if (frame < _frames.Length) _picture.sprite = _frames[frame];
         }
 
@@ -264,6 +314,7 @@ namespace GC26.Towerdefence
             label.color = color;
             label.textWrappingMode = TextWrappingModes.NoWrap;
             label.raycastTarget = false;
+            PixelLabel.Attach(label); // numbers in the drawn digits
             Place(label.rectTransform, new Vector2(0f, 1f), Vector2.one, new Vector2(40f, -top - height), new Vector2(-40f, -top));
             return label;
         }

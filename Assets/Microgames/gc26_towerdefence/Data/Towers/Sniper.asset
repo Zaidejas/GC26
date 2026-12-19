@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: Sniper
   m_EditorClassIdentifier: 
   displayName: Sniper
+  about: 'Shoots very far, and armor does not stop it. Shoots Drillers first.'
   huntsDrillers: 1
   letter: S
   cost: 250

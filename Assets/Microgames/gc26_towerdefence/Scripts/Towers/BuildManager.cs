@@ -36,6 +36,11 @@ namespace GC26.Towerdefence
 
         [Tooltip("What can be put on a slot a tunnel went through. Empty = nothing.")]
         [SerializeField] MineData mine;
+        public MineData Mine => mine;
+
+        /// <summary>For How to play: an empty slot, and its color once the boss broke it.</summary>
+        public Sprite SlotPicture => slotLooks != null && slotLooks.Length > 0 ? slotLooks[0].normal : null;
+        public static readonly Color WreckTint = new(0.4f, 0.37f, 0.35f);
 
         [Header("Empty tap (optional)")]
         [Tooltip("Shown where the player taps and nothing is there (or taps away an open menu), so it is clear " +
@@ -345,7 +350,7 @@ namespace GC26.Towerdefence
             view.gameObject.SetActive(wreck != null);
             if (wreck != null)
             {
-                view.color = new Color(0.4f, 0.37f, 0.35f);
+                view.color = WreckTint;
                 art.NewShape("Wreck", wreck, view.transform, SlotPosition(slot) + Vector3.back * 0.05f, 1f, Color.white, 1);
             }
             return refund;

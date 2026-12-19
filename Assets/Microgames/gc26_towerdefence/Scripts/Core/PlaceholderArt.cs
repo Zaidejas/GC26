@@ -117,7 +117,7 @@ namespace GC26.Towerdefence
 
         /// <summary>Plays frames[start .. start+count) once at a position (death animations), pooled.</summary>
         public void PlayOnce(Sprite[] frames, int start, int count, float fps, Vector3 position, float scale,
-            bool flipX, int order, Transform parent)
+            bool flipX, int order, Transform parent, float delay = 0f)
         {
             if (frames == null || start < 0 || start + count > frames.Length) return;
             const string key = "anim-once";
@@ -132,7 +132,26 @@ namespace GC26.Towerdefence
             sr.color = Color.white;
             var anim = go.GetComponent<SpriteAnimationOnce>();
             if (anim == null) anim = go.AddComponent<SpriteAnimationOnce>();
-            anim.Play(frames, start, count, fps, pool, key);
+            anim.Play(frames, start, count, fps, pool, key, delay);
+        }
+
+        const int SmokeOrder = 25; // in the air: over every enemy (flying ones 20), under the projectiles
+        const float SmokeFps = 8f, SmokeStart = 0.15f, SmokeStep = 0.06f;
+
+        /// <summary>
+        /// Smoke after an explosion: puffs stacked into a column, one after another, each rising and fading by its own
+        /// frames. The later ones start lower and in front. `size` 1 = the Cannon's explosion; small ones get one puff.
+        /// </summary>
+        public void PlaySmoke(Sprite[] frames, int start, int count, Vector3 at, float size, Transform parent)
+        {
+            int puffs = size < 1f ? 1 : Mathf.RoundToInt(8f * size);
+            for (int i = 0; i < puffs; i++)
+            {
+                float high = puffs > 1 ? Mathf.Lerp(0.8f, 0.38f, i / (puffs - 1f)) : 0.4f;
+                var offset = new Vector3(Random.Range(-0.2f, 0.2f) * size, high * size, -0.1f - i * 0.01f);
+                PlayOnce(frames, start, count, SmokeFps * Random.Range(0.85f, 1.15f), at + offset, 1f, Random.value < 0.5f,
+                    SmokeOrder, parent, SmokeStart + i * SmokeStep);
+            }
         }
 
         /// <summary>A plain colored sprite object, e.g. a slot, a projectile or a flash.</summary>

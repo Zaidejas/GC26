@@ -98,7 +98,10 @@ Enemy HP is multiplied by **1 + 0.08 × (wave number − 1)** to scale difficult
 Every 12 s the Warlord picks the nearest tower within 1.5 tiles (right beside his road); empty slots are safe. He **stands still** for 3 s while the danger sign blinks over it, then the slot is ruined until the end of the level (no towers, no mines) and its tower sold for 50%. At most 2 towers; killing him in time saves the slot.
 
 ### 6.3 Enemy cards
-Before the first wave with a new enemy a card shows its moving picture, its name and what is special about it; the wave waits for OK. Each card is shown once (saved). The boss has a red card, and one more on the level where he breaks towers. Not in the tutorial.
+Before the first wave with a new enemy a card shows its moving picture, its name and what is special about it; the wave waits for OK. Each card is shown once (saved). The boss has a red card, and one more on the level where he breaks towers. The Mine gets such a card when the first tunnel is open. Not in the tutorial.
+
+### 6.4 How to play
+Pictures instead of a long text: four sections (Towers, Enemies, Bonuses, Map), a grid of pictures and a card about the picked one with its animation, a few numbers or bars from the game data, and one or two sentences. Enemies the player has not met are dark, "???". Opens from the main menu and from the pause menu (Help).
 
 ## 7. Economy
 - **Starting gold:** 250 (enough for 2 towers)
@@ -229,7 +232,10 @@ Endless mode, hero units, global upgrade tree, multiplayer, in-app purchases, le
 Каждые 12 с военачальник выбирает ближайшую башню не дальше 1,5 клетки (прямо у его дороги); пустые места он не трогает. 3 с он **стоит на месте**, а над этим местом мигает знак опасности, потом оно разрушается, а башня продаётся за 50%. До конца уровня там нельзя построить ничего, даже мину. Не больше 2 башен; если убить его вовремя, место уцелеет.
 
 ### 6.3 Карточки врагов
-Перед первой волной с новым врагом карточка показывает его движущуюся картинку, имя и чем он особенный; волна ждёт нажатия OK. Каждая карточка показывается один раз (сохраняется). У босса карточка красная, и ещё одна на уровне, где он ломает башни. В обучении их нет.
+Перед первой волной с новым врагом карточка показывает его движущуюся картинку, имя и чем он особенный; волна ждёт нажатия OK. Каждая карточка показывается один раз (сохраняется). У босса карточка красная, и ещё одна на уровне, где он ломает башни. Такая же карточка есть у мины, когда открыт первый туннель. В обучении их нет.
+
+### 6.4 «Как играть»
+Картинки вместо длинного текста: четыре раздела (башни, враги, бонусы, карта), сетка картинок и карточка выбранного с анимацией, несколькими цифрами или полосками из данных игры и одной-двумя фразами. Враги, которых игрок ещё не встретил, тёмные, «???». Открывается из главного меню и из паузы (Help).
 
 ## 7. Экономика
 - **Стартовое золото:** 250 (хватает на 2 башни)

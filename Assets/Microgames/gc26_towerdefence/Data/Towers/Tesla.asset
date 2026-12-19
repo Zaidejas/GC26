@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: Tesla
   m_EditorClassIdentifier: 
   displayName: Tesla
+  about: 'Its lightning jumps to more enemies.'
   letter: T
   cost: 200
   damage: 15

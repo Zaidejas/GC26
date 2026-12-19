@@ -1,7 +1,8 @@
 """Builds ../32px/Shot_Cannon.png from Shot_Cannon.piskel (15 frames of 64x64, the centre is pixel 31,31).
 8 frames per row: 0-3 the shell gathers inside the gun; 4-9 it leaves and grows in flight (4, narrow enough for the
 gap between the rails, and 6 are made here, the others are drawn frames 5, 7, 8, 9); 10-15 the explosion (its outer
-ring reaches 1 tile, the splash radius); 16-17 made here: the last drawn frame falls apart into dots.
+ring reaches 1 tile, the splash radius); 16-17 made here: the last drawn frame falls apart into dots;
+18-22 one puff of smoke, Smoke.piskel (32x32, its last frame is empty) in the middle of the frame.
 Usage: python build_shot_cannon.py   (standard library only)
 """
 import json, os, sys
@@ -35,6 +36,10 @@ frames[4:9] = [narrow, frames[4], middle, frames[6], frames[7], frames[8]]
 last = frames[-1]
 frames.append([[last[y][x] if (x + y) % 2 == 0 else NONE for x in range(S)] for y in range(S)])
 frames.append([[last[y][x] if (x + y) % 2 == 0 and (x // 2 + y) % 3 == 0 else NONE for x in range(S)] for y in range(S)])
+doc = json.load(open(os.path.join(here, "Smoke.piskel"), encoding="utf-8"))["piskel"]
+smoke = p.layer_frames(json.loads(doc["layers"][0]), 32, 32)
+for i in range(5):
+    frames.append([[tuple(smoke[i][y - 16][x - 16]) if 16 <= x < 48 and 16 <= y < 48 else NONE for x in range(S)] for y in range(S)])
 while len(frames) % COLUMNS: frames.append([[NONE] * S for _ in range(S)])
 rows = [sum((f[y] for f in frames[r:r + COLUMNS]), []) for r in range(0, len(frames), COLUMNS) for y in range(S)]
 p.write_png(os.path.join(here, "..", "32px", "Shot_Cannon.png"), S * COLUMNS, len(rows), rows)

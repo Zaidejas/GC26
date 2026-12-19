@@ -33,6 +33,8 @@ namespace GC26.Towerdefence
         public string displayName = "Archer";
         [Tooltip("Letter drawn on the placeholder tower.")]
         public string letter = "A";
+        [Tooltip("One or two short sentences for How to play (HandbookView).")]
+        [TextArea] public string about;
 
         [Header("Stats")]
         [Min(0)] public int cost = 100;
@@ -129,11 +131,18 @@ namespace GC26.Towerdefence
         [Tooltip("Played once from the moment the shot leaves (the shell grows on its way); the last one stays until the hit.")]
         [Min(1)] public int shotFlightFrames = 1;
         [Min(1f)] public float shotFlightFps = 12f;
-        [Tooltip("The explosion, drawn for a splash radius of 1 tile; it is scaled to splashRadius. 0 = none.")]
+        [Tooltip("The flight frames go round and round instead of staying on the last one.")]
+        public bool shotLoops;
+        [Tooltip("Drawn pointing up; turned the way it flies (arrow).")]
+        public bool shotTurns;
+        [Tooltip("The explosion, drawn for a splash radius of 1 tile; it is scaled to splashRadius. Without a splash: " +
+                 "the hit on the enemy, as drawn. 0 = none.")]
         [Min(0)] public int shotHitFrames;
         [Min(1f)] public float shotHitFps = 12f;
+        [Tooltip("One puff of smoke, after the explosion frames; several are stacked over every explosion. 0 = none.")]
+        [Min(0)] public int shotSmokeFrames;
 
-        [Header("Instant shot sprites (optional; Hitscan only, replace the flashing line)")]
+        [Header("Instant shot sprites (optional; Hitscan and Chain, replace the flashing line)")]
         [Tooltip("Square frames side by side, at pixelsPerTile, drawn pointing up: the bullet, then the trail (trailFrames, " +
                  "repeats along the way; the later ones are it falling apart), then the mark on the target (markFrames).")]
         public Texture2D trailSheet;
@@ -145,6 +154,8 @@ namespace GC26.Towerdefence
         [Tooltip("Stays on the enemy the tower has picked: plays up to the last frame but one when the target changes, " +
                  "and blinks between the last two while the tower charges. 0 = no mark.")]
         [Min(0)] public int markFrames;
+        [Tooltip("The spark on every enemy hit, after the mark's frames, at trailFps. 0 = none.")]
+        [Min(0)] public int trailHitFrames;
 
         [Header("Screen kick")]
         [Tooltip("Splash only: the explosion pushes the picture by this many tiles, the way the shell was flying " +

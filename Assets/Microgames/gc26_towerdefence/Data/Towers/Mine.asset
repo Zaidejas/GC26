@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: Mine
   m_EditorClassIdentifier:
   displayName: Mine
+  about: 'Tap the orange ring in a tunnel to put it there. It blows up under an enemy and burns everyone near. Works once!'
   cost: 60
   armSeconds: 1.5
   triggerDistance: 0.35

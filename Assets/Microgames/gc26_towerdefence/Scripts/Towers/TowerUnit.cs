@@ -408,13 +408,24 @@ namespace GC26.Towerdefence
                     var from = origin;
                     foreach (var e in hit)
                     {
-                        _art.FlashLightning(from, e.transform.position, new Color(1f, 0.95f, 0.46f), 0.06f, 0.14f, _effects);
+                        if (Data.trailSheet != null) ShowBolt(from, e.transform.position);
+                        else _art.FlashLightning(from, e.transform.position, new Color(1f, 0.95f, 0.46f), 0.06f, 0.14f, _effects);
                         from = e.transform.position;
                     }
                     foreach (var e in hit)
                         e.TakeDamage(Damage, Data.ignoresArmor);
                     break;
             }
+        }
+
+        /// <summary>The drawn lightning of one jump and the spark where it lands.</summary>
+        void ShowBolt(Vector3 from, Vector3 to)
+        {
+            ShotTrail.Show(Data, from, to, _art, _effects, _pool);
+            int spark = 1 + Data.trailFrames + Data.markFrames;
+            var frames = Data.TrailFrames(_art);
+            if (Data.trailHitFrames > 0 && spark + Data.trailHitFrames <= frames.Length)
+                _art.PlayOnce(frames, spark, Data.trailHitFrames, Data.trailFps, to, 1f, Random.value < 0.5f, 31, _effects);
         }
 
         /// <summary>The target, then each time the nearest not-yet-hit enemy within the jump range.</summary>

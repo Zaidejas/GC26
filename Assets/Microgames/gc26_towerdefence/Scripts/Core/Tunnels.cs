@@ -32,6 +32,8 @@ namespace GC26.Towerdefence
         [SerializeField] Texture2D burstSheet;
         [SerializeField] Vector2Int burstFrames = new(10, 8);
         [SerializeField, Min(1f)] float burstFps = 14f;
+        [Tooltip("The puff of smoke right after the explosion's frames. 0 = none.")]
+        [SerializeField, Min(0)] int smokeFrames = 5;
 
         [Header("Tuning")]
         [Tooltip("Share of the digging time in which the cracks grow; the flowers open in the rest.")]
@@ -112,8 +114,10 @@ namespace GC26.Towerdefence
         {
             if (burstSheet == null) return;
             at.z = path.transform.position.z - 0.5f;
-            art.PlayOnce(art.Frames(burstSheet, 64, 64, new Vector2(0.5f, 0.5f), Pixels), burstFrames.x, burstFrames.y,
-                burstFps * Random.Range(0.8f, 1.3f), at, size, Random.value < 0.5f, GroundOrder, transform);
+            var frames = art.Frames(burstSheet, 64, 64, new Vector2(0.5f, 0.5f), Pixels);
+            art.PlayOnce(frames, burstFrames.x, burstFrames.y, burstFps * Random.Range(0.8f, 1.3f), at, size,
+                Random.value < 0.5f, GroundOrder, transform);
+            if (smokeFrames > 0) art.PlaySmoke(frames, burstFrames.x + burstFrames.y, smokeFrames, at, size, transform);
         }
 
         /// <summary>Ruins a slot and shows the crystals paid back for its tower. `wreck` leaves the broken slot to be seen.</summary>
@@ -123,6 +127,13 @@ namespace GC26.Towerdefence
             int refund = build.RuinSlot(slot, wreck ? WreckSprite : null);
             if (refund > 0 && feel != null) feel.ShowGold(refund, build.SlotPosition(slot) + Vector3.up * 0.5f);
         }
+
+        /// <summary>For How to play: a tile of an open tunnel, the cracks of a broken slot, the danger sign.</summary>
+        public Sprite TunnelPicture => tunnelSheet != null
+            ? art.Frames(tunnelSheet, Pixels, Pixels, new Vector2(0.5f, 0.5f), Pixels)[OpenFrame] : null;
+        public Sprite WreckPicture => WreckSprite;
+        public Sprite[] SignFrames => signSheet != null
+            ? art.Frames(signSheet, Pixels, Pixels, new Vector2(0.5f, 0.5f), Pixels) : null;
 
         Sprite WreckSprite => tunnelSheet != null
             ? art.Frames(tunnelSheet, Pixels, Pixels, new Vector2(0.5f, 0.5f), Pixels)[CrackFrames - 1] : art.Circle;

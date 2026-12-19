@@ -10,6 +10,8 @@ namespace GC26.Towerdefence
     public class MineData : ScriptableObject
     {
         public string displayName = "Mine";
+        [Tooltip("For How to play, and on the card shown once when the first tunnel is open.")]
+        [TextArea] public string about;
         [Min(0)] public int cost = 60;
         [Tooltip("Seconds before it can go off, so it is a trap and not a bomb thrown under their feet.")]
         [Min(0f)] public float armSeconds = 1.5f;

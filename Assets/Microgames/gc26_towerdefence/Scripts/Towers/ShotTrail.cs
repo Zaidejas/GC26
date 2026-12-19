@@ -3,7 +3,7 @@ using UnityEngine;
 namespace GC26.Towerdefence
 {
     /// <summary>
-    /// The drawn shot of a tower that hits instantly (Sniper): the bullet rushes from the muzzle to the target with
+    /// The drawn shot of a tower that hits instantly (Sniper; every jump of Tesla's lightning, without a bullet): the bullet rushes from the muzzle to the target with
     /// its trail behind it, then the trail falls apart where it is. Only a picture, the damage is done by TowerUnit.
     /// </summary>
     public class ShotTrail : MonoBehaviour

@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: Archer
   m_EditorClassIdentifier: 
   displayName: Archer
+  about: 'Cheap and quick to build. A good first tower.'
   letter: A
   cost: 100
   damage: 10
@@ -42,4 +43,11 @@ MonoBehaviour:
   weaponFineTurn: 1
   weaponStraightDegrees: 0
   weaponPlate: {fileID: 2800000, guid: aa768dae3eac4b7098d42d018de7bffa, type: 3}
+  shotSheet: {fileID: 2800000, guid: 3b2aa7d86ff04132bd8c78aa31facd32, type: 3}
+  shotFrameSize: 16
+  shotCenter: {x: 7.5, y: 7.5}
+  shotFlightFrames: 1
+  shotTurns: 1
+  shotHitFrames: 0
+  weaponMuzzle: 0.3
   tapTop: 1.15
