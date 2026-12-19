@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: Brute
   m_EditorClassIdentifier: 
   displayName: Brute
+  introText: 'A lot of health, and its armor blocks 30% of damage. It takes 2 lives.'
   maxHp: 250
   speed: 0.6
   armor: 0.3

@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4fc24c98cdc94421a9c1eaf46b54f9a5, type: 3}
+  m_Name: DigSlow
+  m_EditorClassIdentifier: 
+  title: Hard ground
+  text: 'Drillers dig 40% slower'
+  tower: {fileID: 0}
+  effect: 10
+  amount: 0.4
+  strongHp: 100
+  icon: {fileID: 2800000, guid: 89e47bb2ab4e4bd0a0a0e1d8a3264359, type: 3}
+  iconFrameSize: 32
+  iconFrame: 0

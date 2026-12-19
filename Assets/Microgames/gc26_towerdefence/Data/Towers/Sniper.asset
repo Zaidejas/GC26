@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: Sniper
   m_EditorClassIdentifier: 
   displayName: Sniper
+  huntsDrillers: 1
   letter: S
   cost: 250
   damage: 60

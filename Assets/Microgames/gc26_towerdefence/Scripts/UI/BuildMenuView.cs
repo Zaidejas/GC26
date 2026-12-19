@@ -18,6 +18,8 @@ namespace GC26.Towerdefence
         public int Frame = -1;
         /// <summary>Emblem frame drawn over the button instead of the label (price below the button); -1 = none.</summary>
         public int Emblem = -1;
+        /// <summary>A drawing of its own instead of a frame of the menu sheet (the mine); the price goes below it.</summary>
+        public Sprite Picture;
         /// <summary>Button is greyed out while this returns false (e.g. not enough gold).</summary>
         public Func<bool> CanUse = () => true;
         public Action Use;
@@ -86,6 +88,7 @@ namespace GC26.Towerdefence
         public int TargetFrame => targetFrame;
 
         const float ButtonSize = 170f; // the plain round buttons
+        const int PictureScale = 10; // canvas units per pixel of RadialItem.Picture
 
         Sprite[] _menuFrames;
         Image _slotRing;
@@ -219,7 +222,7 @@ namespace GC26.Towerdefence
 
                 var image = rect.gameObject.AddComponent<Image>();
                 bool action = item.Frame == sellFrame || item.Frame == upgradeFrame || item.Frame == targetFrame;
-                var drawn = MenuFrame(item.Frame);
+                var drawn = item.Picture != null ? item.Picture : MenuFrame(item.Frame);
                 // A tower with its grey look in the tower sheet: colored button + white emblem while affordable,
                 // grey plate + grey icon when not; the price on a plate below.
                 Sprite greyIcon = !action && drawn != null ? Frame(_towerFrames, item.Emblem) : null;
@@ -231,7 +234,7 @@ namespace GC26.Towerdefence
                 int scale = action ? actionPixelScale : towerPixelScale;
                 if (drawn != null)
                 {
-                    float size = menuFrameSize * scale;
+                    float size = item.Picture != null ? item.Picture.rect.width * PictureScale : menuFrameSize * scale;
                     rect.sizeDelta = new Vector2(size, size);
                 }
                 var button = rect.gameObject.AddComponent<Button>();
@@ -279,6 +282,22 @@ namespace GC26.Towerdefence
                             priceLabel.text = text;
                             priceLabel.color = can ? priceColor : shortPriceColor;
                         }
+                    }));
+                    continue;
+                }
+
+                if (item.Picture != null)
+                {
+                    var number = PixelFont.Ready
+                        ? new PixelNumber(rect, _plate, pricePixelScale, -rect.sizeDelta.y / 2f - 8f) : null;
+                    var numberLabel = number == null ? PriceLabel(rect, scale) : null;
+                    _buttons.Add((button, item, can =>
+                    {
+                        string text = item.Sub != null ? item.Sub() : "";
+                        number?.Show(text, can ? priceColor : shortPriceColor);
+                        if (numberLabel == null) return;
+                        numberLabel.text = text;
+                        numberLabel.color = can ? priceColor : shortPriceColor;
                     }));
                     continue;
                 }

@@ -57,6 +57,12 @@ namespace GC26.Towerdefence
             if (cameraFit != null && TowerdefenceSettings.CameraShake) cameraFit.Shake(shakeStrength, shakeSeconds);
         }
 
+        /// <summary>"+25" in the crystals' color (a tower sold by a tunnel).</summary>
+        public void ShowGold(int gold, Vector3 position)
+        {
+            if (TowerdefenceSettings.FloatingNumbers) Float($"+{gold}", GoldColor, position);
+        }
+
         void Float(string text, Color color, Vector3 position)
         {
             FloatingText ft;

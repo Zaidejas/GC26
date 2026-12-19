@@ -23,7 +23,7 @@ namespace GC26.Towerdefence
     /// The spawner calls FinishSpawning when a wave has no more enemies to send;
     /// the wave is cleared once that happened and no registered enemy is left alive.
     /// The main menu picks a level with StartLevel and goes back with CloseLevel.
-    /// The best stars per level are saved in PlayerPrefs under MicrogameSave.Key (rule 4).
+    /// Which levels were won is saved in PlayerPrefs under MicrogameSave.Key (rule 4).
     /// </summary>
     public class LevelFlow : MonoBehaviour
     {
@@ -37,9 +37,6 @@ namespace GC26.Towerdefence
                  "early start; players forgot about that one, so it is part of the base here).")]
         [SerializeField, Min(0)] int waveClearBase = 40;
         [SerializeField, Min(0)] int waveClearPerWave = 5;
-        [Tooltip("Lives left needed for 3 and for 2 stars.")]
-        [SerializeField, Min(0)] int threeStarLives = 18;
-        [SerializeField, Min(0)] int twoStarLives = 10;
 
         /// <summary>Raised when bonus gold is paid: a short reason ("Wave 3 cleared") and the amount.</summary>
         public event Action<string, int> BonusPaid;
@@ -70,10 +67,6 @@ namespace GC26.Towerdefence
 
         public bool IsOver => State == LevelState.Won || State == LevelState.Lost;
 
-        /// <summary>
-        /// Stars for a win (GDD section 3): 3 with 18+ lives left, 2 with 10+, 1 for any win; 0 if not won.
-        /// </summary>
-        public int Stars => State != LevelState.Won ? 0 : Lives >= threeStarLives ? 3 : Lives >= twoStarLives ? 2 : 1;
         /// <summary>Debug: enemies at the castle take no lives.</summary>
         public bool GodMode { get; set; }
 
@@ -85,7 +78,7 @@ namespace GC26.Towerdefence
             {
                 CurrentWave = TotalWaves;
                 SetState(LevelState.Won);
-                SaveBestStars();
+                SaveWon();
             }
             else
             {
@@ -96,21 +89,50 @@ namespace GC26.Towerdefence
             Debug.Log($"[{TowerdefenceGame.Id}] debug: level {(won ? "won" : "lost")}");
         }
 
-        /// <summary>Debug: forgets the saved best stars of these levels.</summary>
-        public static void ResetBestStars(System.Collections.Generic.IEnumerable<LevelData> levels)
+        public bool CanStartWave => State == LevelState.Build && CurrentWave < TotalWaves && !HoldWaves && !Choosing && !Introducing;
+
+        /// <summary>The next wave brings a Driller (EnemyData.digSpeed), for the warning in the HUD.</summary>
+        public bool NextWaveDigs => NextWaveHas(e => e.digSpeed > 0f);
+
+        /// <summary>Some wave that has not started yet brings a Driller.</summary>
+        public bool DiggersAhead
         {
-            foreach (var level in levels)
-                if (level != null) PlayerPrefs.DeleteKey(StarsKey(level));
-            PlayerPrefs.Save();
+            get
+            {
+                for (int i = CurrentWave; i < TotalWaves; i++)
+                    if (WaveHas(i, e => e.digSpeed > 0f)) return true;
+                return false;
+            }
         }
 
-        public bool CanStartWave => State == LevelState.Build && CurrentWave < TotalWaves && !HoldWaves && !Choosing;
+        /// <summary>The next wave brings a boss who breaks slots on this level (BossSmash).</summary>
+        public bool NextWaveSmashes => levelData != null && levelData.bossSmashes && NextWaveHas(e => e.smashEvery > 0f);
+
+        bool NextWaveHas(Predicate<EnemyData> what) => WaveHas(CurrentWave, what);
+
+        bool WaveHas(int index, Predicate<EnemyData> what)
+        {
+            var wave = levelData != null && index < TotalWaves ? levelData.waves[index] : null;
+            if (wave == null || wave.groups == null) return false;
+            foreach (var g in wave.groups)
+                if (g.enemy != null && g.count > 0 && what(g.enemy)) return true;
+            return false;
+        }
+
+        /// <summary>Debug: the next wave is the last one.</summary>
+        public void DebugLastWave()
+        {
+            if (State == LevelState.Build && !Choosing && !Introducing && TotalWaves > 0) CurrentWave = TotalWaves - 1;
+        }
 
         /// <summary>The tutorial keeps the next wave back until the player has been shown the field.</summary>
         public bool HoldWaves { get; set; }
 
         /// <summary>The player has a bonus card to pick first (LevelPerks).</summary>
         public bool Choosing { get; set; }
+
+        /// <summary>A card about a new enemy is coming or open (EnemyIntroView).</summary>
+        public bool Introducing { get; set; }
 
         /// <summary>Gives back lost lives, never more than the level starts with (bonus card).</summary>
         public void RestoreLives(int count)
@@ -159,16 +181,15 @@ namespace GC26.Towerdefence
             LevelClosed?.Invoke();
         }
 
-        /// <summary>Best stars ever earned on this level (0 = never won).</summary>
-        public static int BestStars(LevelData level) =>
-            level == null ? 0 : PlayerPrefs.GetInt(StarsKey(level), 0);
+        /// <summary>This level has been won at least once.</summary>
+        public static bool WasWon(LevelData level) => level != null && PlayerPrefs.GetInt(WonKey(level), 0) == 1;
 
-        static string StarsKey(LevelData level) => MicrogameSave.Key(TowerdefenceGame.Id, "stars_" + level.name);
+        static string WonKey(LevelData level) => MicrogameSave.Key(TowerdefenceGame.Id, "won_" + level.name);
 
-        void SaveBestStars()
+        void SaveWon()
         {
-            if (levelData == null || levelData.isTutorial || Stars <= BestStars(levelData)) return;
-            PlayerPrefs.SetInt(StarsKey(levelData), Stars);
+            if (levelData == null || levelData.isTutorial || WasWon(levelData)) return;
+            PlayerPrefs.SetInt(WonKey(levelData), 1);
             PlayerPrefs.Save();
         }
 
@@ -262,12 +283,13 @@ namespace GC26.Towerdefence
 
             Debug.Log($"[{TowerdefenceGame.Id}] wave {CurrentWave} cleared, lives {Lives}");
             WaveCleared?.Invoke(CurrentWave);
-            PayBonus($"Wave {CurrentWave} cleared", waveClearBase + waveClearPerWave * CurrentWave);
+            PayBonus($"Wave {CurrentWave} cleared",
+                Mathf.CeilToInt((waveClearBase + waveClearPerWave * CurrentWave) * levelData.waveBonusShare));
 
             if (CurrentWave >= TotalWaves)
             {
                 SetState(LevelState.Won);
-                SaveBestStars();
+                SaveWon();
                 Debug.Log($"[{TowerdefenceGame.Id}] WON with {Lives} lives");
             }
             else

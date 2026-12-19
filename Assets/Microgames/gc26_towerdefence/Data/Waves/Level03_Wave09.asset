@@ -14,17 +14,17 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   groups:
   - enemy: {fileID: 11400000, guid: 1659cf84853d41f9b796608e8492a98e, type: 2}
-    count: 10
+    count: 8
     interval: 0.5
     startTime: 0
     hpMultiplier: 1
   - enemy: {fileID: 11400000, guid: f1de29c5b91249b6ba7cebc233371381, type: 2}
-    count: 3
+    count: 2
     interval: 1.6
     startTime: 2
     hpMultiplier: 1
   - enemy: {fileID: 11400000, guid: a9864c8012cc40febc445e19a31ac391, type: 2}
-    count: 4
+    count: 3
     interval: 2
     startTime: 4
     hpMultiplier: 1

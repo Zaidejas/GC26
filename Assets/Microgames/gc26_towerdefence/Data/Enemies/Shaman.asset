@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: Shaman
   m_EditorClassIdentifier: 
   displayName: Shaman
+  introText: 'Heals the enemies around it. Defeat it first!'
   maxHp: 80
   speed: 0.9
   armor: 0

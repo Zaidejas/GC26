@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: Bat
   m_EditorClassIdentifier: 
   displayName: Bat
+  introText: 'Flies straight to the base, not along the road. The Cannon cannot hit it.'
   maxHp: 40
   speed: 1.4
   armor: 0

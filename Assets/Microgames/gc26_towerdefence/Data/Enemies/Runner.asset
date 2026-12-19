@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: Runner
   m_EditorClassIdentifier: 
   displayName: Runner
+  introText: 'Very fast but weak. The Frost tower slows it down.'
   maxHp: 30
   speed: 2.0
   armor: 0

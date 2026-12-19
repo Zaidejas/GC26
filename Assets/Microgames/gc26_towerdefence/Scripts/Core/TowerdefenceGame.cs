@@ -52,7 +52,7 @@ namespace GC26.Towerdefence
                 Begin(score => Debug.Log($"[{Id}] exit, score = {score}"));
         }
 
-        /// <summary>The Lobby buttons: hands the score to the shell, once. Stars are saved when a level is won.</summary>
+        /// <summary>The Lobby buttons: hands the score to the shell, once. Won levels are saved as they are won.</summary>
         public void ExitToMenu(int score)
         {
             var exit = _exit;

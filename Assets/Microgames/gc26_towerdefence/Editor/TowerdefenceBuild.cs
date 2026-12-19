@@ -18,6 +18,7 @@ namespace GC26.Towerdefence.Editor
     public static class TowerdefenceBuild
     {
         const string Scene = "Assets/Microgames/gc26_towerdefence/Scenes/gc26_towerdefence_Main.unity";
+        const string Icon = "Assets/Microgames/gc26_towerdefence/Resources/gc26_towerdefence/gc26_towerdefence_icon.png";
         const string ProductName = "Last Bastion";
         const string FileName = "LastBastion"; // no spaces or Cyrillic (exam rule)
         const string AndroidId = "com.gc26.lastbastion";
@@ -97,10 +98,13 @@ namespace GC26.Towerdefence.Editor
             string oldProduct = PlayerSettings.productName;
             string oldVersion = PlayerSettings.bundleVersion;
             var oldStripping = PlayerSettings.GetManagedStrippingLevel(named);
+            var oldIcons = PlayerSettings.GetIcons(NamedBuildTarget.Unknown, IconKind.Any); // Unknown = the default icon
             try
             {
                 PlayerSettings.productName = ProductName;
                 PlayerSettings.bundleVersion = TowerdefenceGame.Version;
+                var icon = AssetDatabase.LoadAssetAtPath<Texture2D>(Icon);
+                if (icon != null) PlayerSettings.SetIcons(NamedBuildTarget.Unknown, new[] { icon }, IconKind.Any);
                 // Strip unused .NET and engine code: the default keeps everything and the build gets
                 // close to the 100 MB exam limit (most of it is code we never call).
                 PlayerSettings.SetManagedStrippingLevel(named, ManagedStrippingLevel.High);
@@ -140,6 +144,7 @@ namespace GC26.Towerdefence.Editor
             {
                 PlayerSettings.productName = oldProduct;
                 PlayerSettings.bundleVersion = oldVersion;
+                PlayerSettings.SetIcons(NamedBuildTarget.Unknown, oldIcons, IconKind.Any);
                 PlayerSettings.SetManagedStrippingLevel(named, oldStripping);
             }
         }

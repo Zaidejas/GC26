@@ -39,6 +39,8 @@ namespace GC26.Towerdefence
         public float SpeedMultiplier { get; set; } = 1f;
 
         PathLine _line;
+        float _digShift;    // tiles it has moved towards the tunnel it digs
+        int _tunnels;       // the tunnels its road goes through (EnemyPath.GroundVia)
         EnemyPath _path;
         PlaceholderArt _art;
         Sprite[] _frames;   // sprite-sheet frames, null for the placeholder circle
@@ -53,8 +55,10 @@ namespace GC26.Towerdefence
         float _slowUntil;
         float _healGlowUntil;
         float _hitFlashUntil;
+        float _burnUntil, _burnPerSecond;
         SpriteRenderer _body;
         static readonly Color HealGlow = new(0.65f, 1f, 0.7f);
+        static readonly Color BurnGlow = new(1f, 0.5f, 0.1f);
 
         /// <summary>
         /// Slows the enemy by `amount` (0.4 = 40% slower) for `seconds`. A new slow replaces the old one,
@@ -65,6 +69,26 @@ namespace GC26.Towerdefence
             if (!IsAlive) return;
             SpeedMultiplier = 1f - Mathf.Clamp01(amount);
             _slowUntil = Time.time + seconds;
+        }
+
+        /// <summary>Damage over time that armor does not stop (a mine). A new fire replaces the old one.</summary>
+        public void Burn(float perSecond, float seconds)
+        {
+            if (!IsAlive || perSecond <= 0f || seconds <= 0f) return;
+            _burnPerSecond = perSecond;
+            _burnUntil = Time.time + seconds;
+        }
+
+        /// <summary>It stands still and shakes (the boss breaking a slot, BossSmash).</summary>
+        public bool Held { get; set; }
+
+        /// <summary>Thrown back along its path, in tiles (a flying enemy over a mine).</summary>
+        public void PushBack(float tiles)
+        {
+            if (!IsAlive || _line == null) return;
+            Distance = Mathf.Max(0f, Distance - tiles);
+            transform.position = _line.PositionAt(Distance);
+            _lastPos = transform.position;
         }
 
         /// <summary>
@@ -147,9 +171,14 @@ namespace GC26.Towerdefence
             _slowUntil = 0f;
             _healGlowUntil = 0f;
             _hitFlashUntil = 0f;
-            if (_path != null) _path.LayoutChanged -= OnLayoutChanged;
+            _burnUntil = 0f;
+            Held = false;
+            Unlisten();
             _path = path;
             _path.LayoutChanged += OnLayoutChanged;
+            _path.TunnelOpened += OnTunnelOpened;
+            _tunnels = path.OpenTunnels;
+            _digShift = 0f;
             _line = path.For(data.flying);
             transform.position = _line.Start;
             _lastPos = transform.position;
@@ -171,6 +200,12 @@ namespace GC26.Towerdefence
         {
             // _line is lost if Unity recompiles scripts during Play; such an enemy just stops instead of throwing.
             if (!IsAlive || _line == null) return;
+
+            if (Time.time < _burnUntil)
+            {
+                TakeDamage(_burnPerSecond * Time.deltaTime, ignoreArmor: true, flash: false);
+                if (!IsAlive) return;
+            }
 
             if (_slowUntil > 0f && Time.time >= _slowUntil)
             {
@@ -202,7 +237,15 @@ namespace GC26.Towerdefence
                 _turnTime = -1f;
             }
 
+            if (Held)
+            {
+                _lastPos = _line.PositionAt(Distance);
+                transform.position = _lastPos + new Vector3(Mathf.Sin(Time.time * 45f) * 0.04f, 0f, 0f);
+                return;
+            }
+
             float walked = Distance + Data.speed * SpeedMultiplier * Time.deltaTime;
+            if (Data.digSpeed > 0f && !Data.flying && Dig(walked)) return;
             if (Data.turnFrames > 0 && _frames != null && _body != null &&
                 _line.FindCorner(Distance, walked, out float corner, out _turnLeft))
             {
@@ -223,6 +266,48 @@ namespace GC26.Towerdefence
             }
             transform.position = _line.PositionAt(Distance);
             Animate();
+        }
+
+        const float DigShift = 0.16f; // 5 pixels
+
+        /// <summary>
+        /// Driller: at the entry of a free tunnel it stands and digs until the tunnel is open (slowed = digs slower).
+        /// False when there is nothing to dig on the next step.
+        /// </summary>
+        bool Dig(float walked)
+        {
+            var tunnels = Tunnels.Current;
+            if (tunnels == null) return false;
+            int spot = tunnels.FreeEntry(_line, Distance, walked, out float entry);
+            if (spot < 0) return false;
+            Distance = entry;
+            // It leans towards the tunnel, so its tentacles reach the cracks, and shakes with the work.
+            _digShift = Mathf.MoveTowards(_digShift, DigShift, Time.deltaTime);
+            Vector3 at = _line.PositionAt(entry) + tunnels.Direction(spot) * _digShift;
+            transform.position = at + new Vector3(Mathf.Sin(Time.time * 45f) * 0.03f, 0f, 0f);
+            _lastPos = at;
+            if (_frames != null && _body != null && Data.digFrames > 0)
+            {
+                _animTime += Time.deltaTime * SpeedMultiplier;
+                int index = 3 * (Data.moveFrames + Data.deathFrames) + Data.spawnFrames + Data.turnFrames
+                            + Mathf.FloorToInt(_animTime * Data.framesPerSecond) % Data.digFrames;
+                if (index < _frames.Length) _body.sprite = _frames[index];
+                _body.flipX = false;
+            }
+            tunnels.Dig(spot, Data.digSpeed * SpeedMultiplier * Time.deltaTime);
+            return true;
+        }
+
+        /// <summary>A tunnel opened: whoever has not passed its entry yet goes through it.</summary>
+        void OnTunnelOpened(int tunnel)
+        {
+            if (!IsAlive || Data.flying || _line == null) return;
+            float entry = _path.EntryDistance(_line, tunnel);
+            if (entry < 0f || Distance > entry + EnemyPath.EntrySlack) return;
+            _tunnels |= 1 << tunnel;
+            _line = _path.GroundVia(_tunnels);
+            // The one that dug it goes on from where it stood, a bit inside the tunnel.
+            if (_digShift > 0f) { Distance = entry + _digShift; _digShift = 0f; }
         }
 
         void ShowSpawnFrame()
@@ -265,7 +350,7 @@ namespace GC26.Towerdefence
         }
 
         /// <summary>Shield absorbs first, then armor reduces what is left (unless ignoreArmor, e.g. Sniper).</summary>
-        public void TakeDamage(float amount, bool ignoreArmor = false)
+        public void TakeDamage(float amount, bool ignoreArmor = false, bool flash = true)
         {
             if (!IsAlive || amount <= 0f) return;
 
@@ -277,7 +362,7 @@ namespace GC26.Towerdefence
             }
 
             if (!ignoreArmor) amount *= 1f - Data.armor;
-            _hitFlashUntil = Time.time + 0.08f;
+            if (flash) _hitFlashUntil = Time.time + 0.08f;
 
             Hp -= amount;
             if (Hp <= 0f)
@@ -308,6 +393,7 @@ namespace GC26.Towerdefence
             // Pulse towards light green while healed, back to the normal color otherwise.
             float pulse = IsBeingHealed ? 0.55f + 0.25f * Mathf.Sin(Time.time * 18f) : 0f;
             var color = Color.Lerp(baseColor, HealGlow, pulse);
+            if (Time.time < _burnUntil) color = Color.Lerp(color, BurnGlow, 0.45f + 0.25f * Mathf.Sin(Time.time * 22f));
             // A hit shows as a short flash: white on the circle, red on a sprite (white would not show).
             if (Time.time < _hitFlashUntil)
                 color = _frames != null ? new Color(1f, 0.45f, 0.45f) : Color.Lerp(color, Color.white, 0.75f);
@@ -337,20 +423,24 @@ namespace GC26.Towerdefence
         /// <summary>The screen turned: same distance walked, on the turned line.</summary>
         void OnLayoutChanged()
         {
-            _line = _path.For(Data.flying);
+            _line = Data.flying ? _path.Air : _path.GroundVia(_tunnels);
             transform.position = _line.PositionAt(Distance);
             _lastPos = transform.position;
         }
 
-        void OnDestroy()
+        void OnDestroy() => Unlisten();
+
+        void Unlisten()
         {
-            if (_path != null) _path.LayoutChanged -= OnLayoutChanged;
+            if (_path == null) return;
+            _path.LayoutChanged -= OnLayoutChanged;
+            _path.TunnelOpened -= OnTunnelOpened;
         }
 
         void Finish()
         {
             IsAlive = false;
-            if (_path != null) _path.LayoutChanged -= OnLayoutChanged;
+            Unlisten();
             if (_release != null) _release(this);
             else Destroy(gameObject);
         }

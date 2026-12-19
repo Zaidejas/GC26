@@ -21,6 +21,12 @@ namespace GC26.Towerdefence
         UpgradeDiscount,
         /// <summary>Lost lives given back at once, up to the level's starting lives.</summary>
         Lives,
+        /// <summary>Damage of mines, amount 0.5 = +50%.</summary>
+        MineDamage,
+        /// <summary>Mines cost this share less, amount 0.5 = half.</summary>
+        MineDiscount,
+        /// <summary>Drillers dig this share slower, amount 0.4 = -40%.</summary>
+        DigSlow,
     }
 
     /// <summary>One bonus card: between some waves the player picks one of three (LevelPerks). It lasts until the level ends.</summary>

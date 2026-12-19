@@ -34,6 +34,9 @@ namespace GC26.Towerdefence
             [Min(0f)] public float weight = 1f;
         }
 
+        [Tooltip("What can be put on a slot a tunnel went through. Empty = nothing.")]
+        [SerializeField] MineData mine;
+
         [Header("Empty tap (optional)")]
         [Tooltip("Shown where the player taps and nothing is there (or taps away an open menu), so it is clear " +
                  "that only the slots react. Square frames side by side (Art/Own/32px/Tap_Cross). Empty = nothing.")]
@@ -64,6 +67,10 @@ namespace GC26.Towerdefence
 
         SpriteRenderer[] _slotViews;
         TowerUnit[] _built;
+        bool[] _ruined;    // by a tunnel or the boss: no towers there until the next attempt
+        bool[] _tunnelled; // a tunnel goes through it: a mine can be put there
+        MineUnit[] _mines;
+        SpriteRenderer[] _mineMarks; // blinking ring on a slot where a mine can be put
         Transform _towerRoot;
         Transform _effectRoot;
         SpriteRenderer _rangePreview;
@@ -83,7 +90,7 @@ namespace GC26.Towerdefence
             get
             {
                 if (_built == null) return false;
-                foreach (var t in _built) if (t == null) return true;
+                for (int i = 0; i < _built.Length; i++) if (_built[i] == null && !_ruined[i]) return true;
                 return false;
             }
         }
@@ -122,9 +129,37 @@ namespace GC26.Towerdefence
             get
             {
                 if (_built == null) return null;
-                for (int i = 0; i < _built.Length; i++) if (_built[i] == null) return SlotPosition(i);
+                for (int i = 0; i < _built.Length; i++) if (_built[i] == null && !_ruined[i]) return SlotPosition(i);
                 return null;
             }
+        }
+
+        /// <summary>A slot with a tunnel through it and no mine on it.</summary>
+        public bool HasFreeMineSpot
+        {
+            get
+            {
+                if (mine == null || _ruined == null) return false;
+                for (int i = 0; i < _ruined.Length; i++) if (_tunnelled[i] && _mines[i] == null) return true;
+                return false;
+            }
+        }
+
+        int MineCost => Mathf.RoundToInt(mine.cost * Mathf.Max(0f, 1f - LevelPerks.Sum(PerkEffect.MineDiscount, null)));
+
+        /// <summary>The slot the boss breaks next: the nearest one with a tower; -1 = none near.</summary>
+        public int SlotToSmash(Vector3 from, float reach)
+        {
+            int best = -1;
+            float bestDistance = float.MaxValue;
+            for (int i = 0; _built != null && i < _built.Length; i++)
+            {
+                float d = Vector2.Distance(SlotPosition(i), from);
+                if (_built[i] == null || d > reach || d >= bestDistance) continue;
+                best = i;
+                bestDistance = d;
+            }
+            return best;
         }
 
         public int SlotCount => slotMapPoints != null ? slotMapPoints.Length : 0;
@@ -164,12 +199,17 @@ namespace GC26.Towerdefence
             _rangePreview.gameObject.SetActive(false);
         }
 
+        /// <summary>Top of what stands on a slot, in tiles above its center (for signs over it).</summary>
+        public float SlotTop(int slot) =>
+            _built != null && slot < _built.Length && _built[slot] != null ? _built[slot].Data.tapTop : 0.5f;
+
         public Vector3 SlotPosition(int slot) => path.MapToWorld(slotMapPoints[slot]);
 
         void Update()
         {
             if (_selected >= 0 && (level.IsOver || Time.timeScale == 0f))
                 CloseMenu();
+            ShowMineMarks();
 
             var pointer = Pointer.current;
             if (pointer == null || !pointer.press.wasPressedThisFrame) return;
@@ -179,6 +219,7 @@ namespace GC26.Towerdefence
             if (IsOverUi(screen)) return; // the menu, pause or start buttons handle this tap
 
             int slot = SlotAt(screen);
+            if (slot >= 0 && _ruined[slot] && (mine == null || !_tunnelled[slot])) slot = -1;
             if (slot >= 0 && slot != _selected) OpenMenu(slot);
             else
             {
@@ -205,7 +246,7 @@ namespace GC26.Towerdefence
 
         void BuildOn(int slot, TowerData tower)
         {
-            if (_built[slot] != null || tower == null) return;
+            if (_built[slot] != null || _ruined[slot] || tower == null) return;
             if (!economy.TrySpend(tower.cost)) return;
 
             _built[slot] = TowerUnit.Build(tower, slot, SlotPosition(slot), _towerRoot, enemies, art, _effectRoot, pool);
@@ -228,7 +269,86 @@ namespace GC26.Towerdefence
             Destroy(tower.gameObject);
             _built[slot] = null;
             _slotViews[slot].gameObject.SetActive(true);
+            if (_selected == slot) CloseMenu();
+        }
+
+        void PutMine(int slot)
+        {
+            int cost = MineCost;
+            if (!_tunnelled[slot] || _mines[slot] != null || !economy.TrySpend(cost)) return;
+            _mines[slot] = MineUnit.Put(mine, slot, cost, SlotPosition(slot), path.Ground.DistanceFrom(SlotPosition(slot)),
+                _towerRoot, enemies, art, ForgetMine);
             CloseMenu();
+        }
+
+        /// <summary>It went off.</summary>
+        void ForgetMine(MineUnit unit)
+        {
+            if (_selected == unit.SlotIndex) CloseMenu();
+            _mines[unit.SlotIndex] = null;
+        }
+
+        void SellMine(int slot)
+        {
+            if (_mines[slot] == null) return;
+            economy.Add(_mines[slot].Spent / 2);
+            Destroy(_mines[slot].gameObject);
+            _mines[slot] = null;
+            CloseMenu();
+        }
+
+        /// <summary>A pulsing ring on every slot in a tunnel that has no mine: something can still be done there.</summary>
+        void ShowMineMarks()
+        {
+            if (_mineMarks == null) return;
+            bool playing = level.State == LevelState.Build || level.State == LevelState.Wave;
+            for (int i = 0; i < _mineMarks.Length; i++)
+            {
+                bool show = playing && mine != null && _tunnelled[i] && _mines[i] == null;
+                if (show && _mineMarks[i] == null)
+                    _mineMarks[i] = art.NewShape("MineMark", art.Ring, transform, SlotPosition(i), 1f, Color.white, 2);
+                if (_mineMarks[i] == null) continue;
+                _mineMarks[i].enabled = show;
+                float pulse = 0.5f + 0.5f * Mathf.Sin(Time.time * 4f);
+                _mineMarks[i].color = new Color(1f, 0.6f, 0.2f, 0.35f + 0.5f * pulse);
+                _mineMarks[i].transform.localScale = Vector3.one * (0.6f + 0.1f * pulse);
+            }
+        }
+
+        /// <summary>
+        /// A tunnel went through this slot or the boss broke it: its tower is sold (returns the crystals paid back,
+        /// 0 without one) and no tower can stand there until the next attempt. With a `wreck` picture (the boss) the
+        /// slot stays to be seen, darkened, with that picture over it, and nothing can be put there; without one the
+        /// slot is gone, the tunnel is there, and a mine can be put on it.
+        /// </summary>
+        public int RuinSlot(int slot, Sprite wreck = null)
+        {
+            if (_built == null || slot < 0 || slot >= _built.Length) return 0;
+            if (_ruined[slot])
+            {
+                // Broken by the boss before, now a tunnel goes through: nothing is left of it.
+                if (wreck != null) return 0;
+                _slotViews[slot].gameObject.SetActive(false);
+                _tunnelled[slot] = true;
+                return 0;
+            }
+            if (_selected == slot) CloseMenu();
+            int refund = 0;
+            if (_built[slot] != null)
+            {
+                refund = _built[slot].SellValue;
+                Sell(_built[slot]);
+            }
+            _ruined[slot] = true;
+            _tunnelled[slot] = wreck == null;
+            var view = _slotViews[slot];
+            view.gameObject.SetActive(wreck != null);
+            if (wreck != null)
+            {
+                view.color = new Color(0.4f, 0.37f, 0.35f);
+                art.NewShape("Wreck", wreck, view.transform, SlotPosition(slot) + Vector3.back * 0.05f, 1f, Color.white, 1);
+            }
+            return refund;
         }
 
         /// <summary>
@@ -255,7 +375,7 @@ namespace GC26.Towerdefence
             var tower = _built[slot];
             if (tower == null) ShowSlotSelected(slot, true);
 
-            var items = tower == null ? BuildItems(slot) : TowerItems(tower);
+            var items = _ruined[slot] ? MineItems(slot) : tower == null ? BuildItems(slot) : TowerItems(tower);
             // One tile on screen, so the ring around the slot matches it at any zoom.
             Vector3 center = worldCamera.WorldToScreenPoint(SlotPosition(slot));
             float tile = Mathf.Abs(worldCamera.WorldToScreenPoint(SlotPosition(slot) + Vector3.right).x - center.x);
@@ -283,6 +403,36 @@ namespace GC26.Towerdefence
                 });
             }
             return items;
+        }
+
+        /// <summary>On a slot in a tunnel: put a mine, or sell the one lying there.</summary>
+        List<RadialItem> MineItems(int slot)
+        {
+            if (_mines[slot] != null)
+                return new List<RadialItem>
+                {
+                    new()
+                    {
+                        Label = "Sell",
+                        Sub = () => _mines[slot] != null ? $"+{_mines[slot].Spent / 2}" : "",
+                        Color = new Color(0.94f, 0.33f, 0.31f),
+                        Frame = menu.SellFrame,
+                        Use = () => SellMine(slot),
+                    },
+                };
+            return new List<RadialItem>
+            {
+                new()
+                {
+                    Label = mine.displayName,
+                    Sub = () => $"{MineCost}",
+                    Color = mine.menuColor,
+                    Picture = MineUnit.Frames(mine, art)?[0],
+                    CanUse = () => economy.CanAfford(MineCost),
+                    Use = () => PutMine(slot),
+                    PreviewRange = mine.radius,
+                },
+            };
         }
 
         List<RadialItem> TowerItems(TowerUnit tower)
@@ -341,6 +491,8 @@ namespace GC26.Towerdefence
             {
                 _slotViews[i].transform.position = SlotPosition(i);
                 if (_built[i] != null) _built[i].transform.position = SlotPosition(i);
+                if (_mines[i] != null) _mines[i].transform.position = SlotPosition(i);
+                if (_mineMarks[i] != null) _mineMarks[i].transform.position = SlotPosition(i);
             }
         }
 
@@ -355,6 +507,7 @@ namespace GC26.Towerdefence
         /// <summary>Selected look: the slot's drawn selected foundation, or a yellow tint.</summary>
         void ShowSlotSelected(int slot, bool selected)
         {
+            if (_ruined[slot]) return; // it has its own look
             var view = _slotViews[slot];
             var look = _slotLookOf != null ? _slotLookOf[slot] : null;
             if (look != null)
@@ -399,6 +552,12 @@ namespace GC26.Towerdefence
                     if (view != null) Destroy(view.gameObject);
 
             _built = new TowerUnit[slotMapPoints.Length];
+            _ruined = new bool[slotMapPoints.Length];
+            _tunnelled = new bool[slotMapPoints.Length];
+            _mines = new MineUnit[slotMapPoints.Length];
+            if (_mineMarks != null)
+                foreach (var mark in _mineMarks) if (mark != null) Destroy(mark.gameObject);
+            _mineMarks = new SpriteRenderer[slotMapPoints.Length];
             _slotLookOf = PickSlotLooks(slotMapPoints.Length);
             _slotViews = new SpriteRenderer[slotMapPoints.Length];
             for (int i = 0; i < slotMapPoints.Length; i++)
@@ -423,6 +582,13 @@ namespace GC26.Towerdefence
             {
                 if (_built[i] != null) Destroy(_built[i].gameObject);
                 _built[i] = null;
+                if (_mines[i] != null) Destroy(_mines[i].gameObject);
+                _mines[i] = null;
+                _ruined[i] = false;
+                _tunnelled[i] = false;
+                var wreck = _slotViews[i].transform.Find("Wreck");
+                if (wreck != null) Destroy(wreck.gameObject);
+                ShowSlotSelected(i, false);
                 _slotViews[i].gameObject.SetActive(true);
             }
             foreach (Transform fx in _effectRoot) Destroy(fx.gameObject);

@@ -15,6 +15,7 @@ MonoBehaviour:
   displayName: Level 1
   startGold: 250
   startLives: 20
+  waveBonusShare: 0.5
   path:
   - {x: -2.5, y: 1.5}
   - {x: 3.5, y: 1.5}

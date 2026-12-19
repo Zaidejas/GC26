@@ -242,7 +242,7 @@ namespace GC26.Towerdefence
         }
         readonly List<GameObject> _roadView = new();
 
-        PathLine _ground;
+        readonly Dictionary<int, PathLine> _grounds = new(); // the road, by which tunnels it uses (bit i = tunnel i)
         PathLine _air;
 
         /// <summary>True when the map is turned for an upright screen (9 wide, 16 tall).</summary>
@@ -275,7 +275,7 @@ namespace GC26.Towerdefence
             if (vertical == IsVertical && hash == _layoutHash) return;
             IsVertical = vertical;
             _layoutHash = hash;
-            _ground = null;
+            _grounds.Clear();
             _air = null;
             DrawRoad();
             LayoutChanged?.Invoke();
@@ -358,6 +358,8 @@ namespace GC26.Towerdefence
             if (level.Data.path != null) foreach (var p in level.Data.path) h = h * 31 + p.GetHashCode();
             h = h * 31 + 7;
             if (level.Data.slots != null) foreach (var s in level.Data.slots) h = h * 31 + s.GetHashCode();
+            if (level.Data.tunnels != null)
+                foreach (var t in level.Data.tunnels) h = (h * 31 + t.entry.GetHashCode()) * 31 + t.exit.GetHashCode();
             return h;
         }
 
@@ -859,6 +861,22 @@ namespace GC26.Towerdefence
                 }
                 return best;
             }
+            // Tunnel spots stay free too, so their cracks can be seen.
+            bool OverTunnel(Vector3 p, bool tree)
+            {
+                if (level.Data.tunnels == null) return false;
+                foreach (var t in level.Data.tunnels)
+                {
+                    Vector3 a = MapToWorld(t.entry), ab = MapToWorld(t.exit) - a;
+                    for (int up = 0; up <= (tree ? 1 : 0); up++)
+                    {
+                        Vector3 q = p + Vector3.up * up;
+                        float k = ab.sqrMagnitude > 0f ? Mathf.Clamp01(Vector3.Dot(q - a, ab) / ab.sqrMagnitude) : 0f;
+                        if (Vector3.Distance(q, a + ab * k) < 0.8f) return true;
+                    }
+                }
+                return false;
+            }
             var slots = new List<Vector3>();
             if (level.Data.slots != null) foreach (var s in level.Data.slots) slots.Add(MapToWorld(s));
             // A tower stands two tiles tall on its slot: nothing on its tile or the one above it,
@@ -896,7 +914,7 @@ namespace GC26.Towerdefence
                 {
                     var c = CellCenter(new Vector2Int(x, y));
                     if (RoadDistance(c) < 0.8f || RoadDistance(c + Vector3.up) < 0.8f) continue;
-                    if (IsVoid(x, y) || UnderTower(c, true) || Vector3.Distance(c, castle) < 1.5f) continue;
+                    if (IsVoid(x, y) || UnderTower(c, true) || OverTunnel(c, true) || Vector3.Distance(c, castle) < 1.5f) continue;
                     if (RoadDistance(c + Vector3.left) < 0.1f) spots.Add((new Vector2Int(x, y), c, false));
                     else if (RoadDistance(c + Vector3.right) < 0.1f) spots.Add((new Vector2Int(x, y), c, true));
                 }
@@ -925,7 +943,7 @@ namespace GC26.Towerdefence
                 bool inField = x >= 0 && x < Columns && y >= 0 && y < Rows && !IsVoid(x, y);
                 double roll = random.NextDouble();
                 if (taken.Contains(cell) || RoadDistance(c) < 0.8f) continue;
-                bool treeFits = RoadDistance(c + Vector3.up) >= 0.8f && !UnderTower(c, true) &&
+                bool treeFits = RoadDistance(c + Vector3.up) >= 0.8f && !UnderTower(c, true) && !OverTunnel(c, true) &&
                                 Vector3.Distance(c, castle) > 1.3f;
                 if (!inField)
                 {
@@ -941,7 +959,7 @@ namespace GC26.Towerdefence
                     if (treeFits) Put(Tree(), c + new Vector3(Jitter(0.15f), -0.3f + Jitter(0.1f)));
                 }
                 else if (stoneFrame >= 0 && stoneFrame < frames.Length && roll < treeChance + stoneChance &&
-                         !UnderTower(c, false) && Vector3.Distance(c, castle) > 0.9f)
+                         !UnderTower(c, false) && !OverTunnel(c, false) && Vector3.Distance(c, castle) > 0.9f)
                     Put(frames[stoneFrame], c + new Vector3(Jitter(0.2f), -0.3f + Jitter(0.15f)));
             }
         }
@@ -955,7 +973,68 @@ namespace GC26.Towerdefence
 
         bool WantVertical() => allowVertical && GameView.IsPortrait;
 
-        public PathLine Ground => _ground ??= Build(false);
+        /// <summary>The road as it is now: through every open tunnel.</summary>
+        public PathLine Ground => GroundVia(OpenTunnels);
+
+        /// <summary>Distance by which an enemy standing on a tunnel's entry may be off it and still turn in.</summary>
+        public const float EntrySlack = 0.01f;
+
+        /// <summary>Open tunnels, one bit each in the order of LevelData.tunnels.</summary>
+        public int OpenTunnels { get; private set; }
+        /// <summary>Raised with the number of a tunnel that has just opened.</summary>
+        public event Action<int> TunnelOpened;
+
+        public void OpenTunnel(int index)
+        {
+            OpenTunnels |= 1 << index;
+            TunnelOpened?.Invoke(index);
+        }
+
+        /// <summary>A new attempt: the whole road again.</summary>
+        public void CloseTunnels() => OpenTunnels = 0;
+
+        /// <summary>
+        /// The road through the given tunnels only: an enemy already past an entry keeps the old road there.
+        /// Up to an entry both roads are the same, so a distance walked stays valid when the enemy changes over.
+        /// </summary>
+        public PathLine GroundVia(int tunnels)
+        {
+            if (!_grounds.TryGetValue(tunnels, out var line)) _grounds[tunnels] = line = Build(false, tunnels);
+            return line;
+        }
+
+        /// <summary>Where a tunnel's entry lies on a line; -1 when the line does not pass it.</summary>
+        public float EntryDistance(PathLine line, int tunnel) => line.DistanceOf(MapToWorld(level.Data.tunnels[tunnel].entry));
+
+        /// <summary>
+        /// Replaces the part of a road between two points on it with the straight line. False (nothing changed)
+        /// when one of them is not on the road or the exit does not come after the entry.
+        /// </summary>
+        public static bool CutAcross(List<Vector2> road, Vector2 entry, Vector2 exit)
+        {
+            const float near = 0.05f;
+            static bool On(Vector2 p, Vector2 a, Vector2 b)
+            {
+                Vector2 ab = b - a;
+                float t = ab.sqrMagnitude > 0f ? Mathf.Clamp01(Vector2.Dot(p - a, ab) / ab.sqrMagnitude) : 0f;
+                return Vector2.Distance(p, a + ab * t) < near;
+            }
+            int first = -1, last = -1;
+            for (int i = 0; i < road.Count - 1 && first < 0; i++) if (On(entry, road[i], road[i + 1])) first = i;
+            if (first < 0) return false;
+            for (int i = road.Count - 2; i > first && last < 0; i--) if (On(exit, road[i], road[i + 1])) last = i;
+            if (last < 0) return false;
+
+            var cut = road.GetRange(0, first + 1);
+            void Add(Vector2 p) { if (Vector2.Distance(cut[^1], p) > near) cut.Add(p); } // no point twice
+            Add(entry);
+            Add(exit);
+            for (int i = last + 1; i < road.Count; i++) Add(road[i]);
+            road.Clear();
+            road.AddRange(cut);
+            return true;
+        }
+
         public PathLine Air => _air ??= Build(true);
 
         /// <summary>The line an enemy follows: straight for flyers, the road for everyone else.</summary>
@@ -973,7 +1052,7 @@ namespace GC26.Towerdefence
             ? new Vector3(Rows - map.y, Columns - map.x, 0f)  // turned: map x runs down the screen
             : new Vector3(map.x, Rows - map.y, 0f));
 
-        PathLine Build(bool straight)
+        PathLine Build(bool straight, int tunnels = 0)
         {
             var world = new List<Vector3>();
             if (mapPoints == null || mapPoints.Length < 2)
@@ -991,7 +1070,11 @@ namespace GC26.Towerdefence
             }
             else
             {
-                foreach (var p in mapPoints)
+                var road = new List<Vector2>(mapPoints);
+                var spots = level.Data.tunnels;
+                for (int i = 0; spots != null && i < spots.Length; i++)
+                    if ((tunnels & (1 << i)) != 0) CutAcross(road, spots[i].entry, spots[i].exit);
+                foreach (var p in road)
                     world.Add(MapToWorld(p));
             }
             return new PathLine(world);
@@ -1000,7 +1083,7 @@ namespace GC26.Towerdefence
         void OnValidate()
         {
             // Rebuild after the points are edited in the Inspector.
-            _ground = null;
+            _grounds.Clear();
             _air = null;
         }
 
@@ -1034,6 +1117,31 @@ namespace GC26.Towerdefence
         public float Length { get; }
         public Vector3 Start => _points[0];
         public Vector3 End => _points[^1];
+
+        /// <summary>Distance from a point to the nearest place on the line.</summary>
+        public float DistanceFrom(Vector3 point)
+        {
+            float best = float.MaxValue;
+            for (int i = 1; i < _points.Length; i++)
+            {
+                Vector3 a = _points[i - 1], ab = _points[i] - a;
+                float t = ab.sqrMagnitude > 0f ? Mathf.Clamp01(Vector3.Dot(point - a, ab) / ab.sqrMagnitude) : 0f;
+                best = Mathf.Min(best, Vector2.Distance(point, a + ab * t));
+            }
+            return best;
+        }
+
+        /// <summary>How far along the line a point on it lies; -1 when the line does not pass it.</summary>
+        public float DistanceOf(Vector3 point)
+        {
+            for (int i = 1; i < _points.Length; i++)
+            {
+                Vector3 a = _points[i - 1], ab = _points[i] - a;
+                float t = ab.sqrMagnitude > 0f ? Mathf.Clamp01(Vector3.Dot(point - a, ab) / ab.sqrMagnitude) : 0f;
+                if (Vector3.Distance(point, a + ab * t) < 0.05f) return _startDistance[i - 1] + ab.magnitude * t;
+            }
+            return -1f;
+        }
 
         public PathLine(IReadOnlyList<Vector3> points)
         {

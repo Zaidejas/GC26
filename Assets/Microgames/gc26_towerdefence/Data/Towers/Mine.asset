@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 681b8750f56943268791ac29564646ed, type: 3}
+  m_Name: Mine
+  m_EditorClassIdentifier:
+  displayName: Mine
+  cost: 60
+  armSeconds: 1.5
+  triggerDistance: 0.35
+  radius: 1.5
+  damage: 90
+  burnPerSecond: 10
+  burnSeconds: 3
+  airPushBack: 1
+  sheet: {fileID: 2800000, guid: 83a23691e3274727ae6c134b495eb9b3, type: 3}
+  frameSize: 16
+  pixelsPerTile: 32
+  fuseFps: 5
+  color: {r: 0.16, g: 0.15, b: 0.17, a: 1}
+  menuColor: {r: 0.75, g: 0.3, b: 0.12, a: 1}

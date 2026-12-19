@@ -13,12 +13,18 @@ MonoBehaviour:
   m_Name: Warlord
   m_EditorClassIdentifier: 
   displayName: Warlord
+  introText: 'Slow and very strong. First break his shield. He takes 10 lives!'
+  introSmashText: 'He stops and breaks a tower next to the road. Look for the danger sign and defeat him in time!'
   maxHp: 2000
   speed: 0.5
   armor: 0
   shield: 300
   healPerSecond: 0
   flying: 0
+  smashEvery: 12
+  smashWarning: 3
+  smashCount: 2
+  smashReach: 1.5
   gold: 100
   livesLost: 10
   size: 0.46

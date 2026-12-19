@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   groups:
   - enemy: {fileID: 11400000, guid: f441898c5003432c84ccf61f00d46241, type: 2}
-    count: 10
+    count: 8
     interval: 0.8
     startTime: 0
     hpMultiplier: 1

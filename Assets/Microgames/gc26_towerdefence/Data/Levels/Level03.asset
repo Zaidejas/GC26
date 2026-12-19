@@ -15,6 +15,7 @@ MonoBehaviour:
   displayName: Level 3
   startGold: 250
   startLives: 20
+  waveBonusShare: 0.5
   path:
   - {x: -2.5, y: 1.5}
   - {x: 3.5, y: 1.5}
@@ -36,6 +37,11 @@ MonoBehaviour:
   - {x: 13.5, y: 1.5}
   - {x: 13.5, y: 4.5}
   - {x: 15.5, y: 4.5}
+  tunnels:
+  - entry: {x: 3.5, y: 2.5}
+    exit: {x: 9.5, y: 2.5}
+    seconds: 6
+  bossSmashes: 1
   baseSheet: {fileID: 2800000, guid: 1c1ba8b9dc2e4b65a14b5e822abcec34, type: 3}
   roadSheet: {fileID: 2800000, guid: 04db39344ec74b02a879898fd75d0e28, type: 3}
   roadMatchJoints: 1
@@ -44,14 +50,15 @@ MonoBehaviour:
   - {fileID: 11400000, guid: d75e0669ca90470a81b777f582f789b0, type: 2}
   - {fileID: 11400000, guid: e725a739dd6440a990a0903a31f11b1e, type: 2}
   - {fileID: 11400000, guid: d8f0fa21ce2c4bd19774d88c22d15235, type: 2}
+  - {fileID: 11400000, guid: e47be3b159374aec9f3f53432d3808ef, type: 2}
   waves:
-  - {fileID: 11400000, guid: 817f45e0ecfa40639a5e327438606f44, type: 2}
-  - {fileID: 11400000, guid: d9dde053424847068f53a54b4764097c, type: 2}
-  - {fileID: 11400000, guid: e2efbc416ac749e1aa6b2da1805ea342, type: 2}
-  - {fileID: 11400000, guid: b22dff42c4e74256848c38c2d6c41fd3, type: 2}
+  - {fileID: 11400000, guid: 9df569b3033f49acadc3b0189ff4b3c7, type: 2}
+  - {fileID: 11400000, guid: cf20571d1c324bb4b81d350b9a072f83, type: 2}
+  - {fileID: 11400000, guid: 421ca33eb30f4698b76805a979ed5513, type: 2}
+  - {fileID: 11400000, guid: bc7dacab87ed42b4b339b65f1ec03030, type: 2}
   - {fileID: 11400000, guid: 5c81abb9607c4fd2b990715d120cd16a, type: 2}
-  - {fileID: 11400000, guid: 16a29774fc994a8b8591c7505893e41a, type: 2}
+  - {fileID: 11400000, guid: b8afdd0fec5748ac910970b3ad216d9d, type: 2}
   - {fileID: 11400000, guid: 4d7c6dbca8924e9bafdb57269c93f505, type: 2}
-  - {fileID: 11400000, guid: d8bb27eeb00241cc9bc18fd26f4d568f, type: 2}
+  - {fileID: 11400000, guid: 0b53db0d655a4d7399dd9741f1ee948b, type: 2}
   - {fileID: 11400000, guid: 8e14b2cd83ac4e21bf42147e6dcb96a1, type: 2}
   - {fileID: 11400000, guid: 31958a3b9c934c3a93df5dbc059758c9, type: 2}

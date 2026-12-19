@@ -89,7 +89,7 @@ namespace GC26.Towerdefence
         /// <summary>Debug: a choice right now; only between waves.</summary>
         public void DebugOffer()
         {
-            if (level.State == LevelState.Build && !level.Choosing) Begin(0f);
+            if (level.State == LevelState.Build && !level.Choosing && !level.Introducing) Begin(0f);
         }
 
         void OnWaveCleared(int wave)
@@ -134,6 +134,12 @@ namespace GC26.Towerdefence
         {
             if (_picked.Contains(perk)) return false;
             if (perk.effect == PerkEffect.Lives && level.Lives >= level.StartLives) return false;
+            // Cards about destruction: mines only with a tunnel or a Driller to come, the digging one only while there is something to dig.
+            var tunnels = Tunnels.Current;
+            bool digging = tunnels != null && tunnels.AnyFree && level.DiggersAhead;
+            bool mines = digging || (tunnels != null && tunnels.AnyOpen);
+            if (perk.effect is PerkEffect.MineDamage or PerkEffect.MineDiscount && !mines) return false;
+            if (perk.effect == PerkEffect.DigSlow && !digging) return false;
             return perk.tower == null || (level.Data.towers != null && Array.IndexOf(level.Data.towers, perk.tower) >= 0);
         }
 

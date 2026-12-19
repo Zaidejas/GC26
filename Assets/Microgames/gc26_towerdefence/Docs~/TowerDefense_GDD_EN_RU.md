@@ -31,15 +31,14 @@
 4. **Improve:** upgrade, sell or reposition towers between waves.
 5. Repeat until the last wave is beaten (**win**) or lives reach 0 (**lose**).
 
-**Meta loop:** winning a level earns 1–3 stars and unlocks the next level. New towers unlock as you progress.
+**Meta loop:** winning a level unlocks the next level. New towers unlock as you progress.
 
 ## 3. Rules
 - **Lives:** 20 per level. An enemy that reaches the castle removes lives (1 for most enemies, more for big ones).
 - **Waves:** 8–15 per level. Between waves there is a build phase with no time limit.
-- **Wave bonus:** every cleared wave gives 40 + 5 × wave number gold. There is no bonus for an early start: new players forgot about it.
-- **Bonus cards:** after wave 1 and then every 3 waves (4, 7) the player picks one of three cards; it works until the level ends and is not offered twice. Cards for towers the level does not have are not offered. Not in the tutorial. Cards: Cannon radius +25%, Archer fire rate +20%, Frost slow +1 s, Tesla +1 target, Sniper +50% damage to strong enemies, +100 gold, upgrades 20% cheaper, up to 3 lost lives back. Later, if there is time: cards kept between levels.
+- **Wave bonus:** every cleared wave gives half of 40 + 5 × wave number gold (the tutorial gives all of it). There is no bonus for an early start: new players forgot about it.
+- **Bonus cards:** after wave 1 and then every 3 waves (4, 7) the player picks one of three cards; it works until the level ends and is not offered twice. Cards for towers the level does not have are not offered. Not in the tutorial. Cards: Cannon radius +25%, Archer fire rate +20%, Frost slow +1 s, Tesla +1 target, Sniper +50% damage to strong enemies, +100 gold, upgrades 20% cheaper, up to 3 lost lives back. Only on levels with tunnels: mines +50% damage, mines at half price, Drillers dig 40% slower. Later, if there is time: cards kept between levels.
 - **Speed:** 1× / 2×, plus pause.
-- **Stars:** 3★ with 18 or more lives left, 2★ with 10 or more, 1★ for any win.
 
 ## 4. Controls (touch)
 | Action | Gesture |
@@ -59,18 +58,17 @@ Every tower has 3 levels (base + 2 upgrades). Each upgrade adds about +40% damag
 | **Cannon** | 200 | Splash (radius 1.0; 100% in the center, 90/80/70/60% in the four waves) | 35 | 0.5/s | 3.0 | ❌ | Start |
 | **Frost** | 125 | 40% slow for 2 s | 4 | 1.0/s | 3.0 | ✅ | Level 1-3 |
 | **Tesla** | 200 | Chains to 3 targets | 15 | 0.8/s | 3.0 | ✅ | Level 2-1 |
-| **Sniper** | 250 | Long range, ignores armor | 60 | 0.33/s | 7.0 | ✅ | Level 3-1 |
+| **Sniper** | 250 | Long range, ignores armor, shoots Drillers first | 60 | 0.33/s | 7.0 | ✅ | Level 3-1 |
 
 **Target modes:** First (default), Last, Strongest, Closest.
 
-### 5.1 Mine (planned)
-A cheap, one-time "barricade" tower. It does not shoot.
-- **Where:** on any build slot, **including a ruined one** (see 6.1). The Mine is the only thing that can be built on a ruined slot.
-- **Trigger:** the first **ground** enemy that comes into contact sets it off.
-- **Explosion:** big area damage plus **burning** (damage over a few seconds) to ground enemies. Flying enemies in the area take the **explosion damage only** (no burning) and are **knocked back**.
-- **After the explosion** the slot is **ruined for the rest of the level**.
-- **Upgrades:** 2 levels, like other towers (more damage / bigger area).
-- **Role:** cheap but very situational: a last line in front of the castle or a way to use a slot the Driller has ruined.
+### 5.1 Mine
+The only thing that can be put on a slot **a tunnel went through** (see 6.1). Not on a slot broken by the boss (6.2). It does not shoot and works once.
+- **Price:** 60. It arms for 1.5 s, so it is a trap and not a bomb thrown under their feet.
+- **Trigger:** the first **ground** enemy that comes to it. Beside the road it reaches as far as the road. The mine heats up for 0.6 s and goes off, whatever happens to that enemy.
+- **Explosion:** 90 damage in a radius of 1.5 plus **burning** (10 per second for 3 s, ignores armor) for ground enemies. Flying enemies in the area take the **explosion damage only** and are **thrown back** by 1 tile.
+- **After the explosion** another mine can be put there.
+- **Role:** turns the enemy's tunnel against them: the short way leads over the mine.
 
 ## 6. Enemies
 | Enemy | HP | Speed | Special | Gold | Lives lost | First appears |
@@ -84,21 +82,27 @@ A cheap, one-time "barricade" tower. It does not shoot.
 
 Enemy HP is multiplied by **1 + 0.08 × (wave number − 1)** to scale difficulty within a level.
 
-### 6.1 Driller and tunnels (planned)
+### 6.1 Driller and tunnels (first version on Level 3)
 | Enemy | HP | Speed | Special | Gold | Lives lost | First appears |
 |---|---|---|---|---|---|---|
-| **Driller** | ~60 | ~0.5 | Digs tunnels that shorten the road | tbd | tbd | Level 3 (introduction) |
+| **Driller** | 100 | 0.5 | Digs tunnels that shorten the road | 10 | 1 | Level 3, one each in waves 3 and 4 |
 
-- **Tunnel spots** are set per level (LevelData): pairs of road points, "entry" and "exit", where two parts of the road come close. They can be marked on the map (cracks) so the player sees the danger.
-- **Digging:** the Driller stops at a free entry and digs for a few seconds (a progress bar is shown). **Killing it while it digs stops the tunnel.**
+- **Tunnel spots** are set per level (LevelData): pairs of road points, "entry" and "exit", where two parts of the road come close. Before a wave with a Driller a danger sign blinks over the slots that can be ruined.
+- **Digging:** the Driller stops at a free entry and digs for 6 seconds (cracks grow from it along the tunnel, then red flowers open on them; at the end the flowers blow up all at once in many small explosions and leave the tunnel). **Killing it while it digs stops the tunnel** and the cracks draw back. Frost makes it dig slower.
 - **Tunnel:** stays until the end of the level. Ground enemies that have not reached the entry yet take the short way; enemies already past it keep the old road. Flying enemies are not affected.
 - **Slots on the tunnel's way are ruined for the rest of the level.** A tower standing there is **sold automatically for 50%**. The slot is ruined even if the tower was sold before the Driller arrived. Only a Mine can be built on a ruined slot.
 - **Several Drillers in one wave:** each tunnel spot is dug once. A second Driller arriving at a spot that is being dug **helps and makes the digging faster**. If the tunnel is already open, the next Drillers use it and dig the next free spot further along the road. When every spot is dug, Drillers act as slow ordinary enemies.
 - **Counterplay:** kill it before or while it digs, plan towers away from tunnel spots, or put a Mine on the way.
 
+### 6.2 The boss breaks slots (Level 3)
+Every 12 s the Warlord picks the nearest tower within 1.5 tiles (right beside his road); empty slots are safe. He **stands still** for 3 s while the danger sign blinks over it, then the slot is ruined until the end of the level (no towers, no mines) and its tower sold for 50%. At most 2 towers; killing him in time saves the slot.
+
+### 6.3 Enemy cards
+Before the first wave with a new enemy a card shows its moving picture, its name and what is special about it; the wave waits for OK. Each card is shown once (saved). The boss has a red card, and one more on the level where he breaks towers. Not in the tutorial.
+
 ## 7. Economy
 - **Starting gold:** 250 (enough for 2 towers)
-- **Income:** gold per kill (see the table) plus a wave-clear bonus of **40 + 5 × wave number**
+- **Income:** gold per kill (see the table) plus a wave-clear bonus of **(40 + 5 × wave number) / 2**
 - **Balance target:** a player who builds sensibly ends a level with about 10–15% of their gold unspent
 - All values live in ScriptableObjects so they can be tuned without code changes
 
@@ -158,15 +162,14 @@ Endless mode, hero units, global upgrade tree, multiplayer, in-app purchases, le
 4. **Развитие:** между волнами улучшайте, продавайте или переставляйте башни.
 5. Повторяйте, пока не будет отбита последняя волна (**победа**) или жизни не закончатся (**поражение**).
 
-**Мета-цикл:** победа на уровне даёт 1–3 звезды и открывает следующий уровень. По мере прохождения открываются новые башни.
+**Мета-цикл:** победа на уровне открывает следующий уровень. По мере прохождения открываются новые башни.
 
 ## 3. Правила
 - **Жизни:** 20 на уровень. Враг, дошедший до замка, отнимает жизни (1 у большинства врагов, больше у крупных).
 - **Волны:** 8–15 на уровень. Между волнами идёт фаза строительства без ограничения по времени.
-- **Бонус за волну:** каждая отбитая волна даёт 40 + 5 × номер волны золота. Бонуса за ранний запуск нет: новички о нём забывали.
-- **Карточки бонусов:** после 1-й волны и дальше каждые 3 волны (4, 7) игрок выбирает одну из трёх карточек; она действует до конца уровня и второй раз не выпадает. Карточки башен, которых нет на уровне, не предлагаются. В обучении их нет. Карточки: радиус пушки +25%, скорость лучника +20%, замедление мороза +1 с, тесла +1 цель, снайперка +50% урона по сильным врагам, +100 золота, улучшения дешевле на 20%, до 3 потерянных жизней назад. Позже, если хватит времени: карточки, которые остаются между уровнями.
+- **Бонус за волну:** каждая отбитая волна даёт половину от 40 + 5 × номер волны золота (в обучении — полностью). Бонуса за ранний запуск нет: новички о нём забывали.
+- **Карточки бонусов:** после 1-й волны и дальше каждые 3 волны (4, 7) игрок выбирает одну из трёх карточек; она действует до конца уровня и второй раз не выпадает. Карточки башен, которых нет на уровне, не предлагаются. В обучении их нет. Карточки: радиус пушки +25%, скорость лучника +20%, замедление мороза +1 с, тесла +1 цель, снайперка +50% урона по сильным врагам, +100 золота, улучшения дешевле на 20%, до 3 потерянных жизней назад. Только на уровнях с туннелями: мины +50% урона, мины за полцены, бурильщики роют на 40% медленнее. Позже, если хватит времени: карточки, которые остаются между уровнями.
 - **Скорость:** 1× / 2×, а также пауза.
-- **Звёзды:** 3★, если осталось 18 и больше жизней, 2★ — 10 и больше, 1★ — за любую победу.
 
 ## 4. Управление (касания)
 | Действие | Жест |
@@ -186,18 +189,17 @@ Endless mode, hero units, global upgrade tree, multiplayer, in-app purchases, le
 | **Пушка** | 200 | Урон по площади (радиус 1,0; 100% в центре, 90/80/70/60% в четырёх волнах) | 35 | 0,5/с | 3,0 | ❌ | С начала |
 | **Ледяная** | 125 | Замедление на 40% на 2 с | 4 | 1,0/с | 3,0 | ✅ | Уровень 1-3 |
 | **Тесла** | 200 | Цепь на 3 цели | 15 | 0,8/с | 3,0 | ✅ | Уровень 2-1 |
-| **Снайпер** | 250 | Большая дальность, игнорирует броню | 60 | 0,33/с | 7,0 | ✅ | Уровень 3-1 |
+| **Снайпер** | 250 | Большая дальность, игнорирует броню, первым бьёт бурильщика | 60 | 0,33/с | 7,0 | ✅ | Уровень 3-1 |
 
 **Режимы выбора цели:** первый (по умолчанию), последний, сильнейший, ближайший.
 
-### 5.1 Мина (запланировано)
-Дешёвая одноразовая «баррикада». Сама не стреляет.
-- **Где:** на любом месте для башни, **в том числе на разрушенном** (см. 6.1). Мина — единственное, что можно построить на разрушенном месте.
-- **Срабатывание:** от первого **наземного** врага, который её коснулся.
-- **Взрыв:** большой урон по площади и **горение** (урон в течение нескольких секунд) для наземных врагов. Летающие в зоне взрыва получают **только урон от взрыва** (без горения) и **отбрасываются назад**.
-- **После взрыва** место **разрушено до конца уровня**.
-- **Улучшения:** 2 уровня, как у других башен (больше урон / больше зона).
-- **Роль:** дешёвая, но очень ситуативная: последний рубеж у замка или способ использовать место, разрушенное бурильщиком.
+### 5.1 Мина
+Единственное, что можно поставить на место, **через которое прошёл туннель** (см. 6.1). На место, сломанное боссом (6.2), — нельзя. Сама не стреляет и срабатывает один раз.
+- **Цена:** 60. Взводится 1,5 с, поэтому это ловушка, а не бомба под ноги.
+- **Срабатывание:** от первого **наземного** врага, который до неё дошёл. Рядом с дорогой она достаёт до дороги. Мина раскаляется 0,6 с и взрывается, что бы ни случилось с этим врагом.
+- **Взрыв:** 90 урона в радиусе 1,5 и **горение** (10 в секунду 3 с, мимо брони) для наземных врагов. Летающие в зоне взрыва получают **только урон от взрыва** и **отбрасываются назад** на 1 клетку.
+- **После взрыва** туда можно поставить новую мину.
+- **Роль:** оборачивает туннель против врагов: короткий путь ведёт через мину.
 
 ## 6. Враги
 | Враг | Здоровье | Скорость | Особенность | Золото | Отнимает жизней | Появляется |
@@ -211,21 +213,27 @@ Endless mode, hero units, global upgrade tree, multiplayer, in-app purchases, le
 
 Здоровье врагов умножается на **1 + 0,08 × (номер волны − 1)**, чтобы сложность росла внутри уровня.
 
-### 6.1 Бурильщик и туннели (запланировано)
+### 6.1 Бурильщик и туннели (первая версия на уровне 3)
 | Враг | Здоровье | Скорость | Особенность | Золото | Отнимает жизней | Появляется |
 |---|---|---|---|---|---|---|
-| **Бурильщик** | ~60 | ~0,5 | Роет туннели, которые сокращают дорогу | уточнить | уточнить | Уровень 3 (знакомство) |
+| **Бурильщик** | 100 | 0,5 | Роет туннели, которые сокращают дорогу | 10 | 1 | Уровень 3, по одному в волнах 3 и 4 |
 
-- **Места для туннелей** задаются в каждом уровне (LevelData): пары точек дороги «вход» и «выход» там, где две части дороги близко. На карте их можно пометить трещинами, чтобы игрок видел опасность.
-- **Рытьё:** бурильщик останавливается у свободного входа и роет несколько секунд (видна полоска прогресса). **Если убить его во время рытья, туннеля не будет.**
+- **Места для туннелей** задаются в каждом уровне (LevelData): пары точек дороги «вход» и «выход» там, где две части дороги близко. Перед волной с бурильщиком над местами, которые могут разрушиться, мигает знак опасности.
+- **Рытьё:** бурильщик останавливается у свободного входа и роет 6 секунд (от него по пути туннеля растут трещины, потом на них раскрываются красные цветы; в конце цветы разом взрываются множеством мелких взрывов и остаётся туннель). **Если убить его во время рытья, туннеля не будет**, трещины втягиваются обратно. Ледяная башня замедляет рытьё.
 - **Туннель:** остаётся до конца уровня. Наземные враги, которые ещё не дошли до входа, идут коротким путём; те, кто уже прошёл вход, идут по старой дороге. Летающих туннель не касается.
 - **Места для башен на пути туннеля разрушаются до конца уровня.** Башня на таком месте **автоматически продаётся за 50%**. Место разрушается, даже если башню продали до прихода бурильщика. На разрушенном месте можно построить только мину.
 - **Несколько бурильщиков в волне:** каждое место роется один раз. Второй бурильщик, пришедший к месту, где уже роют, **помогает, и рытьё идёт быстрее**. Если туннель уже открыт, следующие бурильщики идут через него и роют следующее свободное место дальше по дороге. Когда все места вырыты, бурильщики ведут себя как обычные медленные враги.
 - **Как помешать:** убить его до или во время рытья, ставить башни подальше от мест для туннелей, поставить мину на его пути.
 
+### 6.2 Босс ломает места (уровень 3)
+Каждые 12 с военачальник выбирает ближайшую башню не дальше 1,5 клетки (прямо у его дороги); пустые места он не трогает. 3 с он **стоит на месте**, а над этим местом мигает знак опасности, потом оно разрушается, а башня продаётся за 50%. До конца уровня там нельзя построить ничего, даже мину. Не больше 2 башен; если убить его вовремя, место уцелеет.
+
+### 6.3 Карточки врагов
+Перед первой волной с новым врагом карточка показывает его движущуюся картинку, имя и чем он особенный; волна ждёт нажатия OK. Каждая карточка показывается один раз (сохраняется). У босса карточка красная, и ещё одна на уровне, где он ломает башни. В обучении их нет.
+
 ## 7. Экономика
 - **Стартовое золото:** 250 (хватает на 2 башни)
-- **Доход:** золото за убийство (см. таблицу) плюс бонус за волну **40 + 5 × номер волны**
+- **Доход:** золото за убийство (см. таблицу) плюс бонус за волну **(40 + 5 × номер волны) / 2**
 - **Цель баланса:** игрок, который строит разумно, заканчивает уровень с запасом примерно 10–15% золота
 - Все значения хранятся в ScriptableObjects, чтобы их можно было настраивать без изменения кода
 

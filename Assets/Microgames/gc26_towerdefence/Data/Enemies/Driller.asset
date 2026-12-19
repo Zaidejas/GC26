@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 46addbb794ba43c59a8b018e8e9bf7db, type: 3}
+  m_Name: Driller
+  m_EditorClassIdentifier: 
+  displayName: Driller
+  introText: 'Digs a tunnel: a short way for enemies. The tunnel destroys a tower square. Defeat it while it digs!'
+  maxHp: 100
+  speed: 0.5
+  armor: 0
+  shield: 0
+  healPerSecond: 0
+  flying: 0
+  digSpeed: 1
+  gold: 10
+  livesLost: 1
+  size: 0.34
+  color: {r: 1, g: 0.796, b: 0.796, a: 1}
+  prefab: {fileID: 0}
+  sheet: {fileID: 2800000, guid: 89e47bb2ab4e4bd0a0a0e1d8a3264359, type: 3}
+  frameSize: 32
+  pixelsPerTile: 32
+  moveFrames: 2
+  deathFrames: 6
+  framesPerSecond: 4
+  sideFacesRight: 0
+  spriteScale: 1
+  digFrames: 1

@@ -158,6 +158,9 @@ namespace GC26.Towerdefence
                  "0.55 = only the slot itself.")]
         [Min(0.55f)] public float tapTop = 0.55f;
 
+        [Tooltip("Shoots a Driller first, whatever its target mode, as long as there is something left to dig (Sniper).")]
+        public bool huntsDrillers;
+
         /// <summary>The cut trail sheet, the sprites held at their middle; null without one.</summary>
         public Sprite[] TrailFrames(PlaceholderArt art) => trailSheet == null ? null
             : art.Frames(trailSheet, trailFrameSize, trailFrameSize, new Vector2(0.5f, 0.5f), pixelsPerTile);

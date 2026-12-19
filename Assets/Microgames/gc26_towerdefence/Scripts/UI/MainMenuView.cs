@@ -13,7 +13,7 @@ namespace GC26.Towerdefence
     /// The game's own main menu, shown whenever no level is being played (LevelState.Waiting):
     /// title with Play, Settings, How to play and Lobby (back to the GC26 menu, rule 9; also in the pause menu
     /// and on the result screen); Play opens the level select,
-    /// one button per level with its best stars, and Back.
+    /// one button per level, and Back.
     /// How to play explains the rules, towers, monsters and buttons (text from the prototype).
     /// Built from code with plain uGUI like the HUD; final look comes with the art (W5-W6).
     /// </summary>
@@ -33,15 +33,10 @@ namespace GC26.Towerdefence
         [SerializeField, Min(1)] int textButtonScale = 5;
         [Tooltip("Screen units per pixel of the settings screen buttons (Auto / upright / sideways).")]
         [SerializeField, Min(1)] int settingsIconScale = 5;
-        [Tooltip("Two square frames (e.g. Art/Own/32px/Icon_Stars): 0 = not earned, 1 = earned. " +
-                 "Empty = the plain stars.")]
-        [SerializeField] Texture2D starSheet;
-        [Tooltip("Screen units per pixel of the stars on the level buttons (32 px drawn at 64).")]
-        [SerializeField, Min(1)] int levelStarScale = 2;
         [Tooltip("Screen units per pixel of the back arrow by the title of Settings and How to play.")]
         [SerializeField, Min(1)] int backArrowScale = 2;
 
-        /// <summary>Levels offered in the menu (the debug menu resets their stars).</summary>
+        /// <summary>Levels offered in the menu (the debug menu shows their enemy cards again).</summary>
         public System.Collections.Generic.IReadOnlyList<LevelData> Levels => levels;
 
         /// <summary>True while the menu is shown (no level running).</summary>
@@ -50,7 +45,6 @@ namespace GC26.Towerdefence
         static readonly Color Gold = new(1f, 0.84f, 0.31f);
         static readonly Color Green = new(0.22f, 0.55f, 0.24f);
         static readonly Color Grey = new(0.35f, 0.35f, 0.38f);
-        static readonly Color StarOff = new(0.25f, 0.25f, 0.25f);
         static Texture2D _sheet;
         static int _textScale = 5;
 
@@ -62,7 +56,7 @@ namespace GC26.Towerdefence
             "<b>3. Earn:</b> you get crystals for every monster you kill and every wave you clear.\n" +
             "<b>4. Improve:</b> tap a tower to upgrade it, sell it (50% back) or change who it shoots first.\n" +
             "<b>5. Choose:</b> after wave 1 and then every 3 waves pick one of three bonus cards. It works until the level ends.\n" +
-            "<b>6. Win:</b> survive all the waves. 3 stars with 18+ lives left, 2 with 10+, 1 for any win.\n\n" +
+            "<b>6. Win:</b> survive all the waves.\n\n" +
             "<size=115%><b>Towers</b></size>\n" +
             "<b>Archer</b>: cheap, hits flying monsters\n" +
             "<b>Cannon</b>: hits a group, cannot hit flying monsters\n" +
@@ -83,7 +77,6 @@ namespace GC26.Towerdefence
         GameObject _mainPage;
         GameObject _levelsPage;
         GameObject _howToPage;
-        readonly List<(LevelData data, Image[] stars)> _levelStars = new();
         SettingsView _settings;
         Vector2Int _appliedScreen;
 
@@ -135,11 +128,7 @@ namespace GC26.Towerdefence
         void ShowMain() => ShowPage(_mainPage);
         void ShowHowTo() => ShowPage(_howToPage);
 
-        void ShowLevels()
-        {
-            ShowPage(_levelsPage);
-            RefreshStars();
-        }
+        void ShowLevels() => ShowPage(_levelsPage);
 
         void ShowPage(GameObject page)
         {
@@ -148,29 +137,12 @@ namespace GC26.Towerdefence
             _howToPage.SetActive(page == _howToPage);
         }
 
-        void RefreshStars()
-        {
-            foreach (var (data, stars) in _levelStars)
-            {
-                int best = LevelFlow.BestStars(data);
-                for (int s = 0; s < stars.Length; s++)
-                {
-                    if (starSheet != null)
-                    {
-                        stars[s].sprite = UiSkin.Frame(starSheet, s < best ? 1 : 0);
-                        stars[s].color = Color.white;
-                    }
-                    else stars[s].color = s < best ? Gold : StarOff;
-                }
-            }
-        }
-
-        /// <summary>Back to the GC26 menu; the score is the total of the best stars of all levels.</summary>
+        /// <summary>Back to the GC26 menu; the score is the number of levels won.</summary>
         public void ExitToLobby()
         {
             int total = 0;
             if (levels != null)
-                foreach (var l in levels) total += LevelFlow.BestStars(l);
+                foreach (var l in levels) if (LevelFlow.WasWon(l)) total++;
             if (game != null) game.ExitToMenu(total);
         }
 
@@ -263,7 +235,7 @@ namespace GC26.Towerdefence
             page.sizeDelta = new Vector2(page.sizeDelta.x, y);
         }
 
-        /// <summary>Level select: one button per level with its best stars, then Back.</summary>
+        /// <summary>Level select: one button per level, then Back.</summary>
         void BuildLevelsPage(Transform parent)
         {
             var page = Column("Levels", parent, 760f);
@@ -275,8 +247,6 @@ namespace GC26.Towerdefence
             title.fontStyle = FontStyles.Bold;
             Row(title.rectTransform, ref y, 140f);
 
-            // Name on the left, best stars on the right.
-            _levelStars.Clear();
             if (levels != null)
             {
                 foreach (var data in levels)
@@ -286,24 +256,7 @@ namespace GC26.Towerdefence
                     var button = NewButton(data.displayName, page, Green, () => level.StartLevel(chosen));
                     if (data.isTutorial) UiSkin.Apply(button, simulationButton, 0, _textScale, sliced: true);
                     Row((RectTransform)button.transform, ref y, 130f);
-                    var nameLabel = Label("Name", button.transform, 56f, Color.white);
-                    nameLabel.text = data.displayName;
-                    nameLabel.alignment = TextAlignmentOptions.Left;
-                    Place(nameLabel.rectTransform, Vector2.zero, Vector2.one, new Vector2(40f, 0f), new Vector2(-260f, 0f));
-
-                    if (data.isTutorial) { y += 20f; continue; } // no stars for the tutorial
-                    var stars = new Image[3];
-                    for (int s = 0; s < 3; s++)
-                    {
-                        var star = NewRect($"Star{s + 1}", button.transform);
-                        star.anchorMin = star.anchorMax = new Vector2(1f, 0.5f);
-                        star.anchoredPosition = new Vector2(-200f + s * 75f, 0f);
-                        star.sizeDelta = starSheet != null ? Vector2.one * UiSkin.FrameSize * levelStarScale : new Vector2(70f, 70f);
-                        stars[s] = star.gameObject.AddComponent<Image>();
-                        stars[s].sprite = art.Star;
-                        stars[s].raycastTarget = false;
-                    }
-                    _levelStars.Add((chosen, stars));
+                    CenterLabel(button.transform, data.displayName);
                     y += 20f;
                 }
             }

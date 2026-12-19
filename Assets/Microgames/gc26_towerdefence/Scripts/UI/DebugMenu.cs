@@ -9,7 +9,7 @@ namespace GC26.Towerdefence
     /// <summary>
     /// Debug mode (exam requirement). Turned on by tapping the version number in the main menu 5 times
     /// quickly, or with F1. Then a small DEBUG button stays on the left; it opens a panel with:
-    /// +500 gold, kill all enemies, invincible castle, win / lose the level now, bonus cards (between waves), reset saved stars, and FPS.
+    /// +500 gold, kill all enemies, invincible castle, win / lose the level now, bonus cards (between waves), show the enemy cards again, and FPS.
     /// Built from code with plain uGUI, like the other screens.
     /// </summary>
     public class DebugMenu : MonoBehaviour
@@ -157,7 +157,7 @@ namespace GC26.Towerdefence
             panel.SetParent(safe, false);
             panel.anchorMin = panel.anchorMax = panel.pivot = new Vector2(0f, 0.5f);
             panel.anchoredPosition = new Vector2(24f + t.sizeDelta.x + 16f, 0f);
-            panel.sizeDelta = new Vector2(560f, 876f);
+            panel.sizeDelta = new Vector2(560f, 1068f);
             var panelImage = panel.gameObject.AddComponent<Image>();
             panelImage.color = Panel;
             UiSkin.Apply(panelImage, buttonSheet, UiSkin.DebugPanel, frameScale);
@@ -173,9 +173,11 @@ namespace GC26.Towerdefence
             Row(panel, ref y, "Win level now", () => level.DebugFinish(true));
             Row(panel, ref y, "Lose level now", () => level.DebugFinish(false));
             Row(panel, ref y, "Bonus cards", () => { if (LevelPerks.Current != null) LevelPerks.Current.DebugOffer(); });
-            Row(panel, ref y, "Reset saved stars", () =>
+            Row(panel, ref y, "Open a tunnel", () => { if (Tunnels.Current != null) Tunnels.Current.DebugOpen(); });
+            Row(panel, ref y, "Next wave is the last", level.DebugLastWave);
+            Row(panel, ref y, "Enemy cards again", () =>
             {
-                if (mainMenu != null) LevelFlow.ResetBestStars(mainMenu.Levels);
+                if (mainMenu != null) EnemyIntroView.ResetMet(mainMenu.Levels);
             });
             Row(panel, ref y, "Turn debug off", () => SetEnabled(false));
         }

@@ -359,6 +359,7 @@ namespace GC26.Towerdefence
             EnemyUnit best = null;
             float bestScore = float.MinValue;
             float range2 = Range * Range;
+            bool hunt = Data.huntsDrillers && Tunnels.Current != null && Tunnels.Current.AnyFree;
             foreach (var e in _enemies.Alive)
             {
                 if (e == null || !e.IsAlive) continue;
@@ -373,6 +374,7 @@ namespace GC26.Towerdefence
                     TargetMode.Strongest => e.Hp + e.Shield,
                     _ => -d2, // Closest
                 };
+                if (hunt && e.Data.digSpeed > 0f) score += 1000000f;
                 if (score > bestScore)
                 {
                     bestScore = score;

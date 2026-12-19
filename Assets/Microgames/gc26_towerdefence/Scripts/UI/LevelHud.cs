@@ -12,7 +12,7 @@ namespace GC26.Towerdefence
     /// First version of the HUD, laid out like the prototype:
     /// gold and lives top left, wave X/10 top center, pause top right,
     /// a "start wave" play button bottom right,
-    /// and a result screen when the level ends: Victory with 1-3 stars or Defeat, plus Restart / Main menu.
+    /// and a result screen when the level ends: Victory or Defeat, plus Restart / Main menu.
     /// Pause opens a small menu: Resume, Restart level, Settings, Exit (with "Are you sure?").
     /// Next to pause, a 1x/2x speed toggle.
     /// Keys: Esc pauses / resumes, Space starts the next wave. A hint line at the bottom says what to do next.
@@ -41,18 +41,6 @@ namespace GC26.Towerdefence
         [SerializeField, Min(1)] int iconButtonScale = 4;
         [Tooltip("Screen units per pixel of the frame of text buttons and the hint (how thick the black line is).")]
         [SerializeField, Min(1)] int textButtonScale = 5;
-
-        [Header("Stars (optional; replace the plain stars on the result screen)")]
-        [Tooltip("Two square frames (e.g. Art/Own/32px/Icon_Stars): 0 = not earned, 1 = earned.")]
-        [SerializeField] Texture2D starSheet;
-        [Tooltip("Screen units per pixel of the result stars (32 px drawn at 160).")]
-        [SerializeField, Min(1)] int resultStarScale = 5;
-        [Tooltip("Victory panel with the three empty stars drawn in (e.g. Art/Own/32px/Panel_Stars, 96x32). " +
-                 "The earned stars (starSheet frame 1) are put over them.")]
-        [SerializeField] Texture2D resultStarsPanel;
-        [Tooltip("Where each earned star goes, in pixels of the panel: shift of the 32x32 star from its third " +
-                 "of the panel (right, down).")]
-        [SerializeField] Vector2Int[] resultStarOffsets = { new(2, 3), new(0, 1), new(-2, 3) };
 
         [Header("Start wave button (optional; replaces the green button)")]
         [Tooltip("Button frames side by side, square (e.g. Art/Own/32px/Button_Go). They blink while the wave can be started.")]
@@ -145,8 +133,6 @@ namespace GC26.Towerdefence
         GameObject _resultScreen;
         TMP_Text _resultTitle;
         TMP_Text _resultText;
-        GameObject _starRow;
-        readonly Image[] _stars = new Image[3];
         Button _startButton;
         Image _startImage;
         Sprite[] _startFrames;
@@ -177,7 +163,6 @@ namespace GC26.Towerdefence
         TMP_Text _speedLabel;
         Image _speedImage;
         GameObject _speedButton;
-        bool _starsOnPanel;
         TMP_Text _hint;
         RectTransform _hintBox;
         string _hintShown;
@@ -311,11 +296,17 @@ namespace GC26.Towerdefence
             _speedLabel.text = _speed > 1f ? "2x" : "1x";
             if (_speedImage != null)
                 _speedImage.sprite = UiSkin.Frame(_sheet, _speed > 1f ? UiSkin.Speed2 : UiSkin.Speed1);
+            var tunnels = Tunnels.Current;
             SetHint(level.State switch
             {
-                LevelState.Build when level.Choosing => "", // the cards say what to do
+                LevelState.Build when level.Choosing || level.Introducing => "", // the cards say what to do
                 LevelState.Build when level.CurrentWave == 0 => "Tap a grey square to build a tower, then press GO",
+                LevelState.Build when level.NextWaveSmashes => "The boss comes next! Defeat him before he breaks your towers",
+                LevelState.Build when tunnels != null && tunnels.AnyFree && level.NextWaveDigs =>
+                    "A Driller comes next! It will destroy the marked square. Kill it first",
+                LevelState.Build when tunnels != null && tunnels.FreeMineSpot => "Tap the orange ring to put a mine in the tunnel",
                 LevelState.Build => "Tap a tower to upgrade or sell it. Press GO for the next wave",
+                LevelState.Wave when tunnels != null && tunnels.Digging => "The Driller is digging a tunnel! Kill it",
                 LevelState.Wave => "Tap a tower to change its target",
                 _ => "",
             });
@@ -862,7 +853,7 @@ namespace GC26.Towerdefence
 
             var box = NewRect("Box", SafeAreaFitter.Create(dim));
             box.anchorMin = box.anchorMax = box.pivot = new Vector2(0.5f, 0.5f);
-            box.sizeDelta = new Vector2(760f, 900f);
+            box.sizeDelta = new Vector2(760f, 720f);
             var boxImage = box.gameObject.AddComponent<Image>();
             boxImage.color = new Color(0f, 0f, 0f, 0.95f);
 
@@ -870,55 +861,12 @@ namespace GC26.Towerdefence
             _resultTitle.fontStyle = FontStyles.Bold;
             Place(_resultTitle.rectTransform, new Vector2(0f, 1f), Vector2.one, new Vector2(0f, -150f), new Vector2(0f, -30f));
 
-            // Three stars; earned ones are gold, missing ones dark.
-            var row = NewRect("Stars", box);
-            row.anchorMin = row.anchorMax = row.pivot = new Vector2(0.5f, 1f);
-            row.anchoredPosition = new Vector2(0f, -160f);
-            row.sizeDelta = new Vector2(620f, 180f);
-            _starRow = row.gameObject;
-            var star = StarSprite();
-            if (resultStarsPanel != null && starSheet != null)
-            {
-                // Own art: the panel with the empty stars, earned stars laid exactly over them.
-                int k = resultStarScale;
-                row.sizeDelta = new Vector2(resultStarsPanel.width, resultStarsPanel.height) * k;
-                var panelImage = row.gameObject.AddComponent<Image>();
-                panelImage.sprite = Sprite.Create(resultStarsPanel, new Rect(0, 0, resultStarsPanel.width, resultStarsPanel.height),
-                    new Vector2(0.5f, 0.5f), UiSkin.FrameSize, 0, SpriteMeshType.FullRect);
-                _owned.Add(panelImage.sprite);
-                panelImage.raycastTarget = false;
-                for (int i = 0; i < 3; i++)
-                {
-                    var off = resultStarOffsets != null && i < resultStarOffsets.Length ? resultStarOffsets[i] : Vector2Int.zero;
-                    var s = NewRect($"Star{i + 1}", row);
-                    s.anchorMin = s.anchorMax = new Vector2(0f, 1f);
-                    s.pivot = new Vector2(0f, 1f);
-                    s.anchoredPosition = new Vector2(i * UiSkin.FrameSize + off.x, -off.y) * k;
-                    s.sizeDelta = Vector2.one * UiSkin.FrameSize * k;
-                    _stars[i] = s.gameObject.AddComponent<Image>();
-                    _stars[i].sprite = UiSkin.Frame(starSheet, 1);
-                    _stars[i].raycastTarget = false;
-                }
-                _starsOnPanel = true;
-            }
-            else
-            for (int i = 0; i < 3; i++)
-            {
-                var s = NewRect($"Star{i + 1}", row);
-                s.anchorMin = s.anchorMax = new Vector2(0.5f, 0.5f);
-                s.anchoredPosition = new Vector2((i - 1) * 200f, i == 1 ? 14f : 0f); // middle star a bit higher
-                s.sizeDelta = starSheet != null ? Vector2.one * UiSkin.FrameSize * resultStarScale : new Vector2(170f, 170f);
-                _stars[i] = s.gameObject.AddComponent<Image>();
-                _stars[i].sprite = star;
-                _stars[i].raycastTarget = false;
-            }
-
             _resultText = Label("Text", box, 50f, TextAlignmentOptions.Center, new Color(1f, 1f, 1f, 0.9f));
-            Place(_resultText.rectTransform, new Vector2(0f, 1f), Vector2.one, new Vector2(30f, -430f), new Vector2(-30f, -350f));
+            Place(_resultText.rectTransform, new Vector2(0f, 1f), Vector2.one, new Vector2(30f, -250f), new Vector2(-30f, -170f));
 
-            MenuButton(box, "Restart level", -470f, Green, Restart);
-            MenuButton(box, "Main menu", -600f, Grey, ExitToMainMenu);
-            MenuButton(box, "Lobby", -730f, Grey, ExitToLobby, LobbyHeight);
+            MenuButton(box, "Restart level", -290f, Green, Restart);
+            MenuButton(box, "Main menu", -420f, Grey, ExitToMainMenu);
+            MenuButton(box, "Lobby", -550f, Grey, ExitToLobby, LobbyHeight);
 
             _resultScreen.SetActive(false);
         }
@@ -932,18 +880,6 @@ namespace GC26.Towerdefence
             bool won = level.State == LevelState.Won;
             _resultTitle.text = won ? "Victory!" : "Defeat";
             _resultTitle.color = won ? new Color(0.6f, 0.9f, 0.48f) : Heart;
-            _starRow.SetActive(won);
-            for (int i = 0; i < _stars.Length; i++)
-            {
-                if (_starsOnPanel) _stars[i].enabled = i < level.Stars; // the empty ones are drawn on the panel
-                else if (starSheet != null)
-                {
-                    // Own art: the drawn earned and empty stars, no tint.
-                    _stars[i].sprite = UiSkin.Frame(starSheet, i < level.Stars ? 1 : 0);
-                    _stars[i].color = Color.white;
-                }
-                else _stars[i].color = i < level.Stars ? Gold : new Color(0.25f, 0.25f, 0.25f);
-            }
             _resultText.text = won
                 ? $"Lives left: {level.Lives}/{level.StartLives}"
                 : $"You reached wave {level.CurrentWave} of {level.TotalWaves}";
@@ -1027,22 +963,9 @@ namespace GC26.Towerdefence
         /// <summary>A white "play" triangle pointing right, drawn once at runtime (no art file needed yet).</summary>
         Sprite PlaySprite() => PolygonSprite(new[] { new Vector2(0f, 1f), new Vector2(0f, 0f), new Vector2(1f, 0.5f) });
 
-        /// <summary>A white five-pointed star.</summary>
-        Sprite StarSprite()
-        {
-            var points = new Vector2[10];
-            for (int i = 0; i < 10; i++)
-            {
-                float angle = Mathf.PI / 2f + i * Mathf.PI / 5f;
-                float r = i % 2 == 0 ? 0.5f : 0.21f;
-                points[i] = new Vector2(0.5f + Mathf.Cos(angle) * r, 0.47f + Mathf.Sin(angle) * r);
-            }
-            return PolygonSprite(points);
-        }
-
         /// <summary>
         /// Fills a polygon given in 0..1 coordinates (y up) into a 128 px sprite,
-        /// with 4x4 samples per pixel for smooth edges. Works for concave shapes like a star.
+        /// with 4x4 samples per pixel for smooth edges. Works for concave shapes too.
         /// </summary>
         Sprite PolygonSprite(Vector2[] points)
         {

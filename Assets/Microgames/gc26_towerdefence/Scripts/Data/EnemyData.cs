@@ -11,6 +11,10 @@ namespace GC26.Towerdefence
     {
         [Header("Name")]
         public string displayName = "Grunt";
+        [Tooltip("Shown on a card before the first wave with this enemy (EnemyIntroView). Empty = no card.")]
+        [TextArea] public string introText;
+        [Tooltip("Boss: shown instead, once more, on a level where he breaks towers (LevelData.bossSmashes).")]
+        [TextArea] public string introSmashText;
 
         [Header("Stats")]
         [Min(1f)] public float maxHp = 50f;
@@ -26,6 +30,19 @@ namespace GC26.Towerdefence
         [Min(0f)] public float healRadius = 1.5f;
         [Tooltip("Flies straight to the castle; only towers that hit air can shoot it.")]
         public bool flying;
+        [Tooltip("Driller: digs the level's tunnel spots (LevelData.tunnels) at this speed; 1 = as many seconds as " +
+                 "the spot asks for. 0 = does not dig.")]
+        [Min(0f)] public float digSpeed;
+
+        [Header("Boss: breaks slots near him (only on levels with Boss Smashes, see BossSmash)")]
+        [Tooltip("Seconds between two slots. 0 = does not break any.")]
+        [Min(0f)] public float smashEvery;
+        [Tooltip("Seconds the danger sign blinks over the slot before it breaks.")]
+        [Min(0.1f)] public float smashWarning = 3f;
+        [Tooltip("How many slots he can break.")]
+        [Min(0)] public int smashCount = 3;
+        [Tooltip("How far from him a slot may be, in tiles.")]
+        [Min(0f)] public float smashReach = 2f;
 
         [Header("Reward and cost")]
         [Min(0)] public int gold = 5;
@@ -68,5 +85,7 @@ namespace GC26.Towerdefence
                  "played backwards for a right turn. 0 = none.")]
         [Min(0)] public int turnFrames;
         [Min(0.1f)] public float turnFps = 8f;
+        [Tooltip("Driller: frames after the turning frames, looped while it digs (at Frames Per Second). 0 = its walking frame.")]
+        [Min(0)] public int digFrames;
     }
 }

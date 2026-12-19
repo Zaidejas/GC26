@@ -445,6 +445,9 @@ GameObject:
   - component: {fileID: 100000046}
   - component: {fileID: 100000047}
   - component: {fileID: 100000048}
+  - component: {fileID: 100000049}
+  - component: {fileID: 100000050}
+  - component: {fileID: 100000058}
   m_Layer: 0
   m_Name: LevelFlow
   m_TagString: Untagged
@@ -550,6 +553,9 @@ MonoBehaviour:
   - {fileID: 11400000, guid: e34472ceb0fd42c5bb1ac98d0717c246, type: 2}
   - {fileID: 11400000, guid: 328e1bd2766e4332a419aa458dbcd0b0, type: 2}
   - {fileID: 11400000, guid: 34425d265b404a41a45c68d341171285, type: 2}
+  - {fileID: 11400000, guid: c974e784ce0349c2a332ee7ed7ac3c58, type: 2}
+  - {fileID: 11400000, guid: 436e50d7eb4e47779b2f8c251b0f438b, type: 2}
+  - {fileID: 11400000, guid: bcdae04b0dfb48778c8280053c6cd80d, type: 2}
   firstWave: 1
   everyWaves: 3
   cardsOffered: 3
@@ -570,6 +576,71 @@ MonoBehaviour:
   buttonSheet: {fileID: 2800000, guid: 217f7522caf9476f8a129e6332beb942, type: 3}
   menuSheet: {fileID: 2800000, guid: 4bef744058594cd2b0eae600b0ed7df8, type: 3}
   emblemSheet: {fileID: 2800000, guid: 63bfaf35a1dd41f19b4f33bf5062ba54, type: 3}
+--- !u!114 &100000049
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 100000041}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ec592f6c4f7544e0b41d58e6cd3cc999, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  level: {fileID: 100000044}
+  path: {fileID: 100000023}
+  build: {fileID: 100000054}
+  art: {fileID: 100000053}
+  cameraFit: {fileID: 100000006}
+  feel: {fileID: 100000057}
+  tunnelSheet: {fileID: 2800000, guid: 56617a04fa8a4000a9dcb9b933f59325, type: 3}
+  signSheet: {fileID: 2800000, guid: 595be032236f48c499b9310218afabc0, type: 3}
+  signFps: 2
+  burstSheet: {fileID: 2800000, guid: 303bed45c9474538b3104d5cbcba47fa, type: 3}
+  burstFrames: {x: 10, y: 8}
+  burstFps: 14
+  crackShare: 0.7
+  burstSeconds: 0.9
+  burstsPerTile: 4
+  burstSize: {x: 0.3, y: 0.55}
+  drawBack: 8
+  ruinDistance: 0.6
+  shakeStrength: 0.15
+  shakeSeconds: 0.4
+--- !u!114 &100000050
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 100000041}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4c7017304f0b4c089061dffe8c806d68, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  level: {fileID: 100000044}
+  enemies: {fileID: 100000033}
+  build: {fileID: 100000054}
+  tunnels: {fileID: 100000049}
+  art: {fileID: 100000053}
+--- !u!114 &100000058
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 100000041}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 50ecb9a69abc452ca8b78600bd6268d3, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  level: {fileID: 100000044}
+  art: {fileID: 100000053}
+  buttonSheet: {fileID: 2800000, guid: 217f7522caf9476f8a129e6332beb942, type: 3}
+  delay: 0.5
 --- !u!1 &100000051
 GameObject:
   m_ObjectHideFlags: 0
@@ -639,6 +710,7 @@ MonoBehaviour:
   enemies: {fileID: 100000033}
   art: {fileID: 100000053}
   pool: {fileID: 100000056}
+  mine: {fileID: 11400000, guid: be334a7378b94ec68b1ebcc9ade0b576, type: 2}
   menu: {fileID: 100000055}
   slotLooks:
   - normal: {fileID: 21300000, guid: d872ad19d7320064e8fdf519f2ef8533, type: 3}

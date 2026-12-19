@@ -2,10 +2,20 @@ using UnityEngine;
 
 namespace GC26.Towerdefence
 {
+    /// <summary>A tunnel that can be dug: entry and exit are points on the road, in map coordinates, entry first.</summary>
+    [System.Serializable]
+    public class TunnelSpot
+    {
+        public Vector2 entry;
+        public Vector2 exit;
+        [Tooltip("Seconds one Driller needs.")]
+        [Min(0.1f)] public float seconds = 6f;
+    }
+
     /// <summary>
     /// Everything that makes one level different: the road, the build slots, the towers on offer,
     /// the waves, and the starting gold and lives. Game rules that are the same for every level
-    /// (bonuses, stars, upgrades) stay in code. A new level = a copy of this asset with other values.
+    /// (bonuses, upgrades) stay in code. A new level = a copy of this asset with other values.
     /// Points use prototype map coordinates on the 16x9 field (x right, y down, tile centers at .5),
     /// like PATH and SLOTS in Docs~/towerdefence_prototype/game.js.
     /// </summary>
@@ -13,12 +23,14 @@ namespace GC26.Towerdefence
     public class LevelData : ScriptableObject
     {
         public string displayName = "Level 1";
-        [Tooltip("The tutorial: TutorialGuide walks the player through it, no stars, not counted in the score.")]
+        [Tooltip("The tutorial: TutorialGuide walks the player through it, not counted in the score.")]
         public bool isTutorial;
 
         [Header("Start")]
         [Min(0)] public int startGold = 250;
         [Min(1)] public int startLives = 20;
+        [Tooltip("Share of the crystals for a cleared wave (LevelFlow: 40 + 5 x wave). 0.5 = half; the tutorial pays them in full.")]
+        [Min(0f)] public float waveBonusShare = 0.5f;
 
         [Header("Map")]
         [Tooltip("Ground road, in map coordinates. The last point is the castle. Flyers go straight from the first to the last.")]
@@ -34,6 +46,12 @@ namespace GC26.Towerdefence
             new(1.5f, 3f), new(2f, 5.5f), new(5.5f, 3f), new(5.5f, 5f), new(5.5f, 8f), new(9.5f, 1f),
             new(9.5f, 4.5f), new(9.5f, 7.8f), new(13.5f, 1.5f), new(13.5f, 4.5f), new(13.5f, 8f),
         };
+
+        [Tooltip("Places where a Driller can dig a short way between two points of the road (see Tunnels). " +
+                 "Tower slots on the straight line between them are ruined when it opens.")]
+        public TunnelSpot[] tunnels;
+        [Tooltip("The boss breaks slots near him on this level (EnemyData.smashEvery, BossSmash).")]
+        public bool bossSmashes;
 
         [Tooltip("Tiles of the field that are not part of the level, drawn as thick forest: one line per map row " +
                  "(y = 0 first), one character per column (x = 0 first), '#' = forest. Empty = the whole field is open.")]
