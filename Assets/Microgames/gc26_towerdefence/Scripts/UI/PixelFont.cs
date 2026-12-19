@@ -104,6 +104,7 @@ namespace GC26.Towerdefence
         TMP_Text _label;
         string _raw, _converted;
         readonly List<char> _chars = new();
+        readonly List<Color?> _colors = new(); // of each glyph inside a <color=#...> tag; null = the text's own
         readonly List<Graphic> _images = new();
         readonly List<SpriteRenderer> _sprites = new();
         Vector2 _size;
@@ -146,18 +147,28 @@ namespace GC26.Towerdefence
         string Convert(string text)
         {
             _chars.Clear();
+            _colors.Clear();
+            Color? tagColor = null;
             var sb = new StringBuilder(text.Length * 2);
             bool tag = false;
             for (int i = 0; i < text.Length; i++)
             {
                 char c = text[i];
-                if (c == '<' && _label.richText) tag = true;
+                if (c == '<' && _label.richText)
+                {
+                    tag = true;
+                    int end = text.IndexOf('>', i);
+                    string name = end > i ? text.Substring(i + 1, end - i - 1) : "";
+                    if (name == "/color") tagColor = null;
+                    else if (name.StartsWith("color=#") && ColorUtility.TryParseHtmlString(name.Substring(6), out var parsed)) tagColor = parsed;
+                }
                 if (!tag && PixelFont.IsGlyph(text, i))
                 {
                     float em = PixelFont.Advance(c) * PixelEm;
                     sb.Append("<color=#00000000><mspace=").Append(em.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture))
                       .Append("em>0</mspace></color>");
                     _chars.Add(c);
+                    _colors.Add(tagColor);
                 }
                 else sb.Append(c);
                 if (c == '>') tag = false;
@@ -239,8 +250,16 @@ namespace GC26.Towerdefence
         void Tint()
         {
             var color = _label.color;
-            foreach (var image in _images) if (image.gameObject.activeSelf) image.color = color;
-            foreach (var sr in _sprites) if (sr.gameObject.activeSelf) sr.color = color;
+            for (int i = 0; i < _images.Count; i++) if (_images[i].gameObject.activeSelf) _images[i].color = Own(i, color);
+            for (int i = 0; i < _sprites.Count; i++) if (_sprites[i].gameObject.activeSelf) _sprites[i].color = Own(i, color);
+        }
+
+        /// <summary>The glyph's color from a tag, fading with the text; without one the text's color.</summary>
+        Color Own(int glyph, Color text)
+        {
+            if (glyph >= _colors.Count || !(_colors[glyph] is Color own)) return text;
+            own.a *= text.a;
+            return own;
         }
     }
 }

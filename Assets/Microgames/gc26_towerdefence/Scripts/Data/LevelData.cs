@@ -23,6 +23,10 @@ namespace GC26.Towerdefence
     public class LevelData : ScriptableObject
     {
         public string displayName = "Level 1";
+        [Tooltip("How to play, section Map: what kind of place this is, in simple words.")]
+        [TextArea] public string about;
+        [Tooltip("How to play, section Map: picture of the whole field, 16:9 (Art/Own/Maps). A new one is needed when the map changes.")]
+        public Texture2D mapPicture;
         [Tooltip("The tutorial: TutorialGuide walks the player through it, not counted in the score.")]
         public bool isTutorial;
 

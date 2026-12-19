@@ -8,6 +8,7 @@ namespace GC26.Towerdefence.Editor
     /// Sprite, point filtering (no blur), no compression, no mipmaps, max 1024x1024, full-rect mesh
     /// (needed for tiled road and grass). One map tile = 64 px by default; art inside a folder named
     /// "16px" or "32px" uses 16 or 32 px per tile, so small pixel art is shown big and sharp.
+    /// Pictures in "Maps" (whole levels, for How to play) are shown smaller than they are: smooth, with mipmaps.
     /// </summary>
     public class TowerdefenceArtImport : AssetPostprocessor
     {
@@ -22,8 +23,9 @@ namespace GC26.Towerdefence.Editor
             importer.textureType = TextureImporterType.Sprite;
             importer.spriteImportMode = SpriteImportMode.Single;
             importer.spritePixelsPerUnit = PixelsPerUnitFor(assetPath);
-            importer.filterMode = FilterMode.Point;
-            importer.mipmapEnabled = false;
+            bool picture = assetPath.Contains("/Maps/");
+            importer.filterMode = picture ? FilterMode.Trilinear : FilterMode.Point;
+            importer.mipmapEnabled = picture;
             importer.textureCompression = TextureImporterCompression.Uncompressed;
             importer.maxTextureSize = 1024;
             importer.alphaIsTransparency = true;

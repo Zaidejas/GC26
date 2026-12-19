@@ -13,6 +13,8 @@ MonoBehaviour:
   m_Name: Tutorial
   m_EditorClassIdentifier: 
   displayName: Tutorial
+  about: 'A simulation in the empty space. Learn here how to build towers and defend the base.'
+  mapPicture: {fileID: 2800000, guid: ef84df4acd754b91860b93e46e666d5c, type: 3}
   isTutorial: 1
   startGold: 175
   startLives: 20

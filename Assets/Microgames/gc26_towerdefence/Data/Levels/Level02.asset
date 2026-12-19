@@ -13,6 +13,8 @@ MonoBehaviour:
   m_Name: Level02
   m_EditorClassIdentifier: 
   displayName: Level 2
+  about: 'The same forest, but the road has long straight parts. Good for towers with a big range.'
+  mapPicture: {fileID: 2800000, guid: 9b7fd34fd7a44160b6f0de1eec52aa52, type: 3}
   startGold: 250
   startLives: 20
   waveBonusShare: 0.5

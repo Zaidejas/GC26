@@ -98,4 +98,64 @@ namespace GC26.Towerdefence
             return true;
         }
     }
+
+    /// <summary>
+    /// Own backs of the cards (TowerdefenceGame.CardSheet, Art/Own/16px/Cards), one per kind, in the order of the
+    /// sections of How to play; also on the cards that come up in a level (new enemy, the mine, bonuses).
+    /// 16x16 frames, stretched by the middle: two sheet pixels on each side keep their size.
+    /// </summary>
+    public static class CardSkin
+    {
+        public const int Towers = 0, Enemies = 1, Bonuses = 2, Map = 3, Other = 4;
+
+        const int FrameSize = 16;
+        /// <summary>Canvas units per sheet pixel.</summary>
+        const int Scale = 8;
+
+        static readonly Dictionary<(Texture2D, int), Sprite> Cache = new();
+
+        /// <summary>
+        /// Puts the back on a card. False (and nothing changes) without the sheet. The golden one also gets its
+        /// notches as children, so call it once on a new (or emptied) card, before its texts are made.
+        /// </summary>
+        public static bool Apply(Image card, int kind)
+        {
+            var game = Object.FindAnyObjectByType<TowerdefenceGame>();
+            var sheet = game != null ? game.CardSheet : null;
+            if (card == null || sheet == null || (kind + 1) * FrameSize > sheet.width) return false;
+            card.sprite = Cut(sheet, kind, new Rect(kind * FrameSize, sheet.height - FrameSize, FrameSize, FrameSize), 2f);
+            card.type = Image.Type.Sliced;
+            card.color = Color.white;
+            if (kind == Bonuses)
+            {
+                var gold = Cut(sheet, -1, new Rect(kind * FrameSize + 7, sheet.height - 1, 2, 1), 0f);
+                Notch(card.transform, gold, new Vector2(0.5f, 1f), new Vector2(2f, 1f));
+                Notch(card.transform, gold, new Vector2(0.5f, 0f), new Vector2(2f, 1f));
+                Notch(card.transform, gold, new Vector2(0f, 0.5f), new Vector2(1f, 2f));
+                Notch(card.transform, gold, new Vector2(1f, 0.5f), new Vector2(1f, 2f));
+            }
+            return true;
+        }
+
+        static Sprite Cut(Texture2D sheet, int key, Rect area, float border)
+        {
+            if (Cache.TryGetValue((sheet, key), out var sprite) && sprite != null) return sprite;
+            sprite = Sprite.Create(sheet, area, new Vector2(0.5f, 0.5f), 100f / Scale, 0, SpriteMeshType.FullRect, Vector4.one * border);
+            sprite.name = $"{sheet.name}_{key}";
+            return Cache[(sheet, key)] = sprite;
+        }
+
+        /// <summary>A bit of the frame in the middle of a side, right inside its line.</summary>
+        static void Notch(Transform card, Sprite sprite, Vector2 side, Vector2 size)
+        {
+            var rect = (RectTransform)new GameObject("Notch", typeof(RectTransform)).transform;
+            rect.SetParent(card, false);
+            rect.anchorMin = rect.anchorMax = rect.pivot = side;
+            rect.anchoredPosition = new Vector2(1f - side.x * 2f, 1f - side.y * 2f) * Scale;
+            rect.sizeDelta = size * Scale;
+            var image = rect.gameObject.AddComponent<Image>();
+            image.sprite = sprite;
+            image.raycastTarget = false;
+        }
+    }
 }

@@ -171,6 +171,8 @@ namespace GC26.Towerdefence
         static int _textScale = 5;
         SettingsView _settings;
         HandbookView _handbook;
+        Button _helpButton;
+        bool _helpDrawn;
         MainMenuView _mainMenu;
 
         public bool IsPaused => _paused;
@@ -628,6 +630,7 @@ namespace GC26.Towerdefence
             if (paused && !_paused) _pausedAt = Time.unscaledTime;
             _paused = paused;
             Time.timeScale = paused ? 0f : _speed;
+            if (paused) DrawHelpIcon();
             _pauseMenu.SetActive(paused);
             if (!paused) _confirmExit.SetActive(false);
         }
@@ -851,7 +854,7 @@ namespace GC26.Towerdefence
             MenuButton(box, "Restart level", -280f, Grey, Restart);
             // Two in one row: a sixth row would not fit a sideways screen.
             MenuButton(box, "Settings", -410f, Grey, () => { if (Settings != null) Settings.Open(); }, width: 300f, x: -110f);
-            MenuButton(box, "Help", -410f, Grey, () => { if (Handbook != null) Handbook.Open(); }, width: 200f, x: 160f);
+            _helpButton = MenuButton(box, "Help", -410f, Grey, () => { if (Handbook != null) Handbook.Open(); }, width: 200f, x: 160f);
             MenuButton(box, "Main menu", -540f, Grey, () => AskToLeave("Are you sure?", ExitToMainMenu));
             MenuButton(box, "Lobby", -670f, Grey, () => AskToLeave("Leave the game?", ExitToLobby), LobbyHeight);
 
@@ -946,7 +949,7 @@ namespace GC26.Towerdefence
         /// <summary>The GC26 rules ask for a Lobby button of at least 120 x 120.</summary>
         const float LobbyHeight = 120f;
 
-        void MenuButton(Transform parent, string text, float top, Color color, UnityEngine.Events.UnityAction onClick,
+        Button MenuButton(Transform parent, string text, float top, Color color, UnityEngine.Events.UnityAction onClick,
             float height = 110f, float width = 520f, float x = 0f)
         {
             var button = NewButton(text, parent, new Vector2(0.5f, 1f), new Vector2(x, top), new Vector2(width, height), color);
@@ -954,6 +957,21 @@ namespace GC26.Towerdefence
             var label = Label("Label", button.transform, 52f, TextAlignmentOptions.Center, Color.white);
             label.text = text;
             Stretch(label.rectTransform);
+            return button;
+        }
+
+        /// <summary>The drawn "i" instead of the word Help; on the first pause, when the main menu has made the screen.</summary>
+        void DrawHelpIcon()
+        {
+            if (_helpDrawn || _helpButton == null || Handbook == null || Handbook.InfoIcon == null) return;
+            _helpDrawn = true;
+            _helpButton.GetComponentInChildren<TMP_Text>().gameObject.SetActive(false);
+            var rect = (RectTransform)new GameObject("Icon", typeof(RectTransform)).transform;
+            rect.SetParent(_helpButton.transform, false);
+            rect.sizeDelta = new Vector2(96f, 96f);
+            var image = rect.gameObject.AddComponent<Image>();
+            image.sprite = Handbook.InfoIcon;
+            image.raycastTarget = false;
         }
 
         void ApplyScreen()

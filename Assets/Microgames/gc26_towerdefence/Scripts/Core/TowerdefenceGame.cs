@@ -28,6 +28,10 @@ namespace GC26.Towerdefence
                  "Empty = numbers stay in the font.")]
         [SerializeField] Texture2D digitSheet;
         public Texture2D DigitSheet => digitSheet;
+        [Tooltip("Backs of the cards (Art/Own/16px/Cards, see CardSkin): towers, enemies, bonuses, map, other. " +
+                 "Empty = the grey button frame.")]
+        [SerializeField] Texture2D cardSheet;
+        public Texture2D CardSheet => cardSheet;
 
         Action<int> _exit;
         bool _started;

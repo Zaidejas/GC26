@@ -33,7 +33,7 @@ namespace GC26.Towerdefence
         GameObject _screen;
         RectTransform _card;
         CanvasGroup _group;
-        Image _picture;
+        Image _back, _plate, _picture;
         TMP_Text _title, _name, _text;
 
         readonly Queue<EnemyData> _queue = new();
@@ -165,6 +165,7 @@ namespace GC26.Towerdefence
         void Show(EnemyData enemy)
         {
             _shown = enemy;
+            Dress(CardSkin.Enemies);
             bool boss = enemy.smashEvery > 0f, smashes = Smashes(enemy);
             _title.text = boss ? "BOSS" : "New enemy";
             _title.color = boss ? BossColor : Color.white;
@@ -182,6 +183,7 @@ namespace GC26.Towerdefence
         void Show(MineData mine)
         {
             _shownMine = mine;
+            Dress(CardSkin.Towers);
             _title.text = "New weapon";
             _title.color = Color.white;
             _name.text = mine.displayName;
@@ -191,6 +193,14 @@ namespace GC26.Towerdefence
             _picture.sprite = _frames != null ? _frames[0] : art.Circle;
             _picture.color = _frames != null ? Color.white : mine.color;
             Appear();
+        }
+
+        /// <summary>The drawn back for this kind of card; dark enemies get a grey plate on the dark red one.</summary>
+        void Dress(int kind)
+        {
+            bool plate = CardSkin.Apply(_back, kind) && kind == CardSkin.Enemies;
+            _plate.enabled = plate;
+            _picture.rectTransform.sizeDelta = Vector2.one * (plate ? PictureSize - 40f : PictureSize);
         }
 
         void Appear()
@@ -261,17 +271,26 @@ namespace GC26.Towerdefence
             _card.anchorMin = _card.anchorMax = _card.pivot = new Vector2(0.5f, 0.5f);
             _card.anchoredPosition = new Vector2(0f, -40f);
             _card.sizeDelta = new Vector2(CardWidth, CardHeight);
-            var back = _card.gameObject.AddComponent<Image>();
+            var back = _back = _card.gameObject.AddComponent<Image>();
             back.sprite = UiSkin.Frame(buttonSheet, UiSkin.Plain, 5, sliced: true);
             if (back.sprite != null) back.type = Image.Type.Sliced;
             else back.color = new Color(0.25f, 0.25f, 0.25f);
 
             _title = Label("Title", 56f, Color.white, 30f, 70f);
+            _plate = NewRect("Plate", _card).gameObject.AddComponent<Image>();
+            _plate.raycastTarget = false;
+            _plate.color = new Color(0.35f, 0.35f, 0.35f);
+            UiSkin.Apply(_plate, buttonSheet, UiSkin.Plain, 5);
+            var plate = _plate.rectTransform;
+            plate.anchorMin = plate.anchorMax = plate.pivot = new Vector2(0.5f, 1f);
+            plate.anchoredPosition = new Vector2(0f, -105f);
+            plate.sizeDelta = Vector2.one * PictureSize;
             _picture = NewRect("Picture", _card).gameObject.AddComponent<Image>();
             _picture.raycastTarget = false;
             var picture = _picture.rectTransform;
-            picture.anchorMin = picture.anchorMax = picture.pivot = new Vector2(0.5f, 1f);
-            picture.anchoredPosition = new Vector2(0f, -105f);
+            picture.anchorMin = picture.anchorMax = new Vector2(0.5f, 1f);
+            picture.pivot = new Vector2(0.5f, 0.5f);
+            picture.anchoredPosition = new Vector2(0f, -105f - PictureSize / 2f);
             picture.sizeDelta = Vector2.one * PictureSize;
 
             _name = Label("Name", 68f, NameColor, 495f, 80f);

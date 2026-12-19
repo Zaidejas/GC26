@@ -8,7 +8,7 @@ using UnityEngine.UI;
 namespace GC26.Towerdefence
 {
     /// <summary>
-    /// "How to play" as pictures: four sections on the left (towers with the mine, enemies, bonus cards, the map),
+    /// "How to play" as pictures: five sections on the left (towers with the mine, enemies, bonus cards, the levels as places, everything else),
     /// a grid of pictures, and a card about the picked one. Numbers and pictures come from the game's own data, so
     /// they stay right when the balance changes. Enemies the player has not met are dark and have no name
     /// (EnemyIntroView.WasMet). Opened from the main menu and from the pause menu; created by MainMenuView.
@@ -30,14 +30,16 @@ namespace GC26.Towerdefence
             public string name, tag, text;
             public bool locked;
             public bool boss;
+            public bool wide; // a 16:9 picture over the whole card, the texts under it
+            public readonly List<Layer[]> comes = new(); // a row of small pictures: the enemies of a place
             public Layer[] icon;         // in the grid, one tile
             public Layer[] big;          // on the card
             public float bigTiles = 1f;  // how many tiles fit into the card's picture
             public readonly List<(string label, string value, float bar)> stats = new(); // bar 0..1, below 0 = none
         }
 
-        const int Towers = 0, Enemies = 1, Bonuses = 2, Map = 3;
-        static readonly string[] SectionNames = { "Towers", "Enemies", "Bonuses", "Map" };
+        const int Towers = 0, Enemies = 1, Bonuses = 2, Map = 3, Other = 4;
+        static readonly string[] SectionNames = { "Towers", "Enemies", "Bonuses", "Map", "Other" };
 
         // Reference pixels, the short side of the screen is 1080.
         const float Margin = 20f, TitleHeight = 130f, TabSize = 160f, Gap = 16f, CellSize = 250f;
@@ -48,12 +50,15 @@ namespace GC26.Towerdefence
         static readonly Color BossColor = new(1f, 0.32f, 0.28f);
         static readonly Color Dim = new(1f, 1f, 1f, 0.65f);
         static readonly Color BarColor = new(0.35f, 0.8f, 0.4f);
+        // On the yellow card of a place light letters cannot be read.
+        static readonly Color InkName = new(0.4f, 0.12f, 0.02f), InkTag = new(0.3f, 0.16f, 0.02f), Ink = new(0.14f, 0.09f, 0.03f);
         static readonly Color Shadow = new(0.05f, 0.05f, 0.07f, 1f);
 
         IReadOnlyList<LevelData> _levels;
         PlaceholderArt _art;
         Texture2D _sheet;
         int _frameScale = 5, _backScale = 2;
+        Sprite[] _icons; // five sections, then the "i"
 
         CanvasScaler _scaler;
         GameObject _root;
@@ -62,11 +67,12 @@ namespace GC26.Towerdefence
         TMP_Text _title;
         Vector2 _laidOut;
 
-        readonly List<Entry>[] _sections = new List<Entry>[4];
-        readonly Button[] _tabButtons = new Button[4];
+        readonly List<Entry>[] _sections = new List<Entry>[5];
+        readonly Button[] _tabButtons = new Button[5];
         readonly List<Button> _cells = new();
         readonly List<(Image image, Layer layer)> _moving = new();
         int _section, _picked;
+        bool _dressed; // the cards have their own drawn backs
         float _age;
 
         public bool IsOpen => _root != null && _root.activeSelf;
@@ -74,12 +80,17 @@ namespace GC26.Towerdefence
         /// <summary>Frame it was closed on, so the same Esc press does not also do something in the menu behind it.</summary>
         public int ClosedFrame { get; private set; } = -1;
 
+        /// <summary>The drawn "i" for the buttons that open this screen; null without the sheet.</summary>
+        public Sprite InfoIcon => _icons != null && _icons.Length > SectionNames.Length ? _icons[SectionNames.Length] : null;
+
         /// <summary>Call right after creating it.</summary>
-        public void Use(IReadOnlyList<LevelData> levels, PlaceholderArt art, Texture2D buttonSheet, int frameScale, int backScale)
+        public void Use(IReadOnlyList<LevelData> levels, PlaceholderArt art, Texture2D buttonSheet, int frameScale, int backScale,
+            Texture2D icons = null)
         {
             _levels = levels;
             _art = art;
             _sheet = buttonSheet;
+            _icons = icons == null || art == null ? null : art.Frames(icons, 16, 16, new Vector2(0.5f, 0.5f), 16f);
             _frameScale = Mathf.Max(1, frameScale);
             _backScale = Mathf.Max(1, backScale);
         }
@@ -128,7 +139,8 @@ namespace GC26.Towerdefence
             _sections[Towers] = CollectTowers();
             _sections[Enemies] = CollectEnemies();
             _sections[Bonuses] = CollectBonuses();
-            _sections[Map] = CollectMap();
+            _sections[Map] = CollectPlaces();
+            _sections[Other] = CollectOther();
         }
 
         List<Entry> CollectTowers()
@@ -220,18 +232,7 @@ namespace GC26.Towerdefence
             foreach (var e in enemies)
             {
                 bool met = EnemyIntroView.WasMet(e);
-                var frames = e.sheet != null
-                    ? _art.Frames(e.sheet, e.frameSize, e.frameSize, new Vector2(0.5f, 0.5f), e.frameSize) : null;
-                var walk = new Sprite[frames != null ? Mathf.Clamp(e.moveFrames, 1, frames.Length) : 1];
-                for (int i = 0; i < walk.Length; i++) walk[i] = frames != null ? frames[i] : _art.Circle;
-                var picture = new[]
-                {
-                    new Layer
-                    {
-                        frames = walk, fps = met ? e.framesPerSecond : 0f,
-                        tint = !met ? Shadow : frames != null ? Color.white : e.color,
-                    },
-                };
+                var picture = EnemyPicture(e, met);
                 var entry = new Entry { name = e.displayName, icon = picture, big = picture, locked = !met, boss = e.smashEvery > 0f };
                 if (!met)
                 {
@@ -279,7 +280,60 @@ namespace GC26.Towerdefence
             return list;
         }
 
-        List<Entry> CollectMap()
+        /// <summary>The levels as places: the whole field, what it is like and who comes there.</summary>
+        List<Entry> CollectPlaces()
+        {
+            var list = new List<Entry>();
+            foreach (var level in Levels())
+            {
+                if (level.mapPicture == null) continue;
+                var sheet = level.mapPicture;
+                var picture = new[]
+                {
+                    new Layer
+                    {
+                        frames = _art.Frames(sheet, sheet.width, sheet.height, new Vector2(0.5f, 0.5f), sheet.width),
+                        size = new Vector2(1f, (float)sheet.height / sheet.width),
+                    },
+                };
+                int waves = level.waves != null ? level.waves.Length : 0, slots = level.slots != null ? level.slots.Length : 0;
+                var entry = new Entry
+                {
+                    name = level.displayName, tag = $"{waves} waves, {slots} tower squares", text = level.about,
+                    icon = picture, big = picture, wide = true,
+                };
+                var seen = new HashSet<EnemyData>();
+                if (level.waves != null)
+                    foreach (var wave in level.waves)
+                        if (wave != null && wave.groups != null)
+                            foreach (var g in wave.groups)
+                                if (g.enemy != null && seen.Add(g.enemy))
+                                    // The tutorial's cubes have no card, so they are never "not met".
+                                    entry.comes.Add(EnemyPicture(g.enemy, string.IsNullOrEmpty(g.enemy.introText) || EnemyIntroView.WasMet(g.enemy)));
+                list.Add(entry);
+            }
+            return list;
+        }
+
+        /// <summary>An enemy walking; one the player has not met is a dark shape that stands still.</summary>
+        Layer[] EnemyPicture(EnemyData e, bool met)
+        {
+            var frames = e.sheet != null
+                ? _art.Frames(e.sheet, e.frameSize, e.frameSize, new Vector2(0.5f, 0.5f), e.frameSize) : null;
+            var walk = new Sprite[frames != null ? Mathf.Clamp(e.moveFrames, 1, frames.Length) : 1];
+            for (int i = 0; i < walk.Length; i++) walk[i] = frames != null ? frames[i] : _art.Circle;
+            return new[]
+            {
+                new Layer
+                {
+                    frames = walk, fps = met ? e.framesPerSecond : 0f,
+                    tint = !met ? Shadow : frames != null ? Color.white : e.color,
+                },
+            };
+        }
+
+        /// <summary>Everything else on the screen: the base, the road, the squares, crystals and lives.</summary>
+        List<Entry> CollectOther()
         {
             var list = new List<Entry>();
             var build = FindAnyObjectByType<BuildManager>();
@@ -411,6 +465,15 @@ namespace GC26.Towerdefence
             Canvas.ForceUpdateCanvases(); // right after opening the sizes are not there yet
             var size = _laidOut = _box.rect.size;
             float left = Margin + TabSize + Gap;
+            // Five buttons are a little too tall for a sideways screen.
+            int tabs = _tabButtons.Length;
+            float tab = Mathf.Min(TabSize + 20f, (size.y - TitleHeight - Margin - Gap * (tabs - 1)) / tabs);
+            for (int i = 0; i < tabs; i++)
+            {
+                var rect = (RectTransform)_tabButtons[i].transform;
+                rect.anchoredPosition = new Vector2(0f, -i * (tab + Gap));
+                rect.sizeDelta = new Vector2(TabSize, tab);
+            }
             if (size.x > size.y)
             {
                 float card = (size.x - left - Margin) * 0.46f;
@@ -434,13 +497,13 @@ namespace GC26.Towerdefence
                 var button = NewButton(SectionNames[i], _tabs, () => ShowSection(section));
                 var rect = (RectTransform)button.transform;
                 rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0f, 1f);
-                rect.anchoredPosition = new Vector2(0f, -i * (TabSize + 20f + Gap));
-                rect.sizeDelta = new Vector2(TabSize, TabSize + 20f);
                 _tabButtons[i] = button;
-                // Until the sections have icons of their own: the first picture of each, for the bonuses the first
-                // one that is not a tower's.
+                // Without the icon sheet: the first picture of the section, for the bonuses the first one that is
+                // not a tower's.
+                bool drawn = _icons != null && i < _icons.Length;
                 var first = _sections[i].Find(e => i != Bonuses || e.icon.Length == 1) ?? (_sections[i].Count > 0 ? _sections[i][0] : null);
-                if (first != null) Draw(first.icon, rect, new Vector2(0f, 16f), 100f, moving: false);
+                if (drawn) Draw(new[] { new Layer { frames = new[] { _icons[i] } } }, rect, new Vector2(0f, 20f), 128f, moving: false);
+                else if (first != null) Draw(first.icon, rect, new Vector2(0f, 16f), 100f, moving: false);
                 var label = Label("Label", rect, 30f, Color.white);
                 label.text = SectionNames[i];
                 Place(label.rectTransform, Vector2.zero, new Vector2(1f, 0f), new Vector2(0f, 10f), new Vector2(0f, 48f));
@@ -464,7 +527,7 @@ namespace GC26.Towerdefence
                 rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0f, 1f);
                 rect.anchoredPosition = new Vector2(i % columns, -(i / columns)) * (cell + Gap);
                 rect.sizeDelta = new Vector2(cell, cell);
-                Draw(entry.icon, rect, new Vector2(0f, 20f), cell * 0.62f, moving: false);
+                Draw(entry.icon, rect, new Vector2(0f, 20f), cell * (entry.wide ? 0.9f : 0.62f), moving: false);
                 var label = Label("Name", rect, 34f, entry.locked ? Dim : Color.white);
                 label.text = entry.name;
                 Shrink(label, 20f, 34f);
@@ -482,14 +545,23 @@ namespace GC26.Towerdefence
             foreach (Transform child in _card) Destroy(child.gameObject);
             _moving.Clear();
             _age = 0f;
+            _dressed = CardSkin.Apply(_card.GetComponent<Image>(), _section);
             if (index >= _sections[_section].Count) return;
 
             var entry = _sections[_section][index];
+            if (entry.wide)
+            {
+                ShowPlace(entry);
+                return;
+            }
             var picture = NewRect("Picture", _card);
             picture.anchorMin = picture.anchorMax = picture.pivot = new Vector2(0f, 1f);
             picture.anchoredPosition = new Vector2(24f, -24f);
             picture.sizeDelta = Vector2.one * PictureSize;
-            Draw(entry.big, picture, Vector2.zero, PictureSize / entry.bigTiles, moving: true);
+            // Enemies and some bonuses are black like their cards: a grey plate under the picture.
+            bool plate = _dressed && (_section == Enemies || _section == Bonuses);
+            if (plate) UiSkin.Apply(Plain(picture, new Color(0.35f, 0.35f, 0.35f)), _sheet, UiSkin.Plain, _frameScale);
+            Draw(entry.big, picture, Vector2.zero, PictureSize * (plate ? 0.88f : 1f) / entry.bigTiles, moving: true);
 
             float left = PictureSize + 44f;
             var title = Label("Name", _card, 64f, entry.locked ? Dim : entry.boss ? BossColor : NameColor);
@@ -518,6 +590,54 @@ namespace GC26.Towerdefence
             text.textWrappingMode = TextWrappingModes.Normal;
             Shrink(text, 24f, 40f);
             Place(text.rectTransform, Vector2.zero, Vector2.one, new Vector2(30f, 24f), new Vector2(-30f, -y));
+            Animate();
+        }
+
+        /// <summary>The card of a place: the field on top, then its name, the waves, who comes and the text.</summary>
+        void ShowPlace(Entry entry)
+        {
+            const float edge = 24f, enemySize = 84f;
+            var room = _card.rect.size;
+            float width = Mathf.Min(room.x - edge * 2f, room.y * 0.45f * 16f / 9f), y = edge + width * 9f / 16f;
+            var picture = NewRect("Picture", _card);
+            picture.anchorMin = picture.anchorMax = picture.pivot = new Vector2(0.5f, 1f);
+            picture.anchoredPosition = new Vector2(0f, -edge);
+            picture.sizeDelta = new Vector2(width, y - edge);
+            Draw(entry.big, picture, Vector2.zero, width, moving: false);
+
+            void Line(string name, string content, float size, float height, Color color)
+            {
+                var label = Label(name, _card, size, color);
+                label.text = content;
+                label.alignment = TextAlignmentOptions.Left;
+                Shrink(label, 24f, size);
+                Place(label.rectTransform, new Vector2(0f, 1f), Vector2.one, new Vector2(30f, -y - height), new Vector2(-30f, -y));
+                y += height;
+            }
+
+            y += 8f;
+            Line("Name", entry.name, 56f, 64f, _dressed ? InkName : NameColor);
+            Line("Tag", entry.tag, 34f, 42f, _dressed ? InkTag : Gold);
+            if (entry.comes.Count > 0)
+            {
+                y += 6f;
+                float step = Mathf.Min(enemySize + 14f, (room.x - 60f) / entry.comes.Count);
+                for (int i = 0; i < entry.comes.Count; i++)
+                {
+                    var small = NewRect("Enemy", _card);
+                    small.anchorMin = small.anchorMax = small.pivot = new Vector2(0f, 1f);
+                    small.anchoredPosition = new Vector2(30f + i * step, -y);
+                    small.sizeDelta = Vector2.one * enemySize;
+                    Draw(entry.comes[i], small, Vector2.zero, Mathf.Min(enemySize, step), moving: true);
+                }
+                y += enemySize + 10f;
+            }
+            var text = Label("Text", _card, 40f, _dressed ? Ink : Color.white);
+            text.text = entry.text;
+            text.alignment = TextAlignmentOptions.TopLeft;
+            text.textWrappingMode = TextWrappingModes.Normal;
+            Shrink(text, 24f, 40f);
+            Place(text.rectTransform, Vector2.zero, Vector2.one, new Vector2(30f, 20f), new Vector2(-30f, -y));
             Animate();
         }
 

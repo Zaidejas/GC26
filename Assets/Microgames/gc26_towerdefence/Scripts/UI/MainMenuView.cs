@@ -35,6 +35,8 @@ namespace GC26.Towerdefence
         [SerializeField, Min(1)] int settingsIconScale = 5;
         [Tooltip("Screen units per pixel of the back arrow by the title of Settings and How to play.")]
         [SerializeField, Min(1)] int backArrowScale = 2;
+        [Tooltip("Icons of How to play (Art/Own/16px/Handbook_Icons, 16x16): towers, enemies, bonuses, map, other, \"i\".")]
+        [SerializeField] Texture2D handbookIcons;
 
         /// <summary>Levels offered in the menu (the debug menu shows their enemy cards again).</summary>
         public System.Collections.Generic.IReadOnlyList<LevelData> Levels => levels;
@@ -69,7 +71,7 @@ namespace GC26.Towerdefence
             _settings = gameObject.AddComponent<SettingsView>();
             _settings.UseArt(buttonSheet, textButtonScale, settingsIconScale, backArrowScale);
             _handbook = gameObject.AddComponent<HandbookView>();
-            _handbook.Use(levels, art, buttonSheet, textButtonScale, backArrowScale);
+            _handbook.Use(levels, art, buttonSheet, textButtonScale, backArrowScale, handbookIcons);
             _sheet = buttonSheet;
             _textScale = textButtonScale;
             Build();
@@ -201,6 +203,16 @@ namespace GC26.Towerdefence
             var howTo = NewButton("HowTo", page, Grey, () => _handbook.Open());
             Row((RectTransform)howTo.transform, ref y, 110f);
             CenterLabel(howTo.transform, "How to play");
+            if (_handbook.InfoIcon != null)
+            {
+                var icon = NewRect("Icon", howTo.transform);
+                icon.anchorMin = icon.anchorMax = new Vector2(0f, 0.5f);
+                icon.anchoredPosition = new Vector2(75f, 0f);
+                icon.sizeDelta = new Vector2(96f, 96f);
+                var image = icon.gameObject.AddComponent<Image>();
+                image.sprite = _handbook.InfoIcon;
+                image.raycastTarget = false;
+            }
 
             y += 24f;
             // Rule 9: always there, at least 120 tall; without the shell it only writes to the Console.

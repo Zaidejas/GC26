@@ -37,7 +37,7 @@
 - **Lives:** 20 per level. An enemy that reaches the castle removes lives (1 for most enemies, more for big ones).
 - **Waves:** 8–15 per level. Between waves there is a build phase with no time limit.
 - **Wave bonus:** every cleared wave gives half of 40 + 5 × wave number gold (the tutorial gives all of it). There is no bonus for an early start: new players forgot about it.
-- **Bonus cards:** after wave 1 and then every 3 waves (4, 7) the player picks one of three cards; it works until the level ends and is not offered twice. Cards for towers the level does not have are not offered. Not in the tutorial. Cards: Cannon radius +25%, Archer fire rate +20%, Frost slow +1 s, Tesla +1 target, Sniper +50% damage to strong enemies, +100 gold, upgrades 20% cheaper, up to 3 lost lives back. Only on levels with tunnels: mines +50% damage, mines at half price, Drillers dig 40% slower. Later, if there is time: cards kept between levels.
+- **Bonus cards:** after wave 1 and then every 3 waves (4, 7) the player picks one of three cards (a hand of cards: one in front, the arrows or a swipe show the others, the yellow button takes it); it works until the level ends and is not offered twice. Cards for towers the level does not have are not offered. Not in the tutorial. Cards: Cannon radius +25%, Archer fire rate +20%, Frost slow +1 s, Tesla +1 target, Sniper +50% damage to strong enemies, +100 gold, upgrades 20% cheaper, up to 3 lost lives back. Only on levels with tunnels: mines +50% damage, mines at half price, Drillers dig 40% slower. Later, if there is time: cards kept between levels.
 - **Speed:** 1× / 2×, plus pause.
 
 ## 4. Controls (touch)
@@ -101,7 +101,7 @@ Every 12 s the Warlord picks the nearest tower within 1.5 tiles (right beside hi
 Before the first wave with a new enemy a card shows its moving picture, its name and what is special about it; the wave waits for OK. Each card is shown once (saved). The boss has a red card, and one more on the level where he breaks towers. The Mine gets such a card when the first tunnel is open. Not in the tutorial.
 
 ### 6.4 How to play
-Pictures instead of a long text: four sections (Towers, Enemies, Bonuses, Map), a grid of pictures and a card about the picked one with its animation, a few numbers or bars from the game data, and one or two sentences. Enemies the player has not met are dark, "???". Opens from the main menu and from the pause menu (Help).
+Pictures instead of a long text: five sections (Towers, Enemies, Bonuses, Map, Other), a grid of pictures and a card about the picked one with its animation, a few numbers or bars from the game data, and one or two sentences. Enemies the player has not met are dark, "???". Map shows the levels as places: a picture of the whole field, the waves and who comes there. Other explains the base, the road, the squares, crystals, lives and tunnels. Opens from the main menu and from the pause menu (Help).
 
 ## 7. Economy
 - **Starting gold:** 250 (enough for 2 towers)
@@ -171,7 +171,7 @@ Endless mode, hero units, global upgrade tree, multiplayer, in-app purchases, le
 - **Жизни:** 20 на уровень. Враг, дошедший до замка, отнимает жизни (1 у большинства врагов, больше у крупных).
 - **Волны:** 8–15 на уровень. Между волнами идёт фаза строительства без ограничения по времени.
 - **Бонус за волну:** каждая отбитая волна даёт половину от 40 + 5 × номер волны золота (в обучении — полностью). Бонуса за ранний запуск нет: новички о нём забывали.
-- **Карточки бонусов:** после 1-й волны и дальше каждые 3 волны (4, 7) игрок выбирает одну из трёх карточек; она действует до конца уровня и второй раз не выпадает. Карточки башен, которых нет на уровне, не предлагаются. В обучении их нет. Карточки: радиус пушки +25%, скорость лучника +20%, замедление мороза +1 с, тесла +1 цель, снайперка +50% урона по сильным врагам, +100 золота, улучшения дешевле на 20%, до 3 потерянных жизней назад. Только на уровнях с туннелями: мины +50% урона, мины за полцены, бурильщики роют на 40% медленнее. Позже, если хватит времени: карточки, которые остаются между уровнями.
+- **Карточки бонусов:** после 1-й волны и дальше каждые 3 волны (4, 7) игрок выбирает одну из трёх карточек (как карты в руке: одна спереди, стрелки или свайп показывают другие, жёлтая кнопка берёт); она действует до конца уровня и второй раз не выпадает. Карточки башен, которых нет на уровне, не предлагаются. В обучении их нет. Карточки: радиус пушки +25%, скорость лучника +20%, замедление мороза +1 с, тесла +1 цель, снайперка +50% урона по сильным врагам, +100 золота, улучшения дешевле на 20%, до 3 потерянных жизней назад. Только на уровнях с туннелями: мины +50% урона, мины за полцены, бурильщики роют на 40% медленнее. Позже, если хватит времени: карточки, которые остаются между уровнями.
 - **Скорость:** 1× / 2×, а также пауза.
 
 ## 4. Управление (касания)
@@ -235,7 +235,7 @@ Endless mode, hero units, global upgrade tree, multiplayer, in-app purchases, le
 Перед первой волной с новым врагом карточка показывает его движущуюся картинку, имя и чем он особенный; волна ждёт нажатия OK. Каждая карточка показывается один раз (сохраняется). У босса карточка красная, и ещё одна на уровне, где он ломает башни. Такая же карточка есть у мины, когда открыт первый туннель. В обучении их нет.
 
 ### 6.4 «Как играть»
-Картинки вместо длинного текста: четыре раздела (башни, враги, бонусы, карта), сетка картинок и карточка выбранного с анимацией, несколькими цифрами или полосками из данных игры и одной-двумя фразами. Враги, которых игрок ещё не встретил, тёмные, «???». Открывается из главного меню и из паузы (Help).
+Картинки вместо длинного текста: пять разделов (башни, враги, бонусы, карта, другое), сетка картинок и карточка выбранного с анимацией, несколькими цифрами или полосками из данных игры и одной-двумя фразами. Враги, которых игрок ещё не встретил, тёмные, «???». «Карта» показывает уровни как места: картинка всего поля, волны и кто туда приходит. «Другое» объясняет базу, дорогу, площадки, кристаллы, жизни и туннели. Открывается из главного меню и из паузы (Help).
 
 ## 7. Экономика
 - **Стартовое золото:** 250 (хватает на 2 башни)
