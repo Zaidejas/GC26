@@ -3,7 +3,7 @@ using UnityEngine;
 namespace GC26.Towerdefence
 {
     /// <summary>
-    /// The drawn shot of a tower that hits instantly (Sniper; every jump of Tesla's lightning, without a bullet): the bullet rushes from the muzzle to the target with
+    /// The drawn shot of a tower that hits instantly (Sniper; every jump of Tesla's lightning, with a ball at the tower instead of a bullet): the bullet rushes from the muzzle to the target with
     /// its trail behind it, then the trail falls apart where it is. Only a picture, the damage is done by TowerUnit.
     /// </summary>
     public class ShotTrail : MonoBehaviour
@@ -17,9 +17,12 @@ namespace GC26.Towerdefence
         string _key;
         Vector3 _from;
         float _length;
+        bool _first;
         float _age;
 
-        public static void Show(TowerData data, Vector3 from, Vector3 to, PlaceholderArt art, Transform effects, PoolManager pool)
+        /// <param name="first">False for the later jumps of a chain: no ball where they start.</param>
+        public static void Show(TowerData data, Vector3 from, Vector3 to, PlaceholderArt art, Transform effects, PoolManager pool,
+            bool first = true)
         {
             string key = "trail:" + data.name;
             var go = pool.Get(key, effects, () =>
@@ -36,6 +39,7 @@ namespace GC26.Towerdefence
             shot._pool = pool;
             shot._key = key;
             shot._age = 0f;
+            shot._first = first;
             Vector2 d = to - from;
             shot._length = d.magnitude;
             shot._from = new Vector3(from.x, from.y, 0f);
@@ -51,7 +55,7 @@ namespace GC26.Towerdefence
 
         void Draw()
         {
-            float flown = Mathf.Clamp01(_age / _data.trailFlight);
+            float flown = _data.trailBall ? 1f : Mathf.Clamp01(_age / _data.trailFlight); // lightning is there at once
             int frame = Mathf.Max(0, Mathf.FloorToInt((_age - _data.trailFlight) * _data.trailFps));
             if (frame >= _data.trailFrames)
             {
@@ -64,6 +68,12 @@ namespace GC26.Towerdefence
             _trail.sprite = _frames[1 + frame];
             _trail.drawMode = SpriteDrawMode.Tiled;
             _trail.size = new Vector2((float)_data.trailFrameSize / _data.pixelsPerTile, length);
+            if (_data.trailBall)
+            {
+                _bullet.sprite = _first && frame < _data.trailFrames - 1 ? _frames[0] : null;
+                _bullet.transform.localPosition = new Vector3(0f, -length / 2f, -0.01f);
+                return;
+            }
             _bullet.sprite = flown < 1f ? _frames[0] : null;
             _bullet.transform.localPosition = Vector3.up * (length / 2f);
         }

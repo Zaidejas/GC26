@@ -143,10 +143,14 @@ namespace GC26.Towerdefence
         [Min(0)] public int shotSmokeFrames;
 
         [Header("Instant shot sprites (optional; Hitscan and Chain, replace the flashing line)")]
-        [Tooltip("Square frames side by side, at pixelsPerTile, drawn pointing up: the bullet, then the trail (trailFrames, " +
+        [Tooltip("Frames side by side, at pixelsPerTile, drawn pointing up: the bullet, then the trail (trailFrames, " +
                  "repeats along the way; the later ones are it falling apart), then the mark on the target (markFrames).")]
         public Texture2D trailSheet;
         [Min(1)] public int trailFrameSize = 32;
+        [Tooltip("Height of a frame when it is not square (Shot_Tesla 56). 0 = square.")]
+        [Min(0)] public int trailFrameHeight;
+        [Tooltip("Frame 0 is not a bullet but a ball that stays where the shot starts (Tesla).")]
+        public bool trailBall;
         [Min(1)] public int trailFrames = 3;
         [Min(1f)] public float trailFps = 12f;
         [Tooltip("Seconds the bullet takes to the target, however far it is. Only a picture: the damage comes at once.")]
@@ -174,7 +178,7 @@ namespace GC26.Towerdefence
 
         /// <summary>The cut trail sheet, the sprites held at their middle; null without one.</summary>
         public Sprite[] TrailFrames(PlaceholderArt art) => trailSheet == null ? null
-            : art.Frames(trailSheet, trailFrameSize, trailFrameSize, new Vector2(0.5f, 0.5f), pixelsPerTile);
+            : art.Frames(trailSheet, trailFrameSize, trailFrameHeight > 0 ? trailFrameHeight : trailFrameSize, new Vector2(0.5f, 0.5f), pixelsPerTile);
 
         /// <summary>The cut shot sheet, or null without one.</summary>
         public Sprite[] ShotFrames(PlaceholderArt art) => shotSheet == null ? null

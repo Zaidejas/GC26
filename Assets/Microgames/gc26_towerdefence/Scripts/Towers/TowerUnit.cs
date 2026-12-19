@@ -408,7 +408,7 @@ namespace GC26.Towerdefence
                     var from = origin;
                     foreach (var e in hit)
                     {
-                        if (Data.trailSheet != null) ShowBolt(from, e.transform.position);
+                        if (Data.trailSheet != null) ShowBolt(from, e.transform.position, e == hit[0]);
                         else _art.FlashLightning(from, e.transform.position, new Color(1f, 0.95f, 0.46f), 0.06f, 0.14f, _effects);
                         from = e.transform.position;
                     }
@@ -419,9 +419,9 @@ namespace GC26.Towerdefence
         }
 
         /// <summary>The drawn lightning of one jump and the spark where it lands.</summary>
-        void ShowBolt(Vector3 from, Vector3 to)
+        void ShowBolt(Vector3 from, Vector3 to, bool first)
         {
-            ShotTrail.Show(Data, from, to, _art, _effects, _pool);
+            ShotTrail.Show(Data, from, to, _art, _effects, _pool, first);
             int spark = 1 + Data.trailFrames + Data.markFrames;
             var frames = Data.TrailFrames(_art);
             if (Data.trailHitFrames > 0 && spark + Data.trailHitFrames <= frames.Length)
