@@ -44,6 +44,10 @@ namespace GC26.Flpdrgn
         GameObject livesRow;     // сердца сверху слева
         Text levelText;          // «< NORMAL >» в меню
         Text difficultyTag;      // сложность под сердцами во время игры
+        Text stageTitle, stageName; // «STAGE 3 / DEEP CAVE» в центре на новом этапе
+        float stageShownAt = -10f;
+        static readonly string[] StageNames = { "", "", "TWILIGHT CAVE", "DEEP CAVE", "DARK HOLLOW", "THE ABYSS" };
+        static readonly Color StageNameColor = new Color32(0xd7, 0xb9, 0xff, 0xff);
         static readonly Color EasyColor = new Color32(0x7e, 0xe0, 0x8a, 0xff);
         Image[] hearts;
         Sprite heartFull, heartEmpty;
@@ -95,6 +99,7 @@ namespace GC26.Flpdrgn
         {
             FlpdrgnGame.Instance.StateChanged += Show;
             FlpdrgnGame.Instance.BackInMenu += Back;
+            FlpdrgnGame.Instance.StageChanged += ShowStage;
             Show(FlpdrgnGame.Instance.State);
         }
 
@@ -103,6 +108,14 @@ namespace GC26.Flpdrgn
             if (FlpdrgnGame.Instance == null) return;
             FlpdrgnGame.Instance.StateChanged -= Show;
             FlpdrgnGame.Instance.BackInMenu -= Back;
+            FlpdrgnGame.Instance.StageChanged -= ShowStage;
+        }
+
+        void ShowStage(int stage)
+        {
+            stageTitle.text = "STAGE " + stage;
+            stageName.text = stage < StageNames.Length ? StageNames[stage] : "";
+            stageShownAt = Time.unscaledTime;
         }
 
         // Esc / Back на стартовом экране: закрыть открытую плашку, а если её нет — спросить про выход.
@@ -141,6 +154,13 @@ namespace GC26.Flpdrgn
             gameOverPanel.SetActive(game.CanRestart);
 
             UpdateDashBar();
+
+            // Надпись этапа: первые 0,6 с мигает, всего держится 1,8 с.
+            float shown = Time.unscaledTime - stageShownAt;
+            bool stageVisible = game.State == GameState.Playing && shown < 1.8f
+                && (shown > 0.6f || Mathf.Repeat(shown * 5f, 1f) < 0.6f);
+            stageTitle.gameObject.SetActive(stageVisible);
+            stageName.gameObject.SetActive(stageVisible);
             for (int i = 0; i < hearts.Length; i++)
                 hearts[i].sprite = i < game.Lives ? heartFull : heartEmpty;
 
@@ -335,6 +355,13 @@ namespace GC26.Flpdrgn
                 shade.color = CellShade;
                 shade.raycastTarget = false;
             }
+            stageTitle = Label(root, "", new Vector2(0, 470), 64, Cream);
+            HardShadow(stageTitle, 10, Dark);
+            stageName = Label(root, "", new Vector2(0, 390), 36, StageNameColor);
+            HardShadow(stageName, 6, Dark);
+            stageTitle.gameObject.SetActive(false);
+            stageName.gameObject.SetActive(false);
+
             dashHint = Label(root, "<< SWIPE TO DASH!", new Vector2(0, 290), 40, Gold);
             Pin(dashHint.gameObject, 0);
             HardShadow(dashHint, 8, Dark);

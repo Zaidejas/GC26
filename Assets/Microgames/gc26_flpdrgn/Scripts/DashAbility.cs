@@ -61,7 +61,7 @@ namespace GC26.Flpdrgn
         // Во сколько раз сейчас ускорен мир. Препятствия и огоньки умножают на это свою скорость.
         // Сложность тоже ускоряет или замедляет мир.
         public static float SpeedMultiplier => DifficultySpeed * (Instance != null && Instance.IsDashing ? Instance.dashSpeedMultiplier : 1f);
-        static float DifficultySpeed => FlpdrgnGame.Instance != null ? FlpdrgnGame.Instance.Tuning.speed : 1f;
+        static float DifficultySpeed => FlpdrgnGame.Instance != null ? FlpdrgnGame.Instance.Tuning.speed * FlpdrgnGame.Instance.StageSpeed : 1f;
 
         void Awake()
         {

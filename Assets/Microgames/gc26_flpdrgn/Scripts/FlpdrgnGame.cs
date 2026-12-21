@@ -37,6 +37,11 @@ namespace GC26.Flpdrgn
         public event Action<GameState> StateChanged;
         // Новый забег («Ещё раз» / «В меню»): дракон, рывок и препятствия возвращаются в начало.
         public event Action RunReset;
+        // Начался новый этап (номер с 2): интерфейс показывает надпись, пещера меняет цвет.
+        public event Action<int> StageChanged;
+
+        public int Stage => Mathf.Min(maxStage, 1 + Score / pointsPerStage);
+        public float StageSpeed => 1f + stageSpeedStep * (Stage - 1);
         // Esc / Back на стартовом экране: интерфейс спрашивает «выйти?» или закрывает открытую плашку.
         public event Action BackInMenu;
 
@@ -51,6 +56,9 @@ namespace GC26.Flpdrgn
         // Пауза после проигрыша: даём увидеть падение, прежде чем показать кнопки.
         [SerializeField] float restartDelay = 0.8f;
         [SerializeField] int maxLives = 3; // сердец в начале забега
+        [SerializeField] int pointsPerStage = 5;        // каждые столько очков — новый этап
+        [SerializeField] int maxStage = 5;
+        [SerializeField] float stageSpeedStep = 0.08f;  // на сколько ускоряется мир с каждым этапом
         [SerializeField] DifficultyTuning easy = new DifficultyTuning { speed = 0.8f, gap = 1.2f, interval = 1.15f };
         [SerializeField] DifficultyTuning normal = new DifficultyTuning();
         [SerializeField] DifficultyTuning hard = new DifficultyTuning { speed = 1.25f, gap = 0.85f, interval = 0.85f };
@@ -141,7 +149,12 @@ namespace GC26.Flpdrgn
         // Первый тап.
         public void StartGame() => SetState(GameState.Playing);
 
-        public void AddPoint() => Score++;
+        public void AddPoint()
+        {
+            int before = Stage;
+            Score++;
+            if (Stage != before) StageChanged?.Invoke(Stage);
+        }
 
         public void Pause()
         {
