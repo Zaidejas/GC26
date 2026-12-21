@@ -3,5 +3,5 @@
   "title": "Flappy Dragon",
   "description": "Tap to fly through the cave, swipe left to dash",
   "entry_scene": "gc26_flpdrgn_Main",
-  "authors": []
+  "authors": ["Anastasiia Koloda"]
 }
