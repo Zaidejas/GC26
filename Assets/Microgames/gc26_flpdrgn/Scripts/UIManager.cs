@@ -33,7 +33,7 @@ namespace GC26.Flpdrgn
         Text scoreText, menuBestText, pauseScoreText, gameOverScoreText, gameOverBestText;
         Image dashFill, dashBulb, dashIcon; // шкала-термометр: огонь в трубке, колба с пламенем
         int dashCount = 5;
-        const float TubeHeight = 500f;
+        const float TubeHeight = 820f;
         Sprite roundSprite, circleSprite; // скруглённый прямоугольник (9-slice) и круг, оба с пиксельными ступеньками
         GameObject helpPanel, settingsPanel, confirmPanel; // плашки поверх меню и игры
         Text confirmText, debugModeText, debugText, musicText, soundText;
@@ -192,7 +192,7 @@ namespace GC26.Flpdrgn
             // Огонь в трубке: огоньки поднимают его ступенями, во время рывка он опускается и мерцает.
             float level = dash.IsDashing ? dash.DashLeft01 : dash.Embers / (float)dashCount;
             dashFill.gameObject.SetActive(level > 0f);
-            ((RectTransform)dashFill.transform).sizeDelta = new Vector2(-28f, Mathf.Max(56f, TubeHeight * level));
+            ((RectTransform)dashFill.transform).sizeDelta = new Vector2(-20f, Mathf.Max(36f, TubeHeight * level));
             dashFill.color = dash.IsDashing
                 ? Color.Lerp(DashColor, Color.yellow, Mathf.PingPong(Time.time * 6f, 1f))
                 : Color.Lerp(ChargeColorA, ChargeColorB, level);
@@ -327,35 +327,35 @@ namespace GC26.Flpdrgn
 
             // Шкала рывка — «термометр» у левого края по центру: трубка, огонь поднимается снизу,
             // в круглой колбе пламя. Отдельной кнопки рывка нет — рывок делается свайпом влево.
-            dashBar = Box(root, "DashBar", new Vector2(90, 40), new Vector2(160, 760));
+            dashBar = Box(root, "DashBar", new Vector2(70, 40), new Vector2(120, 1000));
             var barRect = (RectTransform)dashBar.transform;
             barRect.anchorMin = barRect.anchorMax = new Vector2(0f, 0.5f);
-            Image tube = Rounded(Box(dashBar.transform, "Tube", new Vector2(0, 90), new Vector2(84, TubeHeight)).AddComponent<Image>(), Dark, 42f);
+            Image tube = Rounded(Box(dashBar.transform, "Tube", new Vector2(0, 150), new Vector2(56, TubeHeight)).AddComponent<Image>(), Dark, 28f);
             tube.raycastTarget = false;
             Frame(tube, Cream, Border);
             HardShadow(tube, 12, DropShadow);
-            dashFill = Rounded(Box(tube.transform, "Fire", Vector2.zero, Vector2.zero).AddComponent<Image>(), ChargeColorA, 28f);
+            dashFill = Rounded(Box(tube.transform, "Fire", Vector2.zero, Vector2.zero).AddComponent<Image>(), ChargeColorA, 18f);
             var fillRect = (RectTransform)dashFill.transform;
             fillRect.anchorMin = Vector2.zero;
             fillRect.anchorMax = new Vector2(1, 0);
             fillRect.pivot = new Vector2(0.5f, 0);
-            fillRect.anchoredPosition = new Vector2(0, 14);
+            fillRect.anchoredPosition = new Vector2(0, 10);
             dashFill.raycastTarget = false;
             DashAbility dash = DashAbility.Instance;
             dashCount = dash != null ? dash.EmbersNeeded : 5;
             for (int i = 1; i < dashCount; i++) // риски между зарядами
             {
-                var notch = Box(tube.transform, "Notch", new Vector2(0, -TubeHeight / 2 + TubeHeight * i / dashCount), new Vector2(84, 8)).AddComponent<Image>();
+                var notch = Box(tube.transform, "Notch", new Vector2(0, -TubeHeight / 2 + TubeHeight * i / dashCount), new Vector2(56, 8)).AddComponent<Image>();
                 notch.color = Dark;
                 notch.raycastTarget = false;
             }
-            dashBulb = Box(dashBar.transform, "Bulb", new Vector2(0, -230), new Vector2(150, 150)).AddComponent<Image>();
+            dashBulb = Box(dashBar.transform, "Bulb", new Vector2(0, -300), new Vector2(110, 110)).AddComponent<Image>();
             dashBulb.sprite = circleSprite;
             dashBulb.color = Dark;
             dashBulb.raycastTarget = false;
             Frame(dashBulb, Cream, Border);
             HardShadow(dashBulb, 12, DropShadow);
-            dashIcon = Box(dashBulb.transform, "DashIcon", Vector2.zero, new Vector2(70, 100)).AddComponent<Image>();
+            dashIcon = Box(dashBulb.transform, "DashIcon", Vector2.zero, new Vector2(52, 74)).AddComponent<Image>();
             dashIcon.sprite = emberIcon;
             dashIcon.preserveAspect = true;
             dashIcon.raycastTarget = false;

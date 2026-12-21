@@ -174,16 +174,15 @@ namespace GC26.Flpdrgn
 
         void HandleSwipe()
         {
-            Pointer pointer = Pointer.current;
-            if (pointer == null) return;
-            Vector2 pos = pointer.position.ReadValue();
-
-            if (pointer.press.wasPressedThisFrame && !GameInput.IsOverButton(pos))
+            // Касания берём из GameInput (по событиям): так свайп работает и пальцем, и мышью, и в Device Simulator.
+            if (GameInput.TakeSwipeStart(out Vector2 start))
             {
                 tracking = true;
-                swipeStartPos = pos;
+                swipeStartPos = start;
             }
+            bool released = GameInput.TakeSwipeEnd();
             if (!tracking) return;
+            Vector2 pos = GameInput.SwipePosition;
 
             Vector2 delta = pos - swipeStartPos;
             float threshold = swipeStart * GameInput.ViewHeight;
@@ -199,7 +198,7 @@ namespace GC26.Flpdrgn
             if (aiming && delta.magnitude > threshold * 0.5f)
                 aimDirection = ClampDirection(-delta); // как рогатка: тянем назад — летим вперёд
 
-            if (pointer.press.wasReleasedThisFrame)
+            if (released)
             {
                 tracking = false;
                 if (!aiming) return;

@@ -21,6 +21,12 @@ namespace GC26.Flpdrgn
         static Camera gameCamera; // в оболочке GC26 игра рисуется в окно: тапы мимо окна не считаются
         static int pendingTaps;   // сколько тапов пришло с прошлого кадра
 
+        // Свайп: какой палец (или мышь) сейчас прижат, где он начал и что нажатие/отпускание ещё не забрали.
+        static InputControl swipeControl;      // кнопка, которой начато касание (touch*/press, leftButton, tip)
+        static Vector2Control swipePosition;   // её координата — читаем каждый кадр, пока палец на экране
+        static Vector2 swipeStart;
+        static bool swipePressed, swipeReleased;
+
         // Высота картинки игры в пикселях (в окне EhuOS это высота окна, а не экрана).
         public static float ViewHeight => gameCamera != null ? gameCamera.pixelHeight : Screen.height;
 
@@ -46,19 +52,38 @@ namespace GC26.Flpdrgn
             tapAction?.Disable();
             pendingTaps = 0;
             gameCamera = null;
+            swipeControl = null;
+            swipePressed = swipeReleased = false;
             // uiButtons не чистим: после разморозки окна интерфейс тот же. Список обновляет UIManager при постройке.
         }
 
         static void OnTap(InputAction.CallbackContext context)
         {
-            if (!context.ReadValueAsButton()) return; // это отпускание, а не нажатие
+            bool down = context.ReadValueAsButton();
+            if (!down)
+            {
+                // Отпустили тот самый палец, которым начат свайп.
+                if (context.control == swipeControl)
+                {
+                    swipeControl = null;
+                    swipeReleased = true;
+                }
+                return;
+            }
 
             if (context.control.device is Pointer pointer)
             {
-                Vector2 position = context.control.parent is TouchControl touch
-                    ? touch.position.ReadValue()
-                    : pointer.position.ReadValue();
+                Vector2Control positionControl = context.control.parent is TouchControl touch ? touch.position : pointer.position;
+                Vector2 position = positionControl.ReadValue();
                 if (!InsideGame(position) || IsOverButton(position)) return;
+                if (swipeControl == null) // второй палец свайп не перехватывает
+                {
+                    swipeControl = context.control;
+                    swipePosition = positionControl;
+                    swipeStart = position;
+                    swipePressed = true;
+                    swipeReleased = false;
+                }
             }
             pendingTaps++;
         }
@@ -73,6 +98,24 @@ namespace GC26.Flpdrgn
             bool tapped = pendingTaps > 0;
             pendingTaps = 0;
             return tapped;
+        }
+
+        // Для рывка: началось ли касание (и где), где палец сейчас, отпущен ли он. Нажатие и отпускание забираются один раз.
+        public static bool TakeSwipeStart(out Vector2 start)
+        {
+            start = swipeStart;
+            bool pressed = swipePressed;
+            swipePressed = false;
+            return pressed;
+        }
+
+        public static Vector2 SwipePosition => swipePosition != null ? swipePosition.ReadValue() : swipeStart;
+
+        public static bool TakeSwipeEnd()
+        {
+            bool released = swipeReleased;
+            swipeReleased = false;
+            return released;
         }
 
         public static bool IsOverButton(Vector2 screenPosition)
