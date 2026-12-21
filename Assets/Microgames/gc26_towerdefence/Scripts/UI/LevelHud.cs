@@ -740,6 +740,7 @@ namespace GC26.Towerdefence
             // Top right: pause (two bars).
             float iconSize = buttonSheet != null ? UiSkin.FrameSize * iconButtonScale : 110f;
             var pause = NewButton("Pause", _safeArea, new Vector2(1f, 1f), new Vector2(-m, -m), new Vector2(iconSize, iconSize), Grey);
+            pause.onClick.AddListener(GameSounds.Click);
             pause.onClick.AddListener(() => SetPaused(true));
             if (!UiSkin.Apply(pause, buttonSheet, UiSkin.Pause, 1, sliced: false))
             {
@@ -750,6 +751,7 @@ namespace GC26.Towerdefence
             // Left of pause: game speed 1x / 2x (the drawing, or a text label without the sheet).
             var speed = NewButton("Speed", _safeArea, new Vector2(1f, 1f), new Vector2(-m - iconSize - 16f, -m),
                 buttonSheet != null ? new Vector2(iconSize, iconSize) : new Vector2(130f, 110f), Grey);
+            speed.onClick.AddListener(GameSounds.Click);
             speed.onClick.AddListener(ToggleSpeed);
             _speedButton = speed.gameObject;
             _speedLabel = Label("Label", speed.transform, 52f, TextAlignmentOptions.Center, Color.white);
@@ -932,12 +934,14 @@ namespace GC26.Towerdefence
             Place(warning.rectTransform, new Vector2(0f, 1f), Vector2.one, new Vector2(40f, -230f), new Vector2(-40f, -110f));
 
             var yes = NewButton("Yes", box, new Vector2(0.5f, 0f), new Vector2(-150f, 40f), new Vector2(260f, 110f), new Color(0.7f, 0.22f, 0.2f));
+            yes.onClick.AddListener(GameSounds.Click);
             yes.onClick.AddListener(() => _confirmed?.Invoke());
             var yesLabel = Label("Label", yes.transform, 52f, TextAlignmentOptions.Center, Color.white);
             yesLabel.text = "Yes";
             Stretch(yesLabel.rectTransform);
 
             var no = NewButton("No", box, new Vector2(0.5f, 0f), new Vector2(150f, 40f), new Vector2(260f, 110f), Grey);
+            no.onClick.AddListener(GameSounds.Click);
             no.onClick.AddListener(() => _confirmExit.SetActive(false));
             var noLabel = Label("Label", no.transform, 52f, TextAlignmentOptions.Center, Color.white);
             noLabel.text = "No";
@@ -953,6 +957,7 @@ namespace GC26.Towerdefence
             float height = 110f, float width = 520f, float x = 0f)
         {
             var button = NewButton(text, parent, new Vector2(0.5f, 1f), new Vector2(x, top), new Vector2(width, height), color);
+            button.onClick.AddListener(GameSounds.Click);
             button.onClick.AddListener(onClick);
             var label = Label("Label", button.transform, 52f, TextAlignmentOptions.Center, Color.white);
             label.text = text;

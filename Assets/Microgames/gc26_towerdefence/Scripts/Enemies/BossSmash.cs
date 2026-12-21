@@ -48,6 +48,7 @@ namespace GC26.Towerdefence
                 if (_wait > warning) return;
                 _wait = warning; // nothing near yet: he waits for the next slot on his way
                 Aim(build.SlotToSmash(boss.transform.position, boss.Data.smashReach));
+                if (_slot >= 0) GameSounds.Danger();
                 return;
             }
             ShowSign();
@@ -56,6 +57,7 @@ namespace GC26.Towerdefence
             for (int i = 0; i < 5; i++)
                 tunnels.PlayBurst(build.SlotPosition(_slot) + (Vector3)(Random.insideUnitCircle * 0.4f), Random.Range(0.35f, 0.7f));
             if (TowerdefenceSettings.CameraShake && FieldCameraFit.Current != null) FieldCameraFit.Current.Shake(0.2f, 0.35f);
+            GameSounds.Explosion();
             tunnels.Ruin(_slot, wreck: true);
             Debug.Log($"[{TowerdefenceGame.Id}] the boss ruined slot {_slot + 1}");
             Aim(-1);

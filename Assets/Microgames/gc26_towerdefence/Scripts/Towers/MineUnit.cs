@@ -85,6 +85,7 @@ namespace GC26.Towerdefence
 
         void Explode()
         {
+            GameSounds.Explosion();
             Vector3 at = transform.position;
             float damage = _data.damage * (1f + LevelPerks.Sum(PerkEffect.MineDamage, null));
             var all = _enemies.Alive;

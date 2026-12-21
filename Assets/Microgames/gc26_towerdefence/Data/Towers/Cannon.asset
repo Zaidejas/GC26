@@ -38,6 +38,10 @@ MonoBehaviour:
   chainCount: 1
   chainJumpRange: 1.6
   ignoresArmor: 0
+  shotSound: {fileID: 8300000, guid: 86861387a0664bea816bf09595f8f080, type: 3}
+  shotVolume: 0.21
+  hitSound: {fileID: 8300000, guid: 07dea7ccfbc746c4b43c0345ee65b1a0, type: 3}
+  hitVolume: 0.69
   color: {r: 0.420, g: 0.357, b: 0.294, a: 1}
   menuFrame: 1
   menuEmblem: 1

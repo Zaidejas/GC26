@@ -132,17 +132,16 @@ Difficulty rises inside a level: a new enemy every one or two waves, more health
 ## 9. Art & Audio
 - **Style:** 2D pixel art seen from above, one tile is 32 pixels. Every tower has its own color (blue for Frost, yellow for Tesla, and so on). Most of it is drawn by the team; six of the enemies (all but the Driller) and a part of the ground are from free CC0 packs, listed in CREDITS.md.
 - **Feedback:** numbers for damage and crystals, hit effects of its own for every tower, smoke after a mine, a range circle when placing a tower, and light screen shake (it can be switched off).
-- **Audio:** there is no sound in this version; see section 11.
+- **Audio:** 8-bit music and sounds (free CC0 packs, see CREDITS.md). Calm music in the menu and while building, a quick track in a wave, another one with the boss, its own track in the tutorial. Every tower has its own shot; there are sounds for explosions, lost lives, cards, the end of a wave and of a level, and buttons. Music and sounds are switched off separately in the settings.
 
 ## 10. UI Screens
 Splash → Main Menu → Level Select → Game (HUD) → Victory/Defeat
 
-**Settings** (screen direction, camera shake, floating numbers) and **How to play** open from the main menu and from the pause menu. Leaving a level asks "Are you sure?". **Lobby** goes back to all the games.
+**Settings** (screen direction, music, sounds, camera shake, floating numbers) and **How to play** open from the main menu and from the pause menu. Leaving a level asks "Are you sure?". **Lobby** goes back to all the games.
 
 **HUD:** crystals and lives at the top left, wave counter at the top center, pause and speed at the top right, Start Wave at the bottom right.
 
 ## 11. Not in This Version (ideas for later)
-- Music and sounds
 - A special level: only mines against Drillers, no road and no towers
 - New places (desert, snow) with their own enemies
 - Bonus cards kept between levels
@@ -276,17 +275,16 @@ Splash → Main Menu → Level Select → Game (HUD) → Victory/Defeat
 ## 9. Графика и звук
 - **Стиль:** 2D пиксель-арт, вид сверху, одна клетка — 32 пикселя. У каждой башни свой цвет (синий — мороз, жёлтый — тесла и т. д.). Большую часть нарисовала команда; шесть врагов (все, кроме бурильщика) и часть земли — из бесплатных наборов CC0, они перечислены в CREDITS.md.
 - **Обратная связь:** числа урона и кристаллов, у каждой башни свой эффект попадания, дым после мины, круг радиуса при установке башни и лёгкая тряска экрана (её можно выключить).
-- **Звук:** в этой версии звука нет, см. раздел 11.
+- **Звук:** 8-битная музыка и звуки (бесплатные наборы CC0, см. CREDITS.md). Спокойная музыка в меню и во время строительства, быстрая во время волны, другая с боссом, своя мелодия в обучении. У каждой башни свой выстрел; есть звуки взрывов, потери жизней, карточек, конца волны и уровня, кнопок. Музыка и звуки выключаются в настройках отдельно.
 
 ## 10. Экраны интерфейса
 Заставка → главное меню → выбор уровня → игра (HUD) → победа/поражение
 
-**Настройки** (направление экрана, тряска камеры, числа) и **«Как играть»** открываются из главного меню и из паузы. При выходе из уровня игра спрашивает «Are you sure?». **Lobby** возвращает ко всем играм.
+**Настройки** (направление экрана, музыка, звуки, тряска камеры, числа) и **«Как играть»** открываются из главного меню и из паузы. При выходе из уровня игра спрашивает «Are you sure?». **Lobby** возвращает ко всем играм.
 
 **HUD:** кристаллы и жизни слева вверху, счётчик волн сверху по центру, пауза и скорость справа вверху, «Начать волну» справа внизу.
 
 ## 11. Чего нет в этой версии (идеи на потом)
-- Музыка и звуки
 - Особый уровень: только мины против бурильщиков, без дороги и башен
 - Новые места (пустыня, снег) со своими врагами
 - Карточки бонусов, которые остаются между уровнями

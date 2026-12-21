@@ -290,6 +290,7 @@ namespace GC26.Towerdefence
             colors.pressedColor = Color.Lerp(color, Color.black, 0.3f);
             colors.selectedColor = color; // otherwise the last pressed button stays white
             button.colors = colors;
+            button.onClick.AddListener(GameSounds.Click);
             button.onClick.AddListener(onClick);
             // Own art: the green frame for green buttons (Play, Settings, levels), the grey one for the rest.
             UiSkin.Apply(button, _sheet, color == Green ? UiSkin.Green : UiSkin.Plain, _textScale, sliced: true);

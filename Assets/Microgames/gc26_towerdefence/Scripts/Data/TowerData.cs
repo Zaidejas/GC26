@@ -65,6 +65,13 @@ namespace GC26.Towerdefence
         [Tooltip("Damage ignores enemy armor (Sniper).")]
         public bool ignoresArmor;
 
+        [Header("Sound (see GameSounds)")]
+        public AudioClip shotSound;
+        [Range(0f, 1f)] public float shotVolume = 0.3f;
+        [Tooltip("Splash towers: the explosion.")]
+        public AudioClip hitSound;
+        [Range(0f, 1f)] public float hitVolume = 0.5f;
+
         [Header("Look")]
         [Tooltip("Placeholder color until real art exists.")]
         public Color color = new(0.247f, 0.561f, 0.227f);

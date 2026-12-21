@@ -219,6 +219,7 @@ namespace GC26.Towerdefence
             var button = take.gameObject.AddComponent<Button>();
             button.targetGraphic = faceImage;
             Steady(button, Yellow);
+            button.onClick.AddListener(GameSounds.Click);
             button.onClick.AddListener(Take);
             var label = Label("Label", take, 56f, TextAlignmentOptions.Center, Color.black);
             label.text = "Take";
@@ -243,6 +244,7 @@ namespace GC26.Towerdefence
             var button = rect.gameObject.AddComponent<Button>();
             button.targetGraphic = area;
             button.transition = Selectable.Transition.None;
+            button.onClick.AddListener(GameSounds.Click);
             button.onClick.AddListener(() => Turned(side));
             for (int column = 0; column < 3; column++)
             {
@@ -267,6 +269,7 @@ namespace GC26.Towerdefence
             button.targetGraphic = image;
             button.transition = Selectable.Transition.None;
             // Only brings it to the front, so a tap by mistake takes nothing.
+            button.onClick.AddListener(GameSounds.Click);
             button.onClick.AddListener(() => { if (_group.interactable) _front = index; });
 
             var lower = NewRect("Lower", rect);

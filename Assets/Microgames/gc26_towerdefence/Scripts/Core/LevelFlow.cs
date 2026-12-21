@@ -108,11 +108,14 @@ namespace GC26.Towerdefence
         /// <summary>The next wave brings a boss who breaks slots on this level (BossSmash).</summary>
         public bool NextWaveSmashes => levelData != null && levelData.bossSmashes && NextWaveHas(e => e.smashEvery > 0f);
 
+        /// <summary>The wave that is running has a boss in it (on any level).</summary>
+        public bool WaveHasBoss => WaveHas(CurrentWave - 1, e => e.smashEvery > 0f);
+
         bool NextWaveHas(Predicate<EnemyData> what) => WaveHas(CurrentWave, what);
 
         bool WaveHas(int index, Predicate<EnemyData> what)
         {
-            var wave = levelData != null && index < TotalWaves ? levelData.waves[index] : null;
+            var wave = levelData != null && index >= 0 && index < TotalWaves ? levelData.waves[index] : null;
             if (wave == null || wave.groups == null) return false;
             foreach (var g in wave.groups)
                 if (g.enemy != null && g.count > 0 && what(g.enemy)) return true;

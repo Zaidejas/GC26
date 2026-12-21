@@ -229,6 +229,7 @@ namespace GC26.Towerdefence
             var s = _spots[spot];
             s.open = true;
             s.active = false;
+            GameSounds.Explosion();
             Burst(s);
             path.OpenTunnel(spot);
             if (cameraFit != null && TowerdefenceSettings.CameraShake)

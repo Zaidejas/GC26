@@ -134,6 +134,7 @@ namespace GC26.Towerdefence
         {
             if (_splash > 0f)
             {
+                GameSounds.Play(_data.hitSound, _data.hitVolume);
                 var drawn = _data.ShotFrames(_art);
                 int first = _data.shotChargeFrames + _data.shotFlightFrames;
                 int smoke = first + _data.shotHitFrames;

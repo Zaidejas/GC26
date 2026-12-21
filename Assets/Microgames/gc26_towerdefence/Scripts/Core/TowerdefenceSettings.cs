@@ -39,6 +39,18 @@ namespace GC26.Towerdefence
             set => Save("numbers", value ? 1 : 0);
         }
 
+        public static bool Sound
+        {
+            get => PlayerPrefs.GetInt(Key("sound"), 1) == 1;
+            set => Save("sound", value ? 1 : 0);
+        }
+
+        public static bool Music
+        {
+            get => PlayerPrefs.GetInt(Key("music"), 1) == 1;
+            set => Save("music", value ? 1 : 0);
+        }
+
         static void Save(string name, int value)
         {
             PlayerPrefs.SetInt(Key(name), value);

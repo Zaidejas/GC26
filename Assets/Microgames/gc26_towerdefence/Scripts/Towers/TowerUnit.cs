@@ -386,6 +386,7 @@ namespace GC26.Towerdefence
 
         void Fire(EnemyUnit target)
         {
+            GameSounds.Play(Data.shotSound, Data.shotVolume);
             if (_weapon != null) _shotAge = 0f; // aiming weapons already point at the target (Update)
             var origin = transform.position + (Vector3)Data.shotOrigin;
             if (_weapon != null && Data.weaponMuzzle > 0f)

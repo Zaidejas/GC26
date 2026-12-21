@@ -7,7 +7,7 @@ namespace GC26.Towerdefence
 {
     /// <summary>
     /// Settings screen, opened from the main menu and from the pause menu (exam: navigation to the settings).
-    /// Screen (Auto / upright / sideways), camera shake and floating numbers; saved in TowerdefenceSettings.
+    /// Screen (Auto / upright / sideways), music, sounds, camera shake and floating numbers; saved in TowerdefenceSettings.
     /// Created from code by MainMenuView (no scene object needed). It also applies the saved screen
     /// orientation and gives the original one back when the game closes (rule 6).
     /// </summary>
@@ -19,8 +19,8 @@ namespace GC26.Towerdefence
 
         CanvasScaler _scaler;
         GameObject _root;
-        Button _auto, _portrait, _landscape, _shake, _numbers;
-        TMP_Text _shakeLabel, _numbersLabel;
+        Button _auto, _portrait, _landscape, _shake, _numbers, _music, _sound;
+        TMP_Text _shakeLabel, _numbersLabel, _musicLabel, _soundLabel;
         Vector2Int _appliedScreen;
         ScreenOrientation _startOrientation;
         bool _orientationChanged;
@@ -52,6 +52,7 @@ namespace GC26.Towerdefence
             rect.sizeDelta = new Vector2(size, size);
             rect.gameObject.AddComponent<Image>();
             var back = rect.gameObject.AddComponent<Button>();
+            back.onClick.AddListener(GameSounds.Click);
             back.onClick.AddListener(onClick);
             UiSkin.Apply(back, sheet, UiSkin.Back, 1, sliced: false);
             back.transition = Selectable.Transition.SpriteSwap;
@@ -161,7 +162,7 @@ namespace GC26.Towerdefence
             bool window = GameView.InWindow;
             _screenRow.gameObject.SetActive(!window);
             _switches.offsetMin = _switches.offsetMax = new Vector2(0f, window ? ScreenRowHeight : 0f);
-            _box.sizeDelta = new Vector2(720f, 900f - (window ? ScreenRowHeight : 0f));
+            _box.sizeDelta = new Vector2(BoxWidth, 900f - (window ? ScreenRowHeight : 0f));
             Choice(_auto, screen == ScreenChoice.Auto);
             Choice(_portrait, screen == ScreenChoice.Portrait);
             Choice(_landscape, screen == ScreenChoice.Landscape);
@@ -172,6 +173,12 @@ namespace GC26.Towerdefence
             bool numbers = TowerdefenceSettings.FloatingNumbers;
             Switch(_numbers, numbers);
             _numbersLabel.text = numbers ? "On" : "Off";
+            bool music = TowerdefenceSettings.Music;
+            Switch(_music, music);
+            _musicLabel.text = music ? "On" : "Off";
+            bool sound = TowerdefenceSettings.Sound;
+            Switch(_sound, sound);
+            _soundLabel.text = sound ? "On" : "Off";
         }
 
         /// <summary>Screen choice: with the drawings the picked one is bright and the others darker.</summary>
@@ -200,7 +207,8 @@ namespace GC26.Towerdefence
 
         // ---------- layout (reference pixels, short side = 1080) ----------
 
-        const float ScreenRowHeight = 250f;
+        const float ScreenRowHeight = 250f, BoxWidth = 860f;
+        const float Column = 205f; // from the middle to each of two buttons side by side
 
         void Build()
         {
@@ -221,7 +229,7 @@ namespace GC26.Towerdefence
 
             var box = Rect("Box", SafeAreaFitter.Create(dim));
             box.anchorMin = box.anchorMax = box.pivot = new Vector2(0.5f, 0.5f);
-            box.sizeDelta = new Vector2(720f, 900f);
+            box.sizeDelta = new Vector2(BoxWidth, 900f);
             _box = box;
             _screenRow = Rect("ScreenRow", box);
             Stretch(_screenRow);
@@ -259,9 +267,27 @@ namespace GC26.Towerdefence
                 Phone(_landscape.transform, portrait: false);
             }
 
-            // On / Off switches.
-            RowLabel(_switches, "Camera shake", -400f + d);
-            _shake = NewButton("Shake", _switches, new Vector2(0f, -460f + d), new Vector2(300f, 100f), () =>
+            // On / Off switches, two in a row: a row each would not fit a sideways screen.
+            RowLabel(_switches, "Music", -400f + d, -Column);
+            _music = NewButton("Music", _switches, new Vector2(-Column, -460f + d), new Vector2(300f, 100f), () =>
+            {
+                TowerdefenceSettings.Music = !TowerdefenceSettings.Music;
+                Refresh();
+            });
+            _musicLabel = Label("Label", _music.transform, 48f, Color.white);
+            Stretch(_musicLabel.rectTransform);
+
+            RowLabel(_switches, "Sounds", -400f + d, Column);
+            _sound = NewButton("Sounds", _switches, new Vector2(Column, -460f + d), new Vector2(300f, 100f), () =>
+            {
+                TowerdefenceSettings.Sound = !TowerdefenceSettings.Sound;
+                Refresh();
+            });
+            _soundLabel = Label("Label", _sound.transform, 48f, Color.white);
+            Stretch(_soundLabel.rectTransform);
+
+            RowLabel(_switches, "Camera shake", -580f + d, -Column);
+            _shake = NewButton("Shake", _switches, new Vector2(-Column, -640f + d), new Vector2(300f, 100f), () =>
             {
                 TowerdefenceSettings.CameraShake = !TowerdefenceSettings.CameraShake;
                 Refresh();
@@ -269,8 +295,8 @@ namespace GC26.Towerdefence
             _shakeLabel = Label("Label", _shake.transform, 48f, Color.white);
             Stretch(_shakeLabel.rectTransform);
 
-            RowLabel(_switches, "Floating numbers", -580f + d);
-            _numbers = NewButton("Numbers", _switches, new Vector2(0f, -640f + d), new Vector2(300f, 100f), () =>
+            RowLabel(_switches, "Floating numbers", -580f + d, Column);
+            _numbers = NewButton("Numbers", _switches, new Vector2(Column, -640f + d), new Vector2(300f, 100f), () =>
             {
                 TowerdefenceSettings.FloatingNumbers = !TowerdefenceSettings.FloatingNumbers;
                 Refresh();
@@ -294,11 +320,13 @@ namespace GC26.Towerdefence
             Place(version.rectTransform, Vector2.zero, new Vector2(1f, 0f), new Vector2(0f, 10f), new Vector2(-16f, 50f));
         }
 
-        void RowLabel(Transform box, string text, float top)
+        /// <summary>Over the whole row, or over one of two buttons side by side (x = its middle).</summary>
+        void RowLabel(Transform box, string text, float top, float x = 0f)
         {
             var label = Label(text, box, 44f, new Color(1f, 1f, 1f, 0.85f));
             label.text = text;
-            Place(label.rectTransform, new Vector2(0f, 1f), Vector2.one, new Vector2(0f, top - 50f), new Vector2(0f, top));
+            float side = x != 0f ? BoxWidth / 2f - Column + 5f : 0f; // room left and right of a column
+            Place(label.rectTransform, new Vector2(0f, 1f), Vector2.one, new Vector2(side + x, top - 50f), new Vector2(x - side, top));
         }
 
         /// <summary>A phone drawing: body, screen and camera dot, upright or sideways.</summary>
@@ -338,6 +366,7 @@ namespace GC26.Towerdefence
             rect.sizeDelta = size;
             rect.gameObject.AddComponent<Image>().color = Color.white;
             var button = rect.gameObject.AddComponent<Button>();
+            button.onClick.AddListener(GameSounds.Click);
             button.onClick.AddListener(onClick);
             Highlight(button, false);
             return button;

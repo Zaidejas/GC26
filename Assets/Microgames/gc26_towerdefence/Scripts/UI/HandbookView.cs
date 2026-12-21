@@ -842,6 +842,7 @@ namespace GC26.Towerdefence
             var image = rect.gameObject.AddComponent<Image>();
             var button = rect.gameObject.AddComponent<Button>();
             button.targetGraphic = image;
+            button.onClick.AddListener(GameSounds.Click);
             button.onClick.AddListener(onClick);
             Frame(button, false);
             return button;

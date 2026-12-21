@@ -573,6 +573,7 @@ namespace GC26.Towerdefence
             var button = area.gameObject.AddComponent<Button>();
             button.targetGraphic = drawing;
             UiSkin.Tint(button, Color.white);
+            button.onClick.AddListener(GameSounds.Click);
             button.onClick.AddListener(() => _nextPressed = true);
             _next = area.gameObject;
         }

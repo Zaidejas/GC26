@@ -255,6 +255,7 @@ namespace GC26.Towerdefence
 
             _built[slot] = TowerUnit.Build(tower, slot, SlotPosition(slot), _towerRoot, enemies, art, _effectRoot, pool);
             _slotViews[slot].gameObject.SetActive(false);
+            GameSounds.Build();
             CloseMenu();
         }
 
@@ -263,6 +264,7 @@ namespace GC26.Towerdefence
             int cost = tower.UpgradeCost;
             if (!tower.CanUpgrade || !economy.TrySpend(cost)) return;
             tower.Upgrade(cost);
+            GameSounds.Upgrade();
             CloseMenu();
         }
 
@@ -270,6 +272,7 @@ namespace GC26.Towerdefence
         {
             int slot = tower.SlotIndex;
             economy.Add(tower.SellValue);
+            GameSounds.Sell();
             Destroy(tower.gameObject);
             _built[slot] = null;
             _slotViews[slot].gameObject.SetActive(true);
@@ -282,6 +285,7 @@ namespace GC26.Towerdefence
             if (!_tunnelled[slot] || _mines[slot] != null || !economy.TrySpend(cost)) return;
             _mines[slot] = MineUnit.Put(mine, slot, cost, SlotPosition(slot), path.Ground.DistanceFrom(SlotPosition(slot)),
                 _towerRoot, enemies, art, ForgetMine);
+            GameSounds.Build();
             CloseMenu();
         }
 
@@ -296,6 +300,7 @@ namespace GC26.Towerdefence
         {
             if (_mines[slot] == null) return;
             economy.Add(_mines[slot].Spent / 2);
+            GameSounds.Sell();
             Destroy(_mines[slot].gameObject);
             _mines[slot] = null;
             CloseMenu();
@@ -374,6 +379,7 @@ namespace GC26.Towerdefence
         void OpenMenu(int slot)
         {
             CloseMenu();
+            GameSounds.Click();
             _selected = slot;
             var tower = _built[slot];
             if (tower == null) ShowSlotSelected(slot, true);
@@ -467,7 +473,7 @@ namespace GC26.Towerdefence
                     Sub = () => tower.Mode.ToString(),
                     Color = new Color(0.56f, 0.79f, 0.98f),
                     Frame = menu.TargetFrame,
-                    Use = tower.CycleMode, // the menu stays open; the label updates by itself
+                    Use = () => { GameSounds.Click(); tower.CycleMode(); }, // the menu stays open; the label updates by itself
                 },
             };
         }

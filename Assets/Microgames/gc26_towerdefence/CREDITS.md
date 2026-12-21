@@ -18,6 +18,16 @@ All files in `Art/ThirdParty/` were downloaded on **2026-12-02**; the original r
 The sprite sheets were cut and repacked (only the frames the game uses, at most 1024×1024), which CC0 allows.
 Листы кадров переупакованы (только нужные кадры, не больше 1024×1024) — CC0 это разрешает.
 
+## Music and sounds / Музыка и звуки
+
+All by Juhani Junkala (SubspaceAudio), [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/), downloaded on 2026-12-21. The files were only renamed.
+
+| Asset | Source | Used for |
+|---|---|---|
+| 4 Chiptunes (Adventure) | https://opengameart.org/content/4-chiptunes-adventure | `Music_Menu` ("Boss Fight"), `Music_Tutorial` ("Stage Select") |
+| 5 Chiptunes (Action) | https://opengameart.org/content/5-chiptunes-action | `Music_Wave` ("Level 3"), `Music_Boss` ("Level 2") |
+| 512 Sound Effects (8-bit style) | https://opengameart.org/content/512-sound-effects-8-bit-style | everything in `Audio/Sfx` |
+
 ## Fonts / Шрифты
 
 | Asset | Source | License |

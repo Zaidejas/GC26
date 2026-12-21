@@ -131,6 +131,7 @@ GameObject:
   - component: {fileID: 100000003}
   - component: {fileID: 100000005}
   - component: {fileID: 100000006}
+  - component: {fileID: 100000007}
   m_Layer: 0
   m_Name: gc26_towerdefence_Camera
   m_TagString: Untagged
@@ -874,6 +875,110 @@ MonoBehaviour:
   economy: {fileID: 100000043}
   enemies: {fileID: 100000033}
   mainMenu: {fileID: 100000063}
+--- !u!81 &100000007
+AudioListener:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 100000001}
+  m_Enabled: 1
+--- !u!1 &100000081
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 100000082}
+  - component: {fileID: 100000083}
+  m_Layer: 0
+  m_Name: GameSounds
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &100000082
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 100000081}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &100000083
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 100000081}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cc8d2be61fb74565836a12b78834b468, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  level: {fileID: 100000044}
+  perks: {fileID: 100000047}
+  menuMusic: {fileID: 8300000, guid: 9e9328e5ae4f48569897144cf05a9974, type: 3}
+  tutorialMusic: {fileID: 8300000, guid: 74c395ee0dd14e4e8bc291434d36321e, type: 3}
+  buildMusic: {fileID: 8300000, guid: 9e9328e5ae4f48569897144cf05a9974, type: 3}
+  waveMusic: {fileID: 8300000, guid: 4d84b04cdee445b3aefb500525c822b2, type: 3}
+  bossMusic: {fileID: 8300000, guid: ad3ca96d3fdb40559ce0e2938123aa0c, type: 3}
+  musicVolume: 0.3
+  fastShare: 0.62
+  pausedShare: 0.4
+  fadeSeconds: 0.8
+  click:
+    clip: {fileID: 8300000, guid: 206ae1cbff8c4a4691485bc57b764955, type: 3}
+    volume: 0.36
+  build:
+    clip: {fileID: 8300000, guid: 3d12ad0ce836479289492f81aee349ef, type: 3}
+    volume: 0.44
+  upgrade:
+    clip: {fileID: 8300000, guid: 7bf600e334b449d4a97e0b51f1511b25, type: 3}
+    volume: 0.3
+  sell:
+    clip: {fileID: 8300000, guid: 1f833168241e4b3eab535d682e55e5f8, type: 3}
+    volume: 0.35
+  enemyKilled:
+    clip: {fileID: 8300000, guid: 43f396bfeda4429aab02f41add2fb6e6, type: 3}
+    volume: 0.3
+  lifeLost:
+    clip: {fileID: 8300000, guid: 0eaad8fc553043ac99ba91fd79d791e1, type: 3}
+    volume: 0.39
+  waveStart:
+    clip: {fileID: 8300000, guid: cf938e2c47c44df2b24800d1abee34c1, type: 3}
+    volume: 0.45
+  waveCleared:
+    clip: {fileID: 8300000, guid: 04cded39a82c4051891b2280486eaf92, type: 3}
+    volume: 0.62
+  cards:
+    clip: {fileID: 8300000, guid: 36979e3b5480453b9d3f17cf1a490259, type: 3}
+    volume: 0.45
+  danger:
+    clip: {fileID: 8300000, guid: 0008ee3444924e32be0676cc1dabe24f, type: 3}
+    volume: 0.56
+  explosion:
+    clip: {fileID: 8300000, guid: 4ce83c08a401485ca1949f9b58502e30, type: 3}
+    volume: 0.78
+  won:
+    clip: {fileID: 8300000, guid: 271b265a35dc4046941467f20327f240, type: 3}
+    volume: 0.82
+  lost:
+    clip: {fileID: 8300000, guid: 12c24f4aafc947388de0dc9286664229, type: 3}
+    volume: 1
+  soundVolume: 1
+  sameSoundGap: 0.07
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
@@ -886,6 +991,7 @@ SceneRoots:
   - {fileID: 100000052}
   - {fileID: 100000062}
   - {fileID: 100000072}
+  - {fileID: 100000082}
 --- !u!114 &100000046
 MonoBehaviour:
   m_ObjectHideFlags: 0

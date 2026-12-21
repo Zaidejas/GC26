@@ -38,6 +38,23 @@ namespace GC26.Towerdefence.Editor
             importer.SetTextureSettings(settings);
         }
 
+        const string AudioRoot = "Assets/Microgames/gc26_towerdefence/Audio/";
+
+        /// <summary>Music is small in the build and read while it plays; short sounds are ready at once.</summary>
+        void OnPreprocessAudio()
+        {
+            if (!assetPath.StartsWith(AudioRoot)) return;
+            var importer = (AudioImporter)assetImporter;
+            bool music = assetPath.Contains("/Music/");
+            var settings = importer.defaultSampleSettings;
+            settings.loadType = music ? AudioClipLoadType.Streaming : AudioClipLoadType.DecompressOnLoad;
+            settings.compressionFormat = music ? AudioCompressionFormat.Vorbis : AudioCompressionFormat.ADPCM;
+            settings.quality = 0.5f;
+            settings.preloadAudioData = !music;
+            importer.defaultSampleSettings = settings;
+            importer.loadInBackground = music;
+        }
+
         /// <summary>Pixels per map tile from the folder name: ".../16px/..." = 16, ".../32px/..." = 32, else 64.</summary>
         public static int PixelsPerUnitFor(string path)
         {

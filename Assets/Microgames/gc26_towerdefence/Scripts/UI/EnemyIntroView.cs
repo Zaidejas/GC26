@@ -314,6 +314,7 @@ namespace GC26.Towerdefence
             var colors = button.colors;
             colors.disabledColor = colors.normalColor; // no grey blink while it appears
             button.colors = colors;
+            button.onClick.AddListener(GameSounds.Click);
             button.onClick.AddListener(Next);
             var ok = Label("Label", 56f, Color.white, 0f, 0f, rect);
             ok.text = "OK";
