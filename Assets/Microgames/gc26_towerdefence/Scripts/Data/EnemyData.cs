@@ -87,5 +87,8 @@ namespace GC26.Towerdefence
         [Min(0.1f)] public float turnFps = 8f;
         [Tooltip("Driller: frames after the turning frames, looped while it digs (at Frames Per Second). 0 = its walking frame.")]
         [Min(0)] public int digFrames;
+        [Tooltip("The sheet ends with frames for 45 degree roads, looking the same way as the side ones: walking down, up " +
+                 "(Move Frames each), then death down, up (Death Frames each). Off: the side frames are used there.")]
+        public bool diagonalFrames;
     }
 }

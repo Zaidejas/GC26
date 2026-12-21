@@ -44,8 +44,9 @@ namespace GC26.Towerdefence
         EnemyPath _path;
         PlaceholderArt _art;
         Sprite[] _frames;   // sprite-sheet frames, null for the placeholder circle
-        int _dir;           // 0 down, 1 up, 2 side
+        int _dir;           // 0 down, 1 up, 2 side; 3 down and sideways, 4 up and sideways (only with diagonal frames)
         bool _flip;
+        int _slanting;      // steps in a row it has walked at an angle
         float _animTime;
         float _turnTime = -1f; // seconds it has stood on a corner, while the turning frames play; -1 = walking
         bool _turnLeft;
@@ -185,6 +186,7 @@ namespace GC26.Towerdefence
             _frames = data.sheet != null && data.prefab == null && _art != null ? SheetFrames(data, _art) : null;
             _dir = 0;
             _flip = false;
+            _slanting = 0;
             _animTime = UnityEngine.Random.value; // not every enemy on the same frame
             _turnTime = -1f;
             _spawnTime = _frames != null && _body != null && data.spawnFrames > 0 ? 0f : -1f;
@@ -335,19 +337,28 @@ namespace GC26.Towerdefence
             _lastPos = transform.position;
             if (d.sqrMagnitude > 1e-8f)
             {
-                if (Mathf.Abs(d.x) >= Mathf.Abs(d.y))
+                float across = Mathf.Abs(d.x), along = Mathf.Abs(d.y);
+                bool slanting = Mathf.Min(across, along) > 0.5f * Mathf.Max(across, along);
+                // On a 45 degree road both are equal: always the side there, or it would jump between two drawings.
+                _slanting = slanting ? _slanting + 1 : 0;
+                // One slanting step is only a corner being cut: it keeps the drawing it had.
+                if (_slanting == 1) { }
+                else if (slanting || across > along)
                 {
-                    _dir = 2;
+                    _dir = !slanting || !Data.diagonalFrames ? 2 : d.y < 0f ? 3 : 4;
                     _flip = d.x > 0f != Data.sideFacesRight; // mirror when it walks the other way
                 }
                 else _dir = d.y < 0f ? 0 : 1;
             }
             _animTime += Time.deltaTime * SpeedMultiplier;
             int frame = Mathf.FloorToInt(_animTime * Data.framesPerSecond) % Data.moveFrames;
-            int index = _dir * Data.moveFrames + frame;
+            int index = (_dir < 3 ? _dir * Data.moveFrames : DiagonalStart + (_dir - 3) * Data.moveFrames) + frame;
             if (index < _frames.Length) _body.sprite = _frames[index];
-            _body.flipX = _dir == 2 && _flip;
+            _body.flipX = _dir >= 2 && _flip;
         }
+
+        /// <summary>The first diagonal frame: they are the last ones of the sheet.</summary>
+        int DiagonalStart => 3 * (Data.moveFrames + Data.deathFrames) + Data.spawnFrames + Data.turnFrames + Data.digFrames;
 
         /// <summary>Shield absorbs first, then armor reduces what is left (unless ignoreArmor, e.g. Sniper).</summary>
         public void TakeDamage(float amount, bool ignoreArmor = false, bool flash = true)
@@ -406,7 +417,9 @@ namespace GC26.Towerdefence
         void PlayDeath()
         {
             if (_frames == null || _art == null) return;
-            int start = 3 * Data.moveFrames + _dir * Data.deathFrames;
+            int start = _dir < 3
+                ? 3 * Data.moveFrames + _dir * Data.deathFrames
+                : DiagonalStart + 2 * Data.moveFrames + (_dir - 3) * Data.deathFrames;
             float fps = Data.framesPerSecond * 1.5f;
             int order = _body.sortingOrder;
             if (Data.deathCoverFrame > 0)
@@ -417,7 +430,7 @@ namespace GC26.Towerdefence
                 order += DeathOverEnemies;
             }
             _art.PlayOnce(_frames, start, Data.deathFrames, fps, transform.position,
-                transform.localScale.x, Data.mirrorDeath && _dir == 2 && _flip, order, transform.parent);
+                transform.localScale.x, Data.mirrorDeath && _dir >= 2 && _flip, order, transform.parent);
         }
 
         /// <summary>The screen turned: same distance walked, on the turned line.</summary>
