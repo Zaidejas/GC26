@@ -2,7 +2,8 @@ using UnityEngine;
 
 namespace GC26.Flpdrgn
 {
-    // Дракон: тап — взлёт, гравитация тянет вниз, любое касание — проигрыш.
+    // Дракон: тап — взлёт, гравитация тянет вниз, касание камня или шипов отнимает жизнь.
+    // После удара он hurtDuration секунд мигает и пролетает сквозь всё (подбрасывает вверх, чтобы не застрять в шипах).
     // Рывок (см. DashAbility): летит по прямой без гравитации, тапы не действуют, камни разбивает.
     // После рывка — бестелесность: пролетает сквозь всё и не может проиграть.
     [RequireComponent(typeof(Rigidbody2D))]
@@ -14,12 +15,16 @@ namespace GC26.Flpdrgn
         [SerializeField] float hoverSpeed = 3f;     // как быстро он покачивается
         [SerializeField] float minY = -3.15f;       // в рывке и бестелесным ниже не опускается (над нижними шипами)
         [SerializeField] float maxY = 4f;           // и выше не поднимается (под верхними шипами)
+        [SerializeField] float hurtDuration = 1.5f; // сколько секунд дракон неуязвим после удара
 
         // Сообщает аниматору: был взмах — играем удар крыльями вниз.
         public event System.Action Flapped;
 
         // Бестелесный: полупрозрачный, сквозь всё пролетает (держится, пока не выйдет из камня).
         public bool IsIntangible { get; private set; }
+        // Только что ударился: мигает и неуязвим.
+        public bool IsHurt => hurtTimeLeft > 0f;
+        float hurtTimeLeft;
 
         Rigidbody2D rb;
         Collider2D hitbox;
@@ -54,6 +59,7 @@ namespace GC26.Flpdrgn
             transform.position = new Vector3(transform.position.x, startY, transform.position.z);
             IsIntangible = false;
             hitbox.isTrigger = false;
+            hurtTimeLeft = 0f;
         }
 
         void Update()
@@ -95,7 +101,8 @@ namespace GC26.Flpdrgn
         // (иначе, «проявившись» внутри камня, он бы сразу проиграл).
         void UpdateIntangible(DashAbility dash)
         {
-            bool wanted = dash != null && dash.IsGhost;
+            if (hurtTimeLeft > 0f) hurtTimeLeft = Mathf.Max(0f, hurtTimeLeft - Time.deltaTime);
+            bool wanted = (dash != null && dash.IsGhost) || IsHurt;
             if (wanted && !IsIntangible)
             {
                 IsIntangible = true;
@@ -144,9 +151,12 @@ namespace GC26.Flpdrgn
                 Vector2 position = rb.position;
                 if (position.y < minY || position.y > maxY)
                 {
+                    // Гасим только движение в шипы: толчок вверх после удара о нижние шипы должен сработать.
+                    float vy = rb.linearVelocity.y;
+                    vy = position.y < minY ? Mathf.Max(0f, vy) : Mathf.Min(0f, vy);
                     position.y = Mathf.Clamp(position.y, minY, maxY);
                     rb.position = position;
-                    rb.linearVelocity = Vector2.zero;
+                    rb.linearVelocity = new Vector2(0f, vy);
                 }
             }
         }
@@ -170,7 +180,14 @@ namespace GC26.Flpdrgn
             }
             if (IsIntangible) return;
 
-            FlpdrgnGame.Instance.GameOver($"врезался в {other.gameObject.name}");
+            // Жизни кончились — проигрыш (его объявляет судья), дракон дальше просто падает.
+            if (!FlpdrgnGame.Instance.LoseLife($"врезался в {other.gameObject.name}")) return;
+
+            // Жизнь потеряна, но летим дальше: неуязвимость и толчок вверх, чтобы выбраться из шипов.
+            hurtTimeLeft = hurtDuration;
+            IsIntangible = true;
+            hitbox.isTrigger = true;
+            rb.linearVelocity = new Vector2(0f, jumpSpeed * 0.8f);
         }
     }
 }

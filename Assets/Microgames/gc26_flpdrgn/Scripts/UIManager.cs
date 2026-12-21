@@ -41,6 +41,22 @@ namespace GC26.Flpdrgn
         Text dashHint;   // «Свайп влево — рывок!» над шкалой, когда она полная
         Text aimHint;    // подсказка во время прицеливания
         RectTransform tapFinger; // палец «тапни сюда» перед стартом
+        GameObject livesRow;     // сердца сверху слева
+        Image[] hearts;
+        Sprite heartFull, heartEmpty;
+
+        // Пиксельное сердце: # — контур, . — заливка, + — блик.
+        static readonly string[] HeartPixels =
+        {
+            " ##   ## ",
+            "#+.# #..#",
+            "#...#...#",
+            "#.......#",
+            " #.....# ",
+            "  #...#  ",
+            "   #.#   ",
+            "    #    ",
+        };
         Text tapText;            // TAP TAP! над пальцем
 
         // Пиксельный палец, указывающий вверх: # — контур, . — заливка. Рисуется в текстуру при запуске.
@@ -122,6 +138,8 @@ namespace GC26.Flpdrgn
             gameOverPanel.SetActive(game.CanRestart);
 
             UpdateDashBar();
+            for (int i = 0; i < hearts.Length; i++)
+                hearts[i].sprite = i < game.Lives ? heartFull : heartEmpty;
 
             // Режим отладки: кадры в секунду, состояние и огоньки в левом верхнем углу.
             debugText.gameObject.SetActive(game.DebugMode);
@@ -179,6 +197,7 @@ namespace GC26.Flpdrgn
             pauseButton.SetActive(state == GameState.Playing);
             pausePanel.SetActive(state == GameState.Paused);
             dashBar.SetActive(state != GameState.Menu);
+            livesRow.SetActive(state != GameState.Menu);
             debugFillButton.SetActive(game.DebugMode && state == GameState.Playing);
             if (state != GameState.Menu)
             {
@@ -251,6 +270,20 @@ namespace GC26.Flpdrgn
             // Кнопка паузы: светлый квадрат с двумя тёмными полосками
             pauseButton = MakeButton(root, "PauseButton", "", new Vector2(420, -130), Cream, Dark, Dark, game.Pause, new Vector2(150, 150)).gameObject;
             Pin(pauseButton, 1);
+
+            // Жизни: пиксельные сердца сверху слева, потерянные — тёмные.
+            heartFull = PixelSprite(HeartPixels, Dark, Red, new Color32(0xff, 0xd0, 0xc8, 0xff));
+            heartEmpty = PixelSprite(HeartPixels, Dark, EmptyCellColor, EmptyCellColor);
+            livesRow = Box(root, "Lives", new Vector2(-290, -130), new Vector2(420, 100));
+            Pin(livesRow, 1);
+            int maxLives = game.MaxLives;
+            hearts = new Image[maxLives];
+            for (int i = 0; i < maxLives; i++)
+            {
+                hearts[i] = Box(livesRow.transform, "Heart", new Vector2(-165 + i * 110, 0), new Vector2(90, 80)).AddComponent<Image>();
+                hearts[i].raycastTarget = false;
+                HardShadow(hearts[i], 8, DropShadow);
+            }
             Bar(pauseButton.transform, new Vector2(-22, 0));
             Bar(pauseButton.transform, new Vector2(22, 0));
 
@@ -317,12 +350,12 @@ namespace GC26.Flpdrgn
             gameOverPanel.SetActive(false);
 
             // Режим отладки: текст в углу и кнопка «+5» (заполнить шкалу рывка) во время игры.
-            debugText = Label(root, "", new Vector2(-240, -150), 28, Gold);
+            debugText = Label(root, "", new Vector2(-240, -290), 28, Gold);
             Pin(debugText.gameObject, 1);
             debugText.alignment = TextAnchor.UpperLeft;
             ((RectTransform)debugText.transform).sizeDelta = new Vector2(520, 160);
             HardShadow(debugText, 6, Dark);
-            debugFillButton = MakeButton(root, "DebugFillButton", "+5", new Vector2(-420, -330), Gold, Dark, Dark,
+            debugFillButton = MakeButton(root, "DebugFillButton", "+5", new Vector2(-420, -470), Gold, Dark, Dark,
                 () => { if (DashAbility.Instance != null) DashAbility.Instance.TestFillEmbers(); }, new Vector2(150, 150), 40).gameObject;
             Pin(debugFillButton, 1);
 
@@ -332,7 +365,7 @@ namespace GC26.Flpdrgn
             Label(helpBox.transform, "HOW TO PLAY", new Vector2(0, 520), 56, Accent);
             Text help = Label(helpBox.transform,
                 "TAP: FLAP WINGS\n\nFLY BETWEEN ROCKS\nFOR +1 POINT\n\nEMBERS FILL\nTHE DASH BAR\n\n"
-                + "FULL BAR: SWIPE LEFT,\nAIM AND RELEASE.\nDASH SMASHES ROCKS\n\nESC / BACK: PAUSE", new Vector2(0, 40), 32, Cream);
+                + "FULL BAR: SWIPE LEFT,\nAIM AND RELEASE.\nDASH SMASHES ROCKS\n\n3 LIVES: A HIT COSTS ONE\n\nESC / BACK: PAUSE", new Vector2(0, 40), 32, Cream);
             help.lineSpacing = 1.5f;
             ((RectTransform)help.transform).sizeDelta = new Vector2(820, 820);
             MakeButton(helpBox.transform, "HelpBackButton", "BACK", new Vector2(0, -500), Accent, Dark, Cream, () => helpPanel.SetActive(false), new Vector2(660, 160), 44);
@@ -381,7 +414,7 @@ namespace GC26.Flpdrgn
         }
 
         // Спрайт из строк-«пикселей»: # — контур, . — заливка, пробел — прозрачно. Без сглаживания.
-        static Sprite PixelSprite(string[] rows, Color outline, Color fill)
+        static Sprite PixelSprite(string[] rows, Color outline, Color fill, Color highlight = default)
         {
             int width = rows[0].Length, height = rows.Length;
             var texture = new Texture2D(width, height) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
@@ -390,7 +423,7 @@ namespace GC26.Flpdrgn
                 {
                     char c = x < rows[y].Length ? rows[y][x] : ' ';
                     // Строки идут сверху вниз, а у текстуры y растёт снизу вверх.
-                    texture.SetPixel(x, height - 1 - y, c == '#' ? outline : c == '.' ? fill : Color.clear);
+                    texture.SetPixel(x, height - 1 - y, c == '#' ? outline : c == '.' ? fill : c == '+' ? highlight : Color.clear);
                 }
             texture.Apply();
             return Sprite.Create(texture, new Rect(0, 0, width, height), new Vector2(0.5f, 0.5f));

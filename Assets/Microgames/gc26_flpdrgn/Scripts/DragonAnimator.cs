@@ -70,7 +70,9 @@ namespace GC26.Flpdrgn
             // Во время рывка дракон мигает (чёрный силуэт цветом не подкрасить),
             // бестелесный — полупрозрачный и медленно «дышит».
             float alpha = 1f;
-            if (DashAbility.Instance != null && DashAbility.Instance.IsDashing)
+            if (controller != null && controller.IsHurt)
+                alpha = Mathf.Repeat(Time.time * 10f, 1f) < 0.5f ? 0.2f : 1f; // после удара — резкое мигание
+            else if (DashAbility.Instance != null && DashAbility.Instance.IsDashing)
                 alpha = Mathf.Lerp(0.35f, 1f, Mathf.PingPong(Time.time * 8f, 1f));
             else if (controller != null && controller.IsIntangible)
                 alpha = Mathf.Lerp(0.25f, 0.5f, Mathf.PingPong(Time.time * 3f, 1f));

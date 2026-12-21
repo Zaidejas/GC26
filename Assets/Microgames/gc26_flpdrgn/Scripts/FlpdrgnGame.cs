@@ -34,9 +34,12 @@ namespace GC26.Flpdrgn
         public int Score { get; private set; }
         public int BestScore { get; private set; }
         public bool NewBest { get; private set; }
+        public int Lives { get; private set; }
+        public int MaxLives => maxLives;
 
         // Пауза после проигрыша: даём увидеть падение, прежде чем показать кнопки.
         [SerializeField] float restartDelay = 0.8f;
+        [SerializeField] int maxLives = 3; // сердец в начале забега
         float gameOverTime;
         Action<int> exit;
         bool started;
@@ -50,6 +53,7 @@ namespace GC26.Flpdrgn
             Instance = this;
             BestScore = PlayerPrefs.GetInt(BestKey, 0);
             State = GameState.Menu;
+            Lives = maxLives;
         }
 
         void OnEnable()
@@ -148,6 +152,17 @@ namespace GC26.Flpdrgn
             SetState(GameState.GameOver);
         }
 
+        // Удар о камень или шипы: минус жизнь. Последняя — проигрыш. Возвращает true, если дракон ещё жив.
+        public bool LoseLife(string reason)
+        {
+            if (State != GameState.Playing) return false;
+            Lives = Mathf.Max(0, Lives - 1);
+            Debug.Log($"[{Id}] Минус жизнь: {reason}. Осталось: {Lives}");
+            if (Lives > 0) return true;
+            GameOver(reason);
+            return false;
+        }
+
         // Кнопка «Ещё раз»: новый забег сразу с экрана «тапни».
         public void Restart() => NewRun(GameState.Ready);
 
@@ -160,6 +175,7 @@ namespace GC26.Flpdrgn
             Time.timeScale = 1f;
             Score = 0;
             NewBest = false;
+            Lives = maxLives;
             RunReset?.Invoke();
             SetState(state);
         }
