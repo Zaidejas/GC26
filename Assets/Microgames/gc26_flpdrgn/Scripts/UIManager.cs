@@ -19,7 +19,6 @@ namespace GC26.Flpdrgn
         static readonly Color Dim = new Color(0.169f, 0.075f, 0.125f, 0.72f); // затемнение под паузой и проигрышем
         static readonly Color DropShadow = new Color32(0x14, 0x08, 0x0e, 0xff); // непрозрачная: полупрозрачные копии Outline накладываются пятнами
         static readonly Color EmptyCellColor = new Color(0.36f, 0.17f, 0.22f);  // пустая ячейка заряда
-        static readonly Color CellShade = new Color(0f, 0f, 0f, 0.3f);          // тёмная полоска снизу ячейки
         static readonly Color ChargeColorA = new Color(1f, 0.28f, 0.13f);       // первая ячейка — красно-оранжевая
         static readonly Color ChargeColorB = new Color(1f, 0.52f, 0.25f);       // последняя — светлее
         static readonly Color DashColor = new Color(1f, 0.45f, 0.1f);           // рывок идёт
@@ -32,8 +31,10 @@ namespace GC26.Flpdrgn
         Font font;
         GameObject menuPanel, readyHint, pauseButton, pausePanel, gameOverPanel, dashBar;
         Text scoreText, menuBestText, pauseScoreText, gameOverScoreText, gameOverBestText;
-        Image[] dashCells;
-        Image dashIcon;
+        Image dashFill, dashBulb, dashIcon; // шкала-термометр: огонь в трубке, колба с пламенем
+        int dashCount = 5;
+        const float TubeHeight = 500f;
+        Sprite roundSprite, circleSprite; // скруглённый прямоугольник (9-slice) и круг, оба с пиксельными ступеньками
         GameObject helpPanel, settingsPanel, confirmPanel; // плашки поверх меню и игры
         Text confirmText, debugModeText, debugText;
         UnityAction confirmYes; // что сделать по YES в окне подтверждения
@@ -188,19 +189,17 @@ namespace GC26.Flpdrgn
             DashAbility dash = DashAbility.Instance;
             if (dash == null) return;
 
-            int count = dashCells.Length;
-            int lit = dash.IsDashing ? Mathf.CeilToInt(dash.DashLeft01 * count) : dash.Embers;
-            for (int i = 0; i < count; i++)
-            {
-                Color litColor = dash.IsDashing
-                    ? Color.Lerp(DashColor, Color.yellow, Mathf.PingPong(Time.time * 6f + i * 0.3f, 1f))
-                    : Color.Lerp(ChargeColorA, ChargeColorB, count > 1 ? i / (count - 1f) : 0f);
-                dashCells[i].color = i < lit ? litColor : EmptyCellColor;
-            }
+            // Огонь в трубке: огоньки поднимают его ступенями, во время рывка он опускается и мерцает.
+            float level = dash.IsDashing ? dash.DashLeft01 : dash.Embers / (float)dashCount;
+            dashFill.gameObject.SetActive(level > 0f);
+            ((RectTransform)dashFill.transform).sizeDelta = new Vector2(-28f, Mathf.Max(56f, TubeHeight * level));
+            dashFill.color = dash.IsDashing
+                ? Color.Lerp(DashColor, Color.yellow, Mathf.PingPong(Time.time * 6f, 1f))
+                : Color.Lerp(ChargeColorA, ChargeColorB, level);
 
             // Пламя-значок «дышит», когда шкала полная.
             float pulse = dash.IsReady ? 1f + Mathf.Sin(Time.unscaledTime * 8f) * 0.12f : 1f;
-            if (dashIcon != null) dashIcon.transform.localScale = Vector3.one * pulse;
+            dashBulb.transform.localScale = Vector3.one * pulse;
 
             bool playing = FlpdrgnGame.Instance.State == GameState.Playing;
             dashHint.gameObject.SetActive(playing && dash.IsReady);
@@ -243,6 +242,8 @@ namespace GC26.Flpdrgn
 
         void BuildInterface()
         {
+            roundSprite = RoundSprite(8);
+            circleSprite = CircleSprite(16);
             // Холст: всё, что на нём, рисуется поверх игры. Размеры заданы для экрана 1080 × 1920.
             var canvasObject = new GameObject("Canvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             canvasObject.transform.SetParent(transform, false);
@@ -324,37 +325,41 @@ namespace GC26.Flpdrgn
             Bar(pauseButton.transform, new Vector2(-22, 0));
             Bar(pauseButton.transform, new Vector2(22, 0));
 
-            // Нижняя полоса: пламя-значок и пять прямоугольных ячеек зарядов в светлой рамке.
-            // Отдельной кнопки рывка нет — рывок делается свайпом влево.
-            dashBar = Box(root, "DashBar", new Vector2(0, 130), new Vector2(980, 190));
-            Pin(dashBar, 0);
-            var barBack = dashBar.AddComponent<Image>();
-            barBack.color = Dark;
-            barBack.raycastTarget = false;
-            Frame(barBack, Cream, Border);
-            dashIcon = Box(dashBar.transform, "DashIcon", new Vector2(-405, 5), new Vector2(110, 150)).AddComponent<Image>();
+            // Шкала рывка — «термометр» у левого края по центру: трубка, огонь поднимается снизу,
+            // в круглой колбе пламя. Отдельной кнопки рывка нет — рывок делается свайпом влево.
+            dashBar = Box(root, "DashBar", new Vector2(90, 40), new Vector2(160, 760));
+            var barRect = (RectTransform)dashBar.transform;
+            barRect.anchorMin = barRect.anchorMax = new Vector2(0f, 0.5f);
+            Image tube = Rounded(Box(dashBar.transform, "Tube", new Vector2(0, 90), new Vector2(84, TubeHeight)).AddComponent<Image>(), Dark, 42f);
+            tube.raycastTarget = false;
+            Frame(tube, Cream, Border);
+            HardShadow(tube, 12, DropShadow);
+            dashFill = Rounded(Box(tube.transform, "Fire", Vector2.zero, Vector2.zero).AddComponent<Image>(), ChargeColorA, 28f);
+            var fillRect = (RectTransform)dashFill.transform;
+            fillRect.anchorMin = Vector2.zero;
+            fillRect.anchorMax = new Vector2(1, 0);
+            fillRect.pivot = new Vector2(0.5f, 0);
+            fillRect.anchoredPosition = new Vector2(0, 14);
+            dashFill.raycastTarget = false;
+            DashAbility dash = DashAbility.Instance;
+            dashCount = dash != null ? dash.EmbersNeeded : 5;
+            for (int i = 1; i < dashCount; i++) // риски между зарядами
+            {
+                var notch = Box(tube.transform, "Notch", new Vector2(0, -TubeHeight / 2 + TubeHeight * i / dashCount), new Vector2(84, 8)).AddComponent<Image>();
+                notch.color = Dark;
+                notch.raycastTarget = false;
+            }
+            dashBulb = Box(dashBar.transform, "Bulb", new Vector2(0, -230), new Vector2(150, 150)).AddComponent<Image>();
+            dashBulb.sprite = circleSprite;
+            dashBulb.color = Dark;
+            dashBulb.raycastTarget = false;
+            Frame(dashBulb, Cream, Border);
+            HardShadow(dashBulb, 12, DropShadow);
+            dashIcon = Box(dashBulb.transform, "DashIcon", Vector2.zero, new Vector2(70, 100)).AddComponent<Image>();
             dashIcon.sprite = emberIcon;
             dashIcon.preserveAspect = true;
             dashIcon.raycastTarget = false;
-            DashAbility dash = DashAbility.Instance;
-            int cells = dash != null ? dash.EmbersNeeded : 5;
-            dashCells = new Image[cells];
-            const float left = -320, right = 450, gap = 16;
-            float cellWidth = (right - left - gap * (cells - 1)) / cells;
-            for (int i = 0; i < cells; i++)
-            {
-                float x = left + cellWidth / 2 + i * (cellWidth + gap);
-                dashCells[i] = Box(dashBar.transform, "Charge", new Vector2(x, 0), new Vector2(cellWidth, 84)).AddComponent<Image>();
-                dashCells[i].raycastTarget = false;
-                // Тёмная полоска по низу — «объём» ячейки, как у пиксельных кнопок.
-                var shade = Box(dashCells[i].transform, "Shade", Vector2.zero, new Vector2(0, 24)).AddComponent<Image>();
-                var shadeRect = (RectTransform)shade.transform;
-                shadeRect.anchorMin = Vector2.zero;
-                shadeRect.anchorMax = new Vector2(1, 0);
-                shadeRect.pivot = new Vector2(0.5f, 0);
-                shade.color = CellShade;
-                shade.raycastTarget = false;
-            }
+
             stageTitle = Label(root, "", new Vector2(0, 470), 64, Cream);
             HardShadow(stageTitle, 10, Dark);
             stageName = Label(root, "", new Vector2(0, 390), 36, StageNameColor);
@@ -362,7 +367,7 @@ namespace GC26.Flpdrgn
             stageTitle.gameObject.SetActive(false);
             stageName.gameObject.SetActive(false);
 
-            dashHint = Label(root, "<< SWIPE TO DASH!", new Vector2(0, 290), 40, Gold);
+            dashHint = Label(root, "<< SWIPE TO DASH!", new Vector2(0, 170), 40, Gold);
             Pin(dashHint.gameObject, 0);
             HardShadow(dashHint, 8, Dark);
             dashHint.gameObject.SetActive(false);
@@ -399,7 +404,7 @@ namespace GC26.Flpdrgn
             debugText.alignment = TextAnchor.UpperLeft;
             ((RectTransform)debugText.transform).sizeDelta = new Vector2(520, 160);
             HardShadow(debugText, 6, Dark);
-            debugFillButton = MakeButton(root, "DebugFillButton", "+5", new Vector2(-420, -620), Gold, Dark, Dark,
+            debugFillButton = MakeButton(root, "DebugFillButton", "+5", new Vector2(-260, -560), Gold, Dark, Dark,
                 () => { if (DashAbility.Instance != null) DashAbility.Instance.TestFillEmbers(); }, new Vector2(150, 150), 40).gameObject;
             Pin(debugFillButton, 1);
 
@@ -457,6 +462,45 @@ namespace GC26.Flpdrgn
             rect.anchorMin = rect.anchorMax = new Vector2(0.5f, anchorY);
         }
 
+        // Скруглённые углы радиусом radius единиц холста: 9-slice спрайт с углом в 8 «пикселей»,
+        // растянутый так, что ступеньки остаются пиксельными, как у шрифта.
+        Image Rounded(Image image, Color color, float radius)
+        {
+            image.sprite = roundSprite;
+            image.type = Image.Type.Sliced;
+            image.pixelsPerUnitMultiplier = 8f / radius;
+            image.color = color;
+            return image;
+        }
+
+        static Sprite RoundSprite(int r)
+        {
+            int size = 2 * r + 2;
+            var texture = new Texture2D(size, size) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+            for (int y = 0; y < size; y++)
+                for (int x = 0; x < size; x++)
+                {
+                    // Ближайшая точка «внутреннего» прямоугольника: дальше r от неё — уже за углом.
+                    float cx = Mathf.Clamp(x + 0.5f, r, size - r), cy = Mathf.Clamp(y + 0.5f, r, size - r);
+                    bool inside = (new Vector2(x + 0.5f - cx, y + 0.5f - cy)).sqrMagnitude <= r * r;
+                    texture.SetPixel(x, y, inside ? Color.white : Color.clear);
+                }
+            texture.Apply();
+            return Sprite.Create(texture, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f, 0,
+                SpriteMeshType.FullRect, new Vector4(r, r, r, r));
+        }
+
+        static Sprite CircleSprite(int size)
+        {
+            var texture = new Texture2D(size, size) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+            float c = size / 2f;
+            for (int y = 0; y < size; y++)
+                for (int x = 0; x < size; x++)
+                    texture.SetPixel(x, y, (new Vector2(x + 0.5f - c, y + 0.5f - c)).sqrMagnitude <= c * c ? Color.white : Color.clear);
+            texture.Apply();
+            return Sprite.Create(texture, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
+        }
+
         // Спрайт из строк-«пикселей»: # — контур, . — заливка, пробел — прозрачно. Без сглаживания.
         static Sprite PixelSprite(string[] rows, Color outline, Color fill, Color highlight = default)
         {
@@ -488,8 +532,7 @@ namespace GC26.Flpdrgn
         GameObject Panel(Transform parent, string name, Vector2 position, Vector2 size)
         {
             GameObject panel = Box(parent, name, position, size);
-            var image = panel.AddComponent<Image>();
-            image.color = Dark;
+            var image = Rounded(panel.AddComponent<Image>(), Dark, 48f);
             Frame(image, Cream, Border);
             Frame(image, Dark, Border * 2);
             HardShadow(image, 32, DropShadow);
@@ -499,8 +542,7 @@ namespace GC26.Flpdrgn
         // Золотая плашка с тёмным текстом (рекорд). Возвращает текст, чтобы его менять.
         Text Badge(Transform parent, Vector2 position, Vector2 size)
         {
-            var back = Box(parent, "Badge", position, size).AddComponent<Image>();
-            back.color = Gold;
+            var back = Rounded(Box(parent, "Badge", position, size).AddComponent<Image>(), Gold, 24f);
             back.raycastTarget = false;
             return Label(back.transform, "", Vector2.zero, 36, Dark);
         }
@@ -522,8 +564,7 @@ namespace GC26.Flpdrgn
             Color frameColor, UnityAction onClick, Vector2 size, int fontSize = 48)
         {
             GameObject box = Box(parent, name, position, size);
-            var image = box.AddComponent<Image>();
-            image.color = fill;
+            var image = Rounded(box.AddComponent<Image>(), fill, Mathf.Min(40f, size.y / 2f));
             Frame(image, frameColor, Border);
             HardShadow(image, 16, Dark);
             var button = box.AddComponent<Button>();
