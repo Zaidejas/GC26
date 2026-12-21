@@ -51,6 +51,7 @@ namespace GC26.Flpdrgn
         public int BestScore { get; private set; }
         public bool NewBest { get; private set; }
         public int Lives { get; private set; }
+        public FlpdrgnAudio Audio { get; private set; }
         public int MaxLives => maxLives;
 
         // Пауза после проигрыша: даём увидеть падение, прежде чем показать кнопки.
@@ -83,6 +84,7 @@ namespace GC26.Flpdrgn
             BestScore = PlayerPrefs.GetInt(BestKey, 0);
             State = GameState.Menu;
             Lives = maxLives;
+            Audio = gameObject.AddComponent<FlpdrgnAudio>();
         }
 
         void OnEnable()
@@ -109,6 +111,7 @@ namespace GC26.Flpdrgn
         void Start()
         {
             // Сцену открыли отдельно, без оболочки: запускаемся сами, для отладки.
+            Audio.OnState(State);
             if (!started && !MicrogameRunner.IsRunning)
             {
                 Application.targetFrameRate = 60; // на телефонах Unity по умолчанию ограничивает 30 кадрами
@@ -140,6 +143,7 @@ namespace GC26.Flpdrgn
         {
             State = newState;
             StateFrame = Time.frameCount;
+            Audio.OnState(newState);
             StateChanged?.Invoke(newState);
         }
 
@@ -153,7 +157,10 @@ namespace GC26.Flpdrgn
         {
             int before = Stage;
             Score++;
-            if (Stage != before) StageChanged?.Invoke(Stage);
+            Audio.Play(Sfx.Point);
+            if (Stage == before) return;
+            Audio.Play(Sfx.Stage);
+            StageChanged?.Invoke(Stage);
         }
 
         public void Pause()
@@ -192,7 +199,12 @@ namespace GC26.Flpdrgn
             if (State != GameState.Playing) return false;
             Lives = Mathf.Max(0, Lives - 1);
             Debug.Log($"[{Id}] Минус жизнь: {reason}. Осталось: {Lives}");
-            if (Lives > 0) return true;
+            if (Lives > 0)
+            {
+                Audio.Play(Sfx.Hit);
+                return true;
+            }
+            Audio.Play(Sfx.GameOver);
             GameOver(reason);
             return false;
         }

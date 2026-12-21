@@ -165,6 +165,7 @@ namespace GC26.Flpdrgn
         {
             // Не «толкаем», а сразу задаём скорость вверх: каждый тап ощущается одинаково.
             rb.linearVelocity = new Vector2(0f, jumpSpeed);
+            FlpdrgnGame.Instance.Audio.Play(Sfx.Flap);
             Flapped?.Invoke();
         }
 

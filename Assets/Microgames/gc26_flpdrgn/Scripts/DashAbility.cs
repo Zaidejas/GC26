@@ -97,6 +97,7 @@ namespace GC26.Flpdrgn
         {
             if (Embers >= embersNeeded) return;
             Embers++;
+            FlpdrgnGame.Instance.Audio.Play(Sfx.Ember);
             if (Embers == embersNeeded) Debug.Log("Шкала рывка заполнена — свайп влево для рывка!");
         }
 
@@ -108,6 +109,7 @@ namespace GC26.Flpdrgn
             dashDirection = ClampDirection(direction);
             dashTimeLeft = dashDuration;
             ghostTimeLeft = 0f;
+            FlpdrgnGame.Instance.Audio.Play(Sfx.Dash);
             Debug.Log($"Рывок! Угол {Vector2.SignedAngle(Vector2.right, dashDirection):0}°");
         }
 

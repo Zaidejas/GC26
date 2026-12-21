@@ -36,7 +36,7 @@ namespace GC26.Flpdrgn
         const float TubeHeight = 500f;
         Sprite roundSprite, circleSprite; // скруглённый прямоугольник (9-slice) и круг, оба с пиксельными ступеньками
         GameObject helpPanel, settingsPanel, confirmPanel; // плашки поверх меню и игры
-        Text confirmText, debugModeText, debugText;
+        Text confirmText, debugModeText, debugText, musicText, soundText;
         UnityAction confirmYes; // что сделать по YES в окне подтверждения
         GameObject debugFillButton; // режим отладки: заполнить шкалу рывка одним нажатием
         Text dashHint;   // «Свайп влево — рывок!» над шкалой, когда она полная
@@ -422,13 +422,22 @@ namespace GC26.Flpdrgn
 
             // Настройки
             settingsPanel = FullScreen(canvasRoot, "SettingsPanel", Dark);
-            GameObject settingsBox = Panel(settingsPanel.transform, "SettingsBox", new Vector2(0, 60), new Vector2(820, 980));
-            Label(settingsBox.transform, "SETTINGS", new Vector2(0, 360), 64, Cream);
-            debugModeText = MakeButton(settingsBox.transform, "DebugButton", "DEBUG MODE: OFF", new Vector2(0, 160), Cream, Dark, Cream, ToggleDebug, new Vector2(700, 160), 36)
+            GameObject settingsBox = Panel(settingsPanel.transform, "SettingsBox", new Vector2(0, 40), new Vector2(820, 1180));
+            Label(settingsBox.transform, "SETTINGS", new Vector2(0, 470), 64, Cream);
+            FlpdrgnAudio audio = game.Audio;
+            musicText = MakeButton(settingsBox.transform, "MusicButton", "MUSIC", new Vector2(0, 310), Cream, Dark, Cream,
+                () => { audio.ToggleMusic(); musicText.text = audio.MusicOn ? "MUSIC: ON" : "MUSIC: OFF"; }, new Vector2(700, 140), 36)
                 .GetComponentInChildren<Text>();
-            MakeButton(settingsBox.transform, "ResetBestButton", "RESET BEST", new Vector2(0, -40), Cream, Dark, Cream,
-                () => Confirm("RESET ALL BEST SCORES?", FlpdrgnGame.Instance.ResetBest), new Vector2(700, 160), 40);
-            MakeButton(settingsBox.transform, "SettingsBackButton", "BACK", new Vector2(0, -300), Accent, Dark, Cream, () => settingsPanel.SetActive(false), new Vector2(700, 160), 44);
+            musicText.text = audio.MusicOn ? "MUSIC: ON" : "MUSIC: OFF";
+            soundText = MakeButton(settingsBox.transform, "SoundButton", "SOUND", new Vector2(0, 130), Cream, Dark, Cream,
+                () => { audio.ToggleSound(); soundText.text = audio.SoundOn ? "SOUND: ON" : "SOUND: OFF"; }, new Vector2(700, 140), 36)
+                .GetComponentInChildren<Text>();
+            soundText.text = audio.SoundOn ? "SOUND: ON" : "SOUND: OFF";
+            debugModeText = MakeButton(settingsBox.transform, "DebugButton", "DEBUG MODE: OFF", new Vector2(0, -50), Cream, Dark, Cream, ToggleDebug, new Vector2(700, 140), 36)
+                .GetComponentInChildren<Text>();
+            MakeButton(settingsBox.transform, "ResetBestButton", "RESET BEST", new Vector2(0, -230), Cream, Dark, Cream,
+                () => Confirm("RESET ALL BEST SCORES?", FlpdrgnGame.Instance.ResetBest), new Vector2(700, 140), 40);
+            MakeButton(settingsBox.transform, "SettingsBackButton", "BACK", new Vector2(0, -420), Accent, Dark, Cream, () => settingsPanel.SetActive(false), new Vector2(700, 150), 44);
             settingsPanel.SetActive(false);
 
             // Подтверждение — поверх всего
@@ -569,6 +578,7 @@ namespace GC26.Flpdrgn
             HardShadow(image, 16, Dark);
             var button = box.AddComponent<Button>();
             button.targetGraphic = image;
+            button.onClick.AddListener(() => FlpdrgnGame.Instance.Audio.Play(Sfx.Click));
             if (onClick != null) button.onClick.AddListener(onClick);
             if (text != "") Label(box.transform, text, Vector2.zero, fontSize, textColor);
 
