@@ -145,10 +145,15 @@ namespace GC26.Towerdefence
             level.RegisterEnemy(unit);
             _alive.Add(unit);
 
-            // Healers (Shaman) show their healing radius as a faint green ring.
+            // Healers (Shaman) show their healing radius: an aura, or a faint green ring without its art.
             if (enemy.healPerSecond > 0f && enemy.healRadius > 0f && enemy.prefab == null
                 && unit.transform.Find("HealRadius") == null) // a reused Shaman already has it
             {
+                if (enemy.healAura != null)
+                {
+                    HealAura.Attach(unit, art);
+                    return;
+                }
                 var ring = art.NewShape("HealRadius", art.Ring, unit.transform, unit.transform.position, 1f,
                     new Color(0.4f, 0.9f, 0.6f, 0.45f), 9);
                 ring.transform.localScale = Vector3.one * (enemy.healRadius * 2f / unit.transform.localScale.x);

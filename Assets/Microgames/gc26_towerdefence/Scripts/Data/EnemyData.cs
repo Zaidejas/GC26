@@ -28,6 +28,8 @@ namespace GC26.Towerdefence
         [Min(0f)] public float healPerSecond;
         [Tooltip("Tiles. Other enemies this close are healed (prototype CONFIG.shamanRadius).")]
         [Min(0f)] public float healRadius = 1.5f;
+        [Tooltip("The circle around a healer (HealAura): square frames, 4 in a row. None = a plain green ring.")]
+        public Texture2D healAura;
         [Tooltip("Flies straight to the castle; only towers that hit air can shoot it.")]
         public bool flying;
         [Tooltip("Driller: digs the level's tunnel spots (LevelData.tunnels) at this speed; 1 = as many seconds as " +
@@ -73,6 +75,8 @@ namespace GC26.Towerdefence
         [Tooltip("Draws the sprite (and its HP bar) this many sheet pixels higher, so a tall enemy stands on the road " +
                  "instead of hanging over its lower edge.")]
         [Min(0)] public int liftPixels;
+        [Tooltip("How long the death plays, in seconds. 0 = its frames go 1.5 times faster than the walking ones.")]
+        [Min(0f)] public float deathSeconds;
         [Tooltip("Mirror the side death frames with the walking direction. Off for death frames with text in them.")]
         public bool mirrorDeath = true;
         [Tooltip("Death frames that grow over the enemy instead of replacing it: its body stays in place under them " +

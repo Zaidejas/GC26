@@ -420,7 +420,7 @@ namespace GC26.Towerdefence
             int start = _dir < 3
                 ? 3 * Data.moveFrames + _dir * Data.deathFrames
                 : DiagonalStart + 2 * Data.moveFrames + (_dir - 3) * Data.deathFrames;
-            float fps = Data.framesPerSecond * 1.5f;
+            float fps = Data.deathSeconds > 0f ? Data.deathFrames / Data.deathSeconds : Data.framesPerSecond * 1.5f;
             int order = _body.sortingOrder;
             if (Data.deathCoverFrame > 0)
             {
