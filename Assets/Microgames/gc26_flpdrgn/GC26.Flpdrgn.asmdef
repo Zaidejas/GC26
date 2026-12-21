@@ -1,0 +1,10 @@
+{
+  "name": "GC26.Flpdrgn",
+  "rootNamespace": "GC26.Flpdrgn",
+  "references": [
+    "GC26.Core",
+    "Unity.InputSystem",
+    "UnityEngine.UI"
+  ],
+  "autoReferenced": false
+}
