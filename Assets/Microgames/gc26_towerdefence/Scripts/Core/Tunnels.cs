@@ -25,6 +25,9 @@ namespace GC26.Towerdefence
         [Tooltip("Art/Own/32px/Tunnel, drawn downwards: 5 frames of a crack growing through a tile, the crack with " +
                  "flowers, then the open tunnel (2 variants).")]
         [SerializeField] Texture2D tunnelSheet;
+        [Tooltip("Art/Own/32px/Foundation_Broken: a slot broken by the boss (48x48, the slot in the middle, " +
+                 "the earth around it goes over its edge).")]
+        [SerializeField] Texture2D brokenSheet;
         [Tooltip("Art/Own/32px/Sign_Danger: frames side by side, blinking.")]
         [SerializeField] Texture2D signSheet;
         [SerializeField, Min(0.1f)] float signFps = 2f;
@@ -49,7 +52,7 @@ namespace GC26.Towerdefence
         [SerializeField, Min(0f)] float shakeSeconds = 0.4f;
 
         const float FallDelay = 0.1f; // seconds after the explosions start, when they hide the tiles
-        const int Pixels = 32;
+        const int Pixels = 32, BrokenPixels = 48;
         const int CrackFrames = 5, FlowerFrame = 5, OpenFrame = 6, OpenVariants = 2, FramesInSheet = 8;
         const int UnderRoad = -1;  // over the grass, under the road: the ends go in under its edge
         const int GroundOrder = 1; // like the slots: over grass and road, under trees, towers and enemies
@@ -124,19 +127,17 @@ namespace GC26.Towerdefence
         public void Ruin(int slot, bool wreck)
         {
             if (build == null) return;
-            int refund = build.RuinSlot(slot, wreck ? WreckSprite : null);
+            int refund = build.RuinSlot(slot, wreck ? WreckPicture : null, tunnel: !wreck);
             if (refund > 0 && feel != null) feel.ShowGold(refund, build.SlotPosition(slot) + Vector3.up * 0.5f);
         }
 
-        /// <summary>For How to play: a tile of an open tunnel, the cracks of a broken slot, the danger sign.</summary>
+        /// <summary>For How to play: a tile of an open tunnel, a slot broken by the boss, the danger sign.</summary>
         public Sprite TunnelPicture => tunnelSheet != null
             ? art.Frames(tunnelSheet, Pixels, Pixels, new Vector2(0.5f, 0.5f), Pixels)[OpenFrame] : null;
-        public Sprite WreckPicture => WreckSprite;
+        public Sprite WreckPicture => brokenSheet != null
+            ? art.Frames(brokenSheet, BrokenPixels, BrokenPixels, new Vector2(0.5f, 0.5f), Pixels)[0] : null;
         public Sprite[] SignFrames => signSheet != null
             ? art.Frames(signSheet, Pixels, Pixels, new Vector2(0.5f, 0.5f), Pixels) : null;
-
-        Sprite WreckSprite => tunnelSheet != null
-            ? art.Frames(tunnelSheet, Pixels, Pixels, new Vector2(0.5f, 0.5f), Pixels)[CrackFrames - 1] : art.Circle;
 
         /// <summary>A Driller is at work right now.</summary>
         public bool Digging

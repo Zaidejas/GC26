@@ -38,9 +38,8 @@ namespace GC26.Towerdefence
         [SerializeField] MineData mine;
         public MineData Mine => mine;
 
-        /// <summary>For How to play: an empty slot, and its color once the boss broke it.</summary>
+        /// <summary>For How to play: an empty slot.</summary>
         public Sprite SlotPicture => slotLooks != null && slotLooks.Length > 0 ? slotLooks[0].normal : null;
-        public static readonly Color WreckTint = new(0.4f, 0.37f, 0.35f);
 
         [Header("Empty tap (optional)")]
         [Tooltip("Shown where the player taps and nothing is there (or taps away an open menu), so it is clear " +
@@ -322,17 +321,17 @@ namespace GC26.Towerdefence
 
         /// <summary>
         /// A tunnel went through this slot or the boss broke it: its tower is sold (returns the crystals paid back,
-        /// 0 without one) and no tower can stand there until the next attempt. With a `wreck` picture (the boss) the
-        /// slot stays to be seen, darkened, with that picture over it, and nothing can be put there; without one the
-        /// slot is gone, the tunnel is there, and a mine can be put on it.
+        /// 0 without one) and no tower can stand there until the next attempt. After the boss the
+        /// `broken` picture takes the slot's place and nothing can be put there; after a tunnel the slot is gone and a
+        /// mine can be put there.
         /// </summary>
-        public int RuinSlot(int slot, Sprite wreck = null)
+        public int RuinSlot(int slot, Sprite broken, bool tunnel)
         {
             if (_built == null || slot < 0 || slot >= _built.Length) return 0;
             if (_ruined[slot])
             {
                 // Broken by the boss before, now a tunnel goes through: nothing is left of it.
-                if (wreck != null) return 0;
+                if (!tunnel) return 0;
                 _slotViews[slot].gameObject.SetActive(false);
                 _tunnelled[slot] = true;
                 return 0;
@@ -345,14 +344,13 @@ namespace GC26.Towerdefence
                 Sell(_built[slot]);
             }
             _ruined[slot] = true;
-            _tunnelled[slot] = wreck == null;
+            _tunnelled[slot] = tunnel;
             var view = _slotViews[slot];
-            view.gameObject.SetActive(wreck != null);
-            if (wreck != null)
-            {
-                view.color = WreckTint;
-                art.NewShape("Wreck", wreck, view.transform, SlotPosition(slot) + Vector3.back * 0.05f, 1f, Color.white, 1);
-            }
+            view.gameObject.SetActive(!tunnel);
+            if (tunnel) return refund;
+            view.enabled = false;
+            foreach (Transform part in view.transform) part.gameObject.SetActive(false);
+            art.NewShape("Wreck", broken, view.transform, SlotPosition(slot) + Vector3.back * 0.05f, 1f, Color.white, 1);
             return refund;
         }
 
@@ -593,6 +591,8 @@ namespace GC26.Towerdefence
                 _tunnelled[i] = false;
                 var wreck = _slotViews[i].transform.Find("Wreck");
                 if (wreck != null) Destroy(wreck.gameObject);
+                _slotViews[i].enabled = true;
+                foreach (Transform part in _slotViews[i].transform) part.gameObject.SetActive(true);
                 ShowSlotSelected(i, false);
                 _slotViews[i].gameObject.SetActive(true);
             }

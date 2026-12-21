@@ -377,7 +377,7 @@ namespace GC26.Towerdefence
                 Add("Tunnel", "Where a Driller has dug", "A short way for enemies. You can put a mine in it: tap the orange ring.",
                     new Layer { frames = new[] { tunnels.TunnelPicture } });
                 Add("Broken square", "Where the boss has been", "Nothing can be built here until the level starts again.",
-                    new Layer { frames = new[] { slot }, tint = BuildManager.WreckTint }, new Layer { frames = new[] { tunnels.WreckPicture } });
+                    new Layer { frames = new[] { tunnels.WreckPicture } });
             }
             return list;
         }

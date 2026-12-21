@@ -594,6 +594,7 @@ MonoBehaviour:
   cameraFit: {fileID: 100000006}
   feel: {fileID: 100000057}
   tunnelSheet: {fileID: 2800000, guid: 56617a04fa8a4000a9dcb9b933f59325, type: 3}
+  brokenSheet: {fileID: 2800000, guid: 82032fd1e8ec4b06a102163219178a84, type: 3}
   signSheet: {fileID: 2800000, guid: 595be032236f48c499b9310218afabc0, type: 3}
   signFps: 2
   burstSheet: {fileID: 2800000, guid: 303bed45c9474538b3104d5cbcba47fa, type: 3}

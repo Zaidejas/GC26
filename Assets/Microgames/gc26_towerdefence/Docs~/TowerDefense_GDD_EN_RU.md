@@ -95,7 +95,7 @@ Enemy HP is multiplied by **1 + 0.08 × (wave number − 1)** to scale difficult
 - **Counterplay:** kill it before or while it digs, plan towers away from tunnel spots, or put a Mine on the way.
 
 ### 6.2 The boss breaks slots (Level 3)
-Every 12 s the Warlord picks the nearest tower within 1.5 tiles (right beside his road); empty slots are safe. He **stands still** for 3 s while the danger sign blinks over it, then the slot is ruined until the end of the level (no towers, no mines) and its tower sold for 50%. At most 2 towers; killing him in time saves the slot.
+Every 12 s the Warlord picks the nearest tower within 1.5 tiles (right beside his road); empty slots are safe. He **stands still** for 3 s while the danger sign blinks over it, then the slot is ruined until the end of the level (no towers, no mines) and its tower sold for 50%. At most 2 towers; killing him in time saves the slot. It shows a broken square overgrown with red roots.
 
 ### 6.3 Enemy cards
 Before the first wave with a new enemy a card shows its moving picture, its name and what is special about it; the wave waits for OK. Each card is shown once (saved). The boss has a red card, and one more on the level where he breaks towers. The Mine gets such a card when the first tunnel is open. Not in the tutorial.
