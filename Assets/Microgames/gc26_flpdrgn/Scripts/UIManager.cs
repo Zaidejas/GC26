@@ -231,9 +231,9 @@ namespace GC26.Flpdrgn
 
             string level = game.Difficulty.ToString().ToUpperInvariant();
             Color levelColor = game.Difficulty == Difficulty.Easy ? EasyColor : game.Difficulty == Difficulty.Hard ? Red : Gold;
-            menuBestText.text = $"BEST {level} {game.BestScore:D3}";
-            levelText.text = $"<  <color=#{ColorUtility.ToHtmlStringRGB(levelColor)}>{level}</color>  >";
-            difficultyTag.text = level;
+            menuBestText.text = $"BEST {game.BestScore:D3}";
+            levelText.text = $"<  <color=#{ColorUtility.ToHtmlStringRGB(levelColor)}>{level} x{game.ScoreMultiplier}</color>  >";
+            difficultyTag.text = $"{level} x{game.ScoreMultiplier}";
             difficultyTag.color = levelColor;
             pauseScoreText.text = $"SCORE {game.Score:D3}";
             gameOverScoreText.text = game.Score.ToString();
@@ -271,17 +271,19 @@ namespace GC26.Flpdrgn
 
             // Главное меню — отдельный непрозрачный экран, игру за ним не видно.
             menuPanel = FullScreen(canvasRoot, "MenuPanel", Dark);
-            GameObject title = Panel(menuPanel.transform, "Title", new Vector2(0, 560), new Vector2(620, 280));
-            Label(title.transform, "FLAPPY", new Vector2(0, 50), 72, Cream);
-            Label(title.transform, "DRAGON", new Vector2(0, -50), 72, Accent);
-            menuBestText = Badge(menuPanel.transform, new Vector2(0, 300), new Vector2(640, 90));
-            MakeButton(menuPanel.transform, "PlayButton", "START", new Vector2(0, 130), Accent, Dark, Cream, game.OpenReady, new Vector2(760, 190), 60);
-            // Сложность: тап листает EASY → NORMAL → HARD по кругу.
-            levelText = MakeButton(menuPanel.transform, "LevelButton", "NORMAL", new Vector2(0, -80), Dark, Cream, Cream, game.NextDifficulty, new Vector2(760, 140), 40)
+            // Крупное название без рамки, рекорд, а кнопки узким столбиком в нижней трети.
+            Text titleTop = Label(menuPanel.transform, "FLAPPY", new Vector2(0, 580), 120, Cream);
+            HardShadow(titleTop, 14, DropShadow);
+            Text titleBottom = Label(menuPanel.transform, "DRAGON", new Vector2(0, 430), 120, Accent);
+            HardShadow(titleBottom, 14, DropShadow);
+            menuBestText = Badge(menuPanel.transform, new Vector2(0, 270), new Vector2(480, 80));
+            MakeButton(menuPanel.transform, "PlayButton", "START", new Vector2(0, -90), Accent, Dark, Cream, game.OpenReady, new Vector2(620, 150), 52);
+            // Сложность: тап листает EASY → NORMAL → HARD по кругу, рядом множитель очков.
+            levelText = MakeButton(menuPanel.transform, "LevelButton", "NORMAL", new Vector2(0, -265), Dark, Cream, Cream, game.NextDifficulty, new Vector2(620, 100), 30)
                 .GetComponentInChildren<Text>();
-            MakeButton(menuPanel.transform, "HelpButton", "HOW TO PLAY", new Vector2(0, -270), Cream, Dark, Cream, () => helpPanel.SetActive(true), new Vector2(760, 140), 40);
-            MakeButton(menuPanel.transform, "SettingsButton", "SETTINGS", new Vector2(0, -460), Cream, Dark, Cream, () => settingsPanel.SetActive(true), new Vector2(760, 140), 40);
-            LobbyButton(menuPanel.transform, new Vector2(0, -660), 760);
+            MakeButton(menuPanel.transform, "HelpButton", "HOW TO PLAY", new Vector2(0, -410), Cream, Dark, Cream, () => helpPanel.SetActive(true), new Vector2(620, 100), 30);
+            MakeButton(menuPanel.transform, "SettingsButton", "SETTINGS", new Vector2(0, -555), Cream, Dark, Cream, () => settingsPanel.SetActive(true), new Vector2(620, 100), 30);
+            LobbyButton(menuPanel.transform, new Vector2(0, -710), 620, 120, 34);
             Text version = Label(menuPanel.transform, "v" + FlpdrgnGame.Version, new Vector2(0, 70), 28, Cream);
             Pin(version.gameObject, 0);
 
@@ -413,7 +415,7 @@ namespace GC26.Flpdrgn
             GameObject helpBox = Panel(helpPanel.transform, "HelpBox", new Vector2(0, 60), new Vector2(880, 1240));
             Label(helpBox.transform, "HOW TO PLAY", new Vector2(0, 520), 56, Accent);
             Text help = Label(helpBox.transform,
-                "TAP: FLAP WINGS\n\nFLY BETWEEN ROCKS\nFOR +1 POINT\n\nEMBERS FILL\nTHE DASH BAR\n\n"
+                "TAP: FLAP WINGS\n\nFLY BETWEEN ROCKS:\nEASY x1  NORMAL x2\nHARD x3 POINTS\n\nEMBERS FILL\nTHE DASH BAR\n\n"
                 + "FULL BAR: SWIPE LEFT,\nAIM AND RELEASE.\nDASH SMASHES ROCKS\n\n3 LIVES: A HIT COSTS ONE\n\nESC / BACK: PAUSE", new Vector2(0, 40), 32, Cream);
             help.lineSpacing = 1.5f;
             ((RectTransform)help.transform).sizeDelta = new Vector2(820, 820);
@@ -450,8 +452,8 @@ namespace GC26.Flpdrgn
         }
 
         // Кнопка Lobby (правило 9): надпись ровно «Lobby», выход в меню GC26 через exit(score).
-        void LobbyButton(Transform parent, Vector2 position, float width) =>
-            MakeButton(parent, "LobbyButton", "Lobby", position, Dark, Cream, Cream, AskLobby, new Vector2(width, 160), 44);
+        void LobbyButton(Transform parent, Vector2 position, float width, float height = 160f, int fontSize = 44) =>
+            MakeButton(parent, "LobbyButton", "Lobby", position, Dark, Cream, Cream, AskLobby, new Vector2(width, height), fontSize);
 
         // Пустой прямоугольник нужного размера в нужном месте (0, 0 — центр родителя).
         GameObject Box(Transform parent, string name, Vector2 position, Vector2 size)

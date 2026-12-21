@@ -40,7 +40,7 @@ namespace GC26.Flpdrgn
         // Начался новый этап (номер с 2): интерфейс показывает надпись, пещера меняет цвет.
         public event Action<int> StageChanged;
 
-        public int Stage => Mathf.Min(maxStage, 1 + Score / pointsPerStage);
+        public int Stage => Mathf.Min(maxStage, 1 + passed / pointsPerStage);
         public float StageSpeed => 1f + stageSpeedStep * (Stage - 1);
         // Esc / Back на стартовом экране: интерфейс спрашивает «выйти?» или закрывает открытую плашку.
         public event Action BackInMenu;
@@ -57,7 +57,7 @@ namespace GC26.Flpdrgn
         // Пауза после проигрыша: даём увидеть падение, прежде чем показать кнопки.
         [SerializeField] float restartDelay = 0.8f;
         [SerializeField] int maxLives = 3; // сердец в начале забега
-        [SerializeField] int pointsPerStage = 5;        // каждые столько очков — новый этап
+        [SerializeField] int pointsPerStage = 5;        // каждые столько пройденных препятствий — новый этап
         [SerializeField] int maxStage = 5;
         [SerializeField] float stageSpeedStep = 0.08f;  // на сколько ускоряется мир с каждым этапом
         [SerializeField] DifficultyTuning easy = new DifficultyTuning { speed = 0.8f, gap = 1.2f, interval = 1.15f };
@@ -70,9 +70,10 @@ namespace GC26.Flpdrgn
         public Difficulty Difficulty { get; private set; }
         public DifficultyTuning Tuning => Difficulty == Difficulty.Easy ? easy : Difficulty == Difficulty.Hard ? hard : normal;
 
-        // Рекорд у каждой сложности свой. Normal хранится под старым ключом, чтобы прежний рекорд не пропал.
-        static string BestKeyFor(Difficulty d) => MicrogameSave.Key(Id, d == Difficulty.Normal ? "best" : "best_" + d.ToString().ToLowerInvariant());
-        string BestKey => BestKeyFor(Difficulty);
+        // Рекорд один на все сложности: сложнее — больше очков за проход (Easy ×1, Normal ×2, Hard ×3).
+        static string BestKey => MicrogameSave.Key(Id, "best");
+        public int ScoreMultiplier => (int)Difficulty + 1;
+        int passed; // сколько препятствий пройдено — по ним считаются этапы, чтобы на Hard они не шли втрое быстрее
         static string DifficultyKey => MicrogameSave.Key(Id, "difficulty");
 
         public bool CanRestart => State == GameState.GameOver && Time.time - gameOverTime >= restartDelay;
@@ -156,7 +157,8 @@ namespace GC26.Flpdrgn
         public void AddPoint()
         {
             int before = Stage;
-            Score++;
+            passed++;
+            Score += ScoreMultiplier;
             Audio.Play(Sfx.Point);
             if (Stage == before) return;
             Audio.Play(Sfx.Stage);
@@ -220,6 +222,7 @@ namespace GC26.Flpdrgn
         {
             Time.timeScale = 1f;
             Score = 0;
+            passed = 0;
             NewBest = false;
             Lives = maxLives;
             RunReset?.Invoke();
@@ -244,14 +247,13 @@ namespace GC26.Flpdrgn
             Difficulty = (Difficulty)(((int)Difficulty + 1) % 3);
             PlayerPrefs.SetInt(DifficultyKey, (int)Difficulty);
             PlayerPrefs.Save();
-            BestScore = PlayerPrefs.GetInt(BestKey, 0);
             SetState(State); // обновить надписи
         }
 
         public void ResetBest()
         {
             BestScore = 0;
-            foreach (Difficulty d in Enum.GetValues(typeof(Difficulty))) PlayerPrefs.DeleteKey(BestKeyFor(d));
+            PlayerPrefs.DeleteKey(BestKey);
             PlayerPrefs.Save();
             SetState(State); // обновить надписи
         }
