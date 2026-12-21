@@ -102,7 +102,6 @@
 - App icon, splash screen, store screenshots, a short trailer, and a privacy policy
 - Android: IL2CPP, ARM64, an AAB build, and an internal testing track on Google Play
 - iOS (if targeted): Xcode build and TestFlight; this requires a Mac and an Apple Developer account
-- Optional monetization: Unity Ads rewarded videos (for example "double gold" or "revive"); integrate it early in week 7 if you plan to add it
 - Fix bugs from the testers, then release 🎉
 
 ---
@@ -233,7 +232,6 @@ Patterns: Observer (C# events), Object Pool, State, Strategy (targeting)
 - Иконка приложения, заставка, скриншоты для магазина, короткий трейлер и политика конфиденциальности
 - Android: IL2CPP, ARM64, сборка AAB и внутреннее тестирование в Google Play
 - iOS (если планируется): сборка в Xcode и TestFlight; для этого нужны Mac и аккаунт Apple Developer
-- Монетизация по желанию: видео с наградой через Unity Ads (например, «удвоить золото» или «возрождение»); если планируете её, интегрируйте в начале недели 7
 - Исправить баги, найденные тестировщиками, и выпустить игру 🎉
 
 ---

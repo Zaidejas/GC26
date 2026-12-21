@@ -8,8 +8,8 @@ using UnityEngine.UI;
 namespace GC26.Towerdefence
 {
     /// <summary>
-    /// "How to play" as pictures: five sections on the left (towers with the mine, enemies, bonus cards, the levels as places, everything else),
-    /// a grid of pictures, and a card about the picked one. Numbers and pictures come from the game's own data, so
+    /// "How to play": the rules as one text, opened first, then five sections of pictures (towers with the mine, enemies,
+    /// bonus cards, the levels as places, everything else): a grid, and a card about the picked one. Numbers and pictures come from the game's own data, so
     /// they stay right when the balance changes. Enemies the player has not met are dark and have no name
     /// (EnemyIntroView.WasMet). Opened from the main menu and from the pause menu; created by MainMenuView.
     /// </summary>
@@ -38,8 +38,9 @@ namespace GC26.Towerdefence
             public readonly List<(string label, string value, float bar)> stats = new(); // bar 0..1, below 0 = none
         }
 
-        const int Towers = 0, Enemies = 1, Bonuses = 2, Map = 3, Other = 4;
-        static readonly string[] SectionNames = { "Towers", "Enemies", "Bonuses", "Map", "Other" };
+        const int Towers = 0, Enemies = 1, Bonuses = 2, Map = 3, Other = 4, Guide = 5; // the first five as in CardSkin
+        static readonly string[] SectionNames = { "Towers", "Enemies", "Bonuses", "Map", "Other", "How to play" };
+        static readonly int[] TabOrder = { Guide, Towers, Enemies, Bonuses, Map, Other }; // from the top
 
         // Reference pixels, the short side of the screen is 1080.
         const float Margin = 20f, TitleHeight = 130f, TabSize = 160f, Gap = 16f, CellSize = 250f;
@@ -58,7 +59,7 @@ namespace GC26.Towerdefence
         PlaceholderArt _art;
         Texture2D _sheet;
         int _frameScale = 5, _backScale = 2;
-        Sprite[] _icons; // five sections, then the "i"
+        Sprite[] _icons; // one per section, then the "i"
 
         CanvasScaler _scaler;
         GameObject _root;
@@ -67,8 +68,8 @@ namespace GC26.Towerdefence
         TMP_Text _title;
         Vector2 _laidOut;
 
-        readonly List<Entry>[] _sections = new List<Entry>[5];
-        readonly Button[] _tabButtons = new Button[5];
+        readonly List<Entry>[] _sections = new List<Entry>[SectionNames.Length];
+        readonly Button[] _tabButtons = new Button[SectionNames.Length];
         readonly List<Button> _cells = new();
         readonly List<(Image image, Layer layer)> _moving = new();
         int _section, _picked;
@@ -104,7 +105,7 @@ namespace GC26.Towerdefence
             Collect();
             ApplyScaling();
             BuildTabs();
-            ShowSection(_section);
+            ShowSection(Guide);
         }
 
         public void Close()
@@ -141,6 +142,44 @@ namespace GC26.Towerdefence
             _sections[Bonuses] = CollectBonuses();
             _sections[Map] = CollectPlaces();
             _sections[Other] = CollectOther();
+            _sections[Guide] = new List<Entry>(); // a text, no pictures
+        }
+
+        /// <summary>The rules in short, all on one page. {0} lives, {1} and {2}: when the bonus cards come.</summary>
+        public const string Rules =
+            "<b>Goal:</b> keep the enemies out of your base. You have {0} lives, and every enemy that gets in takes some.\n" +
+            Space +
+            "<b>1. Build:</b> tap a grey square and choose a tower.\n" +
+            "<b>2. Start:</b> press <b>GO</b> when you are ready. There is no time limit.\n" +
+            "<b>3. Earn:</b> you get crystals for every enemy and every wave.\n" +
+            "<b>4. Improve:</b> tap a tower to upgrade it, sell it (50% back) or change its target.\n" +
+            "<b>5. Choose:</b> after wave {1} and then every {2} waves take one of three bonus cards.\n" +
+            "<b>6. Win:</b> survive all the waves.\n" +
+            Space +
+            "<color=#FFD64F><b>Towers</b></color>\n" +
+            "<b>Archer</b>: cheap, hits flying enemies.  <b>Cannon</b>: hits a group, but not flying ones.\n" +
+            "<b>Frost</b>: slows enemies down.  <b>Tesla</b>: its lightning hits 3 enemies.\n" +
+            "<b>Sniper</b>: shoots far, ignores armor.  <b>Mine</b>: only for a tunnel, works once.\n" +
+            Space +
+            "<color=#FFD64F><b>Enemies</b></color>\n" +
+            "<b>Grunt</b>: basic.  <b>Runner</b>: fast.  <b>Brute</b>: armored, slow.\n" +
+            "<b>Bat</b>: flies straight to the base.  <b>Shaman</b>: heals enemies near it.\n" +
+            "<b>Driller</b>: digs a short way and destroys tower squares. Stop it!\n" +
+            "<b>Warlord</b>: the boss, with a shield. On Level 3 he breaks towers next to him.\n" +
+            Space +
+            "<color=#FFD64F><b>Buttons</b></color>\n" +
+            "<b>GO</b> or <b>Space</b>: next wave.  <b>1x / 2x</b>: game speed.  <b>Esc</b>: pause.\n" +
+            "<b>Lobby</b>: leave the game, back to all the games.";
+
+        /// <summary>A low empty line between two parts of the rules.</summary>
+        public const string Space = "<size=40%> \n</size>";
+
+        string GuideText()
+        {
+            int lives = 0;
+            foreach (var level in Levels()) if (!level.isTutorial && lives == 0) lives = level.startLives;
+            var perks = LevelPerks.Current;
+            return string.Format(Rules, lives, perks != null ? perks.FirstWave : 1, perks != null ? perks.EveryWaves : 3);
         }
 
         List<Entry> CollectTowers()
@@ -465,14 +504,22 @@ namespace GC26.Towerdefence
             Canvas.ForceUpdateCanvases(); // right after opening the sizes are not there yet
             var size = _laidOut = _box.rect.size;
             float left = Margin + TabSize + Gap;
-            // Five buttons are a little too tall for a sideways screen.
+            // The buttons are a little too tall for a sideways screen.
             int tabs = _tabButtons.Length;
             float tab = Mathf.Min(TabSize + 20f, (size.y - TitleHeight - Margin - Gap * (tabs - 1)) / tabs);
             for (int i = 0; i < tabs; i++)
             {
-                var rect = (RectTransform)_tabButtons[i].transform;
+                var rect = (RectTransform)_tabButtons[TabOrder[i]].transform;
                 rect.anchoredPosition = new Vector2(0f, -i * (tab + Gap));
                 rect.sizeDelta = new Vector2(TabSize, tab);
+                // 16 pixels drawn 8 or 6 times as big, so they stay even.
+                if (_icons != null && rect.Find("Drawing") is RectTransform icon) icon.sizeDelta = Vector2.one * (tab < 160f ? 96f : 128f);
+            }
+            _viewport.gameObject.SetActive(_section != Guide);
+            if (_section == Guide)
+            {
+                Place(_card, Vector2.zero, Vector2.one, new Vector2(left, Margin), new Vector2(-Margin, -TitleHeight));
+                return;
             }
             if (size.x > size.y)
             {
@@ -506,7 +553,8 @@ namespace GC26.Towerdefence
                 else if (first != null) Draw(first.icon, rect, new Vector2(0f, 16f), 100f, moving: false);
                 var label = Label("Label", rect, 30f, Color.white);
                 label.text = SectionNames[i];
-                Place(label.rectTransform, Vector2.zero, new Vector2(1f, 0f), new Vector2(0f, 10f), new Vector2(0f, 48f));
+                Shrink(label, 18f, 30f);
+                Place(label.rectTransform, Vector2.zero, new Vector2(1f, 0f), new Vector2(10f, 10f), new Vector2(-10f, 48f));
             }
         }
 
@@ -545,6 +593,12 @@ namespace GC26.Towerdefence
             foreach (Transform child in _card) Destroy(child.gameObject);
             _moving.Clear();
             _age = 0f;
+            if (_section == Guide)
+            {
+                UiSkin.Apply(_card.GetComponent<Image>(), _sheet, UiSkin.Plain, _frameScale);
+                ShowGuide();
+                return;
+            }
             _dressed = CardSkin.Apply(_card.GetComponent<Image>(), _section);
             if (index >= _sections[_section].Count) return;
 
@@ -591,6 +645,34 @@ namespace GC26.Towerdefence
             Shrink(text, 24f, 40f);
             Place(text.rectTransform, Vector2.zero, Vector2.one, new Vector2(30f, 24f), new Vector2(-30f, -y));
             Animate();
+        }
+
+        /// <summary>The rules on the whole card: drag with a finger or the mouse wheel when they are longer than it.</summary>
+        void ShowGuide()
+        {
+            var window = NewRect("Rules", _card);
+            Place(window, Vector2.zero, Vector2.one, new Vector2(34f, 30f), new Vector2(-34f, -30f));
+            window.gameObject.AddComponent<RectMask2D>();
+            window.gameObject.AddComponent<Image>().color = new Color(0f, 0f, 0f, 0.01f); // catches drags
+            var text = Label("Text", window, 36f, Color.white);
+            text.text = GuideText();
+            text.alignment = TextAlignmentOptions.TopLeft;
+            text.textWrappingMode = TextWrappingModes.Normal;
+            var content = text.rectTransform;
+            content.anchorMin = new Vector2(0f, 1f);
+            content.anchorMax = Vector2.one;
+            content.pivot = new Vector2(0.5f, 1f);
+            content.offsetMin = content.offsetMax = Vector2.zero;
+            // A little smaller when it then fits without scrolling.
+            var room = window.rect.size;
+            while (text.fontSize > 30f && text.GetPreferredValues(text.text, room.x, 0f).y > room.y) text.fontSize -= 2f;
+            text.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            var scroll = window.gameObject.AddComponent<ScrollRect>();
+            scroll.content = content;
+            scroll.viewport = window;
+            scroll.horizontal = false;
+            scroll.movementType = ScrollRect.MovementType.Clamped;
+            scroll.scrollSensitivity = 40f;
         }
 
         /// <summary>The card of a place: the field on top, then its name, the waves, who comes and the text.</summary>
@@ -646,6 +728,7 @@ namespace GC26.Towerdefence
             var label = Label(name, _card, 36f, Dim);
             label.text = name;
             label.alignment = TextAlignmentOptions.Left;
+            Shrink(label, 24f, 36f);
             Place(label.rectTransform, new Vector2(0f, 1f), new Vector2(0.42f, 1f), new Vector2(30f, -y - StatHeight), new Vector2(0f, -y));
             if (bar >= 0f)
             {

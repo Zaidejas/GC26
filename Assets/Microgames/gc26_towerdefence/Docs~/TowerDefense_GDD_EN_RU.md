@@ -15,29 +15,29 @@
 |---|---|
 | **Working title** | Last Bastion |
 | **Genre** | Tower Defense (fixed path, build slots) |
-| **Platform** | Android, iOS (landscape) |
+| **Platform** | Android, iOS, Windows; the screen works both sideways and upright |
 | **Engine** | Unity 6 LTS, C#, URP |
 | **Audience** | Casual and mid-core players, 10+ |
 | **Session length** | 3–6 minutes per level |
-| **Business model** | Free; optional rewarded ads, no paywalls |
-| **Scope (v1.0)** | 3 worlds × 5 levels, 5 towers, 6 enemy types |
+| **Business model** | Free |
+| **Scope (v1.0)** | Tutorial + 3 levels, 5 towers and the Mine, 7 enemy types with the boss, 11 bonus cards |
 
-**Pitch:** Monsters march along a winding road toward the last castle in the kingdom. Build and upgrade towers on stone platforms by the road to stop every wave before it breaks through the gates.
+**Pitch:** Monsters march along a winding road toward the last bastion. Build and upgrade towers on stone platforms by the road to stop every wave before it gets into the base.
 
 ## 2. Core Loop
-1. **Build:** spend gold on towers at build slots.
+1. **Build:** spend crystals on towers at build slots.
 2. **Defend:** start the wave; towers fire at enemies automatically.
-3. **Earn:** kills and cleared waves give gold.
-4. **Improve:** upgrade, sell or reposition towers between waves.
+3. **Earn:** kills and cleared waves give crystals.
+4. **Improve:** upgrade towers, sell them or change who they shoot first.
 5. Repeat until the last wave is beaten (**win**) or lives reach 0 (**lose**).
 
-**Meta loop:** winning a level unlocks the next level. New towers unlock as you progress.
+**Progress:** some things are open at once, others the player gets on the way; see section 8.
 
 ## 3. Rules
-- **Lives:** 20 per level. An enemy that reaches the castle removes lives (1 for most enemies, more for big ones).
-- **Waves:** 8–15 per level. Between waves there is a build phase with no time limit.
-- **Wave bonus:** every cleared wave gives half of 40 + 5 × wave number gold (the tutorial gives all of it). There is no bonus for an early start: new players forgot about it.
-- **Bonus cards:** after wave 1 and then every 3 waves (4, 7) the player picks one of three cards (a hand of cards: one in front, the arrows or a swipe show the others, the yellow button takes it); it works until the level ends and is not offered twice. Cards for towers the level does not have are not offered. Not in the tutorial. Cards: Cannon radius +25%, Archer fire rate +20%, Frost slow +1 s, Tesla +1 target, Sniper +50% damage to strong enemies, +100 gold, upgrades 20% cheaper, up to 3 lost lives back. Only on levels with tunnels: mines +50% damage, mines at half price, Drillers dig 40% slower. Later, if there is time: cards kept between levels.
+- **Lives:** 20 per level. An enemy that reaches the base removes lives (1 for most enemies, more for big ones).
+- **Waves:** 10 per level, 5 in the tutorial. Between waves there is a build phase with no time limit.
+- **Wave bonus:** every cleared wave gives half of 40 + 5 × wave number crystals (the tutorial gives all of it). There is no bonus for an early start: new players forgot about it.
+- **Bonus cards:** after wave 1 and then every 3 waves (4, 7) the player picks one of three cards (a hand of cards: one in front, the arrows or a swipe show the others, the yellow button takes it); it works until the level ends and is not offered twice. Cards for towers the level does not have are not offered. Not in the tutorial. Cards: Cannon radius +25%, Archer fire rate +20%, Frost slow +1 s, Tesla +1 target, Sniper +50% damage to strong enemies, +100 crystals, upgrades 20% cheaper, up to 3 lost lives back. Only on levels with tunnels: mines +50% damage, mines at half price, Drillers dig 40% slower.
 - **Speed:** 1× / 2×, plus pause.
 
 ## 4. Controls (touch)
@@ -45,20 +45,20 @@
 |---|---|
 | Build | Tap an empty slot to open a radial menu, then tap a tower |
 | Upgrade / Sell / Target mode | Tap a tower |
-| Move camera | Drag with one finger |
-| Zoom | Pinch |
+| Read the cards | Swipe or the arrows (bonus cards) |
+| Pause | Button in the top-right corner |
 | Start wave | Button in the bottom-right corner |
 
 ## 5. Towers
-Every tower has 3 levels (base + 2 upgrades). Each upgrade adds about +40% damage and +10% range. Upgrades cost 75% and then 100% of the base price. Selling refunds **50%** of the gold spent (changed from 70%).
+Every tower has 3 levels (base + 2 upgrades). Each upgrade adds about +40% damage and +10% range. Upgrades cost 75% and then 100% of the base price. Selling refunds **50%** of the crystals spent.
 
-| Tower | Cost | Role | Damage | Fire rate | Range | Hits air | Unlock |
-|---|---|---|---|---|---|---|---|
-| **Archer** | 100 | Cheap single target | 10 | 1.0/s | 3.5 | ✅ | Start |
-| **Cannon** | 200 | Splash (radius 1.0; 100% in the center, 90/80/70/60% in the four waves) | 35 | 0.5/s | 3.0 | ❌ | Start |
-| **Frost** | 125 | 40% slow for 2 s | 4 | 1.0/s | 3.0 | ✅ | Level 1-3 |
-| **Tesla** | 200 | Chains to 3 targets | 15 | 0.8/s | 3.0 | ✅ | Level 2-1 |
-| **Sniper** | 250 | Long range, ignores armor, shoots Drillers first | 60 | 0.33/s | 7.0 | ✅ | Level 3-1 |
+| Tower | Cost | Role | Damage | Fire rate | Range | Hits air |
+|---|---|---|---|---|---|---|
+| **Archer** | 100 | Cheap single target | 10 | 1.0/s | 3.5 | ✅ |
+| **Cannon** | 200 | Splash (radius 1.0; 100% in the center, 90/80/70/60% in the four waves) | 35 | 0.5/s | 3.0 | ❌ |
+| **Frost** | 125 | 40% slow for 2 s | 4 | 1.0/s | 3.0 | ✅ |
+| **Tesla** | 200 | Chains to 3 targets | 15 | 0.8/s | 3.0 | ✅ |
+| **Sniper** | 250 | Long range, ignores armor, shoots Drillers first | 60 | 0.33/s | 7.0 | ✅ |
 
 **Target modes:** First (default), Last, Strongest, Closest.
 
@@ -71,19 +71,21 @@ The only thing that can be put on a slot **a tunnel went through** (see 6.1). No
 - **Role:** turns the enemy's tunnel against them: the short way leads over the mine.
 
 ## 6. Enemies
-| Enemy | HP | Speed | Special | Gold | Lives lost | First appears |
+| Enemy | HP | Speed | Special | Crystals | Lives lost | First appears |
 |---|---|---|---|---|---|---|
-| **Grunt** | 50 | 1.0 | — | 5 | 1 | 1-1 |
-| **Runner** | 30 | 2.0 | Fast | 6 | 1 | 1-2 |
-| **Brute** | 250 | 0.6 | 30% armor | 15 | 2 | 1-4 |
-| **Bat** | 40 | 1.4 | Flying, ignores the path | 8 | 1 | 2-1 |
-| **Shaman** | 80 | 0.9 | Heals nearby enemies 5 HP/s | 12 | 1 | 2-3 |
-| **Warlord** (boss) | 2000 | 0.5 | Shield absorbs the first 300 damage | 100 | 10 | 3-5 (and World 1 & 2 finales with less HP) |
+| **Grunt** | 50 | 1.0 | — | 5 | 1 | Wave 1 |
+| **Runner** | 30 | 2.0 | Fast | 6 | 1 | Wave 3 |
+| **Brute** | 250 | 0.6 | 30% armor | 15 | 2 | Wave 5 |
+| **Bat** | 40 | 1.4 | Flying, ignores the path | 8 | 1 | Wave 6 |
+| **Shaman** | 80 | 0.9 | Heals nearby enemies 5 HP/s | 12 | 1 | Wave 7 |
+| **Warlord** (boss) | 2000 | 0.5 | Shield absorbs the first 300 damage | 100 | 10 | Wave 10, the last one |
+| **Task** (tutorial only) | 50 | 1.0 | A training cube | 15 | 1 | Tutorial, wave 1 |
+| **Big Task** (tutorial only) | 120 | 0.7 | A stronger cube, to try the target modes | 30 | 1 | Tutorial, wave 4 |
 
-Enemy HP is multiplied by **1 + 0.08 × (wave number − 1)** to scale difficulty within a level.
+Enemy HP is multiplied by **1 + 0.08 × (wave number − 1)** to scale difficulty within a level. The boss first gets a share of his 2000 HP: 35% on Levels 1 and 2, 25% on Level 3, so in wave 10 he has about 1200 and 860.
 
-### 6.1 Driller and tunnels (first version on Level 3)
-| Enemy | HP | Speed | Special | Gold | Lives lost | First appears |
+### 6.1 Driller and tunnels (Level 3)
+| Enemy | HP | Speed | Special | Crystals | Lives lost | First appears |
 |---|---|---|---|---|---|---|
 | **Driller** | 100 | 0.5 | Digs tunnels that shorten the road | 10 | 1 | Level 3, one each in waves 3 and 4 |
 
@@ -101,42 +103,50 @@ Every 12 s the Warlord picks the nearest tower within 1.5 tiles (right beside hi
 Before the first wave with a new enemy a card shows its moving picture, its name and what is special about it; the wave waits for OK. Each card is shown once (saved). The boss has a red card, and one more on the level where he breaks towers. The Mine gets such a card when the first tunnel is open. Not in the tutorial.
 
 ### 6.4 How to play
-Pictures instead of a long text: five sections (Towers, Enemies, Bonuses, Map, Other), a grid of pictures and a card about the picked one with its animation, a few numbers or bars from the game data, and one or two sentences. Enemies the player has not met are dark, "???". Map shows the levels as places: a picture of the whole field, the waves and who comes there. Other explains the base, the road, the squares, crystals, lives and tunnels. Opens from the main menu and from the pause menu (Help).
+It opens on the rules: one page of text with the goal, the steps, the towers, the enemies and the buttons. Then pictures: five sections (Towers, Enemies, Bonuses, Map, Other), a grid of pictures and a card about the picked one with its animation, a few numbers or bars from the game data, and one or two sentences. Enemies the player has not met are dark, "???". Map shows the levels as places: a picture of the whole field, the waves and who comes there. Other explains the base, the road, the squares, crystals, lives and tunnels. Opens from the main menu and from the pause menu (Help).
 
 ## 7. Economy
-- **Starting gold:** 250 (enough for 2 towers)
-- **Income:** gold per kill (see the table) plus a wave-clear bonus of **(40 + 5 × wave number) / 2**
-- **Balance target:** a player who builds sensibly ends a level with about 10–15% of their gold unspent
+- **Starting crystals:** 250 (enough for 2 towers); 175 in the tutorial
+- **Income:** crystals per kill (see the table) plus a wave-clear bonus of **(40 + 5 × wave number) / 2**
+- **Balance target:** a player who builds sensibly ends a level with about 10–15% of their crystals unspent
 - All values live in ScriptableObjects so they can be tuned without code changes
 
-## 8. World & Level Progression
-| World | Theme | New mechanic | Levels |
-|---|---|---|---|
-| **1. Green Valley** | Meadows and forest | Basics, Grunt, Runner, Brute, Frost tower | 1-1 … 1-5 |
-| **2. Scorched Desert** | Dunes and ruins | Flying Bats, healing Shamans, Tesla tower | 2-1 … 2-5 |
-| **3. Frozen Peaks** | Snow and ice cliffs | Split paths, Warlord boss, Sniper tower | 3-1 … 3-5 |
+## 8. Levels and Progress
+| Level | Place | What is special |
+|---|---|---|
+| **Tutorial** | A simulation in the empty space, with cubes instead of monsters | Teaches step by step: build, start a wave, upgrade, choose a tower for the job, change the target, sell |
+| **Level 1** | A road through the forest | Many turns: a tower near a turn shoots longer |
+| **Level 2** | The same forest | Long straight parts: good for towers with a big range |
+| **Level 3** | An old stone road to the church | Drillers dig tunnels, the boss breaks towers |
 
-- Level 1-1 includes a guided tutorial (build, start wave, upgrade).
-- Each world's final level (x-5) has a boss wave.
-- Difficulty rises gradually: one new element every 2–3 levels.
+**Open at once:** all the levels and all five towers. The player chooses where to start and which towers to use.
+
+**What the player gets on the way:**
+- **Bonus cards** for cleared waves: one of three, until the level ends.
+- **The Mine**, when the first tunnel is open.
+- **Tower upgrades**, for the crystals earned in the level.
+- **Enemy pages in How to play:** dark "???" until the player meets the enemy; then a picture, numbers and advice.
+
+Difficulty rises inside a level: a new enemy every one or two waves, more health with every wave, the boss at the end.
 
 ## 9. Art & Audio
-- **Style:** bright, stylized low-poly 3D seen from an angled top-down camera, with readable silhouettes and strong color coding (blue for frost, yellow for tesla, and so on).
-- **Feedback:** damage numbers, coin pop-ups, hit flashes, a range circle when placing a tower, and light screen shake on explosions.
-- **Audio:** a calm build-phase music track, a more intense wave track, and short SFX for every shot, hit, kill and UI tap.
+- **Style:** 2D pixel art seen from above, one tile is 32 pixels. Every tower has its own color (blue for Frost, yellow for Tesla, and so on). Most of it is drawn by the team; six of the enemies (all but the Driller) and a part of the ground are from free CC0 packs, listed in CREDITS.md.
+- **Feedback:** numbers for damage and crystals, hit effects of its own for every tower, smoke after a mine, a range circle when placing a tower, and light screen shake (it can be switched off).
+- **Audio:** there is no sound in this version; see section 11.
 
 ## 10. UI Screens
-Splash → Main Menu → World/Level Select → Game (HUD) → Victory/Defeat → Settings (music, SFX, language: EN/RU)
+Splash → Main Menu → Level Select → Game (HUD) → Victory/Defeat
 
-**HUD:** gold and lives at the top left, wave counter at the top center, pause and speed at the top right, Start Wave at the bottom right.
+**Settings** (screen direction, camera shake, floating numbers) and **How to play** open from the main menu and from the pause menu. Leaving a level asks "Are you sure?". **Lobby** goes back to all the games.
 
-## 11. Monetization (optional)
-- Rewarded ad after a defeat: **Revive** with +5 lives (once per level)
-- Rewarded ad on the victory screen: **double the wave-clear gold** (cosmetic score only, or used in a future meta-currency)
-- No forced ads during gameplay
+**HUD:** crystals and lives at the top left, wave counter at the top center, pause and speed at the top right, Start Wave at the bottom right.
 
-## 12. Out of Scope for v1.0
-Endless mode, hero units, global upgrade tree, multiplayer, in-app purchases, level editor. These go to the v1.1 list.
+## 11. Not in This Version (ideas for later)
+- Music and sounds
+- A special level: only mines against Drillers, no road and no towers
+- New places (desert, snow) with their own enemies
+- Bonus cards kept between levels
+- Endless mode, heroes, multiplayer, level editor
 
 ---
 ---
@@ -149,29 +159,29 @@ Endless mode, hero units, global upgrade tree, multiplayer, in-app purchases, le
 |---|---|
 | **Рабочее название** | Last Bastion («Последний бастион») |
 | **Жанр** | Tower Defense (фиксированный путь, слоты для строительства) |
-| **Платформа** | Android, iOS (горизонтальная ориентация) |
+| **Платформа** | Android, iOS, Windows; экран работает и горизонтально, и вертикально |
 | **Движок** | Unity 6 LTS, C#, URP |
 | **Аудитория** | Казуальные и мидкорные игроки, 10+ |
 | **Длина сессии** | 3–6 минут на уровень |
-| **Модель** | Бесплатная; видео с наградой по желанию, без платных барьеров |
-| **Объём (v1.0)** | 3 мира × 5 уровней, 5 башен, 6 типов врагов |
+| **Модель** | Бесплатная |
+| **Объём (v1.0)** | Обучение + 3 уровня, 5 башен и мина, 7 типов врагов вместе с боссом, 11 карточек бонусов |
 
-**Описание:** чудовища идут по извилистой дороге к последнему замку королевства. Стройте и улучшайте башни на каменных площадках у дороги, чтобы остановить каждую волну до того, как она прорвётся к воротам.
+**Описание:** чудовища идут по извилистой дороге к последнему бастиону. Стройте и улучшайте башни на каменных площадках у дороги, чтобы остановить каждую волну до того, как она прорвётся на базу.
 
 ## 2. Основной игровой цикл
-1. **Строительство:** тратьте золото на башни в слотах.
+1. **Строительство:** тратьте кристаллы на башни в слотах.
 2. **Оборона:** запустите волну; башни стреляют по врагам автоматически.
-3. **Доход:** убийства и пройденные волны приносят золото.
-4. **Развитие:** между волнами улучшайте, продавайте или переставляйте башни.
+3. **Доход:** убийства и пройденные волны приносят кристаллы.
+4. **Развитие:** улучшайте башни, продавайте их или меняйте, в кого они стреляют первым.
 5. Повторяйте, пока не будет отбита последняя волна (**победа**) или жизни не закончатся (**поражение**).
 
-**Мета-цикл:** победа на уровне открывает следующий уровень. По мере прохождения открываются новые башни.
+**Продвижение:** что-то открыто сразу, а что-то игрок получает по ходу игры, см. раздел 8.
 
 ## 3. Правила
-- **Жизни:** 20 на уровень. Враг, дошедший до замка, отнимает жизни (1 у большинства врагов, больше у крупных).
-- **Волны:** 8–15 на уровень. Между волнами идёт фаза строительства без ограничения по времени.
-- **Бонус за волну:** каждая отбитая волна даёт половину от 40 + 5 × номер волны золота (в обучении — полностью). Бонуса за ранний запуск нет: новички о нём забывали.
-- **Карточки бонусов:** после 1-й волны и дальше каждые 3 волны (4, 7) игрок выбирает одну из трёх карточек (как карты в руке: одна спереди, стрелки или свайп показывают другие, жёлтая кнопка берёт); она действует до конца уровня и второй раз не выпадает. Карточки башен, которых нет на уровне, не предлагаются. В обучении их нет. Карточки: радиус пушки +25%, скорость лучника +20%, замедление мороза +1 с, тесла +1 цель, снайперка +50% урона по сильным врагам, +100 золота, улучшения дешевле на 20%, до 3 потерянных жизней назад. Только на уровнях с туннелями: мины +50% урона, мины за полцены, бурильщики роют на 40% медленнее. Позже, если хватит времени: карточки, которые остаются между уровнями.
+- **Жизни:** 20 на уровень. Враг, дошедший до базы, отнимает жизни (1 у большинства врагов, больше у крупных).
+- **Волны:** 10 на уровень, 5 в обучении. Между волнами идёт фаза строительства без ограничения по времени.
+- **Бонус за волну:** каждая отбитая волна даёт половину от 40 + 5 × номер волны кристаллов (в обучении — полностью). Бонуса за ранний запуск нет: новички о нём забывали.
+- **Карточки бонусов:** после 1-й волны и дальше каждые 3 волны (4, 7) игрок выбирает одну из трёх карточек (как карты в руке: одна спереди, стрелки или свайп показывают другие, жёлтая кнопка берёт); она действует до конца уровня и второй раз не выпадает. Карточки башен, которых нет на уровне, не предлагаются. В обучении их нет. Карточки: радиус пушки +25%, скорость лучника +20%, замедление мороза +1 с, тесла +1 цель, снайперка +50% урона по сильным врагам, +100 кристаллов, улучшения дешевле на 20%, до 3 потерянных жизней назад. Только на уровнях с туннелями: мины +50% урона, мины за полцены, бурильщики роют на 40% медленнее.
 - **Скорость:** 1× / 2×, а также пауза.
 
 ## 4. Управление (касания)
@@ -179,20 +189,20 @@ Endless mode, hero units, global upgrade tree, multiplayer, in-app purchases, le
 |---|---|
 | Строительство | Нажать на пустой слот, откроется радиальное меню, затем нажать на башню |
 | Улучшение / продажа / режим цели | Нажать на башню |
-| Перемещение камеры | Провести одним пальцем |
-| Масштаб | Щипок |
+| Посмотреть карточки бонусов | Свайп или стрелки |
+| Пауза | Кнопка в правом верхнем углу |
 | Запуск волны | Кнопка в правом нижнем углу |
 
 ## 5. Башни
-У каждой башни 3 уровня (базовый + 2 улучшения). Каждое улучшение даёт примерно +40% урона и +10% радиуса. Улучшения стоят 75%, а затем 100% базовой цены. При продаже возвращается **50%** потраченного золота (было 70%).
+У каждой башни 3 уровня (базовый + 2 улучшения). Каждое улучшение даёт примерно +40% урона и +10% радиуса. Улучшения стоят 75%, а затем 100% базовой цены. При продаже возвращается **50%** потраченных кристаллов.
 
-| Башня | Цена | Роль | Урон | Скорострельность | Радиус | По воздуху | Открывается |
-|---|---|---|---|---|---|---|---|
-| **Лучник** | 100 | Дешёвый урон по одной цели | 10 | 1,0/с | 3,5 | ✅ | С начала |
-| **Пушка** | 200 | Урон по площади (радиус 1,0; 100% в центре, 90/80/70/60% в четырёх волнах) | 35 | 0,5/с | 3,0 | ❌ | С начала |
-| **Ледяная** | 125 | Замедление на 40% на 2 с | 4 | 1,0/с | 3,0 | ✅ | Уровень 1-3 |
-| **Тесла** | 200 | Цепь на 3 цели | 15 | 0,8/с | 3,0 | ✅ | Уровень 2-1 |
-| **Снайпер** | 250 | Большая дальность, игнорирует броню, первым бьёт бурильщика | 60 | 0,33/с | 7,0 | ✅ | Уровень 3-1 |
+| Башня | Цена | Роль | Урон | Скорострельность | Радиус | По воздуху |
+|---|---|---|---|---|---|---|
+| **Лучник** | 100 | Дешёвый урон по одной цели | 10 | 1,0/с | 3,5 | ✅ |
+| **Пушка** | 200 | Урон по площади (радиус 1,0; 100% в центре, 90/80/70/60% в четырёх волнах) | 35 | 0,5/с | 3,0 | ❌ |
+| **Ледяная** | 125 | Замедление на 40% на 2 с | 4 | 1,0/с | 3,0 | ✅ |
+| **Тесла** | 200 | Цепь на 3 цели | 15 | 0,8/с | 3,0 | ✅ |
+| **Снайпер** | 250 | Большая дальность, игнорирует броню, первым бьёт бурильщика | 60 | 0,33/с | 7,0 | ✅ |
 
 **Режимы выбора цели:** первый (по умолчанию), последний, сильнейший, ближайший.
 
@@ -205,19 +215,21 @@ Endless mode, hero units, global upgrade tree, multiplayer, in-app purchases, le
 - **Роль:** оборачивает туннель против врагов: короткий путь ведёт через мину.
 
 ## 6. Враги
-| Враг | Здоровье | Скорость | Особенность | Золото | Отнимает жизней | Появляется |
+| Враг | Здоровье | Скорость | Особенность | Кристаллы | Отнимает жизней | Появляется |
 |---|---|---|---|---|---|---|
-| **Гоблин** | 50 | 1,0 | — | 5 | 1 | 1-1 |
-| **Бегун** | 30 | 2,0 | Быстрый | 6 | 1 | 1-2 |
-| **Громила** | 250 | 0,6 | Броня 30% | 15 | 2 | 1-4 |
-| **Летучая мышь** | 40 | 1,4 | Летает, игнорирует путь | 8 | 1 | 2-1 |
-| **Шаман** | 80 | 0,9 | Лечит врагов рядом на 5 ед./с | 12 | 1 | 2-3 |
-| **Военачальник** (босс) | 2000 | 0,5 | Щит поглощает первые 300 урона | 100 | 10 | 3-5 (и в финалах миров 1 и 2 с меньшим здоровьем) |
+| **Рядовой** | 50 | 1,0 | — | 5 | 1 | Волна 1 |
+| **Бегун** | 30 | 2,0 | Быстрый | 6 | 1 | Волна 3 |
+| **Громила** | 250 | 0,6 | Броня 30% | 15 | 2 | Волна 5 |
+| **Летучая мышь** | 40 | 1,4 | Летает, игнорирует путь | 8 | 1 | Волна 6 |
+| **Шаман** | 80 | 0,9 | Лечит врагов рядом на 5 ед./с | 12 | 1 | Волна 7 |
+| **Военачальник** (босс) | 2000 | 0,5 | Щит поглощает первые 300 урона | 100 | 10 | Волна 10, последняя |
+| **Задача** (только обучение) | 50 | 1,0 | Учебный куб | 15 | 1 | Обучение, волна 1 |
+| **Большая задача** (только обучение) | 120 | 0,7 | Куб покрепче, чтобы попробовать выбор цели | 30 | 1 | Обучение, волна 4 |
 
-Здоровье врагов умножается на **1 + 0,08 × (номер волны − 1)**, чтобы сложность росла внутри уровня.
+Здоровье врагов умножается на **1 + 0,08 × (номер волны − 1)**, чтобы сложность росла внутри уровня. Босс сначала получает часть от своих 2000: 35% на уровнях 1 и 2, 25% на уровне 3, поэтому в волне 10 у него около 1200 и 860.
 
-### 6.1 Бурильщик и туннели (первая версия на уровне 3)
-| Враг | Здоровье | Скорость | Особенность | Золото | Отнимает жизней | Появляется |
+### 6.1 Бурильщик и туннели (уровень 3)
+| Враг | Здоровье | Скорость | Особенность | Кристаллы | Отнимает жизней | Появляется |
 |---|---|---|---|---|---|---|
 | **Бурильщик** | 100 | 0,5 | Роет туннели, которые сокращают дорогу | 10 | 1 | Уровень 3, по одному в волнах 3 и 4 |
 
@@ -235,39 +247,47 @@ Endless mode, hero units, global upgrade tree, multiplayer, in-app purchases, le
 Перед первой волной с новым врагом карточка показывает его движущуюся картинку, имя и чем он особенный; волна ждёт нажатия OK. Каждая карточка показывается один раз (сохраняется). У босса карточка красная, и ещё одна на уровне, где он ломает башни. Такая же карточка есть у мины, когда открыт первый туннель. В обучении их нет.
 
 ### 6.4 «Как играть»
-Картинки вместо длинного текста: пять разделов (башни, враги, бонусы, карта, другое), сетка картинок и карточка выбранного с анимацией, несколькими цифрами или полосками из данных игры и одной-двумя фразами. Враги, которых игрок ещё не встретил, тёмные, «???». «Карта» показывает уровни как места: картинка всего поля, волны и кто туда приходит. «Другое» объясняет базу, дорогу, площадки, кристаллы, жизни и туннели. Открывается из главного меню и из паузы (Help).
+Сначала открываются правила: одна страница текста с целью, шагами, башнями, врагами и кнопками. Дальше картинки: пять разделов (башни, враги, бонусы, карта, другое), сетка картинок и карточка выбранного с анимацией, несколькими цифрами или полосками из данных игры и одной-двумя фразами. Враги, которых игрок ещё не встретил, тёмные, «???». «Карта» показывает уровни как места: картинка всего поля, волны и кто туда приходит. «Другое» объясняет базу, дорогу, площадки, кристаллы, жизни и туннели. Открывается из главного меню и из паузы (Help).
 
 ## 7. Экономика
-- **Стартовое золото:** 250 (хватает на 2 башни)
-- **Доход:** золото за убийство (см. таблицу) плюс бонус за волну **(40 + 5 × номер волны) / 2**
-- **Цель баланса:** игрок, который строит разумно, заканчивает уровень с запасом примерно 10–15% золота
+- **Кристаллы на старте:** 250 (хватает на 2 башни), в обучении 175
+- **Доход:** кристаллы за убийство (см. таблицу) плюс бонус за волну **(40 + 5 × номер волны) / 2**
+- **Цель баланса:** игрок, который строит разумно, заканчивает уровень с запасом примерно 10–15% кристаллов
 - Все значения хранятся в ScriptableObjects, чтобы их можно было настраивать без изменения кода
 
-## 8. Миры и прогрессия уровней
-| Мир | Тема | Новая механика | Уровни |
-|---|---|---|---|
-| **1. Зелёная долина** | Луга и лес | Основы, гоблин, бегун, громила, ледяная башня | 1-1 … 1-5 |
-| **2. Выжженная пустыня** | Дюны и руины | Летучие мыши, шаманы-лекари, башня тесла | 2-1 … 2-5 |
-| **3. Ледяные пики** | Снег и ледяные скалы | Разветвлённые пути, босс-военачальник, снайперская башня | 3-1 … 3-5 |
+## 8. Уровни и продвижение
+| Уровень | Место | Что особенного |
+|---|---|---|
+| **Обучение** | Симуляция в пустоте, вместо чудовищ кубы | Учит по шагам: построить башню, начать волну, улучшить, подобрать башню под задачу, сменить цель, продать |
+| **Уровень 1** | Дорога через лес | Много поворотов: у поворота башня стреляет дольше |
+| **Уровень 2** | Тот же лес | Длинные прямые участки: хорошо для дальнобойных башен |
+| **Уровень 3** | Старая каменная дорога к церкви | Бурильщики роют туннели, босс ломает башни |
 
-- На уровне 1-1 есть пошаговое обучение (строительство, запуск волны, улучшение).
-- Последний уровень каждого мира (x-5) содержит волну с боссом.
-- Сложность растёт постепенно: новый элемент каждые 2–3 уровня.
+**Открыто сразу:** все уровни и все пять башен. Игрок сам решает, с чего начать и какие башни ставить.
+
+**Что игрок получает при продвижении:**
+- **Карточки бонусов** за пройденные волны: одна из трёх, до конца уровня.
+- **Мину**, когда открыт первый туннель.
+- **Улучшения башен** за кристаллы, заработанные на уровне.
+- **Страницы врагов в «Как играть»:** пока враг не встречен, он тёмный и «???»; потом появляются картинка, цифры и совет.
+
+Сложность растёт внутри уровня: новый враг каждые одну-две волны, с каждой волной больше здоровья, в конце босс.
 
 ## 9. Графика и звук
-- **Стиль:** яркое стилизованное low-poly 3D с наклонной камерой сверху, хорошо читаемые силуэты и чёткое цветовое кодирование (синий — лёд, жёлтый — тесла и т. д.).
-- **Обратная связь:** цифры урона, вылетающие монеты, вспышки при попадании, круг радиуса при установке башни и лёгкая тряска экрана при взрывах.
-- **Звук:** спокойная музыка в фазе строительства, более напряжённая во время волны и короткие звуковые эффекты для каждого выстрела, попадания, убийства и нажатия в интерфейсе.
+- **Стиль:** 2D пиксель-арт, вид сверху, одна клетка — 32 пикселя. У каждой башни свой цвет (синий — мороз, жёлтый — тесла и т. д.). Большую часть нарисовала команда; шесть врагов (все, кроме бурильщика) и часть земли — из бесплатных наборов CC0, они перечислены в CREDITS.md.
+- **Обратная связь:** числа урона и кристаллов, у каждой башни свой эффект попадания, дым после мины, круг радиуса при установке башни и лёгкая тряска экрана (её можно выключить).
+- **Звук:** в этой версии звука нет, см. раздел 11.
 
 ## 10. Экраны интерфейса
-Заставка → главное меню → выбор мира/уровня → игра (HUD) → победа/поражение → настройки (музыка, звуки, язык: EN/RU)
+Заставка → главное меню → выбор уровня → игра (HUD) → победа/поражение
 
-**HUD:** золото и жизни слева вверху, счётчик волн сверху по центру, пауза и скорость справа вверху, «Начать волну» справа внизу.
+**Настройки** (направление экрана, тряска камеры, числа) и **«Как играть»** открываются из главного меню и из паузы. При выходе из уровня игра спрашивает «Are you sure?». **Lobby** возвращает ко всем играм.
 
-## 11. Монетизация (по желанию)
-- Видео с наградой после поражения: **возрождение** с +5 жизнями (один раз за уровень)
-- Видео с наградой на экране победы: **удвоение золота за волны** (только для счёта или для будущей мета-валюты)
-- Никакой принудительной рекламы во время игры
+**HUD:** кристаллы и жизни слева вверху, счётчик волн сверху по центру, пауза и скорость справа вверху, «Начать волну» справа внизу.
 
-## 12. Не входит в v1.0
-Бесконечный режим, герои, глобальное дерево улучшений, мультиплеер, внутриигровые покупки, редактор уровней. Всё это — в список для v1.1.
+## 11. Чего нет в этой версии (идеи на потом)
+- Музыка и звуки
+- Особый уровень: только мины против бурильщиков, без дороги и башен
+- Новые места (пустыня, снег) со своими врагами
+- Карточки бонусов, которые остаются между уровнями
+- Бесконечный режим, герои, мультиплеер, редактор уровней

@@ -55,7 +55,6 @@
   {"t": "[W7] Build World 2 levels (2-1 to 2-5)", "b": "Scorched Desert. Introduce Bats, Shamans, Tesla tower; boss wave in 2-5.\nRU: Уровни мира 2.\n\nSource: GDD §8"},
   {"t": "[W7] Build World 3 levels (3-1 to 3-5)", "b": "Frozen Peaks. Split paths, Sniper tower, full Warlord boss in 3-5.\nRU: Уровни мира 3.\n\nSource: GDD §8"},
   {"t": "[W7] Balancing spreadsheet and tuning", "b": "Enemy HP vs tower DPS per gold, gold income per wave. Target: 10-15% gold unspent at level end.\nRU: Таблица баланса и настройка.\n\nSource: Plan - Week 7, GDD §7"},
-  {"t": "[W7] (Optional) Rewarded ads: Revive and double gold", "b": "Unity Ads: Revive +5 lives after defeat (once per level); double wave-clear gold on victory. No forced ads.\nRU: Видео с наградой (по желанию).\n\nSource: GDD §11"},
   {"t": "[W7] Playtest with 3-5 people", "b": "Watch them play without helping; write down problems and fix the top issues.\nRU: Плейтест с 3-5 людьми.\n\nSource: Plan - Week 7"},
 
   {"t": "[W8] Profile on a low-end Android device", "b": "Unity Profiler + Frame Debugger; target 60 FPS (30 minimum).\nRU: Профилирование на слабом Android.\n\nSource: Plan - Week 8"},
