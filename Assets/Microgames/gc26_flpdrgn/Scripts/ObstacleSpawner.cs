@@ -43,7 +43,8 @@ namespace GC26.Flpdrgn
             timer -= Time.deltaTime * DashAbility.SpeedMultiplier;
 
             // Половина интервала прошла — время для огонька между башнями.
-            if (!emberRolled && timer > 0f && timer <= interval / 2f) // timer > 0: не в один кадр с препятствием
+            float gapTime = interval * FlpdrgnGame.Instance.Tuning.interval; // на Hard препятствия чаще
+            if (!emberRolled && timer > 0f && timer <= gapTime / 2f) // timer > 0: не в один кадр с препятствием
             {
                 emberRolled = true;
                 if (emberPrefab != null && Random.value < emberChance)
@@ -52,7 +53,7 @@ namespace GC26.Flpdrgn
 
             if (timer > 0f) return;
 
-            timer = interval;
+            timer = gapTime;
             emberRolled = false;
             float gapY = Random.Range(minY, maxY); // проход на случайной высоте
             Spawn(obstaclePrefab, gapY).GetComponent<Obstacle>().Stats = rockStats;

@@ -8,6 +8,17 @@ namespace GC26.Flpdrgn
     // Состояния игры: меню, ждём первый тап, играем, пауза, проиграли.
     public enum GameState { Menu, Ready, Playing, Paused, GameOver }
 
+    public enum Difficulty { Easy, Normal, Hard }
+
+    // Числа одной сложности — множители к настройкам препятствий и мира (Normal = как задумано).
+    [Serializable]
+    public class DifficultyTuning
+    {
+        public float speed = 1f;    // скорость мира
+        public float gap = 1f;      // высота прохода
+        public float interval = 1f; // время между препятствиями
+    }
+
     // «Судья» игры и точка связи с оболочкой GC26 (IMicrogame): состояние, счёт, рекорд,
     // проигрыш, новый забег без перезагрузки сцены и выход в меню GC26 (кнопка Lobby).
     [DefaultExecutionOrder(-100)] // просыпается раньше интерфейса, который берёт FlpdrgnGame.Instance
@@ -40,17 +51,27 @@ namespace GC26.Flpdrgn
         // Пауза после проигрыша: даём увидеть падение, прежде чем показать кнопки.
         [SerializeField] float restartDelay = 0.8f;
         [SerializeField] int maxLives = 3; // сердец в начале забега
+        [SerializeField] DifficultyTuning easy = new DifficultyTuning { speed = 0.8f, gap = 1.2f, interval = 1.15f };
+        [SerializeField] DifficultyTuning normal = new DifficultyTuning();
+        [SerializeField] DifficultyTuning hard = new DifficultyTuning { speed = 1.25f, gap = 0.85f, interval = 0.85f };
         float gameOverTime;
         Action<int> exit;
         bool started;
 
-        static string BestKey => MicrogameSave.Key(Id, "best");
+        public Difficulty Difficulty { get; private set; }
+        public DifficultyTuning Tuning => Difficulty == Difficulty.Easy ? easy : Difficulty == Difficulty.Hard ? hard : normal;
+
+        // Рекорд у каждой сложности свой. Normal хранится под старым ключом, чтобы прежний рекорд не пропал.
+        static string BestKeyFor(Difficulty d) => MicrogameSave.Key(Id, d == Difficulty.Normal ? "best" : "best_" + d.ToString().ToLowerInvariant());
+        string BestKey => BestKeyFor(Difficulty);
+        static string DifficultyKey => MicrogameSave.Key(Id, "difficulty");
 
         public bool CanRestart => State == GameState.GameOver && Time.time - gameOverTime >= restartDelay;
 
         void Awake()
         {
             Instance = this;
+            Difficulty = (Difficulty)Mathf.Clamp(PlayerPrefs.GetInt(DifficultyKey, (int)Difficulty.Normal), 0, 2);
             BestScore = PlayerPrefs.GetInt(BestKey, 0);
             State = GameState.Menu;
             Lives = maxLives;
@@ -191,10 +212,21 @@ namespace GC26.Flpdrgn
         }
 
         // Settings → RESET BEST.
+        // Кнопка «< NORMAL >» в меню: следующая сложность по кругу, выбор запоминается.
+        public void NextDifficulty()
+        {
+            if (State != GameState.Menu) return;
+            Difficulty = (Difficulty)(((int)Difficulty + 1) % 3);
+            PlayerPrefs.SetInt(DifficultyKey, (int)Difficulty);
+            PlayerPrefs.Save();
+            BestScore = PlayerPrefs.GetInt(BestKey, 0);
+            SetState(State); // обновить надписи
+        }
+
         public void ResetBest()
         {
             BestScore = 0;
-            PlayerPrefs.DeleteKey(BestKey);
+            foreach (Difficulty d in Enum.GetValues(typeof(Difficulty))) PlayerPrefs.DeleteKey(BestKeyFor(d));
             PlayerPrefs.Save();
             SetState(State); // обновить надписи
         }

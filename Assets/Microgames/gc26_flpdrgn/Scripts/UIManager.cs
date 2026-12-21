@@ -42,6 +42,9 @@ namespace GC26.Flpdrgn
         Text aimHint;    // подсказка во время прицеливания
         RectTransform tapFinger; // палец «тапни сюда» перед стартом
         GameObject livesRow;     // сердца сверху слева
+        Text levelText;          // «< NORMAL >» в меню
+        Text difficultyTag;      // сложность под сердцами во время игры
+        static readonly Color EasyColor = new Color32(0x7e, 0xe0, 0x8a, 0xff);
         Image[] hearts;
         Sprite heartFull, heartEmpty;
 
@@ -198,6 +201,7 @@ namespace GC26.Flpdrgn
             pausePanel.SetActive(state == GameState.Paused);
             dashBar.SetActive(state != GameState.Menu);
             livesRow.SetActive(state != GameState.Menu);
+            difficultyTag.gameObject.SetActive(state != GameState.Menu);
             debugFillButton.SetActive(game.DebugMode && state == GameState.Playing);
             if (state != GameState.Menu)
             {
@@ -206,7 +210,12 @@ namespace GC26.Flpdrgn
             }
             confirmPanel.SetActive(false);
 
-            menuBestText.text = $"BEST {game.BestScore:D3}";
+            string level = game.Difficulty.ToString().ToUpperInvariant();
+            Color levelColor = game.Difficulty == Difficulty.Easy ? EasyColor : game.Difficulty == Difficulty.Hard ? Red : Gold;
+            menuBestText.text = $"BEST {level} {game.BestScore:D3}";
+            levelText.text = $"<  <color=#{ColorUtility.ToHtmlStringRGB(levelColor)}>{level}</color>  >";
+            difficultyTag.text = level;
+            difficultyTag.color = levelColor;
             pauseScoreText.text = $"SCORE {game.Score:D3}";
             gameOverScoreText.text = game.Score.ToString();
             gameOverBestText.text = game.NewBest ? "NEW BEST!" : $"BEST {game.BestScore:D3}";
@@ -244,11 +253,14 @@ namespace GC26.Flpdrgn
             GameObject title = Panel(menuPanel.transform, "Title", new Vector2(0, 560), new Vector2(620, 280));
             Label(title.transform, "FLAPPY", new Vector2(0, 50), 72, Cream);
             Label(title.transform, "DRAGON", new Vector2(0, -50), 72, Accent);
-            menuBestText = Badge(menuPanel.transform, new Vector2(0, 300), new Vector2(560, 90));
-            MakeButton(menuPanel.transform, "PlayButton", "START", new Vector2(0, 90), Accent, Dark, Cream, game.OpenReady, new Vector2(760, 190), 60);
-            MakeButton(menuPanel.transform, "HelpButton", "HOW TO PLAY", new Vector2(0, -140), Cream, Dark, Cream, () => helpPanel.SetActive(true), new Vector2(760, 170), 40);
-            MakeButton(menuPanel.transform, "SettingsButton", "SETTINGS", new Vector2(0, -350), Cream, Dark, Cream, () => settingsPanel.SetActive(true), new Vector2(760, 170), 40);
-            LobbyButton(menuPanel.transform, new Vector2(0, -560), 760);
+            menuBestText = Badge(menuPanel.transform, new Vector2(0, 300), new Vector2(640, 90));
+            MakeButton(menuPanel.transform, "PlayButton", "START", new Vector2(0, 130), Accent, Dark, Cream, game.OpenReady, new Vector2(760, 190), 60);
+            // Сложность: тап листает EASY → NORMAL → HARD по кругу.
+            levelText = MakeButton(menuPanel.transform, "LevelButton", "NORMAL", new Vector2(0, -80), Dark, Cream, Cream, game.NextDifficulty, new Vector2(760, 140), 40)
+                .GetComponentInChildren<Text>();
+            MakeButton(menuPanel.transform, "HelpButton", "HOW TO PLAY", new Vector2(0, -270), Cream, Dark, Cream, () => helpPanel.SetActive(true), new Vector2(760, 140), 40);
+            MakeButton(menuPanel.transform, "SettingsButton", "SETTINGS", new Vector2(0, -460), Cream, Dark, Cream, () => settingsPanel.SetActive(true), new Vector2(760, 140), 40);
+            LobbyButton(menuPanel.transform, new Vector2(0, -660), 760);
             Text version = Label(menuPanel.transform, "v" + FlpdrgnGame.Version, new Vector2(0, 70), 28, Cream);
             Pin(version.gameObject, 0);
 
@@ -276,6 +288,11 @@ namespace GC26.Flpdrgn
             heartEmpty = PixelSprite(HeartPixels, Dark, EmptyCellColor, EmptyCellColor);
             livesRow = Box(root, "Lives", new Vector2(-290, -130), new Vector2(420, 100));
             Pin(livesRow, 1);
+            difficultyTag = Label(root, "", new Vector2(-290, -215), 26, Gold);
+            Pin(difficultyTag.gameObject, 1);
+            difficultyTag.alignment = TextAnchor.MiddleLeft;
+            ((RectTransform)difficultyTag.transform).sizeDelta = new Vector2(420, 50);
+            HardShadow(difficultyTag, 6, Dark);
             int maxLives = game.MaxLives;
             hearts = new Image[maxLives];
             for (int i = 0; i < maxLives; i++)
@@ -350,12 +367,12 @@ namespace GC26.Flpdrgn
             gameOverPanel.SetActive(false);
 
             // Режим отладки: текст в углу и кнопка «+5» (заполнить шкалу рывка) во время игры.
-            debugText = Label(root, "", new Vector2(-240, -290), 28, Gold);
+            debugText = Label(root, "", new Vector2(-240, -370), 28, Gold);
             Pin(debugText.gameObject, 1);
             debugText.alignment = TextAnchor.UpperLeft;
             ((RectTransform)debugText.transform).sizeDelta = new Vector2(520, 160);
             HardShadow(debugText, 6, Dark);
-            debugFillButton = MakeButton(root, "DebugFillButton", "+5", new Vector2(-420, -470), Gold, Dark, Dark,
+            debugFillButton = MakeButton(root, "DebugFillButton", "+5", new Vector2(-420, -620), Gold, Dark, Dark,
                 () => { if (DashAbility.Instance != null) DashAbility.Instance.TestFillEmbers(); }, new Vector2(150, 150), 40).gameObject;
             Pin(debugFillButton, 1);
 
@@ -378,14 +395,14 @@ namespace GC26.Flpdrgn
             debugModeText = MakeButton(settingsBox.transform, "DebugButton", "DEBUG MODE: OFF", new Vector2(0, 160), Cream, Dark, Cream, ToggleDebug, new Vector2(700, 160), 36)
                 .GetComponentInChildren<Text>();
             MakeButton(settingsBox.transform, "ResetBestButton", "RESET BEST", new Vector2(0, -40), Cream, Dark, Cream,
-                () => Confirm("RESET BEST SCORE?", FlpdrgnGame.Instance.ResetBest), new Vector2(700, 160), 40);
+                () => Confirm("RESET ALL BEST SCORES?", FlpdrgnGame.Instance.ResetBest), new Vector2(700, 160), 40);
             MakeButton(settingsBox.transform, "SettingsBackButton", "BACK", new Vector2(0, -300), Accent, Dark, Cream, () => settingsPanel.SetActive(false), new Vector2(700, 160), 44);
             settingsPanel.SetActive(false);
 
             // Подтверждение — поверх всего
             confirmPanel = FullScreen(canvasRoot, "ConfirmPanel", Dim);
             GameObject confirmBox = Panel(confirmPanel.transform, "ConfirmBox", new Vector2(0, 60), new Vector2(820, 620));
-            confirmText = Label(confirmBox.transform, "", new Vector2(0, 170), 40, Cream);
+            confirmText = Label(confirmBox.transform, "", new Vector2(0, 170), 32, Cream);
             MakeButton(confirmBox.transform, "YesButton", "YES", new Vector2(0, -20), Accent, Dark, Cream, () => { confirmPanel.SetActive(false); confirmYes?.Invoke(); }, new Vector2(560, 160), 48);
             MakeButton(confirmBox.transform, "NoButton", "NO", new Vector2(0, -210), Dark, Cream, Cream, () => confirmPanel.SetActive(false), new Vector2(560, 150), 44);
             confirmPanel.SetActive(false);

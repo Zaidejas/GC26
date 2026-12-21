@@ -56,10 +56,12 @@ namespace GC26.Flpdrgn
         public float DashLeft01 => IsDashing ? dashTimeLeft / dashDuration : 0f; // сколько рывка осталось, от 0 до 1
 
         // Вертикальная скорость дракона в рывке: вместе с ускоренным миром даёт полёт по прямой под углом.
-        public float DashVerticalSpeed => worldSpeed * dashSpeedMultiplier * dashDirection.y / Mathf.Max(0.01f, dashDirection.x);
+        public float DashVerticalSpeed => worldSpeed * DifficultySpeed * dashSpeedMultiplier * dashDirection.y / Mathf.Max(0.01f, dashDirection.x);
 
         // Во сколько раз сейчас ускорен мир. Препятствия и огоньки умножают на это свою скорость.
-        public static float SpeedMultiplier => Instance != null && Instance.IsDashing ? Instance.dashSpeedMultiplier : 1f;
+        // Сложность тоже ускоряет или замедляет мир.
+        public static float SpeedMultiplier => DifficultySpeed * (Instance != null && Instance.IsDashing ? Instance.dashSpeedMultiplier : 1f);
+        static float DifficultySpeed => FlpdrgnGame.Instance != null ? FlpdrgnGame.Instance.Tuning.speed : 1f;
 
         void Awake()
         {

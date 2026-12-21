@@ -46,6 +46,8 @@ namespace GC26.Flpdrgn
         {
             if (stalagmites == null || stalactites == null || stalagmites.Length == 0 || stalactites.Length == 0) return;
             if (Stats == null) Stats = new RockStats();
+            // Высота прохода зависит от сложности: на Easy шире, на Hard уже.
+            float gapHalf = this.gapHalf * (FlpdrgnGame.Instance != null ? FlpdrgnGame.Instance.Tuning.gap : 1f);
             if (Stats.stalagmiteUses == null || Stats.stalagmiteUses.Length != stalagmites.Length) Stats.stalagmiteUses = new int[stalagmites.Length];
             if (Stats.stalactiteUses == null || Stats.stalactiteUses.Length != stalactites.Length) Stats.stalactiteUses = new int[stalactites.Length];
 
