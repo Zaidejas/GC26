@@ -30,6 +30,9 @@ namespace GC26.Flpdrgn
         {
             public int[] stalagmiteUses, stalactiteUses;
             public int lastStalagmite = -1, lastStalactite = -1;
+            // Контуры хитбоксов, уже посчитанные по картинке: каждую скалу считаем один раз.
+            public readonly System.Collections.Generic.Dictionary<Sprite, Vector2[]> outlines =
+                new System.Collections.Generic.Dictionary<Sprite, Vector2[]>();
         }
         public RockStats Stats { get; set; } // выдаёт спавнер; препятствие, поставленное руками, заводит свою
 
@@ -104,17 +107,43 @@ namespace GC26.Flpdrgn
             pillar.transform.rotation = Quaternion.identity;
             pillar.transform.localScale = Vector3.one; // размер как нарисован — без растяжения
 
-            // Хитбокс — по контуру картинки.
+            // Хитбокс — точно по контуру картинки (а не грубый многоугольник Unity из 15 точек).
             var collider = pillar.GetComponent<PolygonCollider2D>();
             if (collider == null) collider = pillar.gameObject.AddComponent<PolygonCollider2D>();
-            int count = sprite.GetPhysicsShapeCount();
-            collider.pathCount = count;
-            var points = new System.Collections.Generic.List<Vector2>();
-            for (int i = 0; i < count; i++)
+            if (!Stats.outlines.TryGetValue(sprite, out Vector2[] outline))
+                Stats.outlines[sprite] = outline = Outline(sprite);
+            collider.pathCount = 1;
+            collider.SetPath(0, outline);
+        }
+
+        // Контур скалы по прозрачности: в каждом втором ряду пикселей берём крайний левый и правый
+        // непрозрачный пиксель. Скала — столбик без дыр, так что этого достаточно.
+        static Vector2[] Outline(Sprite sprite)
+        {
+            Texture2D texture = sprite.texture;
+            Rect rect = sprite.rect;
+            float ppu = sprite.pixelsPerUnit;
+            Vector2 pivot = sprite.pivot;
+            var left = new System.Collections.Generic.List<Vector2>();
+            var right = new System.Collections.Generic.List<Vector2>();
+            int width = (int)rect.width, height = (int)rect.height;
+            for (int y = 0; y < height; y += 2)
             {
-                sprite.GetPhysicsShape(i, points);
-                collider.SetPath(i, points);
+                int first = -1, last = -1;
+                for (int x = 0; x < width; x++)
+                    if (texture.GetPixel((int)rect.x + x, (int)rect.y + y).a > 0.5f)
+                    {
+                        if (first < 0) first = x;
+                        last = x;
+                    }
+                if (first < 0) continue;
+                float py = (y + 1f - pivot.y) / ppu;
+                left.Add(new Vector2((first - pivot.x) / ppu, py));
+                right.Add(new Vector2((last + 1 - pivot.x) / ppu, py));
             }
+            right.Reverse();
+            left.AddRange(right);
+            return left.ToArray();
         }
 
         void Update()

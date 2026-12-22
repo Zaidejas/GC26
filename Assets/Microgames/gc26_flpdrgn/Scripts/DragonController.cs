@@ -16,6 +16,9 @@ namespace GC26.Flpdrgn
         [SerializeField] float minY = -3.15f;       // в рывке и бестелесным ниже не опускается (над нижними шипами)
         [SerializeField] float maxY = 4f;           // и выше не поднимается (под верхними шипами)
         [SerializeField] float hurtDuration = 1.5f; // сколько секунд дракон неуязвим после удара
+        [SerializeField] float tiltUp = 20f;        // наклон носом вверх после взмаха (градусы)
+        [SerializeField] float tiltDown = -55f;     // и носом вниз, когда падает на полной скорости
+        float tilt;                                  // текущий наклон
 
         // Сообщает аниматору: был взмах — играем удар крыльями вниз.
         public event System.Action Flapped;
@@ -57,6 +60,8 @@ namespace GC26.Flpdrgn
             rb.linearVelocity = Vector2.zero;
             rb.gravityScale = normalGravity;
             transform.position = new Vector3(transform.position.x, startY, transform.position.z);
+            tilt = 0f;
+            transform.rotation = Quaternion.identity;
             IsIntangible = false;
             hitbox.isTrigger = false;
             hurtTimeLeft = 0f;
@@ -76,6 +81,7 @@ namespace GC26.Flpdrgn
             }
 
             UpdateIntangible(dash);
+            UpdateTilt(game, dash);
 
             bool tap = GameInput.TapThisFrame();
             // Пока целимся и летим в рывке, тапы не действуют — полёт строго по прямой.
@@ -95,6 +101,22 @@ namespace GC26.Flpdrgn
             {
                 Flap();
             }
+        }
+
+        // «Ныряние» как во Flappy Bird: взмах — нос быстро вверх, при падении нос плавно уходит вниз.
+        // В меню, перед стартом и в рывке дракон летит ровно.
+        void UpdateTilt(FlpdrgnGame game, DashAbility dash)
+        {
+            float target = 0f;
+            bool flying = game.State == GameState.Playing || game.State == GameState.GameOver;
+            if (flying && (dash == null || !dash.IsDashing))
+            {
+                float vy = rb.linearVelocity.y;
+                target = vy > 0f ? tiltUp : Mathf.Lerp(tiltUp, tiltDown, Mathf.Clamp01(-vy / maxFallSpeed));
+            }
+            float speed = target > tilt ? 600f : 160f; // вверх — резко, вниз — плавно
+            tilt = Mathf.MoveTowards(tilt, target, speed * Time.deltaTime);
+            transform.rotation = Quaternion.Euler(0f, 0f, tilt);
         }
 
         // Бестелесность: включается после рывка и держится, пока идёт таймер и пока дракон внутри камня

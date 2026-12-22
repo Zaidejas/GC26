@@ -29,7 +29,48 @@ namespace GC26.Flpdrgn
         void Start()
         {
             renderers = new SpriteRenderer[tiles.Length];
-            for (int i = 0; i < tiles.Length; i++) renderers[i] = tiles[i].GetComponentInChildren<SpriteRenderer>();
+            for (int i = 0; i < tiles.Length; i++)
+            {
+                renderers[i] = tiles[i].GetComponentInChildren<SpriteRenderer>();
+                // Хитбокс кромки — точно по зубцам картинки (у фона коллайдера нет, его не трогаем).
+                var collider = tiles[i].GetComponentInChildren<PolygonCollider2D>();
+                if (collider != null && renderers[i] != null)
+                {
+                    collider.pathCount = 1;
+                    collider.SetPath(0, Outline(renderers[i].sprite));
+                }
+            }
+        }
+
+        // Контур горизонтальной полосы по прозрачности: в каждом втором столбце пикселей берём
+        // верхний и нижний непрозрачный пиксель — сверху получаются зубцы, снизу ровный край.
+        static Vector2[] Outline(Sprite sprite)
+        {
+            Texture2D texture = sprite.texture;
+            Rect rect = sprite.rect;
+            float ppu = sprite.pixelsPerUnit;
+            Vector2 pivot = sprite.pivot;
+            var top = new System.Collections.Generic.List<Vector2>();
+            var bottom = new System.Collections.Generic.List<Vector2>();
+            int width = (int)rect.width, height = (int)rect.height;
+            for (int x = 0; x <= width; x += 2)
+            {
+                int column = Mathf.Min(x, width - 1);
+                int low = -1, high = -1;
+                for (int y = 0; y < height; y++)
+                    if (texture.GetPixel((int)rect.x + column, (int)rect.y + y).a > 0.5f)
+                    {
+                        if (low < 0) low = y;
+                        high = y;
+                    }
+                if (low < 0) continue;
+                float px = (x - pivot.x) / ppu;
+                top.Add(new Vector2(px, (high + 1 - pivot.y) / ppu));
+                bottom.Add(new Vector2(px, (low - pivot.y) / ppu));
+            }
+            bottom.Reverse();
+            top.AddRange(bottom);
+            return top.ToArray();
         }
 
         void Update()

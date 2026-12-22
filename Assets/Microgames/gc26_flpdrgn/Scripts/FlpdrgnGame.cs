@@ -86,6 +86,7 @@ namespace GC26.Flpdrgn
             State = GameState.Menu;
             Lives = maxLives;
             Audio = gameObject.AddComponent<FlpdrgnAudio>();
+            gameObject.AddComponent<FlpdrgnHitboxes>(); // хитбоксы видны в режиме отладки
         }
 
         void OnEnable()
