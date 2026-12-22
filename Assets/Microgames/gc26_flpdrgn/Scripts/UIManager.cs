@@ -279,8 +279,10 @@ namespace GC26.Flpdrgn
             menuBestText = Badge(menuPanel.transform, new Vector2(0, 270), new Vector2(480, 80));
             MakeButton(menuPanel.transform, "PlayButton", "START", new Vector2(0, -90), Accent, Dark, Cream, game.OpenReady, new Vector2(620, 150), 52);
             // Сложность: тап листает EASY → NORMAL → HARD по кругу, рядом множитель очков.
-            levelText = MakeButton(menuPanel.transform, "LevelButton", "NORMAL", new Vector2(0, -265), Dark, Cream, Cream, game.NextDifficulty, new Vector2(620, 100), 30)
-                .GetComponentInChildren<Text>();
+            Button level = MakeButton(menuPanel.transform, "LevelButton", "NORMAL", new Vector2(0, -265), Dark, Cream, Cream, null, new Vector2(620, 100), 30);
+            levelText = level.GetComponentInChildren<Text>();
+            HalfButton(level.transform, "Previous", 0f, game.PreviousDifficulty);
+            HalfButton(level.transform, "Next", 0.5f, game.NextDifficulty);
             MakeButton(menuPanel.transform, "HelpButton", "HOW TO PLAY", new Vector2(0, -410), Cream, Dark, Cream, () => helpPanel.SetActive(true), new Vector2(620, 100), 30);
             MakeButton(menuPanel.transform, "SettingsButton", "SETTINGS", new Vector2(0, -555), Cream, Dark, Cream, () => settingsPanel.SetActive(true), new Vector2(620, 100), 30);
             LobbyButton(menuPanel.transform, new Vector2(0, -710), 620, 120, 34);
@@ -449,6 +451,21 @@ namespace GC26.Flpdrgn
             MakeButton(confirmBox.transform, "YesButton", "YES", new Vector2(0, -20), Accent, Dark, Cream, () => { confirmPanel.SetActive(false); confirmYes?.Invoke(); }, new Vector2(560, 160), 48);
             MakeButton(confirmBox.transform, "NoButton", "NO", new Vector2(0, -210), Dark, Cream, Cream, () => confirmPanel.SetActive(false), new Vector2(560, 150), 44);
             confirmPanel.SetActive(false);
+        }
+
+        // Невидимая половина кнопки (левая с x=0, правая с x=0.5): у строки сложности «<» и «>» работают раздельно.
+        void HalfButton(Transform parent, string name, float fromX, UnityAction onClick)
+        {
+            var half = Box(parent, name, Vector2.zero, Vector2.zero);
+            var rect = (RectTransform)half.transform;
+            rect.anchorMin = new Vector2(fromX, 0f);
+            rect.anchorMax = new Vector2(fromX + 0.5f, 1f);
+            var image = half.AddComponent<Image>();
+            image.color = Color.clear; // ловит нажатия, но не рисуется
+            var button = half.AddComponent<Button>();
+            button.targetGraphic = image;
+            button.onClick.AddListener(() => FlpdrgnGame.Instance.Audio.Play(Sfx.Click));
+            button.onClick.AddListener(onClick);
         }
 
         // Кнопка Lobby (правило 9): надпись ровно «Lobby», выход в меню GC26 через exit(score).

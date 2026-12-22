@@ -240,11 +240,14 @@ namespace GC26.Flpdrgn
         }
 
         // Settings → RESET BEST.
-        // Кнопка «< NORMAL >» в меню: следующая сложность по кругу, выбор запоминается.
-        public void NextDifficulty()
+        // Строка «< NORMAL >» в меню: «<» — предыдущая сложность, «>» — следующая (по кругу), выбор запоминается.
+        public void NextDifficulty() => ChangeDifficulty(1);
+        public void PreviousDifficulty() => ChangeDifficulty(-1);
+
+        void ChangeDifficulty(int step)
         {
             if (State != GameState.Menu) return;
-            Difficulty = (Difficulty)(((int)Difficulty + 1) % 3);
+            Difficulty = (Difficulty)(((int)Difficulty + step + 3) % 3);
             PlayerPrefs.SetInt(DifficultyKey, (int)Difficulty);
             PlayerPrefs.Save();
             SetState(State); // обновить надписи
