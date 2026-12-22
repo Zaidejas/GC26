@@ -1374,8 +1374,8 @@ MonoBehaviour:
   minY: -3.15
   maxY: 4
   hurtDuration: 1.5
-  tiltUp: 20
-  tiltDown: -55
+  tiltUp: 12
+  tiltDown: -30
 --- !u!50 &804847469
 Rigidbody2D:
   serializedVersion: 5

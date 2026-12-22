@@ -16,8 +16,8 @@ namespace GC26.Flpdrgn
         [SerializeField] float minY = -3.15f;       // в рывке и бестелесным ниже не опускается (над нижними шипами)
         [SerializeField] float maxY = 4f;           // и выше не поднимается (под верхними шипами)
         [SerializeField] float hurtDuration = 1.5f; // сколько секунд дракон неуязвим после удара
-        [SerializeField] float tiltUp = 20f;        // наклон носом вверх после взмаха (градусы)
-        [SerializeField] float tiltDown = -55f;     // и носом вниз, когда падает на полной скорости
+        [SerializeField] float tiltUp = 12f;        // наклон носом вверх после взмаха (градусы)
+        [SerializeField] float tiltDown = -30f;     // и носом вниз, когда падает на полной скорости
         float tilt;                                  // текущий наклон
 
         // Сообщает аниматору: был взмах — играем удар крыльями вниз.
@@ -114,7 +114,7 @@ namespace GC26.Flpdrgn
                 float vy = rb.linearVelocity.y;
                 target = vy > 0f ? tiltUp : Mathf.Lerp(tiltUp, tiltDown, Mathf.Clamp01(-vy / maxFallSpeed));
             }
-            float speed = target > tilt ? 600f : 160f; // вверх — резко, вниз — плавно
+            float speed = target > tilt ? 240f : 60f; // вверх — быстрее, вниз — плавно
             tilt = Mathf.MoveTowards(tilt, target, speed * Time.deltaTime);
             transform.rotation = Quaternion.Euler(0f, 0f, tilt);
         }
