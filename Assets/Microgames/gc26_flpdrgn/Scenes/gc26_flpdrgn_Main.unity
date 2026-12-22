@@ -1474,7 +1474,7 @@ BoxCollider2D:
     drawMode: 0
     adaptiveTiling: 0
   m_AutoTiling: 0
-  m_Size: {x: 0.56, y: 0.256}
+  m_Size: {x: 0.66, y: 0.34}
   m_EdgeRadius: 0
 --- !u!212 &804847472
 SpriteRenderer:
