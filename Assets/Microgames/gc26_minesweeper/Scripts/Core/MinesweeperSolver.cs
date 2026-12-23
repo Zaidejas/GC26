@@ -27,7 +27,17 @@ namespace GC26.Minesweeper
             public int OpenedCells;
             public int SafeCells;
             public int Moves;            // opening clicks a careful player makes (a flood fill is one click)
-            public int Guesses;          // of those, clicks made while stuck (only with Analyze)
+            public int Guesses;          // of those, clicks made while stuck (only with Analyze / PlayLikePlayer)
+            public bool Lost;            // PlayLikePlayer only: a guess hit a red flag
+            public bool Won => !Lost && !SolverError && OpenedCells == SafeCells;
+        }
+
+        // Plays the whole board like a careful human who can lose: logic first, and when stuck it guesses
+        // WITHOUT peeking — the hidden cell least likely to be a red flag, judged only from the opened
+        // numbers (ties: random). A guess that hits a red flag loses. Used to measure win rates.
+        public static Result PlayLikePlayer(MinesweeperBoard board, int firstX, int firstY, System.Random rng)
+        {
+            return new Run(board, keepGoing: true, rng).Play(firstX, firstY);
         }
 
         public static bool IsSolvableWithoutGuessing(MinesweeperBoard board, int firstX, int firstY) =>
@@ -57,10 +67,12 @@ namespace GC26.Minesweeper
             int openedCount, flaggedCount;
             readonly Result result = new Result();
             readonly bool keepGoing;
+            readonly System.Random guessRng;    // set: guess like a real player (may lose)
 
-            public Run(MinesweeperBoard b, bool keepGoing)
+            public Run(MinesweeperBoard b, bool keepGoing, System.Random guessRng = null)
             {
                 this.keepGoing = keepGoing;
+                this.guessRng = guessRng;
                 board = b; w = b.Width; h = b.Height;
                 open = new bool[w * h];
                 flagged = new bool[w * h];
@@ -88,9 +100,13 @@ namespace GC26.Minesweeper
                     if (StepTotalCount()) continue;
                     if (StepEnumerate()) continue;
                     if (!keepGoing) break;                   // stuck: a guess would be needed
-                    result.Guesses++;                        // stuck: the player guesses (luckily, here)
+                    result.Guesses++;                        // stuck: the player guesses
                     guessed = true;
-                    OpenCell(PickGuess());
+                    if (guessRng == null) { OpenCell(PickGuess()); continue; }   // Analyze: a lucky guess
+                    int g = PickPlayerGuess();
+                    if (g < 0) break;
+                    if (CellAt(g).IsMine) { result.Lost = true; break; }      // the guess hit a red flag
+                    OpenCell(g);
                 }
                 result.OpenedCells = openedCount;
                 result.Solved = !result.SolverError && !guessed && openedCount == result.SafeCells;
@@ -110,6 +126,74 @@ namespace GC26.Minesweeper
                         if (open[n]) return i;
                 }
                 return any;
+            }
+
+            // A player's guess, using only what is visible: for each edge group, the share of its fitting
+            // layouts in which a cell is a red flag; for hidden cells away from the numbers, the red flags
+            // left over spread evenly. The lowest chance wins; equal chances are picked at random.
+            int PickPlayerGuess()
+            {
+                var chance = new Dictionary<int, double>();
+                List<Constraint> cs = BuildConstraints();
+                int minesLeft = board.MineCount - flaggedCount;
+                double frontierMines = 0;
+                if (cs.Count > 0)
+                {
+                    var parent = new Dictionary<int, int>();
+                    int Find(int x) { while (parent[x] != x) x = parent[x] = parent[parent[x]]; return x; }
+                    foreach (var c in cs) foreach (int cell in c.Cells) if (!parent.ContainsKey(cell)) parent[cell] = cell;
+                    foreach (var c in cs)
+                        for (int k = 1; k < c.Cells.Length; k++)
+                        {
+                            int ra = Find(c.Cells[0]), rb = Find(c.Cells[k]);
+                            if (ra != rb) parent[ra] = rb;
+                        }
+                    var groups = new Dictionary<int, List<int>>();
+                    foreach (int cell in new List<int>(parent.Keys))
+                    {
+                        int r = Find(cell);
+                        if (!groups.TryGetValue(r, out var gl)) groups[r] = gl = new List<int>();
+                        gl.Add(cell);
+                    }
+                    foreach (var kv in groups)
+                    {
+                        int root = kv.Key;
+                        var probs = new Dictionary<int, double>();
+                        if (kv.Value.Count <= MaxEnumerationCells)
+                            EnumerateGroup(kv.Value, cs.FindAll(c => Find(c.Cells[0]) == root), minesLeft, null, null, probs);
+                        foreach (int cell in kv.Value)
+                        {
+                            // A group too big to try every layout: judge each cell by its numbers' simple ratio.
+                            double p = probs.TryGetValue(cell, out double q) ? q : SimpleChance(cell, cs);
+                            chance[cell] = p;
+                            frontierMines += p;
+                        }
+                    }
+                }
+                var inside = new List<int>();
+                for (int i = 0; i < w * h; i++) if (Hidden(i) && !chance.ContainsKey(i)) inside.Add(i);
+                if (inside.Count > 0)
+                {
+                    double p = System.Math.Min(1, System.Math.Max(0, (minesLeft - frontierMines) / inside.Count));
+                    foreach (int i in inside) chance[i] = p;
+                }
+                if (chance.Count == 0) return -1;
+
+                double best = double.MaxValue;
+                foreach (var kv in chance) if (kv.Value < best) best = kv.Value;
+                var ties = new List<int>();
+                foreach (var kv in chance) if (kv.Value <= best + 1e-9) ties.Add(kv.Key);
+                ties.Sort();                                     // same order every run, so a seed repeats
+                return ties[guessRng.Next(ties.Count)];
+            }
+
+            static double SimpleChance(int cell, List<Constraint> cs)
+            {
+                double worst = 0;
+                foreach (var c in cs)
+                    if (System.Array.BinarySearch(c.Cells, cell) >= 0)
+                        worst = System.Math.Max(worst, (double)c.Need / c.Cells.Length);
+                return worst;
             }
 
             // Opens a cell the solver believes is safe; a 0 opens its neighbours too (like the game).
@@ -267,7 +351,10 @@ namespace GC26.Minesweeper
                 return Apply(safe, mines);
             }
 
-            void EnumerateGroup(List<int> cells, List<Constraint> constraints, int minesLeft, HashSet<int> safe, HashSet<int> mines)
+            // safe / mines: cells that are safe / red flags in every fitting layout (may be null).
+            // chances (optional): each cell's share of the fitting layouts in which it is a red flag.
+            void EnumerateGroup(List<int> cells, List<Constraint> constraints, int minesLeft, HashSet<int> safe, HashSet<int> mines,
+                                Dictionary<int, double> chances = null)
             {
                 int n = cells.Count;
                 var local = new Dictionary<int, int>();
@@ -330,8 +417,9 @@ namespace GC26.Minesweeper
                 if (aborted || solutions == 0) return;
                 for (int k = 0; k < n; k++)
                 {
-                    if (mineCount[k] == 0) safe.Add(cells[k]);
-                    else if (mineCount[k] == solutions) mines.Add(cells[k]);
+                    if (chances != null) chances[cells[k]] = (double)mineCount[k] / solutions;
+                    if (mineCount[k] == 0) safe?.Add(cells[k]);
+                    else if (mineCount[k] == solutions) mines?.Add(cells[k]);
                 }
             }
 
