@@ -1,7 +1,23 @@
 #!/bin/sh
 # Enable once per clone: git config core.hooksPath tools/hooks
+# GC26 checks first, then Git LFS: with core.hooksPath set, Git no longer runs the
+# LFS hooks in .git/hooks, so this hook (and its neighbours here) must call them.
 cd "$(git rev-parse --show-toplevel)" || exit 1
-PY=$(command -v python3 || command -v python || command -v py)
-[ -z "$PY" ] && { echo "pre-push: Python not found, checks skipped"; exit 0; }
-git fetch -q origin main 2>/dev/null
-"$PY" tools/check_scope.py && "$PY" tools/check_names.py
+
+# Pick a Python that really runs. On Windows "python3" can be the Microsoft Store
+# placeholder: `command -v` finds it, but it only prints "Python was not found".
+PY=""
+for c in python3 python py; do
+    command -v "$c" >/dev/null 2>&1 && "$c" -c "" >/dev/null 2>&1 && { PY="$c"; break; }
+done
+
+if [ -z "$PY" ]; then
+    echo "pre-push: Python not found, checks skipped"
+else
+    git fetch -q origin main 2>/dev/null </dev/null
+    # </dev/null: Git passes the refs being pushed on stdin, and git lfs below needs them.
+    "$PY" tools/check_scope.py </dev/null && "$PY" tools/check_names.py </dev/null || exit 1
+fi
+
+command -v git-lfs >/dev/null 2>&1 || { printf >&2 "\n%s\n\n" "This repository uses Git LFS but 'git-lfs' was not found on your path. Install it from https://git-lfs.com and run 'git lfs install'."; exit 2; }
+git lfs pre-push "$@"
