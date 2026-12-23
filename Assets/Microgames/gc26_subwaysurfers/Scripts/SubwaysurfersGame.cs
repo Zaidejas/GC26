@@ -8,6 +8,7 @@ namespace GC26.Subwaysurfers
     public class SubwaysurfersGame : MonoBehaviour, IMicrogame
     {
         public const string Id = "gc26_subwaysurfers";
+        public const string Version = "0.5.0";
 
         Action<int> exit;
         Music music;

@@ -36,6 +36,7 @@ namespace GC26.Subwaysurfers
                 case Tab.Upgrades: DrawUpgrades(w); break;
             }
 
+            GUI.DrawTexture(new Rect(0f, PanelBottom, w, 38f), RunUi.Panel);
             GUI.Label(new Rect(0f, PanelBottom + 4f, w, 30f), L.T("preview ↓   ·   Esc — back", "примерка ↓   ·   Esc — назад"), RunUi.Small);
             return back;
         }

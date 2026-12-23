@@ -12,7 +12,7 @@ namespace GC26.Subwaysurfers
     // Перезапуск — это новая сессия: SubwaysurfersGame удаляет этот объект со всеми детьми и создаёт другой.
     public class RunSession : MonoBehaviour
     {
-        enum State { Menu, Shop, Help, Running, Paused, Revive, Caught }
+        enum State { Menu, Shop, Help, Settings, Running, Paused, Revive, Caught }
 
         const float StartSpeed = 10f;
         const float MaxSpeed = 28f;
@@ -22,7 +22,8 @@ namespace GC26.Subwaysurfers
         const float ScooterClearDistance = 40f;   // сколько метров впереди расчищается после аварии самоката
         const float RestartDelay = 0.8f;
         const float GrazeDepth = 0.3f;
-        const string BestKey = "best_distance";
+        const string BestKey = "best_distance", DebugKey = "debug_mode";
+        const int DebugCredits = 1000;
         // Второй шанс: после поимки можно продолжить за кредиты. Цена удваивается: 1000, 2000, 4000…
         const int ReviveBaseCost = 1000;
         const float ReviveTime = 5f;   // столько секунд висит предложение
@@ -41,6 +42,9 @@ namespace GC26.Subwaysurfers
         Camera cam;
         Tutorial tutorial;
         bool askTutorial;   // в меню открыт вопрос «Пройти обучение?»
+        bool askLeave;      // поверх экрана открыт вопрос «Выйти из игры?»
+        bool debugMode;
+        float fps;
 
         float runTime, distance, scooterTimer, magnetTimer, magnetTotal, energyTimer, energyTotal, bannerTimer, caughtAt;
         int credits, scooterStock, best, locationIndex = -1;
@@ -66,6 +70,7 @@ namespace GC26.Subwaysurfers
             oldFrameRate = Application.targetFrameRate;
             Application.targetFrameRate = 60;
             best = PlayerPrefs.GetInt(Progress.PrefsKey(BestKey), 0);
+            debugMode = PlayerPrefs.GetInt(Progress.PrefsKey(DebugKey), 0) == 1;
             string[] args = System.Environment.GetCommandLineArgs();
             autotest = System.Array.IndexOf(args, "-autotest") >= 0;
             // -tutorialtest: бот проходит обучение и пишет шаги в Player.log
@@ -159,17 +164,27 @@ namespace GC26.Subwaysurfers
             if (input.Mute) music.ToggleMute();
             FitCamera();
             float dt = Time.deltaTime;
+            if (Time.unscaledDeltaTime > 0f) fps = Mathf.Lerp(fps, 1f / Time.unscaledDeltaTime, 0.05f);
             if (autotest) AutoPlay();
+
+            // Вопрос о выходе открывается только из меню, паузы и после поимки: забег в это время не идёт
+            if (askLeave)
+            {
+                if (input.Back) askLeave = false;
+                else if (input.KeyConfirm) Lobby();
+                return;
+            }
 
             switch (state)
             {
                 case State.Menu:
                     if (askTutorial && input.Back) askTutorial = false;
-                    else if (input.Back) Lobby();
+                    else if (input.Back) askLeave = true;
                     else if (input.KeyConfirm || input.Jump) PressRun();
                     break;
                 case State.Shop:
                 case State.Help:
+                case State.Settings:
                     if (input.Back) state = State.Menu;
                     break;
                 case State.Running:
@@ -186,8 +201,8 @@ namespace GC26.Subwaysurfers
                     break;
                 case State.Caught:
                     if (Time.time - caughtAt <= RestartDelay) break;
-                    if (input.Back) Lobby();
-                    else if (input.KeyConfirm || input.Restart) game.Restart(StartMode.Menu);
+                    if (input.Back) askLeave = true;
+                    else if (input.KeyConfirm || input.Restart) game.Restart(StartMode.Run);
                     break;
             }
 
@@ -225,6 +240,19 @@ namespace GC26.Subwaysurfers
         {
             state = State.Running;
             music.SetMood(Music.Mood.Run);
+        }
+
+        void ToMenu()
+        {
+            if (state == State.Paused) SaveResult();
+            game.Restart(StartMode.Menu);
+        }
+
+        void ToggleDebug()
+        {
+            debugMode = !debugMode;
+            PlayerPrefs.SetInt(Progress.PrefsKey(DebugKey), debugMode ? 1 : 0);
+            PlayerPrefs.Save();
         }
 
         // Выход в меню GC26: кредиты и рекорд прерванного забега сохраняются, как после поимки
@@ -672,7 +700,7 @@ namespace GC26.Subwaysurfers
         void UpdateCamera(float dt)
         {
             // В меню и магазине — крупный план лицом к Сёме, в нижней части экрана; в забеге — из-за спины
-            bool previewView = state == State.Menu || state == State.Shop || state == State.Help;
+            bool previewView = state == State.Menu || state == State.Shop || state == State.Help || state == State.Settings;
             Vector3 p = player.transform.position;
             float k = Mathf.Min(1f, 8f * dt);
             float slow = Mathf.Min(1f, 3f * dt);
@@ -733,6 +761,12 @@ namespace GC26.Subwaysurfers
             float w = safe.width / scale;
             float h = safe.height / scale;
 
+            if (askLeave)
+            {
+                DrawLeave(w, h);
+                return;
+            }
+
             switch (state)
             {
                 case State.Menu:
@@ -743,6 +777,9 @@ namespace GC26.Subwaysurfers
                     break;
                 case State.Help:
                     if (shop.DrawHelp(w, h)) state = State.Menu;
+                    break;
+                case State.Settings:
+                    DrawSettings(w, h);
                     break;
                 case State.Running:
                     if (chaser.IsClose) DrawDangerEdges(w, h);
@@ -763,6 +800,7 @@ namespace GC26.Subwaysurfers
                     DrawCaught(w, h);
                     break;
             }
+            if (debugMode && state == State.Running) DrawDebug(w, h);
         }
 
         void DrawMenu(float w, float h)
@@ -786,7 +824,7 @@ namespace GC26.Subwaysurfers
             RunUi.Title.fontSize = L.Ru ? titleSize : RunUi.Size(44);
             GUI.Label(new Rect(0f, 24f, w, 72f), L.T("ESCAPE FROM EHU", "ПОБЕГ ИЗ ЕГУ"), RunUi.Title);
             RunUi.Title.fontSize = titleSize;
-            GUI.Label(new Rect(0f, 92f, w, 30f), L.T("test build 0.2", "тестовый билд 0.2"), RunUi.Small);
+            GUI.Label(new Rect(0f, 92f, w, 30f), "v" + SubwaysurfersGame.Version, RunUi.Small);
             GUI.Label(new Rect(0f, 124f, w, 36f), L.T($"Best: {best} m   ·   Wallet: {Progress.Wallet} ECTS", $"Рекорд: {best} м   ·   Кошелёк: {Progress.Wallet} ECTS"), RunUi.Text);
             GUI.DrawTexture(new Rect(w / 2f - 120f, 166f, 240f, 4f), RunUi.Blue);
 
@@ -803,12 +841,47 @@ namespace GC26.Subwaysurfers
             if (RunUi.ButtonAt(new Rect(40f, 486f, third, 56f), L.T("Shop", "Магазин"))) state = State.Shop;
             if (RunUi.ButtonAt(new Rect(60f + third, 486f, third, 56f), L.T("Bonuses", "Бонусы"))) state = State.Help;
             if (RunUi.ButtonAt(new Rect(80f + 2f * third, 486f, third, 56f), L.T("Tutorial", "Обучение"))) OpenTutorial();
+            GUI.DrawTexture(new Rect(0f, h - 132f, w, 132f), RunUi.Panel);
             GUI.Label(new Rect(0f, h - 50f, w, 30f), L.T("Enter — run  ·  M — music", "Enter — бежать  ·  M — музыка"), RunUi.Small);
-            if (RunUi.ButtonAt(new Rect(w - 220f, h - 110f, 200f, 48f), music.Muted ? L.T("Music: off", "Музыка: выкл") : L.T("Music: on", "Музыка: вкл"), true, !music.Muted))
+            if (RunUi.ButtonAt(new Rect(20f, h - 116f, w / 2f - 30f, 60f), L.T("Settings", "Настройки"))) state = State.Settings;
+            if (RunUi.ButtonAt(new Rect(w / 2f + 10f, h - 116f, w / 2f - 30f, 60f), "Lobby")) askLeave = true;
+        }
+
+        void DrawSettings(float w, float h)
+        {
+            GUI.DrawTexture(new Rect(0f, 0f, w, 560f), RunUi.Panel);
+            GUI.Label(new Rect(0f, 24f, w, 72f), L.T("SETTINGS", "НАСТРОЙКИ"), RunUi.Title);
+            GUI.Label(new Rect(0f, 92f, w, 30f), "v" + SubwaysurfersGame.Version, RunUi.Small);
+
+            if (RunUi.ButtonAt(new Rect(40f, 145f, w - 80f, 64f), music.Muted ? L.T("Music: off", "Музыка: выкл") : L.T("Music: on", "Музыка: вкл"), true, !music.Muted))
                 music.ToggleMute();
-            if (RunUi.ButtonAt(new Rect(190f, h - 116f, 120f, 60f), "Lobby")) Lobby();
             // Язык: на кнопке — тот, на который переключаемся
-            if (RunUi.ButtonAt(new Rect(20f, h - 110f, 160f, 48f), L.T("Русский", "English"))) L.Toggle();
+            if (RunUi.ButtonAt(new Rect(40f, 223f, w - 80f, 64f), L.T("Русский", "English"))) L.Toggle();
+            if (RunUi.ButtonAt(new Rect(40f, 301f, w - 80f, 64f), debugMode ? L.T("Debug mode: on", "Режим отладки: вкл") : L.T("Debug mode: off", "Режим отладки: выкл"), true, debugMode))
+                ToggleDebug();
+            if (debugMode && RunUi.ButtonAt(new Rect(40f, 379f, w - 80f, 64f), $"Debug: +{DebugCredits} ECTS")) Progress.Wallet += DebugCredits;
+            if (RunUi.ButtonAt(new Rect(40f, 476f, w - 80f, 64f), L.T("Back", "Назад"))) state = State.Menu;
+        }
+
+        void DrawLeave(float w, float h)
+        {
+            GUI.DrawTexture(new Rect(0f, 0f, w, h), RunUi.Panel);
+            GUI.Label(new Rect(20f, 260f, w - 40f, 140f), L.T("LEAVE THE GAME?", "ВЫЙТИ ИЗ ИГРЫ?"), RunUi.Title);
+            string saved = state == State.Paused && tutorial == null
+                ? L.T("Are you sure? The run will end. Credits and the best distance are saved.", "Вы уверены? Забег закончится. Кредиты и рекорд сохранятся.")
+                : L.T("Are you sure?", "Вы уверены?");
+            GUI.Label(new Rect(40f, 400f, w - 80f, 80f), saved, RunUi.Text);
+            if (RunUi.ButtonAt(new Rect(40f, 500f, w / 2f - 50f, 80f), L.T("Yes", "Да"))) Lobby();
+            if (RunUi.ButtonAt(new Rect(w / 2f + 10f, 500f, w / 2f - 50f, 80f), L.T("No", "Нет"))) askLeave = false;
+        }
+
+        // Режим отладки: что происходит в забеге прямо сейчас
+        void DrawDebug(float w, float h)
+        {
+            var box = new Rect(8f, h * 0.5f, 190f, 160f);
+            GUI.DrawTexture(box, RunUi.Dark);
+            GUI.Label(new Rect(box.x + 8f, box.y + 6f, box.width - 16f, box.height - 12f),
+                $"FPS {fps:0}\n{state}\nspeed {(state == State.Running ? player.ForwardSpeed : 0f):0.0}\nz {player.transform.position.z:0} lane {player.Lane}\nobstacles {track.Obstacles.Count}", RunUi.TextLeft);
         }
 
         void DrawHud(float w, float h)
@@ -869,12 +942,10 @@ namespace GC26.Subwaysurfers
                 GUI.Label(new Rect(0f, 450f, w, 40f), L.T($"+{credits} ECTS to wallet · total {Progress.Wallet}", $"+{credits} ECTS в кошелёк · всего {Progress.Wallet}"), RunUi.Text);
 
             bool ready = Time.time - caughtAt > RestartDelay;
-            if (RunUi.ButtonAt(new Rect(40f, 540f, w - 80f, 70f), L.T("Run again", "Сбежать снова"), ready)) game.Restart(StartMode.Menu);
-            if (RunUi.ButtonAt(new Rect(40f, 625f, w - 80f, 60f), L.T("Shop", "Магазин"), ready))
-            {
-                game.Restart(StartMode.Shop);
-            }
-            if (RunUi.ButtonAt(new Rect(40f, 700f, w - 80f, 60f), "Lobby", ready)) Lobby();
+            if (RunUi.ButtonAt(new Rect(40f, 540f, w - 80f, 70f), L.T("Run again", "Сбежать снова"), ready)) game.Restart(StartMode.Run);
+            if (RunUi.ButtonAt(new Rect(40f, 625f, w / 2f - 50f, 60f), L.T("Shop", "Магазин"), ready)) game.Restart(StartMode.Shop);
+            if (RunUi.ButtonAt(new Rect(w / 2f + 10f, 625f, w / 2f - 50f, 60f), L.T("Main menu", "В меню"), ready)) ToMenu();
+            if (RunUi.ButtonAt(new Rect(40f, 700f, w - 80f, 60f), "Lobby", ready)) askLeave = true;
             GUI.Label(new Rect(0f, 770f, w, 30f), L.T("Enter or R — run again", "Enter или R — сбежать снова"), RunUi.Small);
         }
 
@@ -883,10 +954,11 @@ namespace GC26.Subwaysurfers
             GUI.DrawTexture(new Rect(0f, 0f, w, h), RunUi.Dark);
             GUI.Label(new Rect(0f, 260f, w, 70f), L.T("PAUSED", "ПАУЗА"), RunUi.Title);
             if (RunUi.ButtonAt(new Rect(40f, 380f, w - 80f, 80f), L.T("Resume", "Продолжить"))) Resume();
-            if (RunUi.ButtonAt(new Rect(40f, 480f, w - 80f, 70f), "Lobby")) Lobby();
-            string saved = tutorial != null ? "" : L.T("Lobby ends the run. Credits and the best distance are saved.", "Lobby завершает забег. Кредиты и рекорд сохранятся.");
-            GUI.Label(new Rect(40f, 560f, w - 80f, 60f), saved, RunUi.Small);
-            GUI.Label(new Rect(0f, 630f, w, 30f), L.T("Esc — resume", "Esc — продолжить"), RunUi.Small);
+            if (RunUi.ButtonAt(new Rect(40f, 480f, w - 80f, 70f), L.T("Main menu", "В меню"))) ToMenu();
+            if (RunUi.ButtonAt(new Rect(40f, 570f, w - 80f, 70f), "Lobby")) askLeave = true;
+            string saved = tutorial != null ? "" : L.T("Leaving ends the run. Credits and the best distance are saved.", "Выход завершает забег. Кредиты и рекорд сохранятся.");
+            GUI.Label(new Rect(40f, 650f, w - 80f, 60f), saved, RunUi.Small);
+            GUI.Label(new Rect(0f, 720f, w, 30f), L.T("Esc — resume", "Esc — продолжить"), RunUi.Small);
         }
 
         // Предложение второго шанса: кнопка с ценой и убывающая полоска времени
