@@ -1,0 +1,11 @@
+{
+  "name": "GC26._2048Classic",
+  "rootNamespace": "GC26._2048Classic",
+  "references": [
+    "GC26.Core",
+    "Unity.InputSystem",
+    "Unity.TextMeshPro",
+    "UnityEngine.UI"
+  ],
+  "autoReferenced": false
+}

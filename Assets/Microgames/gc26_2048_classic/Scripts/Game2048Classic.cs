@@ -1,0 +1,843 @@
+using System;
+using GC26.Core;
+using TMPro;
+using UnityEngine;
+
+namespace GC26._2048Classic
+{
+    /// <summary>
+    /// Entry point (IMicrogame) and game loop (TDD 5): input → model → view, plus overlays and saves.
+    /// The only class that talks to both the model and the view.
+    /// </summary>
+    public class Game2048Classic : MonoBehaviour, IMicrogame
+    {
+        public const string Id = "gc26_2048_classic";
+        public const int BoardSize = Board2048.DefaultSize;
+
+        /// <summary>
+        /// Layout version of the entry scene. ColoursBuilder2048 stamps it into the scene; bump it whenever the
+        /// builder adds or rewires objects, and the editor rebuilds an older scene by itself.
+        /// </summary>
+        public const int SceneVersion = 29;
+
+        /// <summary>Shown in the start menu: major.minor.build, the build being <see cref="SceneVersion"/>.</summary>
+        public static readonly string Version = "1.0." + SceneVersion;
+
+        /// <summary>T59: phones default to 30 FPS; the game asks for 60 while it runs and restores the old value.</summary>
+        public const int TargetFrameRate = 60;
+
+        /// <summary>Tests only: set before the scene loads so the player's real save is never touched.</summary>
+        public static SaveStore2048 TestSaveStore;
+
+        /// <summary>Tests only: start playing at once, without the splash screen and the start menu.</summary>
+        public static bool TestSkipSplash;
+
+        [SerializeField] Theme2048 theme;
+        [Tooltip("The Themes screen, button by button; the first one is the default")]
+        [SerializeField] Theme2048[] themes;
+        [SerializeField] BoardView2048 boardView;
+        [SerializeField] Hud2048 hud;
+        [SerializeField] FactPanel2048 factPanel;
+        [SerializeField] Overlays2048 overlays;
+        [SerializeField] Input2048 input;
+        [SerializeField] Sfx2048 sfx;
+        [SerializeField] Splash2048 splash;
+
+        [Header("Standalone only (disabled when the shell has its own camera)")]
+        [SerializeField] Camera ownCamera;
+        [SerializeField] Canvas canvas;
+
+        [SerializeField, HideInInspector] int sceneVersion; // written by ColoursBuilder2048
+
+        Action<int> _exit;
+        bool _started;
+        bool _exited;
+        GameState2048 _state;
+        TileSpawner2048 _spawner;
+        SaveStore2048 _save;
+        readonly MoveResult2048 _result = new MoveResult2048();
+        Direction2048? _buffered;
+        Action _onMoveShown;
+        int _previousFrameRate;
+        bool _frameRateSet;
+
+        public GameState2048 State => _state;
+
+        /// <summary>The game is on screen and accepts moves: no overlay, no dialog, not exited.</summary>
+        public bool CanPlay => _state != null && !_exited && !overlays.IsOpen && !hud.IsConfirmOpen;
+
+        // The key that skips the splash must not also play the first-launch tutorial (or skip it with Esc).
+        bool SplashBlocking => splash != null && splash.IsBlocking;
+
+        /// <summary>A saved game was loaded at this launch, so the start menu offers "Continue".</summary>
+        bool _canContinue;
+
+        /// <summary>Non-null while the hands-on tutorial runs; the real game waits untouched.</summary>
+        Tutorial2048 _tutorial;
+        public Tutorial2048 Tutorial => _tutorial;
+
+        public void Begin(Action<int> exit)
+        {
+            if (overlays == null || boardView == null || hud == null || input == null)
+            {
+                Debug.LogError($"[{Id}] the scene is out of date. Stop Play mode, then in the top menu click " +
+                               "GC26 → Colours (nastya) → Rebuild assets and scene, and press Play again.");
+                enabled = false;
+                return;
+            }
+
+            _started = true;
+            _exit = exit;
+            _onMoveShown = OnMoveShown; // one delegate for every move, no allocation per move
+            UseShellCamera();
+            SetFrameRate();
+
+            _spawner = new TileSpawner2048(new System.Random()) { Helpful = true }; // the classic 4x4 gets help
+            _save = TestSaveStore ?? SaveStore2048.ForGame();
+            boardView.Build(_save.Level, theme);
+            ApplyLanguage(); // also the sound
+
+            hud.PauseClicked += Pause;
+            hud.NewGameClicked += OnNewGameRequested;
+            hud.UndoClicked += Undo;
+            hud.ExitClicked += AskLeave;
+            hud.SoundClicked += ToggleSound;
+            overlays.KeepGoingClicked += KeepGoing;
+            overlays.TryAgainClicked += StartNewGame;
+            overlays.ResumeClicked += Resume;
+            overlays.NewGameClicked += OnOverlayNewGame;
+            overlays.ToMenuClicked += OnToMenuClicked;
+            overlays.SoundClicked += ToggleSound;
+            overlays.LanguageClicked += ToggleLanguage;
+            overlays.MenuNewGameClicked += MenuNewGame;
+            overlays.ContinueClicked += Continue;
+            overlays.TutorialClicked += StartTutorial;
+            overlays.GoalClosed += FinishTutorial;
+            overlays.ThemeClicked += ChooseTheme;
+            overlays.LevelClicked += ChooseLevel;
+            overlays.QuitClicked += AskQuit;
+            overlays.DebugAlmostWinClicked += DebugAlmostWin;
+            overlays.DebugAlmostOverClicked += DebugAlmostGameOver;
+            overlays.DebugResetClicked += AskResetProgress;
+            input.Moved += OnMoveInput;
+            input.PausePressed += Pause;
+            input.NewGamePressed += OnNewGameRequested;
+            input.UndoPressed += Undo;
+
+            LoadOrStartGame();
+        }
+
+        void Start()
+        {
+            // Scene opened on its own (no shell): run for testing.
+            if (!_started && !MicrogameRunner.IsRunning)
+                Begin(StandaloneExit);
+        }
+
+        /// <summary>
+        /// Without the shell, "To menu" acts like closing and launching the game again:
+        /// the saved game is loaded back, so resuming (T44) can be checked in the editor.
+        /// </summary>
+        void StandaloneExit(int score)
+        {
+            Debug.Log($"[{Id}] exit, score = {score} (standalone: launching again from the save)");
+            _exit = StandaloneExit;
+            _exited = false;
+            LoadOrStartGame();
+        }
+
+        void OnDisable() => RestoreFrameRate();
+
+        void OnDestroy()
+        {
+            RestoreFrameRate();
+            if (!_started) return;
+            // Any of these may already be gone (or never assigned in an old scene): never throw here.
+            if (hud != null)
+            {
+                hud.PauseClicked -= Pause;
+                hud.NewGameClicked -= OnNewGameRequested;
+                hud.UndoClicked -= Undo;
+                hud.ExitClicked -= AskLeave;
+                hud.SoundClicked -= ToggleSound;
+            }
+            if (overlays != null)
+            {
+                overlays.KeepGoingClicked -= KeepGoing;
+                overlays.TryAgainClicked -= StartNewGame;
+                overlays.ResumeClicked -= Resume;
+                overlays.NewGameClicked -= OnOverlayNewGame;
+                overlays.ToMenuClicked -= OnToMenuClicked;
+                overlays.SoundClicked -= ToggleSound;
+                overlays.LanguageClicked -= ToggleLanguage;
+                overlays.MenuNewGameClicked -= MenuNewGame;
+                overlays.ContinueClicked -= Continue;
+                overlays.TutorialClicked -= StartTutorial;
+                overlays.GoalClosed -= FinishTutorial;
+                overlays.ThemeClicked -= ChooseTheme;
+                overlays.LevelClicked -= ChooseLevel;
+                overlays.QuitClicked -= AskQuit;
+                overlays.DebugAlmostWinClicked -= DebugAlmostWin;
+                overlays.DebugAlmostOverClicked -= DebugAlmostGameOver;
+                overlays.DebugResetClicked -= AskResetProgress;
+            }
+            if (input != null)
+            {
+                input.Moved -= OnMoveInput;
+                input.PausePressed -= Pause;
+                input.NewGamePressed -= OnNewGameRequested;
+                input.UndoPressed -= Undo;
+            }
+        }
+
+        // ---------- start ----------
+
+        /// <summary>T44: continue the saved game, or start a new one when there is none (or it had ended).</summary>
+        void LoadOrStartGame()
+        {
+            _tutorial = null;
+            hud.ShowHint(false);
+            overlays.HideAll();
+            hud.CloseConfirm();
+            _buffered = null;
+
+            ApplyTheme(SavedTheme());
+            RefreshGems();
+            overlays.SetUnlockedLevels(_save.UnlockedLevels);
+            if (!_save.IsUnlocked(_save.Level)) _save.Level = Board2048.DefaultSize;
+            var saved = _save.LoadGame(0); // with the best score of its own level
+            if (saved != null && !_save.IsUnlocked(saved.Board.Size)) saved = null; // a level that is closed now
+            _canContinue = saved != null;
+            if (saved != null) Show(saved);
+            else StartNewGame();
+
+            if (TestSkipSplash) return;
+            // GDD 4.0: the very first launch goes from the splash straight into the tutorial and then into the
+            // first game; later launches open the start menu. Either waits under the splash, which fades out.
+            if (_save.TutorialDone) overlays.ShowMenu(_canContinue, "v" + Version);
+            else BeginTutorial(); // the very first launch: the first game starts with comments
+            UpdateInput();
+            if (splash != null) splash.Show();
+        }
+
+        /// <summary>"New Game" in the start menu: asks first when it would replace a saved game.</summary>
+        public void MenuNewGame()
+        {
+            if (_canContinue && _state.Moves > 0) AskNewGame();
+            else StartNewGame();
+        }
+
+        // ---------- hands-on tutorial (GDD 4.0.1) ----------
+
+        /// <summary>
+        /// "Tutorial" in the start menu: a new game with comments (it replaces a saved game, so it asks first).
+        /// </summary>
+        public void StartTutorial()
+        {
+            if (overlays.Open != Overlays2048.Kind.Menu && overlays.Open != Overlays2048.Kind.Settings) return;
+            if (_canContinue && _state.Moves > 0)
+                hud.ShowConfirm("Start the tutorial?", "It starts a new game. The current game will be lost.", "Start",
+                    StartTutorialGame);
+            else
+                StartTutorialGame();
+        }
+
+        void StartTutorialGame()
+        {
+            _save.Level = Board2048.DefaultSize; // the tutorial always teaches the classic 4×4
+            StartNewGame();
+            BeginTutorial();
+        }
+
+        /// <summary>The game on the board goes on as usual; only the comments under the board are added.</summary>
+        void BeginTutorial()
+        {
+            overlays.HideAll();
+            _tutorial = new Tutorial2048();
+            hud.ShowHint(true, _tutorial.Text);
+            UpdateInput();
+        }
+
+        /// <summary>After each valid move: the next comment, and at the end the "Make 2048!" window.</summary>
+        void AdvanceTutorial()
+        {
+            if (_tutorial == null || !_tutorial.OnValidMove(_result)) return;
+            if (!_tutorial.ReachedGoal)
+            {
+                hud.ShowHint(true, _tutorial.Text);
+                return;
+            }
+            _buffered = null;
+            hud.ShowHint(false);
+            overlays.ShowGoal();
+            UpdateInput();
+        }
+
+        /// <summary>"Let's Go" on the "Make 2048!" window: the tutorial is over, the player is on their own.</summary>
+        public void FinishTutorial()
+        {
+            if (_tutorial == null) return;
+            _tutorial = null;
+            hud.ShowHint(false);
+            _save.TutorialDone = true;
+            if (overlays.Open == Overlays2048.Kind.Goal) overlays.HideAll();
+            UpdateInput();
+        }
+
+        /// <summary>"Continue" in the start menu: the saved game is already on the board.</summary>
+        public void Continue()
+        {
+            if (overlays.Open != Overlays2048.Kind.Menu || !_canContinue) return;
+            overlays.HideAll();
+            UpdateInput();
+        }
+
+        /// <summary>A new game on the board size of the chosen level (<see cref="SaveStore2048.Level"/>).</summary>
+        public void StartNewGame()
+        {
+            int size = _save.Level;
+            int best = _save.LoadBest(size);
+            if (_state != null && _state.Board.Size == size) best = Math.Max(best, _state.Best);
+            Show(GameState2048.NewGame(_spawner, best, size));
+            _save.SaveGame(_state);
+        }
+
+        void Show(GameState2048 state)
+        {
+            overlays.HideAll();
+            hud.CloseConfirm();
+            _buffered = null;
+            _state = state;
+            // The board on screen is the current level (a resumed 6×6 game makes 6×6 the level).
+            int size = _state.Board.Size;
+            _save.Level = size;
+            overlays.SetSelectedLevel(Array.IndexOf(Levels2048.Sizes, size));
+            boardView.Render(_state.Board); // drops a running animation first, so Build cannot finish it
+            boardView.Build(size, theme);
+            if (factPanel != null) factPanel.ResetTo(_state.Board.MaxValue());
+            hud.SetScore(_state.Score, _state.Best);
+            hud.SetUndoAvailable(_state.CanUndo);
+            UpdateInput();
+        }
+
+        // ---------- moves ----------
+
+        /// <summary>
+        /// Input buffer (TDD 5.1, T32): during an animation one direction waits in <see cref="_buffered"/>.
+        /// A second direction finishes the animation instantly, which plays the waiting one, and takes its place.
+        /// So fast input never drops a move and the queue never holds more than one.
+        /// </summary>
+        public void OnMoveInput(Direction2048 dir)
+        {
+            if (!CanPlay || SplashBlocking) return;
+            if (boardView.IsAnimating && _buffered.HasValue)
+                boardView.FinishNow(); // plays the buffered move
+            if (!CanPlay) return;      // that move may have opened the win or game over overlay
+            if (boardView.IsAnimating) _buffered = dir;
+            else Move(dir);
+        }
+
+        /// <summary>
+        /// Plays one move right now (TDD 5.2): a running animation is finished first.
+        /// Returns false for an invalid move (the board bumps). Public for tests.
+        /// </summary>
+        public bool Move(Direction2048 dir)
+        {
+            if (!CanPlay) return false;
+            boardView.FinishNow();
+            if (!CanPlay) return false;
+            bool hadNewBest = _state.NewBest;
+            if (!_state.TryMove(dir, _spawner, _result, out var spawned))
+            {
+                if (!_state.IsOver)
+                {
+                    boardView.Bump(dir);
+                    if (sfx != null) sfx.Invalid();
+                }
+                return false;
+            }
+
+            hud.SetScore(_state.Score, _state.Best);
+            hud.SetUndoAvailable(_state.CanUndo && !_state.IsOver);
+            if (!hadNewBest && _state.NewBest) AddGems(Gems2048.NewBestReward); // once per game, play goes on
+            _save.SaveGame(_state); // a finished game removes the save instead
+            PlayMoveSound();
+            boardView.Play(_result, spawned, _state.Board, _onMoveShown);
+            return true;
+        }
+
+        /// <summary>Completes the current animation and drops the buffered move (pause, exit, tests).</summary>
+        public void FinishAnimation()
+        {
+            _buffered = null;
+            boardView.FinishNow();
+        }
+
+        /// <summary>TDD 5.2 step 7: runs after the move animation, then plays the buffered move, if any.</summary>
+        void OnMoveShown()
+        {
+            if (factPanel != null) factPanel.Raise(_state.Board.MaxValue()); // a bigger tile brings its fact
+            AdvanceTutorial();
+            if (overlays.Open == Overlays2048.Kind.Goal) return;
+            if (TryShowWin()) return;
+            if (_state.IsOver)
+            {
+                ShowGameOver();
+                return;
+            }
+
+            if (!_buffered.HasValue) return;
+            var next = _buffered.Value;
+            _buffered = null;
+            Move(next);
+        }
+
+        /// <summary>
+        /// The level is passed: T40 win overlay, once per game (game over, if it is also true, waits until
+        /// "Keep going"), and the next level opens on the Levels screen.
+        /// </summary>
+        bool TryShowWin()
+        {
+            if (!_state.ShouldShowWin(_result)) return false;
+            _state.WonShown = true;
+            _buffered = null;
+            _save.SaveGame(_state);
+            _save.UnlockAfter(_state.Board.Size);
+            overlays.SetUnlockedLevels(_save.UnlockedLevels);
+            if (sfx != null) sfx.Win();
+            overlays.ShowWin(_state.Goal,
+                _state.Board.Size == Levels2048.Sizes[0] ? Facts2048.Hamilton : Lang2048.T("Keep going for a bigger tile?"));
+            AddGems(Gems2048.WinReward(_state.Board.Size));
+            UpdateInput();
+            return true;
+        }
+
+        void ShowGameOver()
+        {
+            _buffered = null;
+            _save.Flush();
+            if (sfx != null) sfx.Lose();
+            overlays.ShowGameOver(_state.Score, _state.Best);
+            UpdateInput();
+        }
+
+        /// <summary>
+        /// T54: U or the Undo button. One step only; a new game or a resumed game has nothing to undo.
+        /// The first undo of a game is free; later ones cost <see cref="Gems2048.UndoPrice"/> and ask first.
+        /// </summary>
+        public void Undo()
+        {
+            if (!CanPlay || !_state.CanUndo) return;
+            if (_state.Undos == 0) { DoUndo(); return; }
+            int gems = _save.Gems;
+            if (gems < Gems2048.UndoPrice)
+                hud.ShowConfirm("Not enough gems",
+                    string.Format(Lang2048.T("An undo costs {0}. You have {1}."), Lang2048.Gems(Gems2048.UndoPrice), Lang2048.Gems(gems)), "OK", null);
+            else
+                hud.ShowConfirm(string.Format(Lang2048.T("Undo for {0}?"), Lang2048.Gems(Gems2048.UndoPrice)),
+                    string.Format(Lang2048.T("You have {0}."), Lang2048.Gems(gems)), "Undo", PaidUndo);
+        }
+
+        void PaidUndo()
+        {
+            if (_save.Gems < Gems2048.UndoPrice) return;
+            if (DoUndo()) _save.Gems -= Gems2048.UndoPrice;
+        }
+
+        bool DoUndo()
+        {
+            if (!CanPlay) return false;
+            FinishAnimation();
+            if (!CanPlay || !_state.TryUndo()) return false;
+            _state.Undos++;
+            boardView.Render(_state.Board);
+            hud.SetScore(_state.Score, _state.Best);
+            hud.SetUndoAvailable(false);
+            _save.SaveGame(_state);
+            return true;
+        }
+
+        // ---------- gems ----------
+
+        /// <summary>Adds gems and floats "+N gems" up the screen (win, or the moment the best score is beaten).</summary>
+        void AddGems(int amount)
+        {
+            if (amount <= 0) return;
+            _save.Gems += amount;
+            overlays.ShowGemsGained(amount);
+            RefreshGems();
+        }
+
+        /// <summary>The counter in the start menu and the prices on the Themes screen.</summary>
+        void RefreshGems()
+        {
+            overlays.SetGems(_save.Gems);
+            if (themes == null) return;
+            for (int i = 0; i < themes.Length; i++)
+            {
+                if (themes[i] == null) continue;
+                string name = themes[i].displayName;
+                int price = Gems2048.ThemePrice(name);
+                overlays.SetThemePrice(i, name, IsOwned(name) ? 0 : price);
+            }
+        }
+
+        bool IsOwned(string themeName) => Gems2048.ThemePrice(themeName) == 0 || _save.OwnsTheme(themeName);
+
+        // ---------- overlays and dialogs ----------
+
+        void OnNewGameRequested()
+        {
+            if (_state == null || _exited || overlays.IsOpen) return;
+            // Ask only when there is progress to lose (GDD 3).
+            if (_state.Moves > 0 && !_state.IsOver)
+                AskNewGame();
+            else
+                StartNewGame();
+        }
+
+        void OnOverlayNewGame()
+        {
+            var from = overlays.Open;
+            overlays.HideAll();
+            UpdateInput();
+            if (from == Overlays2048.Kind.Win) StartNewGame(); // the overlay itself was the choice
+            else OnNewGameRequested();                           // from pause: confirm if progress would be lost
+        }
+
+        /// <summary>T40: "Keep going" closes the win overlay; the game continues with no limit.</summary>
+        public void KeepGoing()
+        {
+            if (overlays.Open != Overlays2048.Kind.Win) return;
+            overlays.HideAll();
+            if (_state.IsOver) ShowGameOver();
+            else UpdateInput();
+        }
+
+        /// <summary>
+        /// T42: Esc, the phone's Back button or the Pause button. Closes a dialog first, steps back from the settings
+        /// and the debug menu, asks to quit in the start menu, and otherwise toggles the pause menu.
+        /// </summary>
+        public void Pause()
+        {
+            if (_state == null || _exited || SplashBlocking) return;
+            if (hud.IsConfirmOpen) { hud.CloseConfirm(); return; }
+            if (overlays.Open == Overlays2048.Kind.Pause) { Resume(); return; }
+            // Esc, and the phone's Back button (it arrives as Esc), step back through the screens.
+            switch (overlays.Open)
+            {
+                case Overlays2048.Kind.Settings: overlays.BackToMenu(); return;
+                case Overlays2048.Kind.Debug: overlays.ShowSettings(); return;
+                case Overlays2048.Kind.Themes: overlays.ShowSettings(); return;
+                case Overlays2048.Kind.Levels: overlays.BackToMenu(); return;
+                case Overlays2048.Kind.Menu: AskQuit(); return;
+            }
+            if (overlays.IsOpen) return; // win / game over have their own buttons
+
+            FinishAnimation();
+            if (overlays.IsOpen) return; // the finished move opened the win or game over overlay
+            overlays.ShowPause();
+            _save.SaveGame(_state);
+            _save.Flush();
+            UpdateInput();
+        }
+
+        public void Resume()
+        {
+            if (overlays.Open != Overlays2048.Kind.Pause) return;
+            overlays.HideAll();
+            UpdateInput();
+        }
+
+        /// <summary>Moves, N and U are ignored while an overlay is open; Esc keeps working. Time.timeScale is never touched.</summary>
+        void UpdateInput()
+        {
+            input.GameplayEnabled = !_exited && !overlays.IsOpen;
+        }
+
+        // ---------- sound (T52, T53) ----------
+
+        void PlayMoveSound()
+        {
+            if (sfx == null) return;
+            int biggest = 0;
+            foreach (var merge in _result.Merges)
+                if (merge.NewTile.Value > biggest) biggest = merge.NewTile.Value;
+            if (biggest > 0) sfx.Merge(biggest);
+            else sfx.Slide();
+        }
+
+        /// <summary>T53: the headphones in the bottom-right corner of the board, or the settings; saved at once.</summary>
+        public void ToggleSound()
+        {
+            _save.SoundOn = !_save.SoundOn;
+            ApplySound();
+        }
+
+        void ApplySound()
+        {
+            bool on = _save.SoundOn;
+            if (sfx != null) sfx.Muted = !on;
+            overlays.SetSound(on);
+            hud.SetSound(on);
+        }
+
+        /// <summary>"Language" in the settings: English ↔ Russian, saved and applied at once.</summary>
+        public void ToggleLanguage()
+        {
+            _save.Russian = !_save.Russian;
+            ApplyLanguage();
+        }
+
+        /// <summary>
+        /// Every label of the game in the saved language (RULES.md rule 10): the scene is built in English, so each
+        /// known text is swapped for its version (<see cref="Lang2048"/>); texts the code fills in are refilled.
+        /// </summary>
+        void ApplyLanguage()
+        {
+            Lang2048.Russian = _save.Russian;
+            foreach (var label in GetComponentsInChildren<TMP_Text>(true))
+            {
+                string en = Lang2048.English(label.text);
+                if (en != null) label.SetText(Lang2048.T(en));
+            }
+            overlays.SetLanguage();
+            ApplySound();
+            RefreshGems();
+            if (factPanel != null) factPanel.Refresh();
+        }
+
+        // ---------- "Are you sure?" (exam: leaving the game asks first) ----------
+
+        void AskNewGame() =>
+            hud.ShowConfirm("Start a new game?", "The current game will be lost.", "New Game", StartNewGame);
+
+        /// <summary>The "Lobby" door in the start menu.</summary>
+        public void AskQuit() =>
+            hud.ShowConfirm("Quit the game?", "Are you sure? Your game is saved.", "Lobby", Quit);
+
+        /// <summary>"Lobby" in the pause menu asks first; on game over there is nothing to lose.</summary>
+        public void OnToMenuClicked()
+        {
+            if (overlays.Open == Overlays2048.Kind.Pause) ConfirmLeave();
+            else ExitToMenu();
+        }
+
+        /// <summary>The door icon in the bottom-left corner of the game screen: back to the menu, asking first.</summary>
+        public void AskLeave()
+        {
+            if (_state == null || _exited || SplashBlocking || overlays.IsOpen || hud.IsConfirmOpen) return;
+            ConfirmLeave();
+        }
+
+        void ConfirmLeave() =>
+            hud.ShowConfirm("Leave the game?", "Are you sure? Your game is saved.", "Lobby", ExitToMenu);
+
+        /// <summary>Inside the shell: back to the GC26 menu. Standalone build: closes the app.</summary>
+        void Quit()
+        {
+            if (MicrogameRunner.IsRunning) { ExitToMenu(); return; }
+            SaveNow();
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.isPlaying = false;
+#else
+            Application.Quit();
+#endif
+        }
+
+        // ---------- themes (GDD 5.4) ----------
+
+        public Theme2048 Theme => theme;
+
+        /// <summary>
+        /// A button in the Themes screen: the whole game takes that theme at once, it is remembered, and the
+        /// player goes back to the start menu to see it.
+        /// </summary>
+        public void ChooseTheme(int index)
+        {
+            if (themes == null || index < 0 || index >= themes.Length || themes[index] == null) return;
+            string name = themes[index].displayName;
+            if (!IsOwned(name))
+            {
+                int price = Gems2048.ThemePrice(name), gems = _save.Gems;
+                if (gems < price)
+                    hud.ShowConfirm("Not enough gems",
+                        string.Format(Lang2048.T("{0} costs {1}. You have {2}."), name, Lang2048.Gems(price), Lang2048.Gems(gems)), "OK", null);
+                else
+                    hud.ShowConfirm(string.Format(Lang2048.T("Buy {0}?"), name),
+                        string.Format(Lang2048.T("It costs {0}. You have {1}."), Lang2048.Gems(price), Lang2048.Gems(gems)), "Buy",
+                        () => BuyTheme(index));
+                return;
+            }
+            _save.ThemeName = name;
+            ApplyTheme(themes[index]);
+            overlays.BackToMenu();
+        }
+
+        void BuyTheme(int index)
+        {
+            string name = themes[index].displayName;
+            int price = Gems2048.ThemePrice(name);
+            if (_save.Gems < price) return;
+            _save.Gems -= price;
+            _save.SetOwnsTheme(name);
+            RefreshGems();
+            ChooseTheme(index);
+        }
+
+        Theme2048 SavedTheme()
+        {
+            if (themes == null || themes.Length == 0) return theme;
+            string name = _save.ThemeName;
+            foreach (var t in themes)
+                if (t != null && t.displayName == name && IsOwned(name)) return t;
+            return themes[0];
+        }
+
+        /// <summary>
+        /// Colours, glow and sounds of <paramref name="value"/>, everywhere: every tagged UI element, the camera,
+        /// the board and its tiles, the title gradient, the sound effects and the frame on the chosen button.
+        /// </summary>
+        void ApplyTheme(Theme2048 value)
+        {
+            if (value == null) return;
+            theme = value;
+            if (ownCamera != null) ownCamera.backgroundColor = value.background;
+            foreach (var tag in GetComponentsInChildren<ThemeColorTag2048>(true)) tag.Recolor(value);
+            foreach (var gradient in GetComponentsInChildren<TextGradient2048>(true)) gradient.SetTheme(value);
+            boardView.Retheme(value);
+            if (factPanel != null) factPanel.SetTheme(value);
+            if (sfx != null) sfx.Use(value);
+            overlays.SetSelectedTheme(themes == null ? -1 : Array.IndexOf(themes, value));
+        }
+
+        // ---------- levels: 4×4, 6×6, 8×8 ----------
+
+        /// <summary>
+        /// A button in the Levels screen: a new game on that board starts at once. It replaces the game in
+        /// progress, so it asks first when there is progress to lose.
+        /// </summary>
+        public void ChooseLevel(int index)
+        {
+            if (overlays.Open != Overlays2048.Kind.Levels || index < 0 || index >= Levels2048.Sizes.Length) return;
+            if (!_save.IsUnlocked(Levels2048.Sizes[index])) return;
+            int size = Levels2048.Sizes[index];
+            if (_state != null && _state.Moves > 0 && !_state.IsOver)
+                hud.ShowConfirm("Start a new game?", "The current game will be lost.", "New Game", () => PlayLevel(size));
+            else
+                PlayLevel(size);
+        }
+
+        void PlayLevel(int size)
+        {
+            _save.Level = size;
+            StartNewGame();
+        }
+
+        // ---------- frame rate (rule 6: restore what we change) ----------
+
+        void SetFrameRate()
+        {
+            if (_frameRateSet) return;
+            _previousFrameRate = Application.targetFrameRate;
+            Application.targetFrameRate = TargetFrameRate;
+            _frameRateSet = true;
+        }
+
+        void RestoreFrameRate()
+        {
+            if (!_frameRateSet) return;
+            Application.targetFrameRate = _previousFrameRate;
+            _frameRateSet = false;
+        }
+
+        // ---------- debug menu (T55; Settings > Debug Menu, or right-click the component in Play mode) ----------
+
+        [ContextMenu("Debug: board one move from 2048 (press Left)")]
+        public void DebugAlmostWin() => DebugSetBoard(new[]
+        {
+            1024, 1024, 0, 0,
+            512, 256, 128, 64,
+            0, 0, 0, 0,
+            2, 0, 0, 0,
+        }, wonShown: false);
+
+        [ContextMenu("Debug: open every level")]
+        public void DebugUnlockLevels()
+        {
+            _save.UnlockedLevels = Levels2048.Sizes.Length;
+            overlays.SetUnlockedLevels(_save.UnlockedLevels);
+        }
+
+        [ContextMenu("Debug: board one move from game over (press Left)")]
+        public void DebugAlmostGameOver() => DebugSetBoard(new[]
+        {
+            0, 8, 16, 8,
+            32, 64, 32, 64,
+            128, 256, 128, 256,
+            512, 1024, 512, 1024,
+        }, wonShown: _state != null && _state.WonShown);
+
+        void DebugSetBoard(int[] values, bool wonShown)
+        {
+            if (!Application.isPlaying || _state == null) { Debug.LogWarning($"[{Id}] debug boards work in Play mode"); return; }
+            FinishAnimation();
+            Show(new GameState2048(Board2048.FromValues(BoardSize, values), _state.Score, _state.Best, _state.Moves, wonShown));
+            _save.SaveGame(_state);
+        }
+
+        /// <summary>Debug: deletes the saved game, best score and settings, then launches again (first launch).</summary>
+        void AskResetProgress() =>
+            hud.ShowConfirm("Reset all progress?", "The saved game, best score and settings will be deleted.", "Reset",
+                ResetProgress);
+
+        public void ResetProgress()
+        {
+            _save.DeleteAll();
+            _state = null; // the best score must not come back from the old game
+            ApplyLanguage();
+            LoadOrStartGame();
+        }
+
+        // ---------- shell ----------
+
+        /// <summary>Inside the shell, render the canvas with the shell's camera and switch ours off (TDD 9).</summary>
+        void UseShellCamera()
+        {
+            if (!MicrogameRunner.IsRunning || ownCamera == null) return;
+            var shell = Camera.main;
+            if (shell == null || shell == ownCamera) return;
+            ownCamera.gameObject.SetActive(false);
+            if (canvas != null) canvas.worldCamera = shell;
+        }
+
+        /// <summary>T46: "Lobby" in the pause menu or on game over. Saves, then calls exit(score) exactly once.</summary>
+        public void ExitToMenu()
+        {
+            if (_state == null || _exited) return;
+            FinishAnimation();
+            _exited = true;
+            UpdateInput();
+            _save.SaveGame(_state);
+            _save.Flush();
+            var exit = _exit;
+            _exit = null;
+            exit?.Invoke(_state.Score);
+        }
+
+        /// <summary>Phones may kill a game in the background without warning, so save when it goes there.</summary>
+        void OnApplicationPause(bool paused)
+        {
+            if (paused) SaveNow();
+        }
+
+        void OnApplicationQuit() => SaveNow();
+
+        void SaveNow()
+        {
+            if (!_started || _exited || _save == null) return;
+            _save.SaveGame(_state);
+            _save.Flush();
+        }
+    }
+}
