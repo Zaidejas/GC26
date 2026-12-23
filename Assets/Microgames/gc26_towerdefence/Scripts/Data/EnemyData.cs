@@ -24,6 +24,8 @@ namespace GC26.Towerdefence
         [Range(0f, 0.9f)] public float armor;
         [Tooltip("Absorbs this much damage before HP is hit (boss).")]
         [Min(0f)] public float shield;
+        [Tooltip("The emblem next to the bar while the shield holds (EnemyHealthBar): 6 frames from white to black, then it breaks apart.")]
+        public Texture2D shieldEmblem;
         [Tooltip("HP per second given to other enemies within the healing radius (Shaman).")]
         [Min(0f)] public float healPerSecond;
         [Tooltip("Tiles. Other enemies this close are healed (prototype CONFIG.shamanRadius).")]

@@ -19,6 +19,7 @@ MonoBehaviour:
   speed: 0.5
   armor: 0
   shield: 300
+  shieldEmblem: {fileID: 2800000, guid: f91d610888e64a199c227940393f8611, type: 3}
   healPerSecond: 0
   flying: 0
   smashEvery: 12

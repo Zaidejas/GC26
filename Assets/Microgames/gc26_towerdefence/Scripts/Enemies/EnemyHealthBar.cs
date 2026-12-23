@@ -7,7 +7,8 @@ namespace GC26.Towerdefence
     /// The pixel HP bar above an enemy, in the colors of Art/Own/Source~/Bar_Health.piskel (16x8, 1 pixel border):
     /// red, the lost part dark. A hit shows the lost part white for a moment; while a Shaman heals it the border is
     /// pink and the growing end is light red. When the enemy dies the bar darkens, goes black and breaks apart.
-    /// Enemies with a shield (Warlord) also get a blue shield bar above it.
+    /// While an enemy has a shield (Warlord) the bar is black and shows the shield, with an emblem on its left that gets
+    /// darker as the shield goes down. With the shield gone the emblem breaks apart and the bar becomes the HP bar.
     /// Drawn pixel by pixel into a small texture of its own: as long as the old bar, a third of the drawing's height
     /// (its pixels are three times smaller than the field's). Hidden until the enemy is first hurt, and again once
     /// it is whole.
@@ -24,15 +25,19 @@ namespace GC26.Towerdefence
         static readonly Color32 DarkBorder = new(40, 1, 1, 255);
         static readonly Color32 Black = new(16, 12, 12, 255);
         static readonly Color32 None = new(0, 0, 0, 0);
-        static readonly Color Back = new(0.13f, 0.13f, 0.13f, 0.9f);
-        static readonly Color ShieldColor = new(0.26f, 0.65f, 0.96f);
+        static readonly Color32 ShieldBorder = new(55, 55, 55, 255);
+        static readonly Color32 ShieldFill = new(16, 16, 16, 255);
+        static readonly Color32 ShieldLost = new(110, 110, 110, 255);
 
         const int PixelsPerTile = 32, Tall = 8;
         const int Shrink = 3; // 3 pixels of the bar in 1 pixel of the field
         const float Ppu = PixelsPerTile * Shrink;
         const float HitHold = 0.12f;   // seconds the lost part stays all white
         const float HitFade = 1.6f;    // then the white part shrinks by this share of the bar per second
-        const float ShieldHeight = 0.08f, Gap = 0.04f;
+        // Shield_Emblem: 6 drawn frames, then the breaking ones. The drawing is 22 wide, its middle is at (16, 17).
+        const int EmblemWide = 32, EmblemTall = 48, EmblemShades = 6, EmblemGap = 3;
+        const float EmblemPpu = 48f; // twice as big as the bar's pixels: its thin lines would run together
+        const float EmblemFps = 8f;
         const int Order = 40;
 
         static readonly Dictionary<int, Sprite[]> DeathFrames = new();
@@ -45,10 +50,10 @@ namespace GC26.Towerdefence
         float _white;          // the bar was this full before the last hits (the white part ends here)
         float _whiteHoldUntil;
         int _drawn = -1;       // what is on the texture now, to draw only when something changed
-        SpriteRenderer _shieldFill;
-        SpriteRenderer[] _parts;
-        bool _shown = true;
-        float _shieldWidth;
+        SpriteRenderer _renderer;
+        SpriteRenderer _emblem; // null without a shield
+        Sprite[] _emblemFrames;
+        bool _shielded;         // the bar shows the shield, not the HP
 
         public static EnemyHealthBar Attach(EnemyUnit unit, PlaceholderArt art)
         {
@@ -79,83 +84,86 @@ namespace GC26.Towerdefence
             sr.sprite = Sprite.Create(bar._texture, new Rect(0, 0, bar._wide, Tall), new Vector2(0.5f, 0.5f), Ppu);
             sr.sortingOrder = Order;
 
-            if (unit.Data.shield > 0f)
+            if (unit.Data.shield > 0f && unit.Data.shieldEmblem != null)
             {
-                bar._shieldWidth = width; // as wide as the HP bar
-                float y = 0.5f * Tall / Ppu + Gap + ShieldHeight / 2f;
-                bar.NewBar(art, root.transform, y, Back, Order);
-                bar._shieldFill = bar.NewBar(art, root.transform, y, ShieldColor, Order + 1);
+                bar._emblemFrames = art.Frames(unit.Data.shieldEmblem, EmblemWide, EmblemTall,
+                    new Vector2(0.5f, 1f - 17f / EmblemTall), EmblemPpu);
+                bar._emblem = art.NewShape("Shield", bar._emblemFrames[0], root.transform, Vector3.zero, 1f, Color.white, Order + 1);
+                bar._emblem.transform.localPosition = new Vector3(-(bar._wide / 2f + EmblemGap) / Ppu - 11f / EmblemPpu, 0f, 0f);
             }
-            bar._parts = root.GetComponentsInChildren<SpriteRenderer>();
+            bar._renderer = sr;
             bar.Restart();
             return bar;
         }
 
-        /// <summary>A new life from the pool: full and red.</summary>
+        /// <summary>A new life from the pool: full, with its shield.</summary>
         public void Restart()
         {
+            _shielded = _emblem != null && _unit.Shield > 0f;
             _white = 1f;
             _whiteHoldUntil = 0f;
             _drawn = -1;
             LateUpdate();
         }
 
-        SpriteRenderer NewBar(PlaceholderArt art, Transform parent, float y, Color color, int order)
-        {
-            var sr = art.NewShape("Bar", art.Rect, parent, parent.position, 1f, color, order);
-            sr.transform.localPosition = new Vector3(0f, y, 0f);
-            sr.transform.localScale = new Vector3(_shieldWidth, ShieldHeight, 1f);
-            return sr;
-        }
-
         void LateUpdate()
         {
             if (_unit == null || !_unit.IsAlive) return;
 
-            float hp = _unit.MaxHp > 0f ? Mathf.Clamp01(_unit.Hp / _unit.MaxHp) : 0f;
-            if (hp > _white) _white = hp; // healed
-            else if (hp < _white - 0.0001f && Time.time >= _whiteHoldUntil && _white > hp)
+            CheckShield();
+            float k = Share;
+            if (k > _white) _white = k; // healed
+            else if (k < _white - 0.0001f && Time.time >= _whiteHoldUntil)
             {
-                // The white part shrinks after its moment; a new hit starts the moment again (see Hit).
-                _white = Mathf.Max(hp, _white - HitFade * Time.deltaTime);
+                // The white part shrinks after its moment; a new hit starts the moment again (see Hurt).
+                _white = Mathf.Max(k, _white - HitFade * Time.deltaTime);
             }
-            Draw(hp, _white, _unit.IsBeingHealed);
-            bool hurt = hp < 1f || _white > hp || (_unit.Data.shield > 0f && _unit.Shield < _unit.Data.shield);
-            if (hurt != _shown)
-            {
-                _shown = hurt;
-                foreach (var part in _parts) part.enabled = hurt;
-            }
+            Draw(k, _white, _unit.IsBeingHealed);
+            // Without its shield it stays visible: the bar is a new one, even when still full.
+            bool show = k < 1f || _white > k || (_emblem != null && !_shielded);
+            _renderer.enabled = show;
+            if (_emblem == null) return;
+            _emblem.enabled = show && _shielded;
+            if (_shielded)
+                _emblem.sprite = _emblemFrames[Mathf.Clamp((int)((1f - k) * EmblemShades), 0, EmblemShades - 1)];
+        }
 
-            if (_shieldFill != null)
-            {
-                float k = _unit.Data.shield > 0f ? Mathf.Clamp01(_unit.Shield / _unit.Data.shield) : 0f;
-                var t = _shieldFill.transform;
-                t.localScale = new Vector3(_shieldWidth * k, ShieldHeight, 1f);
-                t.localPosition = new Vector3(-_shieldWidth / 2f + _shieldWidth * k / 2f, t.localPosition.y, 0f);
-            }
+        /// <summary>How full the bar is: the shield while there is one, then the HP.</summary>
+        float Share => _shielded
+            ? Mathf.Clamp01(_unit.Shield / _unit.Data.shield)
+            : _unit.MaxHp > 0f ? Mathf.Clamp01(_unit.Hp / _unit.MaxHp) : 0f;
+
+        /// <summary>The shield is gone: the emblem breaks apart where it was and the bar shows the HP from now on.</summary>
+        void CheckShield()
+        {
+            if (!_shielded || _unit.Shield > 0f) return;
+            _shielded = false;
+            _white = 1f;
+            _emblem.enabled = false;
+            _art.PlayOnce(_emblemFrames, EmblemShades, _emblemFrames.Length - EmblemShades, EmblemFps,
+                _emblem.transform.position, 1f, false, Order + 1, _unit.transform.parent);
         }
 
         /// <summary>It took damage: the lost part shows white for a moment (EnemyUnit.TakeDamage).</summary>
         public void Hurt()
         {
-            if (Time.time >= _whiteHoldUntil && _white - Shown(_unit) > 0.25f)
-                _white = Mathf.Min(_white, Shown(_unit) + 0.25f); // an old long tail does not flash again
+            CheckShield();
+            if (Time.time >= _whiteHoldUntil && _white - Share > 0.25f)
+                _white = Mathf.Min(_white, Share + 0.25f); // an old long tail does not flash again
             _whiteHoldUntil = Time.time + HitHold;
         }
 
-        static float Shown(EnemyUnit u) => u.MaxHp > 0f ? Mathf.Clamp01(u.Hp / u.MaxHp) : 0f;
-
         int Pixels(float k) => k <= 0f ? 0 : Mathf.Clamp(Mathf.CeilToInt(k * (_wide - 2) - 0.001f), 1, _wide - 2);
 
-        void Draw(float hp, float white, bool healing)
+        void Draw(float share, float white, bool healing)
         {
-            int red = Pixels(hp), lit = Mathf.Max(red, Pixels(white));
-            bool heal = healing && hp < 1f;
-            int key = red | lit << 10 | (heal ? 1 << 20 : 0);
+            int red = Pixels(share), lit = Mathf.Max(red, Pixels(white));
+            bool heal = healing && !_shielded && share < 1f;
+            int key = red | lit << 10 | (heal ? 1 << 20 : 0) | (_shielded ? 1 << 21 : 0);
             if (key == _drawn) return;
             _drawn = key;
-            var border = heal ? HealBorder : Border;
+            var border = _shielded ? ShieldBorder : heal ? HealBorder : Border;
+            Color32 fill = _shielded ? ShieldFill : Fill, lost = _shielded ? ShieldLost : Lost;
             for (int y = 0; y < Tall; y++)
             for (int x = 0; x < _wide; x++)
             {
@@ -164,7 +172,7 @@ namespace GC26.Towerdefence
                 else
                 {
                     int i = x - 1;
-                    c = i < red ? (heal && i == red - 1 ? HealEdge : Fill) : i < lit ? Hit : Lost;
+                    c = i < red ? (heal && i == red - 1 ? HealEdge : fill) : i < lit ? Hit : lost;
                 }
                 _pixels[y * _wide + x] = c;
             }
@@ -179,6 +187,7 @@ namespace GC26.Towerdefence
         public void PlayDeath()
         {
             if (_art == null) return;
+            CheckShield();
             var frames = Death(_wide);
             _art.PlayOnce(frames, 0, frames.Length, 12f, transform.position, 1f, false, Order, _unit.transform.parent);
         }
