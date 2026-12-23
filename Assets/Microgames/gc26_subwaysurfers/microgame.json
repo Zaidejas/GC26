@@ -1,0 +1,8 @@
+{
+  "id": "gc26_subwaysurfers",
+  "title": "Escape from EHU",
+  "description": "Skip class: run, jump and slide through Vilnius, and don't get caught",
+  "entry_scene": "gc26_subwaysurfers_Main",
+  "authors": [],
+  "display": "fullscreen"
+}

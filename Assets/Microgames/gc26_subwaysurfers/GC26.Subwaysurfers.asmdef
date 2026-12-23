@@ -1,0 +1,11 @@
+{
+  "name": "GC26.Subwaysurfers",
+  "rootNamespace": "GC26.Subwaysurfers",
+  "references": [
+    "GC26.Core",
+    "Unity.InputSystem",
+    "Unity.RenderPipelines.Core.Runtime",
+    "Unity.RenderPipelines.Universal.Runtime"
+  ],
+  "autoReferenced": false
+}
