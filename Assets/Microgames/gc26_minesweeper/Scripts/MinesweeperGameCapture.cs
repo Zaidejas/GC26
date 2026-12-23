@@ -92,7 +92,7 @@ namespace GC26.Minesweeper
             flagTapHintShown = true;
             BuildDemoFinger();
             yield return new WaitForSecondsRealtime(4f);         // recording starts during this wait
-            yield return DemoRound(6.2f, 4f);
+            yield return DemoRound(3.0f, 3f);
 
             if (bestBefore >= 0) PlayerPrefs.SetInt(bestKey, bestBefore); else PlayerPrefs.DeleteKey(bestKey);
             if (hintBefore == 1) PlayerPrefs.SetInt(ZoomHintKey, 1); else PlayerPrefs.DeleteKey(ZoomHintKey);
@@ -100,15 +100,16 @@ namespace GC26.Minesweeper
             QuitApp();
         }
 
-        // The demo round: the menu, Play, Beginner, taps and yellow flags for "playSeconds", the win, and
-        // the end panel for "endSeconds". Waits use game time (Wait), so the video mode can step it frame by frame.
+        // The demo: the menu, Play, Beginner, taps and yellow flags for "playSeconds", the win, then a new game
+        // that hits a red flag (the loss panel and its line), then Lobby and its "Are you sure?" dialog, shown
+        // for "endSeconds". About 13.5 seconds in all.
         IEnumerator DemoRound(float playSeconds, float endSeconds)
         {
-            yield return Wait(1.3f);                             // the menu in the video
+            yield return Wait(1.0f);                             // the menu
             yield return DemoTapAt(playButton, ShowLevels);                 // Play, then the level
-            yield return Wait(0.5f);
+            yield return Wait(0.4f);
             yield return DemoTapAt((RectTransform)levelLabels[0].transform.parent, () => StartGame(MinesweeperDifficulty.Beginner));
-            yield return Wait(0.5f);
+            yield return Wait(0.4f);
 
             yield return DemoTapCell(4, 4);                      // first tap: always safe, opens an area
             float end = Time.unscaledTime + playSeconds;
@@ -125,16 +126,48 @@ namespace GC26.Minesweeper
                 }
             }
             if (!IsOver) DebugWinNow();                          // finish the round in time for the video
+            yield return Wait(1.4f);                             // "You won!"
+
+            yield return DemoTapAt(EndPanelButton("NewGame"), NewRound);    // a new game, lost this time
+            yield return Wait(0.3f);
+            yield return DemoTapCell(4, 4);
+            yield return DemoTapSafe();
+            Vector2Int? mine = DemoRedFlagNextToOpened();
+            if (mine != null) yield return DemoTapCell(mine.Value.x, mine.Value.y);
+            yield return Wait(1.8f);                             // "You hit a red flag!" and its line
+
+            yield return DemoTapAt(EndPanelButton("Lobby"), RequestLobby);  // leaving asks first
             demoFinger.gameObject.SetActive(false);
             yield return Wait(endSeconds);
         }
 
+        RectTransform EndPanelButton(string name)
+        {
+            foreach (var b in endPanel.GetComponentsInChildren<UnityEngine.UI.Button>(true))
+                if (b.name == name) return (RectTransform)b.transform;
+            throw new InvalidOperationException($"end panel button {name} not found");
+        }
+
+        // A hidden red flag next to the opened area: the cell a careless player would tap.
+        Vector2Int? DemoRedFlagNextToOpened()
+        {
+            for (int y = 0; y < board.Height; y++)
+                for (int x = 0; x < board.Width; x++)
+                {
+                    MinesweeperCell c = board.GetCell(x, y);
+                    if (!c.IsMine || c.IsFlagged) continue;
+                    foreach (var n in board.Neighbours(x, y))
+                        if (board.GetCell(n.x, n.y).IsRevealed) return new Vector2Int(x, y);
+                }
+            return null;
+        }
+
         // ---- Gameplay video: Manosweeper.exe -minesweeperVideo <folder>
-        // The demo round rendered at Full HD portrait (1080×1920), 30 frames a second, exactly 10 seconds of
-        // real time: frame_00001.png … frame_00300.png. The game runs at its normal speed: each frame is copied
+        // The demo round rendered at Full HD portrait (1080×1920), 30 frames a second, exactly 14 seconds of
+        // real time: frame_00001.png … frame_00420.png. The game runs at its normal speed: each frame is copied
         // from the GPU without waiting (AsyncGPUReadback) and turned into a PNG on a background thread.
         // If the game ever draws slower than 30 a second, the last picture is repeated. ffmpeg makes the MP4.
-        const int VideoFps = 30, VideoFrames = 300;
+        const int VideoFps = 30, VideoFrames = 14 * VideoFps;
 
         static string VideoFolder()
         {
@@ -160,7 +193,7 @@ namespace GC26.Minesweeper
             yield return null; yield return null;
 
             videoWritten = videoRepeated = 0;
-            StartCoroutine(DemoRound(4.5f, 10f));               // the end panel stays until the 10 seconds are up
+            StartCoroutine(DemoRound(3.0f, 10f));               // the Lobby dialog stays until the video ends
             yield return VideoGrabFrames(folder);
             while (System.Threading.Volatile.Read(ref videoWritten) < VideoFrames) yield return null;
 
@@ -358,15 +391,8 @@ namespace GC26.Minesweeper
             yield return Wait(0.6f);
             yield return DemoTapCell(4, 4);
             for (int i = 0; i < 2; i++) yield return DemoTapSafe();
-            Vector2Int? mine = null;
-            for (int y = 0; y < board.Height && mine == null; y++)
-                for (int x = 0; x < board.Width && mine == null; x++)
-                {
-                    MinesweeperCell c = board.GetCell(x, y);
-                    if (!c.IsMine || c.IsFlagged) continue;
-                    foreach (var n in board.Neighbours(x, y))
-                        if (board.GetCell(n.x, n.y).IsRevealed) { mine = new Vector2Int(x, y); break; }
-                }
+            Vector2Int? mine = DemoRedFlagNextToOpened();
+
             if (mine != null) yield return DemoTapCell(mine.Value.x, mine.Value.y);
             demoFinger.gameObject.SetActive(false);
             yield return Wait(2.8f);                              // the loss panel and its line

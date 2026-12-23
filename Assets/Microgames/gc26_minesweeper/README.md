@@ -35,6 +35,7 @@ In Unity: **GC26 → Minesweeper → Version → Bump Version...** — describe 
 
 | Version | Changes |
 |---|---|
+| 0.20.5 | The demo and the gameplay video (14 s) also show a lost round with its loss line and the Lobby "Are you sure?" dialog |
 | 0.20.4 | Gameplay video made by the game itself (`-minesweeperVideo <folder>`): the demo round as 300 Full HD portrait frames, 30 fps, exactly 10 seconds, for an MP4 made with ffmpeg. The demo's waits now use game time |
 | 0.20.3 | Win-rate test (`MinesweeperWinRateTests`, run by name): a careful player who guesses without peeking (`MinesweeperSolver.PlayLikePlayer`) wins Beginner 100%, Intermediate 54%, Expert 30% (±2.5 points). The game itself is unchanged |
 | 0.20.2 | Hand-in: **GC26 → Minesweeper → Build Android APK** (64-bit APK in Builds/Manosweeper_Android, shared settings put back, Editor switched back to Windows); the icon texture is imported at most 1024×1024 (the size rule); the Concept says how guessing works now (Beginner never, other levels at most 4% of moves) |
