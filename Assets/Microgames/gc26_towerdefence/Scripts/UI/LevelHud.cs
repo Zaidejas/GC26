@@ -31,6 +31,8 @@ namespace GC26.Towerdefence
         [SerializeField, Min(0.1f)] float forecastFps = 12f;
         [Tooltip("The handbook's 16 px icons (Art/Own/16px/Handbook_Icons): the Bonuses one marks a wave with bonus cards after it.")]
         [SerializeField] Texture2D forecastIcons;
+        [Tooltip("Signs of the forecast, 16 px frames (Art/Own/16px/Forecast_Icons): an enemy never met, a Driller, a boss.")]
+        [SerializeField] Texture2D forecastSigns;
 
         [Header("Panels (optional; replace the dark boxes)")]
         [Tooltip("Plain panel with a 1-pixel frame (e.g. Art/Own/32px/Panel_Plain): stretched, frame kept. " +
@@ -797,7 +799,7 @@ namespace GC26.Towerdefence
             // What the next wave brings besides enemies, right above GO (moves and hides with it).
             var forecast = Panel("Forecast", _startButton.transform, Vector2.one, new Vector2(0f, 12f), Vector2.zero);
             forecast.pivot = new Vector2(1f, 0f);
-            _forecast = new WaveForecast(level, forecast, forecastArrows, 24, forecastFps, forecastIcons);
+            _forecast = new WaveForecast(level, forecast, forecastArrows, 24, forecastFps, forecastIcons, forecastSigns);
             var icon = NewRect("Play", _startButton.transform);
             icon.anchorMin = icon.anchorMax = new Vector2(0.5f, 0.5f);
             icon.anchoredPosition = new Vector2(10f, 0f); // a triangle looks centered a bit to the right
