@@ -25,6 +25,13 @@ namespace GC26.Towerdefence
         [SerializeField] LevelFlow level;
         [SerializeField] EconomyManager economy;
 
+        [Header("Forecast above the GO button (optional)")]
+        [Tooltip("Running arrows before the icons of what the next wave brings (Art/Own/16px/Wave_Arrows, 24x16 frames).")]
+        [SerializeField] Texture2D forecastArrows;
+        [SerializeField, Min(0.1f)] float forecastFps = 12f;
+        [Tooltip("The handbook's 16 px icons (Art/Own/16px/Handbook_Icons): the Bonuses one marks a wave with bonus cards after it.")]
+        [SerializeField] Texture2D forecastIcons;
+
         [Header("Panels (optional; replace the dark boxes)")]
         [Tooltip("Plain panel with a 1-pixel frame (e.g. Art/Own/32px/Panel_Plain): stretched, frame kept. " +
                  "Used for the crystals/lives bar and the wave counter.")]
@@ -129,6 +136,7 @@ namespace GC26.Towerdefence
         readonly List<CrystalDrop> _drops = new();
         TMP_Text _lives;
         TMP_Text _wave;
+        WaveForecast _forecast;
         RectTransform _wavePanel;
         GameObject _resultScreen;
         TMP_Text _resultTitle;
@@ -282,6 +290,7 @@ namespace GC26.Towerdefence
             _startButton.gameObject.SetActive(!level.IsOver && ShowWave);
             StatsRect.gameObject.SetActive(ShowStats);
             _wavePanel.gameObject.SetActive(ShowWave);
+            _forecast?.Update(ShowWave);
             _speedButton.SetActive(ShowSpeed);
             _startButton.interactable = level.CanStartWave && !_paused;
             if (_startFrames != null)
@@ -785,6 +794,10 @@ namespace GC26.Towerdefence
             // Bottom right: start wave (play triangle).
             _startButton = NewButton("StartWave", _safeArea, new Vector2(1f, 0f), new Vector2(-m, m), new Vector2(200f, 200f), Green);
             _startButton.onClick.AddListener(level.StartNextWave);
+            // What the next wave brings besides enemies, right above GO (moves and hides with it).
+            var forecast = Panel("Forecast", _startButton.transform, Vector2.one, new Vector2(0f, 12f), Vector2.zero);
+            forecast.pivot = new Vector2(1f, 0f);
+            _forecast = new WaveForecast(level, forecast, forecastArrows, 24, forecastFps, forecastIcons);
             var icon = NewRect("Play", _startButton.transform);
             icon.anchorMin = icon.anchorMax = new Vector2(0.5f, 0.5f);
             icon.anchoredPosition = new Vector2(10f, 0f); // a triangle looks centered a bit to the right

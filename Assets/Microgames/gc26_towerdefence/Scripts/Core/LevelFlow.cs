@@ -113,6 +113,16 @@ namespace GC26.Towerdefence
 
         bool NextWaveHas(Predicate<EnemyData> what) => WaveHas(CurrentWave, what);
 
+        /// <summary>The first enemy of the next wave that matches, or null (for the forecast above GO).</summary>
+        public EnemyData NextWaveFind(Predicate<EnemyData> what)
+        {
+            var wave = levelData != null && CurrentWave >= 0 && CurrentWave < TotalWaves ? levelData.waves[CurrentWave] : null;
+            if (wave == null || wave.groups == null) return null;
+            foreach (var g in wave.groups)
+                if (g.enemy != null && g.count > 0 && what(g.enemy)) return g.enemy;
+            return null;
+        }
+
         bool WaveHas(int index, Predicate<EnemyData> what)
         {
             var wave = levelData != null && index >= 0 && index < TotalWaves ? levelData.waves[index] : null;
