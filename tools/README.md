@@ -92,6 +92,13 @@ git config core.hooksPath tools/hooks
 Нет Python — проверки пропускаются с предупреждением. Обойти в крайнем случае: `git push --no-verify`
 (CI всё равно проверит PR).
 
+Python ищется как `python3`, `python`, `py` — берётся первый, который реально запускается
+(на Windows `python3` бывает заглушкой Microsoft Store).
+
+`core.hooksPath` заменяет `.git/hooks`, поэтому хуки Git LFS тоже лежат здесь: `pre-push` после проверок
+вызывает `git lfs pre-push`, а `post-checkout`, `post-commit`, `post-merge` — соответствующие команды LFS.
+Без этого при пуше не загружались бы картинки и звуки из LFS.
+
 ## games.txt
 
 Один ID на строку, `#` — комментарий. Формат: `gc26_` + строчные латинские буквы, цифры, `_`.
