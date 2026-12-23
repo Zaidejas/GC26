@@ -31,6 +31,7 @@ namespace GC26.Lines.Game
         UnityEngine.InputSystem.InputAction backKey;
         bool backPressed;
         bool turnedUpright;
+        UprightKeeper upright; // only on a phone
         Rect lastSafeArea;
 
         /// <summary>The running game's turn controller; taps arrive from <see cref="InputHandler"/>.</summary>
@@ -326,12 +327,19 @@ namespace GC26.Lines.Game
         // The game is portrait (GDD → Screens). The EhuOS desktop turns a phone sideways, so on a phone the game
         // turns the screen upright while it is open and puts the desktop's orientation back when it closes
         // (team rule: global settings are put back in OnDisable). The layout follows by itself (Update notices the new screen size).
+        // One request can get lost, so UprightKeeper watches the screen and asks again while it stays sideways.
         void TurnUpright()
         {
-            if (!Application.isMobilePlatform || Screen.orientation == ScreenOrientation.Portrait) return;
-            orientationBefore = Screen.orientation;
-            Screen.orientation = ScreenOrientation.Portrait;
+            if (!Application.isMobilePlatform) return;
+            upright = new UprightKeeper(AskOrientation);
+            if (Screen.orientation != ScreenOrientation.Portrait) AskOrientation(ScreenOrientation.Portrait);
+        }
+
+        void AskOrientation(ScreenOrientation orientation)
+        {
+            if (!turnedUpright) orientationBefore = Screen.orientation;
             turnedUpright = true;
+            Screen.orientation = orientation;
         }
 
         void OnDisable()
@@ -623,6 +631,7 @@ namespace GC26.Lines.Game
 
         void Update()
         {
+            upright?.Tick(Mathf.Min(Time.unscaledDeltaTime, 0.1f), Screen.width, Screen.height);
             TickClock(Mathf.Min(Time.deltaTime, 0.1f));
             // Esc on a computer; Android's Back button arrives as the same key.
             if (backPressed) { backPressed = false; Back(); }
