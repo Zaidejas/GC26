@@ -388,7 +388,9 @@ namespace GC26.Findepair.Editor
         {
             var col = Overlay(screen, "ConfirmLeave");
             Neon(Text("Question", col, "Exit to the menu?", 72, Color.white, FontStyles.Bold | FontStyles.Italic), Pink).Size(1000, 120);
-            Text("Warning", col, "Your progress this round will be lost.", 44, Muted).Size(900, 150);
+            // Bright and glowing so the warning reads clearly on the dimmed overlay.
+            Neon(Text("Warning", col, "Your progress this round will be lost.", 52, Color.white, FontStyles.Bold),
+                Alpha(Cyan, 0.8f), 0.7f, 0.2f).Size(900, 150);
             UIButton("Yes", col, "Yes", Pink);
             UIButton("No", col, "No", Cyan);
         }
