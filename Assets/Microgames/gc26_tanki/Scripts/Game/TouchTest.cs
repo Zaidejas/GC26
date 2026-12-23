@@ -26,6 +26,8 @@ namespace GC26.Tanki.Game
         {
             if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-touchtest") < 0) return;
             Application.runInBackground = true;
+            // Another window coming to the front must not swallow the virtual finger.
+            InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
             new GameObject("TouchTest").AddComponent<TouchTest>();
         }
 
@@ -79,11 +81,12 @@ namespace GC26.Tanki.Game
             yield return Tap("II", () => game.Paused);
             yield return Tap("В МЕНЮ", () => game.Page == Page.Menu);
 
-            // Lobby: asks in a battle, leaves at once from the title and the result screens.
+            // Lobby: always asks first, in a battle and out of it.
             int exits = 0;
             void Arm() => game.ExitRequested = score => exits++;
             Arm();
-            yield return Tap("Lobby", () => exits == 1);
+            yield return Tap("Lobby", () => game.AskText != null && exits == 0);
+            yield return Tap("ДА", () => exits == 1);
             Arm();
             yield return Tap("КАМПАНИЯ", () => game.Page == Page.LevelSelect);
             yield return Tap("1", () => game.Page == Page.Game);
@@ -95,13 +98,16 @@ namespace GC26.Tanki.Game
             Arm();
             yield return Tap("ПРОДОЛЖИТЬ", () => !game.Paused);
             yield return End(GamePhase.GameOver);
-            yield return Tap("Lobby", () => exits == 3);
+            yield return Tap("Lobby", () => game.AskText != null);
+            yield return Tap("ДА", () => exits == 3);
             Arm();
             yield return End(GamePhase.LevelCleared);
-            yield return Tap("Lobby", () => exits == 4);
+            yield return Tap("Lobby", () => game.AskText != null);
+            yield return Tap("ДА", () => exits == 4);
             Arm();
             yield return End(GamePhase.Victory);
-            yield return Tap("Lobby", () => exits == 5);
+            yield return Tap("Lobby", () => game.AskText != null);
+            yield return Tap("ДА", () => exits == 5);
             yield return Tap("В МЕНЮ", () => game.Page == Page.Menu);
 
             // Esc (the phone's back button) goes one step back; on the title it is the Lobby button.
@@ -118,7 +124,8 @@ namespace GC26.Tanki.Game
             yield return Escape(() => !game.Paused);
             yield return End(GamePhase.GameOver);
             yield return Escape(() => game.Page == Page.Menu && exits == 5);
-            yield return Escape(() => exits == 6);
+            yield return Escape(() => game.AskText != null && exits == 5);
+            yield return Tap("ДА", () => exits == 6);
 
             // The debug page.
             yield return Tap("НАСТРОЙКИ", () => game.Page == Page.Settings);

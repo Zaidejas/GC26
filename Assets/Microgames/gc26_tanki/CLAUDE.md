@@ -20,7 +20,7 @@ with a menu shell. Read `RULES.md` at the repo root before changing anything.
   - `TankiGame.cs`: the `IMicrogame` the shell calls; creates `GameRunner` in `Begin`, or in `Start` when the scene runs alone
   - `GameRunner.cs`: pages and flow; `Quit()` calls the shell's exit. Restores frame rate, sleep and orientation in `OnDestroy`
   - `GameHud.cs`: IMGUI HUD and all menus, with panel and button textures made in code
-  - `HudPointer.cs`: menu buttons read taps through the Input System; plain `GUI.Button` gets no clicks in the editor's Device Simulator, so don't use it. Button icons are in `Resources/gc26_tanki/Icons` (made by `Art~/build_ui_icons.py`). GC26 rule 9: a button reading exactly `Lobby` in every language is on the title, in the pause and on every result screen (`GameRunner.Lobby`, asks first in a battle); Esc / phone back goes one step back (`GameRunner.Back`)
+  - `HudPointer.cs`: menu buttons read taps through the Input System; plain `GUI.Button` gets no clicks in the editor's Device Simulator, so don't use it. Button icons are in `Resources/gc26_tanki/Icons` (made by `Art~/build_ui_icons.py`). GC26 rule 9: a button reading exactly `Lobby` in every language is on the title, in the pause and on every result screen (`GameRunner.Lobby`, always asks first; in our own APK/EXE it closes the app); Esc / phone back goes one step back (`GameRunner.Back`)
   - `WorldView*.cs`: models and effects; `CameraRig.cs` makes its own camera (depth 10) and sun
   - `Controls.cs`: touch, mouse and keyboard through the new Input System
   - `SaveData.cs`: save, as JSON in PlayerPrefs key `gc26_tanki_save`
@@ -33,6 +33,8 @@ with a menu shell. Read `RULES.md` at the repo root before changing anything.
 - `Web~/steel-line.html`: browser version on three.js r128 with the same rules (save in localStorage `steel-line-save`)
 - `Art~/`: Python scripts (Pillow and numpy) that make the game's art; `build_variants.py` draws every other tank from the two hand-made drawings (`player.png`, `enemy.png`), then `build_models.py` raises them into models
 - `Tools~/`: `assault_maps.txt` and `sync_levels.py`, which writes the assault maps into `Levels.cs` and copies every map into the page
+- `Docs~/`: the exam documents, concept and GDD. Update the GDD when a rule or a number changes
+- Exam package: `Tools~/build_presentation.py` makes the five slides, `Tools~/bundle_web.py` packs the browser version into one HTML file that opens without a server
 
 ## Keep in sync
 

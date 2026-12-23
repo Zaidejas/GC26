@@ -30,7 +30,12 @@ namespace GC26.Tanki.Game
         {
             // Scene opened on its own (no shell): run for testing.
             if (runner == null && !MicrogameRunner.IsRunning)
-                Begin(score => Debug.Log($"[{Id}] exit, score = {score}"));
+                Begin(score =>
+                {
+                    Debug.Log($"[{Id}] exit, score = {score}");
+                    // Our own APK and EXE have no GC26 menu to go back to, so leaving the game closes the app.
+                    if (!MicrogameRunner.IsRunning) Application.Quit();
+                });
         }
     }
 }

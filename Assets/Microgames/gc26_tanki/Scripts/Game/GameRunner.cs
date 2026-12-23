@@ -48,7 +48,7 @@ namespace GC26.Tanki.Game
                     case 2: return L.T("Враг! Подбей его. Здесь враги не стреляют, в бою стреляют.");
                     case 3: return L.T("Из подсвеченных танков выпадают бонусы. Подъедь к бонусу, чтобы взять его.");
                     case 4: return L.T("Подбитые враги заряжают способность танка. Она заряжена: нажми «") + AbilityLabel(Sim.Ability) + L.T("» внизу или E.");
-                    case 5: return L.T("Береги реактор внизу: одно попадание в него, и бой проигран. Обучение пройдено!");
+                    case 5: return L.T("Береги реактор внизу: три попадания в него, и бой проигран. Обучение пройдено!");
                     default: return null;
                 }
             }
@@ -679,11 +679,11 @@ namespace GC26.Tanki.Game
             if (yes) action?.Invoke();
         }
 
-        /// <summary>The Lobby button: back to the GC26 menu, after a question if a battle would be lost.</summary>
+        /// <summary>The Lobby button: back to the GC26 menu, always after a question (an exam requirement).</summary>
         public void Lobby()
         {
             if (InBattle) Ask("Этот бой не сохранится. Выйти из игры?", Quit);
-            else Quit();
+            else Ask("Прогресс сохранён. Выйти из игры?", Quit);
         }
 
         // ---- Debug page, opened from the settings ----

@@ -3,6 +3,6 @@
   "title": "Steel Line",
   "description": "Tanks: hold the reactor against enemy waves, 20 levels, survival and assault",
   "entry_scene": "gc26_tanki_Main",
-  "authors": [],
+  "authors": ["Данил Старцев"],
   "display": "fullscreen"
 }
