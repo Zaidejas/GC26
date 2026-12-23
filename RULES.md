@@ -1,6 +1,6 @@
 # GC26 Microgames — правила репозитория (Unity · C# · Git)
 
-Один Unity-проект, 11 полноценных игр, у каждой своя ветка и команда. Игры запускаются из общего меню (оболочки).
+Один Unity-проект, 15 полноценных игр, у каждой своя ветка и команда. Игры запускаются из общего меню (оболочки).
 В конце всё сливается в `main` без конфликтов, если каждая команда работает **только в своей папке**,
 со **своим asmdef и неймспейсом**, и называет глобальные вещи **своим ID**.
 
@@ -19,6 +19,10 @@
 | `gc26_science_snake` | `game/gc26_science_snake` | `Assets/Microgames/gc26_science_snake/` | `GC26.ScienceSnake` |
 | `gc26_2048` | `game/gc26_2048` | `Assets/Microgames/gc26_2048/` | `GC26._2048` |
 | `gc26_flpdrgn` | `game/gc26_flpdrgn` | `Assets/Microgames/gc26_flpdrgn/` | `GC26.Flpdrgn` |
+| `gc26_bomber` | `game/gc26_bomber` | `Assets/Microgames/gc26_bomber/` | `GC26.Bomber` |
+| `gc26_2048_classic` | `game/gc26_2048_classic` | `Assets/Microgames/gc26_2048_classic/` | `GC26._2048Classic` |
+| `gc26_timetraveler` | `game/gc26_timetraveler` | `Assets/Microgames/gc26_timetraveler/` | `GC26.Timetraveler` |
+| `gc26_soaringplane` | `game/gc26_soaringplane` | `Assets/Microgames/gc26_soaringplane/` | `GC26.Soaringplane` |
 
 ID — `gc26_` + строчные латинские буквы, цифры и `_`. Список ID — в `tools/games.txt`, меняет только организатор.
 Неймспейс получается из ID автоматически: части после `gc26_` с заглавной буквы (`science_snake` → `ScienceSnake`);
