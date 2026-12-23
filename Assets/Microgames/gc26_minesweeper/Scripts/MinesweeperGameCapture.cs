@@ -23,6 +23,7 @@ namespace GC26.Minesweeper
         IEnumerator FullHdShots(string folder)
         {
             Directory.CreateDirectory(folder);
+            Application.runInBackground = true;          // keep recording if the window loses focus
             int hintBefore = PlayerPrefs.GetInt(ZoomHintKey, 0);
             PlayerPrefs.SetInt(ZoomHintKey, 1);          // no zoom hint pop-up in the shots
             tutorialSeen = true;                           // and no tutorial bubble
@@ -91,15 +92,26 @@ namespace GC26.Minesweeper
             flagTapHintShown = true;
             BuildDemoFinger();
             yield return new WaitForSecondsRealtime(4f);         // recording starts during this wait
+            yield return DemoRound(6.2f, 4f);
 
-            yield return new WaitForSecondsRealtime(1.3f);       // the level screen in the video
+            if (bestBefore >= 0) PlayerPrefs.SetInt(bestKey, bestBefore); else PlayerPrefs.DeleteKey(bestKey);
+            if (hintBefore == 1) PlayerPrefs.SetInt(ZoomHintKey, 1); else PlayerPrefs.DeleteKey(ZoomHintKey);
+            PlayerPrefs.Save();
+            QuitApp();
+        }
+
+        // The demo round: the menu, Play, Beginner, taps and yellow flags for "playSeconds", the win, and
+        // the end panel for "endSeconds". Waits use game time (Wait), so the video mode can step it frame by frame.
+        IEnumerator DemoRound(float playSeconds, float endSeconds)
+        {
+            yield return Wait(1.3f);                             // the menu in the video
             yield return DemoTapAt(playButton, ShowLevels);                 // Play, then the level
-            yield return new WaitForSecondsRealtime(0.5f);
+            yield return Wait(0.5f);
             yield return DemoTapAt((RectTransform)levelLabels[0].transform.parent, () => StartGame(MinesweeperDifficulty.Beginner));
-            yield return new WaitForSecondsRealtime(0.5f);
+            yield return Wait(0.5f);
 
             yield return DemoTapCell(4, 4);                      // first tap: always safe, opens an area
-            float end = Time.unscaledTime + 6.2f;
+            float end = Time.unscaledTime + playSeconds;
             int step = 0;
             while (!IsOver && Time.unscaledTime < end)
             {
@@ -114,12 +126,80 @@ namespace GC26.Minesweeper
             }
             if (!IsOver) DebugWinNow();                          // finish the round in time for the video
             demoFinger.gameObject.SetActive(false);
-            yield return new WaitForSecondsRealtime(4f);
+            yield return Wait(endSeconds);
+        }
 
+        // ---- Gameplay video: Manosweeper.exe -minesweeperVideo <folder>
+        // The demo round rendered at Full HD portrait (1080×1920), 30 frames a second, exactly 10 seconds of
+        // real time: frame_00001.png … frame_00300.png. The game runs at its normal speed: each frame is copied
+        // from the GPU without waiting (AsyncGPUReadback) and turned into a PNG on a background thread.
+        // If the game ever draws slower than 30 a second, the last picture is repeated. ffmpeg makes the MP4.
+        const int VideoFps = 30, VideoFrames = 300;
+
+        static string VideoFolder()
+        {
+            string[] args = Environment.GetCommandLineArgs();
+            for (int i = 0; i < args.Length - 1; i++)
+                if (args[i] == "-minesweeperVideo") return args[i + 1];
+            return null;
+        }
+
+        int videoWritten, videoRepeated;
+
+        IEnumerator MakeVideo(string folder)
+        {
+            Directory.CreateDirectory(folder);
+            Application.runInBackground = true;          // keep recording if the window loses focus
+            string bestKey = BestKey(MinesweeperDifficulty.Beginner);
+            int bestBefore = PlayerPrefs.GetInt(bestKey, -1), hintBefore = PlayerPrefs.GetInt(ZoomHintKey, 0);
+            tutorialSeen = true;
+            flagTapHintShown = true;
+            BuildDemoFinger();
+            yield return new WaitForSecondsRealtime(1f);
+            StartCapture(ShotWidth, ShotHeight);
+            yield return null; yield return null;
+
+            videoWritten = videoRepeated = 0;
+            StartCoroutine(DemoRound(4.5f, 10f));               // the end panel stays until the 10 seconds are up
+            yield return VideoGrabFrames(folder);
+            while (System.Threading.Volatile.Read(ref videoWritten) < VideoFrames) yield return null;
+
+            StopGifCapture();
+            Debug.Log($"[{Id}] video frames written: {videoWritten} ({VideoFps} fps, {videoRepeated} repeated) in {folder}");
             if (bestBefore >= 0) PlayerPrefs.SetInt(bestKey, bestBefore); else PlayerPrefs.DeleteKey(bestKey);
             if (hintBefore == 1) PlayerPrefs.SetInt(ZoomHintKey, 1); else PlayerPrefs.DeleteKey(ZoomHintKey);
             PlayerPrefs.Save();
             QuitApp();
+        }
+
+        // Every drawn frame: how many video frames are due by now (usually 0 or 1 at 60 fps); one GPU copy
+        // serves them all.
+        IEnumerator VideoGrabFrames(string folder)
+        {
+            float start = Time.unscaledTime;
+            int requested = 0;
+            while (requested < VideoFrames)
+            {
+                yield return new WaitForEndOfFrame();
+                int due = Mathf.Min(VideoFrames, Mathf.FloorToInt((Time.unscaledTime - start) * VideoFps) + 1);
+                if (due <= requested) continue;
+                int first = requested + 1, count = due - requested;
+                requested = due;
+                if (count > 1) videoRepeated += count - 1;
+                UnityEngine.Rendering.AsyncGPUReadback.Request(gifTexture, 0, TextureFormat.RGBA32, req =>
+                {
+                    if (req.hasError) { Debug.LogError($"[{Id}] video frame {first} could not be read"); return; }
+                    byte[] pixels = req.GetData<byte>().ToArray();
+                    System.Threading.Tasks.Task.Run(() =>
+                    {
+                        byte[] png = ImageConversion.EncodeArrayToPNG(pixels,
+                            UnityEngine.Experimental.Rendering.GraphicsFormat.R8G8B8A8_SRGB, ShotWidth, ShotHeight);
+                        for (int n = first; n < first + count; n++)
+                            File.WriteAllBytes(Path.Combine(folder, $"frame_{n:00000}.png"), png);
+                        System.Threading.Interlocked.Add(ref videoWritten, count);
+                    });
+                });
+            }
         }
 
         // A safe hidden cell next to the opened area (what a player would open next).
@@ -173,7 +253,7 @@ namespace GC26.Minesweeper
             SetPressedCell(null);
             action();
             demoFinger.localScale = Vector3.one;
-            yield return new WaitForSecondsRealtime(0.18f / demoSpeed);
+            yield return Wait(0.18f / demoSpeed);
         }
 
         // ---- GIF clips: Manosweeper.exe -minesweeperGifs <folder>
@@ -200,6 +280,7 @@ namespace GC26.Minesweeper
         IEnumerator MakeGifs(string folder)
         {
             Directory.CreateDirectory(folder);
+            Application.runInBackground = true;          // keep recording if the window loses focus
             string bestKey = BestKey(MinesweeperDifficulty.Beginner);
             int bestBefore = PlayerPrefs.GetInt(bestKey, -1), hintBefore = PlayerPrefs.GetInt(ZoomHintKey, 0);
             flagTapHintShown = true;
@@ -364,9 +445,12 @@ namespace GC26.Minesweeper
         }
 
         // The canvas draws into a 540×960 texture for the whole recording (not into the window).
-        void StartGifCapture()
+        void StartGifCapture() => StartCapture(GifWidth, GifHeight);
+
+        // The canvas draws into a texture of this size (GIFs: 540×960, video: 1080×1920).
+        void StartCapture(int width, int height)
         {
-            gifTexture = new RenderTexture(GifWidth, GifHeight, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+            gifTexture = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
             var camGo = new GameObject("GifCaptureCamera");
             gifCamera = camGo.AddComponent<Camera>();
             gifCamera.clearFlags = CameraClearFlags.SolidColor;

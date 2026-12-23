@@ -147,6 +147,8 @@ namespace GC26.Minesweeper
             string gifsDir = GifsFolder();        // MinesweeperGameCapture.cs: four short GIF clips
             if (gifsDir != null) StartCoroutine(MakeGifs(gifsDir));
             if (DemoMode()) StartCoroutine(Demo());   // MinesweeperGameCapture.cs: self-playing round for the video
+            string videoDir = VideoFolder();       // MinesweeperGameCapture.cs: that round as Full HD video frames
+            if (videoDir != null) StartCoroutine(MakeVideo(videoDir));
         }
 
         /// <summary>Called by the Lobby buttons (start screen, pause, win/loss panel) and Back on the start

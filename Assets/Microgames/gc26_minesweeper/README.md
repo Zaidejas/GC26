@@ -35,6 +35,7 @@ In Unity: **GC26 → Minesweeper → Version → Bump Version...** — describe 
 
 | Version | Changes |
 |---|---|
+| 0.20.4 | Gameplay video made by the game itself (`-minesweeperVideo <folder>`): the demo round as 300 Full HD portrait frames, 30 fps, exactly 10 seconds, for an MP4 made with ffmpeg. The demo's waits now use game time |
 | 0.20.3 | Win-rate test (`MinesweeperWinRateTests`, run by name): a careful player who guesses without peeking (`MinesweeperSolver.PlayLikePlayer`) wins Beginner 100%, Intermediate 54%, Expert 30% (±2.5 points). The game itself is unchanged |
 | 0.20.2 | Hand-in: **GC26 → Minesweeper → Build Android APK** (64-bit APK in Builds/Manosweeper_Android, shared settings put back, Editor switched back to Windows); the icon texture is imported at most 1024×1024 (the size rule); the Concept says how guessing works now (Beginner never, other levels at most 4% of moves) |
 | 0.20.1 | Fix: cells didn't react to clicks, and the board zoomed / moved by itself, inside the new EhuOS menu: it draws each game in a window through a camera, and Manosweeper's screen-point sums assumed a plain screen overlay. They now use the canvas's own camera. Also: a cell press follows the device that started it, and the UI's pointer-up ends it as a safety net |
