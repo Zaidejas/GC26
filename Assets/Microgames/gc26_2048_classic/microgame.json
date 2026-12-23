@@ -1,0 +1,7 @@
+{
+  "id": "gc26_2048_classic",
+  "title": "Women's 2048",
+  "description": "Slide and merge number tiles to reach 2048",
+  "entry_scene": "gc26_2048_classic_Main",
+  "authors": ["Nastya"]
+}
