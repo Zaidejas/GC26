@@ -119,7 +119,7 @@ namespace GC26._2048Classic
             "созданная командой Гамильтон в условиях жёстких ограничений памяти, спасла посадку «Аполлона-11» в 1969 году " +
             "от срыва из-за перегрузки компьютера.";
 
-        static string Fact(int value, string title, string body) =>
-            "<b><size=130%>" + value + "</size>   " + title + "</b>\n" + body;
+        // The value itself is not in the text: the panel shows it as a tile next to the text.
+        static string Fact(int value, string title, string body) => "<b>" + title + "</b>\n" + body;
     }
 }

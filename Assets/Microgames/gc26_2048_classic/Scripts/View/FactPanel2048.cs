@@ -13,6 +13,8 @@ namespace GC26._2048Classic
     public sealed class FactPanel2048 : MonoBehaviour
     {
         [SerializeField] TMP_Text text;
+        [Tooltip("A tile like the ones on the board, showing the value of the fact")]
+        [SerializeField] TileView2048 tile;
         [Tooltip("The soft light around the panel, flashed when the fact changes")]
         [SerializeField] Image glow;
         [SerializeField] float glowTime = 0.9f;
@@ -27,7 +29,18 @@ namespace GC26._2048Classic
         Theme2048 _theme;
         Coroutine _flash;
 
-        public void SetTheme(Theme2048 theme) => _theme = theme;
+        public void SetTheme(Theme2048 theme)
+        {
+            _theme = theme;
+            ShowTile();
+        }
+
+        void ShowTile()
+        {
+            if (tile == null) return;
+            tile.gameObject.SetActive(Value > 0);
+            if (Value > 0 && _theme != null) tile.Set(Value, _theme, tile.Rect.rect.width);
+        }
 
         /// <summary>A new or loaded game: the fact of its biggest tile, at once and without the glow.</summary>
         public void ResetTo(int maxTile)
@@ -53,6 +66,7 @@ namespace GC26._2048Classic
         {
             Value = value;
             if (text != null) text.SetText(value > 0 ? Facts2048.TextFor(value) : "");
+            ShowTile();
             if (_flash != null) StopCoroutine(_flash);
             _flash = null;
             if (animate && isActiveAndEnabled) _flash = StartCoroutine(Flash(value));

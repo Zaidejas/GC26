@@ -281,7 +281,7 @@ namespace GC26._2048Classic.EditorTools
 
             var hud = BuildHud(safe.transform);
             var boardView = BuildBoard(safe.transform, cellPrefab, tilePrefab);
-            var facts = BuildFactPanel(safe.transform);
+            var facts = BuildFactPanel(safe.transform, tilePrefab);
             var hint = BuildHint(safe.transform);
             Wire(hud, "hintText", hint);
             Wire(hud, "exitButton", CornerIconButton(safe.transform, "ExitButton", ExitIconPath, Vector2.zero));
@@ -571,7 +571,9 @@ namespace GC26._2048Classic.EditorTools
         const float FactGap = 30f;
 
         /// <summary>The women's history fact of the biggest tile, between the board and the bottom band.</summary>
-        static FactPanel2048 BuildFactPanel(Transform canvas)
+        const float FactTileSize = 160f;
+
+        static FactPanel2048 BuildFactPanel(Transform canvas, TileView2048 tilePrefab)
         {
             var go = Node("FactPanel", canvas);
             var rect = (RectTransform)go.transform;
@@ -600,7 +602,7 @@ namespace GC26._2048Classic.EditorTools
             // reads large and a long one still fits. Centred vertically, so any slack is shared top and bottom.
             var text = Text(Node("Text", go.transform), "", 40f, ThemeColor2048.Text, TextAlignmentOptions.Left, false);
             Stretch(text.gameObject, Vector2.zero, Vector2.one);
-            text.margin = new Vector4(44f, 34f, 44f, 34f);
+            text.margin = new Vector4(44f + FactTileSize + 36f, 34f, 44f, 34f); // the tile is on the left
             text.textWrappingMode = TextWrappingModes.Normal;
             text.enableAutoSizing = true;
             text.fontSizeMin = 18f;
@@ -608,8 +610,17 @@ namespace GC26._2048Classic.EditorTools
             text.lineSpacing = 0f;
             text.paragraphSpacing = 14f; // a breath between the title and the body
 
+            // The value of the fact as a board tile, on the left, centred vertically.
+            var tile = (TileView2048)PrefabUtility.InstantiatePrefab(tilePrefab, go.transform);
+            var tileRect = tile.Rect;
+            tileRect.anchorMin = tileRect.anchorMax = tileRect.pivot = new Vector2(0f, 0.5f);
+            tileRect.anchoredPosition = new Vector2(44f, 0f);
+            tileRect.sizeDelta = new Vector2(FactTileSize, FactTileSize);
+            tile.gameObject.SetActive(false);
+
             var panel = go.AddComponent<FactPanel2048>();
             Wire(panel, "text", text);
+            Wire(panel, "tile", tile);
             Wire(panel, "glow", glow);
             return panel;
         }
