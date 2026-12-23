@@ -9,7 +9,7 @@ using Random = UnityEngine.Random;
 namespace GC26.Tanki.Game
 {
     /// <summary>The menus the game can show around the battle.</summary>
-    public enum Page { Menu, LevelSelect, Workshop, Settings, Game, Assault, Garage, Awards }
+    public enum Page { Menu, LevelSelect, Workshop, Settings, Game, Assault, Garage, Awards, Debug }
 
     /// <summary>Ties the simulation to the view, sound, input and the save. Created by <see cref="TankiGame"/>.</summary>
     public sealed class GameRunner : MonoBehaviour
@@ -87,7 +87,8 @@ namespace GC26.Tanki.Game
 #endif
 
             Save = SaveData.Load();
-            L.Lang = Save.Language >= 0 ? Save.Language : SystemLanguage();
+            // GC26 rule 10: a game starts in English until the player picks another language.
+            L.Lang = Save.Language >= 0 ? Save.Language : 1;
 #if DEVELOPMENT_BUILD
             // "-lang 4" shows a language without touching the save, for screenshots.
             int langArg = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-lang");
@@ -152,9 +153,7 @@ namespace GC26.Tanki.Game
             FitCameraIfScreenChanged();
 
             bool escape = Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame;
-            if (escape && Page == Page.Game && Sim.Phase == GamePhase.Playing) TogglePause();
-            // The title has no exit button any more: Esc, which is also the phone's back button, leaves for the GC26 menu.
-            if (escape && Page == Page.Menu) Quit();
+            if (escape) Back();
 
             if (OnTitle || Paused)
             {
@@ -520,7 +519,8 @@ namespace GC26.Tanki.Game
 
         public void Open(Page page)
         {
-            if (page == Page.Settings && Page != Page.Settings) settingsReturn = Page;
+            // The debug page is opened from the settings, so coming back from it keeps where the settings were opened.
+            if (page == Page.Settings && Page != Page.Settings && Page != Page.Debug) settingsReturn = Page;
             if (page != Page) TankiLog.Info("Страница: " + Page + " -> " + page);
             Page = page;
         }
@@ -614,18 +614,6 @@ namespace GC26.Tanki.Game
             Save.Save();
         }
 
-        static int SystemLanguage()
-        {
-            switch (Application.systemLanguage)
-            {
-                case UnityEngine.SystemLanguage.Russian: case UnityEngine.SystemLanguage.Ukrainian: case UnityEngine.SystemLanguage.Belarusian: return 0;
-                case UnityEngine.SystemLanguage.Spanish: return 2;
-                case UnityEngine.SystemLanguage.Portuguese: return 3;
-                case UnityEngine.SystemLanguage.German: return 4;
-                default: return 1;
-            }
-        }
-
         public void SetVibration(bool on)
         {
             Save.VibrationOn = on;
@@ -654,6 +642,81 @@ namespace GC26.Tanki.Game
         {
             Paused = !Paused;
             if (Paused) Save.Save();
+        }
+
+        /// <summary>Esc, which is also the phone's back button: one step back from wherever the player is.</summary>
+        void Back()
+        {
+            if (AskText != null) Answer(false);
+            else if (Page == Page.Menu) Lobby();
+            else if (Page == Page.Settings) CloseSettings();
+            else if (Page == Page.Debug) Open(Page.Settings);
+            else if (Page != Page.Game) Open(Page.Menu);
+            else if (InBattle) TogglePause();
+            else ToMenu();
+        }
+
+        /// <summary>A battle that would be lost by leaving: being played, or choosing an upgrade between waves.</summary>
+        bool InBattle => Page == Page.Game && (Sim.Phase == GamePhase.Playing || Sim.Phase == GamePhase.WaveCleared);
+
+        // ---- "Are you sure?" ----
+
+        /// <summary>What the open question warns about (a Russian key), or null when nothing is asked.</summary>
+        public string AskText { get; private set; }
+        Action askYes;
+
+        void Ask(string text, Action yes)
+        {
+            AskText = text;
+            askYes = yes;
+        }
+
+        public void Answer(bool yes)
+        {
+            Action action = askYes;
+            AskText = null;
+            askYes = null;
+            if (yes) action?.Invoke();
+        }
+
+        /// <summary>The Lobby button: back to the GC26 menu, after a question if a battle would be lost.</summary>
+        public void Lobby()
+        {
+            if (InBattle) Ask("Этот бой не сохранится. Выйти из игры?", Quit);
+            else Quit();
+        }
+
+        // ---- Debug page, opened from the settings ----
+
+        public bool ShowFps { get; private set; }
+
+        public void ToggleFps() => ShowFps = !ShowFps;
+
+        public void DebugUnlock()
+        {
+            Save.UnlockedLevel = Levels.All.Length - 1;
+            Save.AssaultUnlocked = Levels.Assault.Length - 1;
+            foreach (PlayerTank tank in Enum.GetValues(typeof(PlayerTank)))
+                if (!Save.Owns(tank)) Save.Owned.Add((int)tank);
+            Save.Save();
+            Sound.Pickup();
+        }
+
+        public void DebugParts()
+        {
+            Save.Parts += 500;
+            Save.Save();
+            Sound.Pickup();
+        }
+
+        public void AskReset() => Ask("Весь прогресс будет стёрт.", ResetProgress);
+
+        void ResetProgress()
+        {
+            // The settings stay as the player made them.
+            Save = new SaveData { Language = Save.Language, SoundOn = Save.SoundOn, VibrationOn = Save.VibrationOn, Difficulty = Save.Difficulty };
+            Save.Save();
+            ToMenu();
         }
 
         /// <summary>Leaves the game for the GC26 menu.</summary>

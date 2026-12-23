@@ -79,6 +79,59 @@ namespace GC26.Tanki.Game
             yield return Tap("II", () => game.Paused);
             yield return Tap("В МЕНЮ", () => game.Page == Page.Menu);
 
+            // Lobby: asks in a battle, leaves at once from the title and the result screens.
+            int exits = 0;
+            void Arm() => game.ExitRequested = score => exits++;
+            Arm();
+            yield return Tap("Lobby", () => exits == 1);
+            Arm();
+            yield return Tap("КАМПАНИЯ", () => game.Page == Page.LevelSelect);
+            yield return Tap("1", () => game.Page == Page.Game);
+            yield return Tap("II", () => game.Paused);
+            yield return Tap("Lobby", () => game.AskText != null && exits == 1);
+            yield return Tap("НЕТ", () => game.AskText == null && game.Paused && exits == 1);
+            yield return Tap("Lobby", () => game.AskText != null);
+            yield return Tap("ДА", () => exits == 2);
+            Arm();
+            yield return Tap("ПРОДОЛЖИТЬ", () => !game.Paused);
+            yield return End(GamePhase.GameOver);
+            yield return Tap("Lobby", () => exits == 3);
+            Arm();
+            yield return End(GamePhase.LevelCleared);
+            yield return Tap("Lobby", () => exits == 4);
+            Arm();
+            yield return End(GamePhase.Victory);
+            yield return Tap("Lobby", () => exits == 5);
+            yield return Tap("В МЕНЮ", () => game.Page == Page.Menu);
+
+            // Esc (the phone's back button) goes one step back; on the title it is the Lobby button.
+            Arm();
+            yield return Tap("НАСТРОЙКИ", () => game.Page == Page.Settings);
+            yield return Tap("ОТЛАДКА", () => game.Page == Page.Debug);
+            yield return Escape(() => game.Page == Page.Settings);
+            yield return Escape(() => game.Page == Page.Menu && exits == 5);
+            yield return Tap("КАМПАНИЯ", () => game.Page == Page.LevelSelect);
+            yield return Tap("1", () => game.Page == Page.Game);
+            yield return Escape(() => game.Paused);
+            yield return Tap("Lobby", () => game.AskText != null);
+            yield return Escape(() => game.AskText == null && game.Paused);
+            yield return Escape(() => !game.Paused);
+            yield return End(GamePhase.GameOver);
+            yield return Escape(() => game.Page == Page.Menu && exits == 5);
+            yield return Escape(() => exits == 6);
+
+            // The debug page.
+            yield return Tap("НАСТРОЙКИ", () => game.Page == Page.Settings);
+            yield return Tap("ОТЛАДКА", () => game.Page == Page.Debug);
+            int parts = game.Save.Parts;
+            yield return Tap("+500 ДЕТАЛЕЙ", () => game.Save.Parts == parts + 500);
+            yield return Tap("ОТКРЫТЬ ВСЁ", () => game.Save.Owned.Count == 4);
+            yield return Tap("СБРОСИТЬ ПРОГРЕСС", () => game.AskText != null && game.Save.Parts == parts + 500);
+            yield return Tap("НЕТ", () => game.Page == Page.Debug && game.Save.Parts == parts + 500);
+            yield return Tap("СБРОСИТЬ ПРОГРЕСС", () => game.AskText != null);
+            yield return Tap("ДА", () => game.Page == Page.Menu && game.Save.Parts == 0 && game.Save.UnlockedLevel == 0);
+            game.DebugUnlock();
+
             // Survival: a cleared wave offers upgrades; then lost and back to the menu.
             yield return Tap("ВЫЖИВАНИЕ", () => game.Page == Page.Game && game.Sim.Mode == GameMode.Survival);
             yield return End(GamePhase.GameOver);
@@ -102,7 +155,7 @@ namespace GC26.Tanki.Game
             yield return Tap("КАМПАНИЯ", () => game.Page == Page.LevelSelect);
 
             Debug.Log("TOUCHTEST done passed=" + passed + " failed=" + failed);
-            Application.Quit();
+            if (!GC26.Core.MicrogameRunner.IsRunning) Application.Quit();
         }
 
         void Check(string what, bool ok)
@@ -116,6 +169,16 @@ namespace GC26.Tanki.Game
         {
             typeof(GameSim).GetProperty("Phase").SetValue(game.Sim, phase);
             yield return new WaitForSeconds(0.6f);
+        }
+
+        IEnumerator Escape(System.Func<bool> expected)
+        {
+            Keyboard keys = Keyboard.current ?? InputSystem.AddDevice<Keyboard>();
+            InputSystem.QueueStateEvent(keys, new KeyboardState(Key.Escape));
+            yield return new WaitForSeconds(0.1f);
+            InputSystem.QueueStateEvent(keys, new KeyboardState());
+            yield return new WaitForSeconds(0.3f);
+            Check("Esc -> page " + game.Page + " paused " + game.Paused, expected());
         }
 
         IEnumerator Tap(string button, System.Func<bool> expected)

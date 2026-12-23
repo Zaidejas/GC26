@@ -10,6 +10,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SPRITE_PATH = os.path.join(HERE, "..", "Resources", "gc26_tanki", "Tanks", "player.png")
 OUTPUT_DIR = os.path.join(HERE, "icon")
 UNITY_ICON_DIR = os.path.join(HERE, "app_icon")
+MENU_ICON = os.path.join(HERE, "..", "Resources", "gc26_tanki", "gc26_tanki_icon.png")
 
 SIZE = 1024
 CENTRE = SIZE / 2
@@ -243,6 +244,8 @@ def android_layers(sprite):
 
 
 def export_for_unity(sprite):
+    # The GC26 menu's icon: exactly 256x256, in the game's own Resources folder.
+    variant_reactor(sprite).convert("RGB").resize((256, 256), Image.LANCZOS).save(MENU_ICON)
     os.makedirs(UNITY_ICON_DIR, exist_ok=True)
     variant_reactor(sprite).convert("RGB").save(os.path.join(UNITY_ICON_DIR, "icon.png"))
     background, foreground = android_layers(sprite)

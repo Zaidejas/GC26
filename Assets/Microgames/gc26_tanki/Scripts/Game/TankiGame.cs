@@ -12,6 +12,8 @@ namespace GC26.Tanki.Game
     public sealed class TankiGame : MonoBehaviour, IMicrogame
     {
         public const string Id = "gc26_tanki";
+        /// <summary>The game's own version, shown on the title. Application.version is the whole GC26 project's.</summary>
+        public const string Version = "1.0.0";
 
         GameRunner runner;
 

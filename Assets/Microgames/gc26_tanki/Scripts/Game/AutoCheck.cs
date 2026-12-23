@@ -60,7 +60,7 @@ namespace GC26.Tanki.Game
             // Every menu page once, with the whole campaign open and parts to spend.
             game.Save.UnlockedLevel = Rules.Levels.All.Length - 1;
             game.Save.Parts = 100;
-            foreach (Page page in new[] { Page.LevelSelect, Page.Workshop, Page.Settings })
+            foreach (Page page in new[] { Page.LevelSelect, Page.Workshop, Page.Settings, Page.Debug })
             {
                 game.Open(page);
                 yield return new WaitForSeconds(0.4f);
@@ -70,6 +70,22 @@ namespace GC26.Tanki.Game
             game.Buy(Rules.Stat.Armor);
             Debug.Log("WORKSHOP armour=" + game.Save.Upgrades[0] + " parts=" + game.Save.Parts);
             game.Open(Page.Menu);
+
+            // Pause, the question before leaving, and the result screens: each must have a Lobby button.
+            game.StartLevel(0);
+            yield return new WaitForSeconds(0.5f);
+            game.TogglePause();
+            yield return Shot("pause");
+            game.Lobby();
+            yield return Shot("ask");
+            game.Answer(false);
+            game.TogglePause();
+            foreach (Rules.GamePhase phase in new[] { Rules.GamePhase.GameOver, Rules.GamePhase.LevelCleared, Rules.GamePhase.Victory })
+            {
+                typeof(Rules.GameSim).GetProperty("Phase").SetValue(game.Sim, phase);
+                yield return Shot("result_" + phase);
+            }
+            game.ToMenu();
 
             // The fifth level: grenades clear the waves until the boss comes, then the strike hits it.
             game.StartLevel(4);
@@ -242,7 +258,14 @@ namespace GC26.Tanki.Game
 
             Debug.Log("AUTOCHECK ok phase=" + game.Sim.Phase + " enemies=" + game.Sim.Enemies.Count + " left=" + game.Sim.EnemiesLeft +
                       " player=" + game.Sim.Player.X + "," + game.Sim.Player.Y + " dir=" + game.Sim.Player.Dir + " lives=" + game.Sim.Lives);
-            Application.Quit();
+            if (!GC26.Core.MicrogameRunner.IsRunning) Application.Quit();
+        }
+
+        IEnumerator Shot(string name)
+        {
+            yield return new WaitForSeconds(0.4f);
+            ScreenCapture.CaptureScreenshot(Path.Combine(folder, name + ".png"));
+            yield return new WaitForSeconds(0.2f);
         }
     }
 }

@@ -1,7 +1,8 @@
 {
   "id": "gc26_tanki",
-  "title": "Стальной рубеж",
-  "description": "Танки: удержи реактор против волн врагов, 20 уровней и выживание",
+  "title": "Steel Line",
+  "description": "Tanks: hold the reactor against enemy waves, 20 levels, survival and assault",
   "entry_scene": "gc26_tanki_Main",
-  "authors": []
+  "authors": [],
+  "display": "fullscreen"
 }

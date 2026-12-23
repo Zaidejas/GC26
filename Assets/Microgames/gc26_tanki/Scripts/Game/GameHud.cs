@@ -87,6 +87,12 @@ namespace GC26.Tanki.Game
 
         void OnGUI()
         {
+            DrawPages();
+            if (game != null && game.ShowFps) DrawFps();
+        }
+
+        void DrawPages()
+        {
             if (game == null || game.Sim == null) return;
             PrepareStyles();
             PrepareSkin();
@@ -94,6 +100,12 @@ namespace GC26.Tanki.Game
             if (game.OnSplash)
             {
                 DrawSplash();
+                return;
+            }
+
+            if (game.AskText != null)
+            {
+                DrawAsk();
                 return;
             }
 
@@ -106,6 +118,7 @@ namespace GC26.Tanki.Game
                 case Page.Assault: DrawAssaultSelect(); return;
                 case Page.Garage: DrawGarage(); return;
                 case Page.Awards: DrawAwards(); return;
+                case Page.Debug: DrawDebug(); return;
             }
 
             DrawTopBar();
@@ -121,7 +134,8 @@ namespace GC26.Tanki.Game
 
         void PrepareStyles()
         {
-            unit = Mathf.Max(Mathf.Min(Screen.width, Screen.height) / 400f, 0.5f);
+            // The height matters too: on a wide PC screen the tall menus must still fit, with Lobby at their bottom.
+            unit = Mathf.Max(Mathf.Min(Screen.width / 400f, Screen.height / 700f), 0.5f);
             if (label == null)
             {
                 label = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleLeft, fontStyle = FontStyle.Bold };
@@ -637,7 +651,8 @@ namespace GC26.Tanki.Game
             switch (L.Ru(label))
             {
                 case "НАЗАД": return "back";
-                case "В МЕНЮ": return "home";
+                case "Lobby": return "home";
+                case "В МЕНЮ": return "back";
                 case "ЕЩЁ РАЗ": case "НАЧАТЬ ЗАНОВО": return "retry";
                 case "ДАЛЬШЕ": return "next";
                 case "ПРОДОЛЖИТЬ": case "КАМПАНИЯ": return "play";
@@ -709,8 +724,7 @@ namespace GC26.Tanki.Game
                 DrawChips(y, ("part", parts, L.T("деталей")), ("trophy", record, L.T("рекорд")), ("star", stars, L.T("звёзд")));
             y += 28f * unit + 16f * unit;
 
-            // The campaign and the settings each fill a whole line, the other six go in pairs.
-            // There is no exit button: Esc (the phone's back button) on this page leaves for the GC26 menu.
+            // The campaign fills a whole line, the rest go in pairs. Lobby (Esc does the same) leaves for the GC26 menu.
             Rect inner = DrawPlate(y, buttons);
             float gap = 10f * unit;
             float width = Mathf.Min(inner.width, 320f * unit);
@@ -718,8 +732,8 @@ namespace GC26.Tanki.Game
             float half = (width - gap) / 2f;
             float rowY = inner.y;
             if (IconButton(new Rect(x, rowY, width, ButtonHeight), L.T("КАМПАНИЯ"), "play", primary)) game.Open(Page.LevelSelect);
-            string[] pairs = { L.T("ШТУРМ"), L.T("ВЫЖИВАНИЕ"), L.T("ГАРАЖ"), L.T("МАСТЕРСКАЯ"), L.T("НАГРАДЫ"), L.T("ОБУЧЕНИЕ") };
-            string[] pairIcons = { "assault", "wave", "tank", "wrench", "medal", "star" };
+            string[] pairs = { L.T("ШТУРМ"), L.T("ВЫЖИВАНИЕ"), L.T("ГАРАЖ"), L.T("МАСТЕРСКАЯ"), L.T("НАГРАДЫ"), L.T("ОБУЧЕНИЕ"), L.T("НАСТРОЙКИ"), "Lobby" };
+            string[] pairIcons = { "assault", "wave", "tank", "wrench", "medal", "star", "gear", "home" };
             int font = quiet.fontSize;
             quiet.fontSize = Mathf.RoundToInt(15 * unit);
             for (int i = 0; i < pairs.Length; i++)
@@ -734,11 +748,13 @@ namespace GC26.Tanki.Game
                     case 3: game.Open(Page.Workshop); break;
                     case 4: awardsPage = 0; game.Open(Page.Awards); break;
                     case 5: game.StartTutorial(); break;
+                    case 6: game.Open(Page.Settings); break;
+                    case 7: game.Lobby(); break;
                 }
             }
             quiet.fontSize = font;
-            var settings = new Rect(x, rowY + (ButtonHeight + gap) * 4, width, ButtonHeight);
-            if (IconButton(settings, L.T("НАСТРОЙКИ"), "gear", quiet)) game.Open(Page.Settings);
+            Rect safe = SafeRect();
+            GUI.Label(new Rect(safe.x, safe.yMax - 22f * unit, safe.width, 18f * unit), "v" + TankiGame.Version, plateText);
         }
 
         /// <summary>Three star icons centred in the area: won ones gold, the rest dark, so they still read as stars.</summary>
@@ -1051,7 +1067,7 @@ namespace GC26.Tanki.Game
             float textWidth = PlateWidth - Pad * 2f;
             string help = L.T("Слева джойстик, справа способность танка. Танк стреляет сам по врагам на линии ствола");
             float helpHeight = TextHeight(help, plateText, textWidth);
-            float buttons = ColumnHeight(4, ButtonHeight, 10f * unit);
+            float buttons = ColumnHeight(5, ButtonHeight, 10f * unit);
             float inner = helpHeight + 12f * unit + 22f * unit + 6f * unit + 44f * unit + 16f * unit + buttons;
             float total = 84f * unit + inner + Pad * 2f;
             float y = Mathf.Max(SafeRect().y + 8f * unit, (Screen.height - total) / 2f);
@@ -1068,14 +1084,70 @@ namespace GC26.Tanki.Game
                 L.T("ЗВУК: ") + (game.Save.SoundOn ? L.T("ВКЛ") : L.T("ВЫКЛ")),
                 L.T("ВИБРАЦИЯ: ") + (game.Save.VibrationOn ? L.T("ВКЛ") : L.T("ВЫКЛ")),
                 L.T("ЯЗЫК: ") + L.Names[L.Lang],
+                L.T("ОТЛАДКА"),
                 L.T("НАЗАД")
             };
-            switch (ButtonColumn(area, pickerY + 28f * unit + 44f * unit + 16f * unit, labels, 3))
+            switch (ButtonColumn(area, pickerY + 28f * unit + 44f * unit + 16f * unit, labels, 4))
             {
                 case 0: game.SetSound(!game.Save.SoundOn); break;
                 case 1: game.SetVibration(!game.Save.VibrationOn); break;
                 case 2: game.NextLanguage(); break;
-                case 3: game.CloseSettings(); break;
+                case 3: game.Open(Page.Debug); break;
+                case 4: game.CloseSettings(); break;
+            }
+        }
+
+        /// <summary>For testing and showing the game: opens everything, gives parts, shows the frame rate, wipes the save.</summary>
+        void DrawDebug()
+        {
+            DrawArt(game.Paused ? PauseArt : Art.Menu);
+            float buttons = ColumnHeight(5, ButtonHeight, 10f * unit);
+            float inner = 22f * unit + 14f * unit + buttons;
+            float y = Mathf.Max(SafeRect().y + 8f * unit, (Screen.height - 84f * unit - inner - Pad * 2f) / 2f);
+
+            DrawHeading(y, L.T("ОТЛАДКА"), Paper);
+            Rect area = DrawPlate(y + 84f * unit, inner);
+            string state = L.T("Уровни ") + (game.Save.UnlockedLevel + 1) + "/" + Levels.All.Length + " · " + game.Save.Parts + L.T(" деталей") + " · v" + TankiGame.Version;
+            GUI.Label(new Rect(area.x, area.y, area.width, 22f * unit), state, plateText);
+            string[] labels =
+            {
+                L.T("ОТКРЫТЬ ВСЁ"),
+                L.T("+500 ДЕТАЛЕЙ"),
+                "FPS: " + (game.ShowFps ? L.T("ВКЛ") : L.T("ВЫКЛ")),
+                L.T("СБРОСИТЬ ПРОГРЕСС"),
+                L.T("НАЗАД")
+            };
+            switch (ButtonColumn(area, area.y + 36f * unit, labels, 4))
+            {
+                case 0: game.DebugUnlock(); break;
+                case 1: game.DebugParts(); break;
+                case 2: game.ToggleFps(); break;
+                case 3: game.AskReset(); break;
+                case 4: game.Open(Page.Settings); break;
+            }
+        }
+
+        void DrawFps()
+        {
+            Rect safe = SafeRect();
+            GUI.Label(new Rect(safe.x + 8f * unit, safe.yMax - 22f * unit, 80f * unit, 18f * unit), Mathf.RoundToInt(1f / Mathf.Max(Time.smoothDeltaTime, 0.001f)) + " FPS", label);
+        }
+
+        /// <summary>"Are you sure?" over whatever was on the screen; No is the main button.</summary>
+        void DrawAsk()
+        {
+            DrawArt(game.Page == Page.Game ? PauseArt : Art.Menu);
+            string text = L.T(game.AskText);
+            float textHeight = TextHeight(text, plateText, PlateWidth - Pad * 2f);
+            float inner = textHeight + 16f * unit + ButtonHeight;
+            float y = Mathf.Max(SafeRect().y + 8f * unit, (Screen.height - 84f * unit - inner - Pad * 2f) / 2f);
+            DrawHeading(y, L.T("Точно?"), Paper);
+            Rect area = DrawPlate(y + 84f * unit, inner);
+            GUI.Label(new Rect(area.x, area.y, area.width, textHeight), text, plateText);
+            switch (ButtonRow(area, area.y + textHeight + 16f * unit, L.T("НЕТ"), L.T("ДА")))
+            {
+                case 0: game.Answer(false); break;
+                case 1: game.Answer(true); break;
             }
         }
 
@@ -1107,38 +1179,41 @@ namespace GC26.Tanki.Game
             switch (sim.Phase)
             {
                 case GamePhase.LevelCleared:
-                    switch (DrawResult(Art.Victory, assault ? L.T("Крепость взята") : L.T("Уровень пройден"), sim.LevelName, new Color(1f, 0.9f, 0.66f), L.T("ДАЛЬШЕ"), L.T("В МЕНЮ")))
+                    switch (DrawResult(Art.Victory, assault ? L.T("Крепость взята") : L.T("Уровень пройден"), sim.LevelName, new Color(1f, 0.9f, 0.66f), L.T("ДАЛЬШЕ"), L.T("В МЕНЮ"), "Lobby"))
                     {
                         case 0: game.ContinueToNextLevel(); break;
                         case 1: game.ToMenu(); break;
+                        case 2: game.Lobby(); break;
                     }
                     break;
                 case GamePhase.Victory when sim.Mode == GameMode.Tutorial:
                     string note = game.TutorialFirstWin ? L.T("+10 деталей за первое прохождение") : L.T("Ты всё помнишь. Удачи на рубеже!");
-                    switch (DrawResult(Art.Victory, L.T("Обучение пройдено"), note, new Color(1f, 0.9f, 0.66f), L.T("КАМПАНИЯ"), L.T("В МЕНЮ")))
+                    switch (DrawResult(Art.Victory, L.T("Обучение пройдено"), note, new Color(1f, 0.9f, 0.66f), L.T("КАМПАНИЯ"), L.T("В МЕНЮ"), "Lobby"))
                     {
                         case 0:
                             game.ToMenu();
                             game.Open(Page.LevelSelect);
                             break;
                         case 1: game.ToMenu(); break;
+                        case 2: game.Lobby(); break;
                     }
                     break;
                 case GamePhase.Victory:
                     string done = assault ? L.T("Все крепости взяты!") : L.T("Рубеж удержан!");
                     string where = assault ? L.T("Вражеские реакторы погашены") : L.T("Все 20 уровней пройдены");
-                    switch (DrawResult(Art.Victory, done, where, new Color(1f, 0.9f, 0.66f), assault ? L.T("ВЫЖИВАНИЕ") : L.T("ШТУРМ"), L.T("В МЕНЮ")))
+                    switch (DrawResult(Art.Victory, done, where, new Color(1f, 0.9f, 0.66f), assault ? L.T("ВЫЖИВАНИЕ") : L.T("ШТУРМ"), L.T("В МЕНЮ"), "Lobby"))
                     {
                         case 0:
                             if (assault) game.StartSurvival();
                             else { game.ToMenu(); game.Open(Page.Assault); }
                             break;
                         case 1: game.ToMenu(); break;
+                        case 2: game.Lobby(); break;
                     }
                     break;
                 case GamePhase.GameOver:
                     string headline = sim.Lives <= 0 ? L.T("Танки закончились") : L.T("Реактор уничтожен");
-                    switch (DrawResult(Art.Defeat, headline, sim.LevelName, new Color(1f, 0.54f, 0.47f), L.T("ЕЩЁ РАЗ"), L.T("ГАРАЖ"), L.T("В МЕНЮ")))
+                    switch (DrawResult(Art.Defeat, headline, sim.LevelName, new Color(1f, 0.54f, 0.47f), L.T("ЕЩЁ РАЗ"), L.T("ГАРАЖ"), L.T("В МЕНЮ"), "Lobby"))
                     {
                         case 0: game.Retry(); break;
                         case 1:
@@ -1146,6 +1221,7 @@ namespace GC26.Tanki.Game
                             game.Open(Page.Garage);
                             break;
                         case 2: game.ToMenu(); break;
+                        case 3: game.Lobby(); break;
                     }
                     break;
                 case GamePhase.WaveCleared:
@@ -1160,19 +1236,20 @@ namespace GC26.Tanki.Game
             float textWidth = PlateWidth - Pad * 2f;
             string help = L.T("Слева джойстик, справа способность танка. Танк стреляет сам по врагам на линии ствола");
             float helpHeight = TextHeight(help, plateText, textWidth);
-            float buttons = ColumnHeight(4, ButtonHeight, 10f * unit);
+            float buttons = ColumnHeight(5, ButtonHeight, 10f * unit);
             float inner = helpHeight + 14f * unit + buttons;
             float y = Mathf.Max(SafeRect().y + 8f * unit, (Screen.height - 84f * unit - inner - Pad * 2f) / 2f);
 
             DrawHeading(y, L.T("Пауза"), Paper);
             Rect area = DrawPlate(y + 84f * unit, inner);
             GUI.Label(new Rect(area.x, area.y, area.width, helpHeight), help, plateText);
-            switch (ButtonColumn(area, area.y + helpHeight + 14f * unit, new[] { L.T("ПРОДОЛЖИТЬ"), L.T("НАСТРОЙКИ"), L.T("НАЧАТЬ ЗАНОВО"), L.T("В МЕНЮ") }))
+            switch (ButtonColumn(area, area.y + helpHeight + 14f * unit, new[] { L.T("ПРОДОЛЖИТЬ"), L.T("НАСТРОЙКИ"), L.T("НАЧАТЬ ЗАНОВО"), L.T("В МЕНЮ"), "Lobby" }))
             {
                 case 0: game.TogglePause(); break;
                 case 1: game.Open(Page.Settings); break;
                 case 2: game.Retry(); break;
                 case 3: game.ToMenu(); break;
+                case 4: game.Lobby(); break;
             }
         }
 
@@ -1181,7 +1258,7 @@ namespace GC26.Tanki.Game
         {
             DrawArt(picture);
             float tiles = 62f * unit;
-            float buttonsHeight = buttons.Length > 2 ? ColumnHeight(buttons.Length, ButtonHeight, 10f * unit) : ButtonHeight;
+            float buttonsHeight = ColumnHeight(buttons.Length, ButtonHeight, 10f * unit);
             bool won = (game.Sim.Phase == GamePhase.LevelCleared || game.Sim.Phase == GamePhase.Victory) && game.Sim.Mode != GameMode.Tutorial;
             float starsHeight = won ? 62f * unit : 0f;
             float inner = 22f * unit + 10f * unit + starsHeight + tiles + 14f * unit + buttonsHeight;
@@ -1217,7 +1294,7 @@ namespace GC26.Tanki.Game
             }
 
             float buttonsY = top + tiles + 14f * unit;
-            return buttons.Length > 2 ? ButtonColumn(area, buttonsY, buttons) : ButtonRow(area, buttonsY, buttons[0], buttons[1]);
+            return ButtonColumn(area, buttonsY, buttons);
         }
 
         void DrawWaveChoice()

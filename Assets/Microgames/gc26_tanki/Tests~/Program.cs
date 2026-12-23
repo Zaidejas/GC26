@@ -812,7 +812,7 @@ static class Program
         }
         // Every text the game scripts pass to the translator, and the award names and goals.
         string scripts = Path.Combine(Path.GetDirectoryName(Here()), "..", "Scripts");
-        var literal = new Regex(@"(?:L|Loc)\.T\(""((?:[^""\\]|\\.)*)""\)|(?:Name|Text) = ""([^""]*)""");
+        var literal = new Regex(@"(?:(?:L|Loc)\.T|\bAsk)\(""((?:[^""\\]|\\.)*)""[,)]|(?:Name|Text) = ""([^""]*)""");
         int seen = 0;
         foreach (string file in Directory.GetFiles(scripts, "*.cs", SearchOption.AllDirectories))
             foreach (Match m in literal.Matches(File.ReadAllText(file)))
