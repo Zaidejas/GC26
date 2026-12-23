@@ -52,7 +52,7 @@ python tools/new_microgame.py gc26_tetris
 5. Заполнить в `microgame.json`: `title`, `description`, `authors`.
 6. В `README.md` своей папки — состав команды и «как играть».
 
-## 4. Как писать код — 9 правил коротко
+## 4. Как писать код — 10 правил коротко
 
 | ✅ Можно | ❌ Нельзя |
 | --- | --- |
@@ -65,6 +65,7 @@ python tools/new_microgame.py gc26_tetris
 | Уникальные имена: `TetrisBoard`, `TetrisPiece` | Общие имена: `GameManager`, `Player`, `Enemy`, `UI`, `Menu`, `Settings`… |
 | Всё внутри своей сцены | `DontDestroyOnLoad`, статические синглтоны, `Time.timeScale` / `Physics.gravity` без возврата |
 | Кнопка `Lobby` → `ExitToMenu(score)` — назад в меню GC26 | `Application.Quit()`, `SceneManager.LoadScene` для выхода в меню |
+| Игра на английском (ENG); русский — по желанию, вторым языком | Игра только на русском |
 
 Нужен новый слой, тег, пакет или правка в `Core` — **попросите организатора**, сами не добавляйте.
 
