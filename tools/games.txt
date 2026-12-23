@@ -12,3 +12,6 @@ gc26_2048
 gc26_flpdrgn
 gc26_2048_nastya
 gc26_bomber
+gc26_2048_classic
+gc26_timetraveler
+gc26_soaringplane
