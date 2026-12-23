@@ -43,7 +43,7 @@ namespace GC26.Towerdefence
         [Min(0.01f)] public float fireRate = 1f;
         [Tooltip("Tiles")]
         [Min(0.1f)] public float range = 3.5f;
-        [Tooltip("Can shoot flying enemies (Bat).")]
+        [Tooltip("Can shoot flying enemies (Pterosaur).")]
         public bool hitsAir = true;
 
         [Header("Attack")]
