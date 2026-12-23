@@ -394,7 +394,7 @@ namespace GC26._2048Classic.EditorTools
         static Button LobbyCornerButton(Transform parent, string name)
         {
             var button = CornerIconButton(parent, name, ExitIconPath, Vector2.zero);
-            ((RectTransform)button.transform).sizeDelta = new Vector2(CornerButtonSize * 2.6f, CornerButtonSize);
+            ((RectTransform)button.transform).sizeDelta = new Vector2(CornerButtonSize * 2.6f, 120f); // rule 9: at least 120 high
             var icon = (RectTransform)button.transform.Find("Icon");
             icon.anchorMin = icon.anchorMax = new Vector2(0f, 0.5f);
             icon.anchoredPosition = new Vector2(CornerButtonSize * 0.5f, 0f);

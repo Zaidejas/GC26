@@ -54,8 +54,12 @@ namespace GC26._2048Classic.Tests
 
         static Overlays2048 Overlays() => UnityEngine.Object.FindAnyObjectByType<Overlays2048>();
 
-        static int ActiveTileViews() =>
-            UnityEngine.Object.FindObjectsByType<TileView2048>(FindObjectsInactive.Exclude).Length;
+        /// <summary>The tiles on the board, without the one that shows the value in the fact panel.</summary>
+        static TileView2048[] BoardTiles() =>
+            UnityEngine.Object.FindObjectsByType<TileView2048>(FindObjectsInactive.Exclude)
+                .Where(t => t.GetComponentInParent<FactPanel2048>() == null).ToArray();
+
+        static int ActiveTileViews() => BoardTiles().Length;
 
         static int ModelTiles(GameState2048 s) => s.Board.ToValues().Count(v => v != 0);
 
@@ -65,7 +69,7 @@ namespace GC26._2048Classic.Tests
         static void AssertViewMatchesModel(Game2048Classic game, string when)
         {
             var view = View();
-            var tiles = UnityEngine.Object.FindObjectsByType<TileView2048>(FindObjectsInactive.Exclude);
+            var tiles = BoardTiles();
             Assert.AreEqual(ModelTiles(game.State), tiles.Length, when);
             var board = game.State.Board;
             for (int y = 0; y < board.Size; y++)
@@ -321,6 +325,16 @@ namespace GC26._2048Classic.Tests
             AssertViewMatchesModel(game, "after the relaunch");
         }
 
+        /// <summary>RULES.md rule 9: "Lobby" is the same word in every language.</summary>
+        [UnityTest]
+        public IEnumerator Lobby_IsNotTranslated()
+        {
+            UnityEngine.Object.FindAnyObjectByType<Game2048Classic>().ToggleLanguage(); // Russian
+            var lobby = Overlays().GetComponentsInChildren<Button>(true).Single(b => b.name == "QuitButton");
+            Assert.AreEqual("Lobby", lobby.GetComponentInChildren<TMPro.TMP_Text>(true).text);
+            yield break;
+        }
+
         /// <summary>Plays the board until the tutorial comment changes (real moves, real spawns).</summary>
         IEnumerator PlayUntilCommentChanges(Game2048Classic game)
         {
@@ -451,7 +465,7 @@ namespace GC26._2048Classic.Tests
                 0, 0, 0, 0,
                 0, 0, 0, 2048);
             yield return null;
-            var tiles = UnityEngine.Object.FindObjectsByType<TileView2048>(FindObjectsInactive.Exclude);
+            var tiles = BoardTiles();
             var two = tiles.Single(t => t.Value == 2);
             var big = tiles.Single(t => t.Value == 128);
             var win = tiles.Single(t => t.Value == 2048);
@@ -711,7 +725,8 @@ namespace GC26._2048Classic.Tests
             var confirm = overlays.transform.parent.Find("ConfirmPanel");
             Assert.IsNotNull(confirm);
             var buttons = overlays.GetComponentsInChildren<Button>(true)
-                .Concat(confirm.GetComponentsInChildren<Button>(true)).ToArray();
+                .Concat(confirm.GetComponentsInChildren<Button>(true))
+                .Where(b => b.name != "QuitButton").ToArray(); // the start menu's Lobby door: an icon and a word
             Assert.GreaterOrEqual(buttons.Length, 15);
             // Buttons with a caption are one size; the corner icons (gear, door) are another, all alike.
             foreach (var group in buttons.GroupBy(b => b.GetComponentInChildren<TMPro.TMP_Text>(true) != null))

@@ -18,7 +18,7 @@ namespace GC26._2048Classic
         /// Layout version of the entry scene. ColoursBuilder2048 stamps it into the scene; bump it whenever the
         /// builder adds or rewires objects, and the editor rebuilds an older scene by itself.
         /// </summary>
-        public const int SceneVersion = 32;
+        public const int SceneVersion = 35;
 
         /// <summary>Shown in the start menu: major.minor.build, the build being <see cref="SceneVersion"/>.</summary>
         public static readonly string Version = "1.0." + SceneVersion;
@@ -816,7 +816,7 @@ namespace GC26._2048Classic
             if (canvas != null) canvas.worldCamera = shell;
         }
 
-        /// <summary>T46: "Lobby" in the pause menu or on game over. Saves, then calls exit(score) exactly once.</summary>
+        /// <summary>T46: "Lobby" in the start menu, inside the shell. Saves, then calls exit(score) exactly once.</summary>
         public void ExitToMenu()
         {
             if (_state == null || _exited) return;

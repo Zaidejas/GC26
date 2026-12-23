@@ -132,22 +132,22 @@ Shell menu ──Begin()──► [Splash] ──► [Start menu] ──► [Gam
 ### 4.0.2 Windows and language
 - Every button in the start menu and in every window (win, game over, pause, settings,
   "Start a new game?") has the same size and is stacked vertically.
-- All text in the game is in English.
+- The game starts in English; Settings → **Language** switches to Russian. **Lobby** is the same word in both.
 
 ### 4.1 Game screen (HUD)
 - **Top bar**, one row, no title: **Score** box, **Best** box, then three icon buttons: **Undo** (a back
   arrow ←), **New game** (a circular arrow ↺) and **Pause** (two bars ❚❚).
-- **Exit** (bottom-left corner, the same door icon as Quit in the start menu) asks "Leave the game? Are you
-  sure?", then saves the game and goes to the menu, like **Lobby** in the pause menu.
+- **Exit** (bottom-left corner, the same door icon as in the start menu) saves the game and opens the start menu,
+  like **Menu** in the pause menu.
 - **Undo** takes back the last move only (board, score and move count; the best score stays). It is greyed out
   when there is nothing to undo: in a new game, right after a resume, and right after an undo.
 - **Center:** the board, square, as large as fits the screen while leaving room for the HUD.
 - The line under the board, beside the exit door, shows the tutorial comments (see 4.0.1).
 
 ### 4.2 Pause menu
-- Buttons: **Resume**, **New Game**, **Sound Effects: On/Off**, **Lobby**.
+- Buttons: **Resume**, **Menu** (the start menu of the game, which has **Lobby**).
 - Opening the pause menu blocks board input. It does **not** change `Time.timeScale` (see the TDD).
-- **Lobby:** asks "Leave the game? Are you sure?", then saves the game in progress and calls `exit(score)`.
+- **Lobby** is only in the start menu: it asks first, saves the game and calls `exit(score)`.
 
 ### 4.3 Resume
 - If a game was in progress when the player left, the next launch **continues it** (board, score, the "already won" flag).
@@ -431,22 +431,22 @@ A whole move must finish in **≤ 0.25 s**.
 ### 4.0.2 Окна и язык
 - Все кнопки стартового меню и всех окон (победа, конец игры, пауза, настройки,
   «Start a new game?») одного размера и стоят друг под другом.
-- Весь текст в игре — на английском.
+- Игра запускается на английском; Settings → **Language** переключает на русский. **Lobby** не переводится.
 
 ### 4.1 Игровой экран (HUD)
 - **Верхняя панель** — один ряд, без названия: блок **Score** (счёт), блок **Best** (лучший) и три кнопки-значка:
   **Undo** (отмена хода, стрелка назад ←), **New game** (новая игра, круговая стрелка ↺) и **Pause** (пауза, две полоски ❚❚).
-- **Exit** (выход, левый нижний угол, тот же значок двери, что у Quit в меню) спрашивает «Leave the game? Are you
-  sure?», затем сохраняет партию и ведёт в меню, как **Lobby** в меню паузы.
+- **Exit** (выход, левый нижний угол, тот же значок двери, что в стартовом меню) сохраняет партию и открывает
+  стартовое меню, как **Menu** в меню паузы.
 - **Undo** отменяет только последний ход (поле, счёт и число ходов; рекорд не меняется). Кнопка серая,
   когда отменять нечего: в новой игре, сразу после продолжения из сохранения и сразу после отмены.
 - **Центр:** поле, квадратное, максимального размера, при котором остаётся место для HUD.
 - Строка под полем, рядом с дверью выхода, показывает комментарии обучения (см. 4.0.1).
 
 ### 4.2 Меню паузы
-- Кнопки: **Resume** («Продолжить»), **New Game** («Новая игра»), **Sound Effects: On/Off** (звуковые эффекты), **Lobby** («В меню GC26»).
+- Кнопки: **Resume** («Продолжить»), **Menu** (стартовое меню игры, там есть **Lobby**).
 - Пока открыта пауза, ввод на поле заблокирован. `Time.timeScale` при этом **не меняется** (см. TDD).
-- **Lobby (в меню GC26):** спрашивает «Leave the game? Are you sure?», затем сохраняет партию и вызывает `exit(score)`.
+- **Lobby** есть только в стартовом меню: спрашивает, сохраняет партию и вызывает `exit(score)`.
 
 ### 4.3 Продолжение
 - Если игрок вышел посреди партии, при следующем запуске игра **продолжается** (поле, счёт, флаг «уже победил»).

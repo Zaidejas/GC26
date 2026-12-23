@@ -38,7 +38,7 @@ namespace GC26._2048Classic
             ["Continue"] = "Продолжить",
             ["Levels"] = "Уровни",
             ["Tutorial"] = "Обучение",
-            ["Lobby"] = "Лобби",
+            // "Lobby" is not here on purpose: RULES.md rule 9 wants the same word in every language.
             ["Menu"] = "Меню",
             ["Settings"] = "Настройки",
             ["Sound Effects: On"] = "Звуки: вкл",
