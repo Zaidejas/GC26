@@ -801,15 +801,14 @@ namespace GC26._2048Classic.EditorTools
             Wire(overlays, "gameOverPanel", over);
             Wire(overlays, "gameOverScoreText", overDialog.Find("Message").GetComponent<TMP_Text>());
             Wire(overlays, "tryAgainButton", DialogButton(overDialog, 0, 2, "TryAgainButton", "Try Again"));
-            Wire(overlays, "gameOverMenuButton", DialogButton(overDialog, 1, 2, "MenuButton", "Lobby"));
+            Wire(overlays, "gameOverMenuButton", DialogButton(overDialog, 1, 2, "MenuButton", "Menu"));
 
             // Pause (T42)
             // The sound toggle is not here: it is the headphones in the bottom-right corner of the board.
-            var pause = OverlayPanel(root.transform, "PausePanel", "Paused", 3, 0f, out var pauseDialog);
+            var pause = OverlayPanel(root.transform, "PausePanel", "Paused", 2, 0f, out var pauseDialog);
             Wire(overlays, "pausePanel", pause);
-            Wire(overlays, "resumeButton", DialogButton(pauseDialog, 0, 3, "ResumeButton", "Resume"));
-            Wire(overlays, "pauseNewGameButton", DialogButton(pauseDialog, 1, 3, "NewGameButton", "New Game"));
-            Wire(overlays, "pauseMenuButton", DialogButton(pauseDialog, 2, 3, "MenuButton", "Lobby"));
+            Wire(overlays, "resumeButton", DialogButton(pauseDialog, 0, 2, "ResumeButton", "Resume"));
+            Wire(overlays, "pauseMenuButton", DialogButton(pauseDialog, 1, 2, "MenuButton", "Menu"));
 
             // "+N gems": the last child, so it floats over the win and game over windows.
             var toast = Node("GemToast", root.transform);

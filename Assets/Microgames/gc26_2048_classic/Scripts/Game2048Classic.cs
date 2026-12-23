@@ -18,7 +18,7 @@ namespace GC26._2048Classic
         /// Layout version of the entry scene. ColoursBuilder2048 stamps it into the scene; bump it whenever the
         /// builder adds or rewires objects, and the editor rebuilds an older scene by itself.
         /// </summary>
-        public const int SceneVersion = 29;
+        public const int SceneVersion = 31;
 
         /// <summary>Shown in the start menu: major.minor.build, the build being <see cref="SceneVersion"/>.</summary>
         public static readonly string Version = "1.0." + SceneVersion;
@@ -100,13 +100,13 @@ namespace GC26._2048Classic
             hud.PauseClicked += Pause;
             hud.NewGameClicked += OnNewGameRequested;
             hud.UndoClicked += Undo;
-            hud.ExitClicked += AskLeave;
+            hud.ExitClicked += LeaveToMenu;
             hud.SoundClicked += ToggleSound;
             overlays.KeepGoingClicked += KeepGoing;
             overlays.TryAgainClicked += StartNewGame;
             overlays.ResumeClicked += Resume;
             overlays.NewGameClicked += OnOverlayNewGame;
-            overlays.ToMenuClicked += OnToMenuClicked;
+            overlays.ToMenuClicked += OpenStartMenu;
             overlays.SoundClicked += ToggleSound;
             overlays.LanguageClicked += ToggleLanguage;
             overlays.MenuNewGameClicked += MenuNewGame;
@@ -158,7 +158,7 @@ namespace GC26._2048Classic
                 hud.PauseClicked -= Pause;
                 hud.NewGameClicked -= OnNewGameRequested;
                 hud.UndoClicked -= Undo;
-                hud.ExitClicked -= AskLeave;
+                hud.ExitClicked -= LeaveToMenu;
                 hud.SoundClicked -= ToggleSound;
             }
             if (overlays != null)
@@ -167,7 +167,7 @@ namespace GC26._2048Classic
                 overlays.TryAgainClicked -= StartNewGame;
                 overlays.ResumeClicked -= Resume;
                 overlays.NewGameClicked -= OnOverlayNewGame;
-                overlays.ToMenuClicked -= OnToMenuClicked;
+                overlays.ToMenuClicked -= OpenStartMenu;
                 overlays.SoundClicked -= ToggleSound;
                 overlays.LanguageClicked -= ToggleLanguage;
                 overlays.MenuNewGameClicked -= MenuNewGame;
@@ -281,6 +281,21 @@ namespace GC26._2048Classic
             hud.ShowHint(false);
             _save.TutorialDone = true;
             if (overlays.Open == Overlays2048.Kind.Goal) overlays.HideAll();
+            UpdateInput();
+        }
+
+        /// <summary>
+        /// "Menu" in the pause menu or on game over, and the door on the game screen: saves and opens the start
+        /// menu. "Continue" goes back to this game, unless it is over.
+        /// </summary>
+        public void OpenStartMenu()
+        {
+            if (_state == null || _exited) return;
+            FinishAnimation();
+            _save.SaveGame(_state); // a finished game is cleared from the save
+            _save.Flush();
+            _canContinue = !_state.IsOver;
+            overlays.ShowMenu(_canContinue, "v" + Version);
             UpdateInput();
         }
 
@@ -616,22 +631,12 @@ namespace GC26._2048Classic
         public void AskQuit() =>
             hud.ShowConfirm("Quit the game?", "Are you sure? Your game is saved.", "Lobby", Quit);
 
-        /// <summary>"Lobby" in the pause menu asks first; on game over there is nothing to lose.</summary>
-        public void OnToMenuClicked()
+        /// <summary>The door icon in the bottom-left corner of the game screen: the game is saved, so no question.</summary>
+        public void LeaveToMenu()
         {
-            if (overlays.Open == Overlays2048.Kind.Pause) ConfirmLeave();
-            else ExitToMenu();
+            if (SplashBlocking || overlays.IsOpen || hud.IsConfirmOpen) return;
+            OpenStartMenu();
         }
-
-        /// <summary>The door icon in the bottom-left corner of the game screen: back to the menu, asking first.</summary>
-        public void AskLeave()
-        {
-            if (_state == null || _exited || SplashBlocking || overlays.IsOpen || hud.IsConfirmOpen) return;
-            ConfirmLeave();
-        }
-
-        void ConfirmLeave() =>
-            hud.ShowConfirm("Leave the game?", "Are you sure? Your game is saved.", "Lobby", ExitToMenu);
 
         /// <summary>Inside the shell: back to the GC26 menu. Standalone build: closes the app.</summary>
         void Quit()

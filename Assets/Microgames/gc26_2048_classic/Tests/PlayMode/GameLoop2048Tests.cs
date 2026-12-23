@@ -272,6 +272,10 @@ namespace GC26._2048Classic.Tests
 
             Assert.AreEqual(Overlays2048.Kind.GameOver, Overlays().Open);
             Assert.IsFalse(_store.HasGame, "a finished game is not resumed");
+
+            game.OpenStartMenu(); // "Menu" on game over
+            Assert.AreEqual(Overlays2048.Kind.Menu, Overlays().Open);
+            Assert.IsFalse(Overlays().CanContinue, "nothing to continue");
         }
 
         [UnityTest]
@@ -760,10 +764,9 @@ namespace GC26._2048Classic.Tests
         }
 
         [UnityTest]
-        public IEnumerator PauseToMenu_AsksFirst_YesLeavesWithTheGameSaved()
+        public IEnumerator PauseMenu_OpensStartMenu_ContinueResumesTheGame()
         {
             var game = UnityEngine.Object.FindAnyObjectByType<Game2048Classic>();
-            var hud = UnityEngine.Object.FindAnyObjectByType<Hud2048>();
             SetBoard(game,
                 0, 0, 0, 2,
                 0, 0, 0, 0,
@@ -774,14 +777,13 @@ namespace GC26._2048Classic.Tests
             var values = game.State.Board.ToValues();
 
             game.Pause();
-            game.OnToMenuClicked();
-            Assert.IsTrue(hud.IsConfirmOpen, "leaving asks first");
-            Assert.AreEqual("Leave the game?", hud.ConfirmTitle);
-            Assert.AreEqual(Overlays2048.Kind.Pause, Overlays().Open, "still paused until yes");
+            game.OpenStartMenu();
+            Assert.AreEqual(Overlays2048.Kind.Menu, Overlays().Open);
 
-            hud.ConfirmYes(); // standalone: leaves and launches again from the save
-            yield return null;
+            game.Continue();
+            Assert.IsFalse(Overlays().IsOpen);
             CollectionAssert.AreEqual(values, game.State.Board.ToValues());
+            yield return null;
         }
 
         [UnityTest]
@@ -908,10 +910,9 @@ namespace GC26._2048Classic.Tests
         }
 
         [UnityTest]
-        public IEnumerator ExitDoor_AsksFirst_YesLeavesWithTheGameSaved()
+        public IEnumerator ExitDoor_OpensStartMenu_ContinueResumesTheGame()
         {
             var game = UnityEngine.Object.FindAnyObjectByType<Game2048Classic>();
-            var hud = UnityEngine.Object.FindAnyObjectByType<Hud2048>();
             SetBoard(game,
                 0, 0, 0, 2,
                 0, 0, 0, 0,
@@ -921,16 +922,13 @@ namespace GC26._2048Classic.Tests
             game.FinishAnimation();
             var values = game.State.Board.ToValues();
 
-            game.AskLeave();
-            Assert.IsTrue(hud.IsConfirmOpen, "leaving asks first");
-            Assert.AreEqual("Leave the game?", hud.ConfirmTitle);
-            hud.CloseConfirm(); // "Cancel"
-            Assert.IsFalse(Overlays().IsOpen, "cancel keeps playing");
+            game.LeaveToMenu();
+            Assert.AreEqual(Overlays2048.Kind.Menu, Overlays().Open);
 
-            game.AskLeave();
-            hud.ConfirmYes(); // standalone: leaves and launches again from the save
-            yield return null;
+            game.Continue();
+            Assert.IsFalse(Overlays().IsOpen);
             CollectionAssert.AreEqual(values, game.State.Board.ToValues());
+            yield return null;
         }
 
         [UnityTest]

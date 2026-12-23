@@ -39,6 +39,7 @@ namespace GC26._2048Classic
             ["Levels"] = "Уровни",
             ["Tutorial"] = "Обучение",
             ["Lobby"] = "Лобби",
+            ["Menu"] = "Меню",
             ["Settings"] = "Настройки",
             ["Sound Effects: On"] = "Звуки: вкл",
             ["Sound Effects: Off"] = "Звуки: выкл",

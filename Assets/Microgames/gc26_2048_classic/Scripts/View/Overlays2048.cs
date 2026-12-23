@@ -86,7 +86,6 @@ namespace GC26._2048Classic
         [Header("Pause")]
         [SerializeField] CanvasGroup pausePanel;
         [SerializeField] Button resumeButton;
-        [SerializeField] Button pauseNewGameButton;
         [SerializeField] Button pauseMenuButton;
 
         [SerializeField] float fadeIn = 0.4f;
@@ -94,9 +93,9 @@ namespace GC26._2048Classic
         public event Action KeepGoingClicked;
         public event Action TryAgainClicked;
         public event Action ResumeClicked;
-        /// <summary>"New game" on the win overlay or in the pause menu.</summary>
+        /// <summary>"New game" on the win overlay.</summary>
         public event Action NewGameClicked;
-        /// <summary>"To menu" on the game over overlay or in the pause menu.</summary>
+        /// <summary>"Menu" on the game over overlay or in the pause menu: back to the start menu of the game.</summary>
         public event Action ToMenuClicked;
         /// <summary>"Sound Effects: On/Off" in the settings.</summary>
         public event Action SoundClicked;
@@ -136,7 +135,6 @@ namespace GC26._2048Classic
             tryAgainButton.onClick.AddListener(() => TryAgainClicked?.Invoke());
             gameOverMenuButton.onClick.AddListener(() => ToMenuClicked?.Invoke());
             resumeButton.onClick.AddListener(() => ResumeClicked?.Invoke());
-            pauseNewGameButton.onClick.AddListener(() => NewGameClicked?.Invoke());
             pauseMenuButton.onClick.AddListener(() => ToMenuClicked?.Invoke());
 
             menuNewGameButton.onClick.AddListener(() => MenuNewGameClicked?.Invoke());
