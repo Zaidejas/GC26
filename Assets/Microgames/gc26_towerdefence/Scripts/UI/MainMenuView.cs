@@ -37,6 +37,14 @@ namespace GC26.Towerdefence
         [SerializeField, Min(1)] int backArrowScale = 2;
         [Tooltip("Icons of How to play (Art/Own/16px/Handbook_Icons, 16x16): towers, enemies, bonuses, map, other, \"i\".")]
         [SerializeField] Texture2D handbookIcons;
+        [Tooltip("Letters of the title (Art/Own/32px/Title_Letters): L A S T B I O N, square " +
+                 "(TitleBanner). Empty = the name in text.")]
+        [SerializeField] Texture2D titleLetters;
+        [Tooltip("Screen units per pixel of the title letters.")]
+        [SerializeField, Min(1)] int titleScale = 4;
+        [Tooltip("Black menu with dust falling behind it (TitleBanner.AddDust). Off for now: kept for later, for " +
+                 "after the last level.")]
+        [SerializeField] bool blackWithDust;
 
         /// <summary>Levels offered in the menu (the debug menu shows their enemy cards again).</summary>
         public System.Collections.Generic.IReadOnlyList<LevelData> Levels => levels;
@@ -159,10 +167,12 @@ namespace GC26.Towerdefence
             _scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             canvasGo.AddComponent<GraphicRaycaster>();
 
-            // Dark layer over the field (the road stays faintly visible) that also blocks taps.
+            // Dark layer over the field (the road stays faintly visible) that also blocks taps; or black with
+            // falling dust (Black With Dust, for later).
             var dim = NewRect("Background", canvasGo.transform);
             Stretch(dim);
-            dim.gameObject.AddComponent<Image>().color = new Color(0.06f, 0.1f, 0.06f, 0.88f);
+            dim.gameObject.AddComponent<Image>().color = blackWithDust ? Color.black : new Color(0.06f, 0.1f, 0.06f, 0.88f);
+            if (blackWithDust) TitleBanner.AddDust(dim, titleScale);
             _root = dim.gameObject;
 
             // Buttons and text stay inside the safe area; the dark background covers the whole screen.
@@ -182,10 +192,20 @@ namespace GC26.Towerdefence
             _mainPage = page.gameObject;
 
             float y = 0f;
-            var title = Label("Title", page, 120f, Gold);
-            title.text = "Last Bastion";
-            title.fontStyle = FontStyles.Bold;
-            Row(title.rectTransform, ref y, 150f);
+            if (titleLetters != null)
+            {
+                float height = TitleBanner.Height(titleLetters, titleScale);
+                var name = TitleBanner.Title(page, titleLetters, titleScale);
+                Row(name, ref y, height);
+                y += 40f;
+            }
+            else
+            {
+                var title = Label("Title", page, 120f, Gold);
+                title.text = "Last Bastion";
+                title.fontStyle = FontStyles.Bold;
+                Row(title.rectTransform, ref y, 150f);
+            }
             var subtitle = Label("Subtitle", page, 44f, new Color(1f, 1f, 1f, 0.7f));
             subtitle.text = "Tower Defense";
             Row(subtitle.rectTransform, ref y, 110f);

@@ -37,5 +37,8 @@ namespace GC26.Towerdefence
         [Tooltip("Circles on the field and in the menu without the sheet.")]
         public Color color = new(0.16f, 0.15f, 0.17f);
         public Color menuColor = new(0.75f, 0.3f, 0.12f);
+        [Tooltip("Its button in the build menu: two square frames side by side, ready and greyed out " +
+                 "(Art/Own/32px/Menu_Mine). Empty = the mine itself.")]
+        public Texture2D menuButton;
     }
 }

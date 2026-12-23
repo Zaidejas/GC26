@@ -23,6 +23,8 @@ namespace GC26.Towerdefence
         [SerializeField] Texture2D menuSheet;
         [Tooltip("Art/Own/16px/Menu_Emblems: the emblem over it (TowerData.menuEmblem), 16x16 frames.")]
         [SerializeField] Texture2D emblemSheet;
+        [Tooltip("Pictures of cards without a tower: on a grey plate; off = on the upper half filled dark olive.")]
+        [SerializeField] bool iconPlate;
 
         // Reference pixels, the short side of the screen is 1080.
         const float CardWidth = 440f, CardHeight = 700f, Edge = 8f, TitleHeight = 80f, ButtonHeight = 120f, Gap = 28f;
@@ -36,6 +38,7 @@ namespace GC26.Towerdefence
         static readonly Color TitleColor = new(1f, 0.84f, 0.2f);
         static readonly Color Olive = new Color32(75, 73, 0, 255); // the lower half of the card
         static readonly Color Gold = new Color32(255, 197, 0, 255); // the frame's color
+        static readonly Color DarkOlive = new Color32(38, 36, 6, 255); // behind a picture without the grey plate
         static readonly Color Yellow = new Color32(234, 255, 0, 255);
         /// <summary>The important words: the tower and the numbers.</summary>
         const string Accent = "#FF8A2A";
@@ -280,15 +283,22 @@ namespace GC26.Towerdefence
             Fill(line, Gold);
             if (!CardSkin.Apply(image, CardSkin.Bonuses)) UiSkin.Apply(image, buttonSheet, UiSkin.Plain, 5);
 
-            if (perk.tower != null)
+            if (perk.tower != null && perk.icon == null)
             {
                 Icon(rect, Cut(menuSheet, 32, perk.tower.menuFrame), 32 * IconScale);
                 Icon(rect, Cut(emblemSheet, 16, perk.tower.menuEmblem), 16 * IconScale);
             }
             else
             {
-                // Some pictures are black like the card, so they lie on a grey plate.
-                Icon(rect, UiSkin.Frame(buttonSheet, UiSkin.Plain, 5, sliced: true), 34 * IconScale, sliced: true);
+                // Some pictures are black like the card, so they may lie on a grey plate.
+                if (iconPlate) Icon(rect, UiSkin.Frame(buttonSheet, UiSkin.Plain, 5, sliced: true), 34 * IconScale, sliced: true);
+                else
+                {
+                    var upper = NewRect("Upper", rect);
+                    upper.SetSiblingIndex(lower.GetSiblingIndex()); // under the gold line and the frame's corners
+                    Place(upper, new Vector2(0f, 0.5f), Vector2.one, new Vector2(Edge, 0f), new Vector2(-Edge, -Edge));
+                    Fill(upper, DarkOlive);
+                }
                 Icon(rect, Cut(perk.icon, perk.iconFrameSize, perk.iconFrame), 32 * IconScale);
             }
 

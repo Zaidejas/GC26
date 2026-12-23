@@ -43,6 +43,7 @@ namespace GC26.Towerdefence
         [Min(0f)] public float strongHp = 100f;
 
         [Header("Icon (cards without a tower; a tower's card shows its build menu button)")]
+        [Tooltip("Picture of the card (Art/Own/32px/Perk_Icons). Empty on a tower's card = that tower's button.")]
         public Texture2D icon;
         [Min(1)] public int iconFrameSize = 32;
         [Min(0)] public int iconFrame;

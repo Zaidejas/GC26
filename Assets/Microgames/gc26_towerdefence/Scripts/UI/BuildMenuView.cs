@@ -20,6 +20,8 @@ namespace GC26.Towerdefence
         public int Emblem = -1;
         /// <summary>A drawing of its own instead of a frame of the menu sheet (the mine); the price goes below it.</summary>
         public Sprite Picture;
+        /// <summary>Its greyed-out look while it cannot be used; null = Picture darkened.</summary>
+        public Sprite GreyPicture;
         /// <summary>Button is greyed out while this returns false (e.g. not enough gold).</summary>
         public Func<bool> CanUse = () => true;
         public Action Use;
@@ -245,7 +247,7 @@ namespace GC26.Towerdefence
                 colors.highlightedColor = drawn != null ? new Color(0.9f, 0.9f, 0.9f) : Color.Lerp(normal, Color.white, 0.2f);
                 colors.pressedColor = Color.Lerp(normal, Color.black, 0.3f);
                 colors.selectedColor = normal;
-                colors.disabledColor = tower ? Color.white // the grey art says it, no extra darkening
+                colors.disabledColor = tower || item.GreyPicture != null ? Color.white // the grey art says it, no extra darkening
                     : drawn != null ? new Color(0.4f, 0.4f, 0.4f, 0.9f) : new Color(0.35f, 0.35f, 0.35f, 0.85f);
                 button.colors = colors;
                 button.onClick.AddListener(() =>
@@ -293,6 +295,7 @@ namespace GC26.Towerdefence
                     var numberLabel = number == null ? PriceLabel(rect, scale) : null;
                     _buttons.Add((button, item, can =>
                     {
+                        if (item.GreyPicture != null) image.sprite = can ? drawn : item.GreyPicture;
                         string text = item.Sub != null ? item.Sub() : "";
                         number?.Show(text, can ? priceColor : shortPriceColor);
                         if (numberLabel == null) return;

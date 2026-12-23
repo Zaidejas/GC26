@@ -436,12 +436,21 @@ namespace GC26.Towerdefence
                     Label = mine.displayName,
                     Sub = () => $"{MineCost}",
                     Color = mine.menuColor,
-                    Picture = MineUnit.Frames(mine, art)?[0],
+                    Picture = MenuButton(mine, 0) ?? MineUnit.Frames(mine, art)?[0],
+                    GreyPicture = MenuButton(mine, 1),
                     CanUse = () => economy.CanAfford(MineCost),
                     Use = () => PutMine(slot),
                     PreviewRange = mine.radius,
                 },
             };
+        }
+
+        Sprite MenuButton(MineData mine, int frame)
+        {
+            var sheet = mine.menuButton;
+            if (sheet == null) return null;
+            var frames = art.Frames(sheet, sheet.height, sheet.height, new Vector2(0.5f, 0.5f), sheet.height);
+            return frame < frames.Length ? frames[frame] : null;
         }
 
         List<RadialItem> TowerItems(TowerUnit tower)

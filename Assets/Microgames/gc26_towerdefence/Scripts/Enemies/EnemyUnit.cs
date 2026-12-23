@@ -58,6 +58,7 @@ namespace GC26.Towerdefence
         float _hitFlashUntil;
         float _burnUntil, _burnPerSecond;
         SpriteRenderer _body;
+        EnemyHealthBar _bar;
         static readonly Color HealGlow = new(0.65f, 1f, 0.7f);
         static readonly Color BurnGlow = new(1f, 0.5f, 0.1f);
 
@@ -142,7 +143,7 @@ namespace GC26.Towerdefence
             if (unit == null) unit = go.AddComponent<EnemyUnit>();
             unit.Data = data; // the HP bar reads size and shield from it
             unit._body = go.GetComponent<SpriteRenderer>(); // placeholder circle; null for a prefab
-            EnemyHealthBar.Attach(unit, art);
+            unit._bar = EnemyHealthBar.Attach(unit, art);
             return go;
         }
 
@@ -196,6 +197,7 @@ namespace GC26.Towerdefence
                 if (_spawnTime >= 0f) ShowSpawnFrame();
             }
             IsAlive = true;
+            if (_bar != null) _bar.Restart();
         }
 
         void Update()
@@ -376,10 +378,12 @@ namespace GC26.Towerdefence
             if (flash) _hitFlashUntil = Time.time + 0.08f;
 
             Hp -= amount;
+            if (flash && _bar != null) _bar.Hurt();
             if (Hp <= 0f)
             {
                 Hp = 0f;
                 PlayDeath();
+                if (_bar != null) _bar.PlayDeath();
                 Finish();
                 Died?.Invoke(this);
             }

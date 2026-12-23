@@ -305,7 +305,7 @@ namespace GC26.Towerdefence
             foreach (var perk in perks.All)
             {
                 if (perk == null) continue;
-                var picture = perk.tower != null ? TowerIcon(perk.tower)
+                var picture = perk.tower != null && perk.icon == null ? TowerIcon(perk.tower)
                     : new[] { new Layer { frames = new[] { cards != null ? cards.Icon(perk) : null } } };
                 list.Add(new Entry
                 {

@@ -18,6 +18,6 @@ MonoBehaviour:
   effect: 7
   amount: 3
   strongHp: 100
-  icon: {fileID: 2800000, guid: d12f3687bc834af596c99ebd8ed1b5dd, type: 3}
+  icon: {fileID: 2800000, guid: 1dabb192b2e5492490342904db231d7e, type: 3}
   iconFrameSize: 32
-  iconFrame: 0
+  iconFrame: 7
