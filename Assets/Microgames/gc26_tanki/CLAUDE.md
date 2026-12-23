@@ -6,7 +6,7 @@ with a menu shell. Read `RULES.md` at the repo root before changing anything.
 
 - **Language:** the owner writes in Russian, informally. Answer in Russian.
 - **Originality:** the game is original, with its own maps and a reactor instead of an eagle. Don't turn it into a copy of an existing game.
-- **Branch:** `gc26_tanki`. The owner wants each change committed and pushed there.
+- **Branch:** `game/gc26_tanki`. The owner wants each change committed and pushed there.
 - **Only this folder:** change only `Assets/Microgames/gc26_tanki/`. Never touch `ProjectSettings`, `Packages`, `Assets/Core`, `Assets/Shared` or `tools/`.
 - **APK:** don't build one unless asked.
 

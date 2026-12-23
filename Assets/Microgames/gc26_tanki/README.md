@@ -1,6 +1,6 @@
 # gc26_tanki — Steel Line («Стальной рубеж»)
 
-- Ветка: `gc26_tanki`
+- Ветка: `game/gc26_tanki`
 - Неймспейс: `GC26.Tanki` (правила — `GC26.Tanki.Rules`, редактор — `GC26.Tanki.EditorTools`)
 - Стартовая сцена: `Scenes/gc26_tanki_Main.unity`, на ней один объект с `TankiGame`
 - Команда: Данил Старцев
