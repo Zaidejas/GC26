@@ -1,0 +1,6 @@
+monogram by datagoblin (Vinícius Menézio)
+https://datagoblin.itch.io/monogram
+
+Released under Creative Commons Zero v1.0 Universal (CC0 1.0), public domain:
+https://creativecommons.org/publicdomain/zero/1.0/
+No attribution is required; it is credited in CREDITS.md anyway.

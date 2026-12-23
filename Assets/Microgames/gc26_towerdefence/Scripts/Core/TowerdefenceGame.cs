@@ -21,9 +21,13 @@ namespace GC26.Towerdefence
 
         public bool IsStarted => _started;
 
-        [Tooltip("Font for every text of the game (e.g. Fonts/PixelifySans). Empty = the TextMesh Pro default.")]
+        [Tooltip("Font for every text of the game (Fonts/Monogram). Empty = the TextMesh Pro default.")]
         [SerializeField] Font textFont;
         public Font TextFont => textFont;
+        [Tooltip("Letters of the font drawn this many times larger than the size each text asks for: monogram's " +
+                 "capitals are small for their size, 1.5 makes them as tall as the drawn digits.")]
+        [SerializeField, Min(0.1f)] float textFontScale = 1.5f;
+        public float TextFontScale => textFontScale;
         [Tooltip("Drawn digits and signs for every number of the game (Art/Own/16px/Digits, see PixelFont). " +
                  "Empty = numbers stay in the font.")]
         [SerializeField] Texture2D digitSheet;

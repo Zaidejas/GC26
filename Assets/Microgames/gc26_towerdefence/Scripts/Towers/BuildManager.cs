@@ -215,11 +215,9 @@ namespace GC26.Towerdefence
                 CloseMenu();
             ShowMineMarks();
 
-            var pointer = Pointer.current;
-            if (pointer == null || !pointer.press.wasPressedThisFrame) return;
+            if (!TapInput.Began(out Vector2 screen)) return;
             if (Time.timeScale == 0f || level.IsOver || level.State == LevelState.Waiting) return;
 
-            Vector2 screen = pointer.position.ReadValue();
             if (IsOverUi(screen)) return; // the menu, pause or start buttons handle this tap
 
             int slot = SlotAt(screen);

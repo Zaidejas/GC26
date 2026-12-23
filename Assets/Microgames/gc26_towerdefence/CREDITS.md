@@ -33,7 +33,8 @@ All by Juhani Junkala (SubspaceAudio), [CC0 1.0](http://creativecommons.org/publ
 | Asset | Source | License |
 |---|---|---|
 | Liberation Sans (TextMesh Pro default font) | Unity TextMesh Pro package | SIL Open Font License 1.1 |
-| Pixelify Sans by Stefie Justprince (all game texts) | https://github.com/eifetx/Pixelify-Sans, file from https://github.com/google/fonts/tree/main/ofl/pixelifysans (downloaded 2026-12-04) | [SIL Open Font License 1.1](Fonts/PixelifySans/OFL.txt), the license is kept next to the font |
+| monogram by datagoblin (all game texts) | https://datagoblin.itch.io/monogram (downloaded 2026-12-23) | [CC0 1.0](Fonts/Monogram/LICENSE.txt) |
+| Pixelify Sans by Stefie Justprince (the game's texts until v0.6, kept in the folder) | https://github.com/eifetx/Pixelify-Sans, file from https://github.com/google/fonts/tree/main/ofl/pixelifysans (downloaded 2026-12-04) | [SIL Open Font License 1.1](Fonts/PixelifySans/OFL.txt), the license is kept next to the font |
 
 ## Made by the team / Сделано нами
 

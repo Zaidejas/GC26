@@ -654,7 +654,7 @@ namespace GC26.Towerdefence
             Place(window, Vector2.zero, Vector2.one, new Vector2(34f, 30f), new Vector2(-34f, -30f));
             window.gameObject.AddComponent<RectMask2D>();
             window.gameObject.AddComponent<Image>().color = new Color(0f, 0f, 0f, 0.01f); // catches drags
-            var text = Label("Text", window, 36f, Color.white);
+            var text = Label("Text", window, 48f, Color.white);
             text.text = GuideText();
             text.alignment = TextAlignmentOptions.TopLeft;
             text.textWrappingMode = TextWrappingModes.Normal;
@@ -663,9 +663,9 @@ namespace GC26.Towerdefence
             content.anchorMax = Vector2.one;
             content.pivot = new Vector2(0.5f, 1f);
             content.offsetMin = content.offsetMax = Vector2.zero;
-            // A little smaller when it then fits without scrolling.
+            // As large as fits without scrolling, but never below 38 (then it scrolls).
             var room = window.rect.size;
-            while (text.fontSize > 30f && text.GetPreferredValues(text.text, room.x, 0f).y > room.y) text.fontSize -= 2f;
+            while (text.fontSize > 38f && text.GetPreferredValues(text.text, room.x, 0f).y > room.y) text.fontSize -= 2f;
             text.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
             var scroll = window.gameObject.AddComponent<ScrollRect>();
             scroll.content = content;

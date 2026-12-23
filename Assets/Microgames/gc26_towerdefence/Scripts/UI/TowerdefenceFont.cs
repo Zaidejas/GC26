@@ -22,6 +22,8 @@ namespace GC26.Towerdefence
                 _looked = true;
                 var game = Object.FindAnyObjectByType<TowerdefenceGame>();
                 if (game == null || game.TextFont == null) return null;
+                // The usual distance-field asset: a bitmap one would be sharper but has no outline, and the HUD and
+                // the floating numbers need one.
                 _asset = TMP_FontAsset.CreateFontAsset(game.TextFont);
                 if (_asset == null)
                 {
@@ -29,6 +31,9 @@ namespace GC26.Towerdefence
                     return null;
                 }
                 _asset.name = game.TextFont.name;
+                var face = _asset.faceInfo;
+                face.scale = game.TextFontScale;
+                _asset.faceInfo = face;
                 if (TMP_Settings.defaultFontAsset != null)
                     _asset.fallbackFontAssetTable = new List<TMP_FontAsset> { TMP_Settings.defaultFontAsset };
                 return _asset;

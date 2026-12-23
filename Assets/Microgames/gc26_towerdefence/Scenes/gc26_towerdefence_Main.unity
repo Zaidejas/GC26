@@ -308,7 +308,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9c5844e93aeb4d60843570cbb9a21efe, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  textFont: {fileID: 12800000, guid: 9c569cb99b6949158bda92067235f0be, type: 3}
+  textFont: {fileID: 12800000, guid: 798ad7f2f84148759521aee57e9e7a3f, type: 3}
   digitSheet: {fileID: 2800000, guid: 4810d0403de244bd88ebe2de7db3219a, type: 3}
   cardSheet: {fileID: 2800000, guid: 6e16f98a12ef4a229ff7f853c09467d3, type: 3}
 --- !u!1 &100000021

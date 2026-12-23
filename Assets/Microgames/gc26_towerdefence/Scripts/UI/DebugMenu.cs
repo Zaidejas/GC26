@@ -81,10 +81,8 @@ namespace GC26.Towerdefence
         void CountVersionTaps()
         {
             if (mainMenu == null || !mainMenu.IsShown) return;
-            var pointer = Pointer.current;
-            if (pointer == null || !pointer.press.wasPressedThisFrame) return;
+            if (!TapInput.Began(out Vector2 p)) return;
 
-            Vector2 p = pointer.position.ReadValue();
             Rect area = GameView.Area;
             p -= area.position;
             bool inCorner = p.x > area.width * 0.75f && p.x <= area.width && p.y >= 0f && p.y < area.height * 0.12f;
