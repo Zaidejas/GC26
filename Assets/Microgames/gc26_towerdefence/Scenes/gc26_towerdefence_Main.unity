@@ -826,6 +826,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 92b90b1e49e14f1468f27a9469f6c5a7, type: 2}
   simulationButton: {fileID: 2800000, guid: 725a0bb8022647d794f71d158c885394, type: 3}
   handbookIcons: {fileID: 2800000, guid: d06cc75d5f974678bdcdc62d147f3227, type: 3}
+  scrollBar: {fileID: 2800000, guid: 6c75eff9a3d74a46ae670fec207edf7e, type: 3}
   titleLetters: {fileID: 2800000, guid: bde7fe5f86594123a5b00ef19525686b, type: 3}
   titleScale: 4
 --- !u!1 &100000071

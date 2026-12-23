@@ -37,6 +37,8 @@ namespace GC26.Towerdefence
         [SerializeField, Min(1)] int backArrowScale = 2;
         [Tooltip("Icons of How to play (Art/Own/16px/Handbook_Icons, 16x16): towers, enemies, bonuses, map, other, \"i\".")]
         [SerializeField] Texture2D handbookIcons;
+        [Tooltip("Scroll bar of the handbook (Art/Own/16px/Scroll_Bar): the handle (4x12 in a 4x24 frame) and the track.")]
+        [SerializeField] Texture2D scrollBar;
         [Tooltip("Letters of the title (Art/Own/32px/Title_Letters): L A S T B I O N, square " +
                  "(TitleBanner). Empty = the name in text.")]
         [SerializeField] Texture2D titleLetters;
@@ -79,7 +81,7 @@ namespace GC26.Towerdefence
             _settings = gameObject.AddComponent<SettingsView>();
             _settings.UseArt(buttonSheet, textButtonScale, settingsIconScale, backArrowScale);
             _handbook = gameObject.AddComponent<HandbookView>();
-            _handbook.Use(levels, art, buttonSheet, textButtonScale, backArrowScale, handbookIcons);
+            _handbook.Use(levels, art, buttonSheet, textButtonScale, backArrowScale, handbookIcons, scrollBar);
             _sheet = buttonSheet;
             _textScale = textButtonScale;
             Build();

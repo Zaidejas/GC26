@@ -60,6 +60,10 @@ namespace GC26.Towerdefence
         Texture2D _sheet;
         int _frameScale = 5, _backScale = 2;
         Sprite[] _icons; // one per section, then the "i"
+        Sprite _handle, _track; // the scroll bar; null without its sheet
+        const int BarScale = 5; // reference pixels per pixel of the bar
+        const float BarWidth = 4 * BarScale, BarGap = 10f;
+        float BarRoom => _handle != null ? BarWidth + BarGap : 0f;
 
         CanvasScaler _scaler;
         GameObject _root;
@@ -86,8 +90,15 @@ namespace GC26.Towerdefence
 
         /// <summary>Call right after creating it.</summary>
         public void Use(IReadOnlyList<LevelData> levels, PlaceholderArt art, Texture2D buttonSheet, int frameScale, int backScale,
-            Texture2D icons = null)
+            Texture2D icons = null, Texture2D scrollBar = null)
         {
+            if (scrollBar != null && scrollBar.width >= 8 && scrollBar.height >= 24)
+            {
+                // Frame 1: the handle in the middle of a 4x24 frame, kept whole at its 1-pixel frame when stretched.
+                _handle = Sprite.Create(scrollBar, new Rect(0, 6, 4, 12), new Vector2(0.5f, 0.5f), 100f / BarScale, 0,
+                    SpriteMeshType.FullRect, Vector4.one);
+                _track = Sprite.Create(scrollBar, new Rect(4, 0, 4, 24), new Vector2(0.5f, 0.5f), 1f, 0, SpriteMeshType.FullRect);
+            }
             _levels = levels;
             _art = art;
             _sheet = buttonSheet;
@@ -563,7 +574,7 @@ namespace GC26.Towerdefence
             foreach (Transform child in _content) Destroy(child.gameObject);
             _cells.Clear();
             var entries = _sections[_section];
-            float width = _viewport.rect.width;
+            float width = _viewport.rect.width - BarRoom;
             int columns = Mathf.Max(2, Mathf.RoundToInt((width + Gap) / (CellSize + Gap)));
             float cell = (width - Gap * (columns - 1)) / columns;
             for (int i = 0; i < entries.Count; i++)
@@ -673,6 +684,41 @@ namespace GC26.Towerdefence
             scroll.horizontal = false;
             scroll.movementType = ScrollRect.MovementType.Clamped;
             scroll.scrollSensitivity = 40f;
+            AddBar(scroll, _card, 7f, 30f, 30f);
+        }
+
+        /// <summary>
+        /// The drawn scroll bar on the right of `parent`: shows how far down the page is and can be dragged.
+        /// Hidden while everything fits.
+        /// </summary>
+        void AddBar(ScrollRect scroll, RectTransform parent, float right, float bottom, float top)
+        {
+            if (_handle == null) return;
+            var bar = NewRect("ScrollBar", parent);
+            bar.anchorMin = new Vector2(1f, 0f);
+            bar.anchorMax = Vector2.one;
+            bar.offsetMin = new Vector2(-right - BarWidth, bottom);
+            bar.offsetMax = new Vector2(-right, -top);
+            var track = bar.gameObject.AddComponent<Image>();
+            track.sprite = _track;
+            var area = NewRect("Area", bar);
+            Place(area, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            var handle = NewRect("Handle", area);
+            Place(handle, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            var image = handle.gameObject.AddComponent<Image>();
+            image.sprite = _handle;
+            image.type = Image.Type.Sliced;
+            var scrollbar = bar.gameObject.AddComponent<Scrollbar>();
+            scrollbar.handleRect = handle;
+            scrollbar.targetGraphic = image;
+            scrollbar.direction = Scrollbar.Direction.BottomToTop;
+            var colors = scrollbar.colors;
+            colors.highlightedColor = new Color(1.15f, 1.15f, 1.15f);
+            colors.pressedColor = new Color(0.8f, 0.8f, 0.8f);
+            colors.selectedColor = Color.white;
+            scrollbar.colors = colors;
+            scroll.verticalScrollbar = scrollbar;
+            scroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHide;
         }
 
         /// <summary>The card of a place: the field on top, then its name, the waves, who comes and the text.</summary>
@@ -829,6 +875,7 @@ namespace GC26.Towerdefence
             _scroll.horizontal = false;
             _scroll.movementType = ScrollRect.MovementType.Clamped;
             _scroll.scrollSensitivity = 40f;
+            AddBar(_scroll, _viewport, 0f, 0f, 0f);
 
             _card = NewRect("Card", _box);
             var image = _card.gameObject.AddComponent<Image>();
