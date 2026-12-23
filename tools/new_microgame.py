@@ -64,7 +64,7 @@ namespace {ns}
                 Begin(score => Debug.Log($"[{{Id}}] exit, score = {{score}}"));
         }}
 
-        /// <summary>Call from the pause menu ("To menu") or the game-over screen.</summary>
+        /// <summary>Call from the Lobby button: game start screen, pause menu and game-over screen (RULES.md, rule 9).</summary>
         public void ExitToMenu(int score)
         {{
             // TODO: save progress before leaving
