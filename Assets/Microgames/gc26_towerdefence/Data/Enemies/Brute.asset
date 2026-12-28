@@ -13,22 +13,29 @@ MonoBehaviour:
   m_Name: Brute
   m_EditorClassIdentifier: 
   displayName: Brute
-  introText: 'A lot of health, and its armor blocks 30% of damage. It takes 2 lives.'
-  maxHp: 250
+  introText: 'Two Grunts under a log. The log blocks 30% of damage. Break it, and both run out!'
+  maxHp: 150
   speed: 0.6
   armor: 0.3
   shield: 0
   healPerSecond: 0
   flying: 0
-  gold: 15
+  gold: 5
+  breaksInto: {fileID: 11400000, guid: f441898c5003432c84ccf61f00d46241, type: 2}
+  breakCount: 2
+  breakGap: 0.6
   livesLost: 2
   size: 0.36
-  color: {r: 0.553, g: 0.431, b: 0.388, a: 1}
+  color: {r: 0.3, g: 0.19, b: 0.09, a: 1}
   prefab: {fileID: 0}
-  sheet: {fileID: 2800000, guid: e8002769cafe4598bbd2f5cb84bfd099, type: 3}
-  frameSize: 64
-  moveFrames: 8
-  deathFrames: 10
-  framesPerSecond: 10
+  sheet: {fileID: 2800000, guid: 57c35922e8624eeb8652045fbe6f6368, type: 3}
+  frameSize: 47
+  pixelsPerTile: 32
+  moveFrames: 4
+  deathFrames: 7
+  framesPerSecond: 5
   sideFacesRight: 0
-  spriteScale: 1.25
+  spriteScale: 1
+  deathSeconds: 0.7
+  diagonalFrames: 1
+  turnLength: 0.45

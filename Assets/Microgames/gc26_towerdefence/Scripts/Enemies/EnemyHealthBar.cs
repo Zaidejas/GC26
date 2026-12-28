@@ -9,6 +9,8 @@ namespace GC26.Towerdefence
     /// pink and the growing end is light red. When the enemy dies the bar darkens, goes black and breaks apart.
     /// While an enemy has a shield (Warlord) the bar is black and shows the shield, with an emblem on its left that gets
     /// darker as the shield goes down. With the shield gone the emblem breaks apart and the bar becomes the HP bar.
+    /// While it is healed, small green crosses rise beside the bar.
+    /// The bar of a shell with others inside (EnemyData.breaksInto, Brute) is grey.
     /// Drawn pixel by pixel into a small texture of its own: as long as the old bar, a third of the drawing's height
     /// (its pixels are three times smaller than the field's). Hidden until the enemy is first hurt, and again once
     /// it is whole.
@@ -21,6 +23,9 @@ namespace GC26.Towerdefence
         static readonly Color32 Hit = new(255, 255, 255, 255);
         static readonly Color32 HealBorder = new(245, 148, 148, 255);
         static readonly Color32 HealEdge = new(230, 86, 86, 255);
+        static readonly Color32 ShellBorder = new(84, 84, 88, 255);
+        static readonly Color32 ShellFill = new(176, 176, 182, 255);
+        static readonly Color32 ShellLost = new(52, 52, 56, 255);
         static readonly Color32 DeadBorder = new(70, 2, 2, 255);
         static readonly Color32 DarkBorder = new(40, 1, 1, 255);
         static readonly Color32 Black = new(16, 12, 12, 255);
@@ -41,6 +46,13 @@ namespace GC26.Towerdefence
         const int Order = 40;
 
         static readonly Dictionary<int, Sprite[]> DeathFrames = new();
+
+        static readonly Color32 CrossColor = new(150, 255, 130, 255);
+        static readonly Color32 CrossOutline = new(12, 48, 14, 255);
+        const float CrossEvery = 0.4f, CrossFps = 12f;
+        static Sprite[] _crossFrames;
+        float _nextCross;
+        bool _crossLeft;
 
         EnemyUnit _unit;
         PlaceholderArt _art;
@@ -119,6 +131,7 @@ namespace GC26.Towerdefence
                 _white = Mathf.Max(k, _white - HitFade * Time.deltaTime);
             }
             Draw(k, _white, _unit.IsBeingHealed);
+            if (_unit.IsBeingHealed && !_shielded) RiseCross();
             // Without its shield it stays visible: the bar is a new one, even when still full.
             bool show = k < 1f || _white > k || (_emblem != null && !_shielded);
             _renderer.enabled = show;
@@ -126,6 +139,52 @@ namespace GC26.Towerdefence
             _emblem.enabled = show && _shielded;
             if (_shielded)
                 _emblem.sprite = _emblemFrames[Mathf.Clamp((int)((1f - k) * EmblemShades), 0, EmblemShades - 1)];
+        }
+
+        /// <summary>One more cross, on the left and on the right in turn.</summary>
+        void RiseCross()
+        {
+            if (Time.time < _nextCross || _art == null) return;
+            _nextCross = Time.time + CrossEvery;
+            _crossLeft = !_crossLeft;
+            var frames = Crosses();
+            float aside = (_wide / Ppu * 0.5f - 0.05f) * (_crossLeft ? -1f : 1f);
+            _art.PlayOnce(frames, 0, frames.Length, CrossFps, transform.position + new Vector3(aside, 0f, 0f), 1f, false,
+                Order + 2, _unit.transform.parent);
+        }
+
+        /// <summary>A cross of 5 field pixels with an outline going up by 12 pixels; it gets smaller at the end.</summary>
+        static Sprite[] Crosses()
+        {
+            if (_crossFrames != null && _crossFrames[0] != null) return _crossFrames;
+            const int Count = 8, Wide = 7, High = 20;
+            var texture = new Texture2D(Wide * Count, High, TextureFormat.RGBA32, false)
+            {
+                filterMode = FilterMode.Point,
+                wrapMode = TextureWrapMode.Clamp,
+                name = "HealCross",
+            };
+            var px = new Color32[texture.width * High];
+            _crossFrames = new Sprite[Count];
+            for (int f = 0; f < Count; f++)
+            {
+                int arm = f < Count - 2 ? 2 : 1, up = 3 + f * 12 / (Count - 1);
+                for (int pass = 0; pass < 2; pass++)
+                for (int d = -arm; d <= arm; d++)
+                for (int ox = -1; ox <= 1; ox++)
+                for (int oy = -1; oy <= 1; oy++)
+                {
+                    if (pass == 1 ? ox != 0 || oy != 0 : ox != 0 && oy != 0) continue; // the outline first, then the cross
+                    var c = pass == 0 ? CrossOutline : CrossColor;
+                    px[(up + oy) * texture.width + f * Wide + 3 + d + ox] = c;
+                    px[(up + d + oy) * texture.width + f * Wide + 3 + ox] = c;
+                }
+            }
+            texture.SetPixels32(px);
+            texture.Apply(false);
+            for (int f = 0; f < Count; f++)
+                _crossFrames[f] = Sprite.Create(texture, new Rect(f * Wide, 0, Wide, High), new Vector2(0.5f, 3.5f / High), PixelsPerTile);
+            return _crossFrames;
         }
 
         /// <summary>How full the bar is: the shield while there is one, then the HP.</summary>
@@ -162,8 +221,9 @@ namespace GC26.Towerdefence
             int key = red | lit << 10 | (heal ? 1 << 20 : 0) | (_shielded ? 1 << 21 : 0);
             if (key == _drawn) return;
             _drawn = key;
-            var border = _shielded ? ShieldBorder : heal ? HealBorder : Border;
-            Color32 fill = _shielded ? ShieldFill : Fill, lost = _shielded ? ShieldLost : Lost;
+            bool shell = _unit.Data.breaksInto != null;
+            var border = _shielded ? ShieldBorder : heal ? HealBorder : shell ? ShellBorder : Border;
+            Color32 fill = _shielded ? ShieldFill : shell ? ShellFill : Fill, lost = _shielded ? ShieldLost : shell ? ShellLost : Lost;
             for (int y = 0; y < Tall; y++)
             for (int x = 0; x < _wide; x++)
             {

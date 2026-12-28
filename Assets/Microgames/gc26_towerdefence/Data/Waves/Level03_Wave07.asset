@@ -20,7 +20,7 @@ MonoBehaviour:
     hpMultiplier: 1
   - enemy: {fileID: 11400000, guid: f1de29c5b91249b6ba7cebc233371381, type: 2}
     count: 2
-    interval: 2
+    interval: 2.5
     startTime: 2
     hpMultiplier: 1
   - enemy: {fileID: 11400000, guid: a9864c8012cc40febc445e19a31ac391, type: 2}

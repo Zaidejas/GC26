@@ -173,7 +173,7 @@ namespace GC26.Towerdefence
             "<b>Sniper</b>: shoots far, ignores armor.  <b>Mine</b>: only for a tunnel, works once.\n" +
             Space +
             "<color=#FFD64F><b>Enemies</b></color>\n" +
-            "<b>Grunt</b>: basic.  <b>Runner</b>: fast.  <b>Brute</b>: armored, slow.\n" +
+            "<b>Grunt</b>: basic.  <b>Runner</b>: fast.  <b>Brute</b>: two Grunts under a log.\n" +
             "<b>Pterosaur</b>: flies straight to the base.  <b>Shaman</b>: heals enemies near it.\n" +
             "<b>Driller</b>: digs a short way and destroys tower squares. Stop it!\n" +
             "<b>Warlord</b>: the boss, with a shield. On Level 3 he breaks towers next to him.\n" +

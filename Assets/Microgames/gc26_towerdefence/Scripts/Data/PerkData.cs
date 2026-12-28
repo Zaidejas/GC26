@@ -39,7 +39,7 @@ namespace GC26.Towerdefence
         public TowerData tower;
         public PerkEffect effect;
         public float amount = 0.25f;
-        [Tooltip("StrongDamage only: enemies whose type has at least this much HP count as strong (Brute 250, Shaman 80).")]
+        [Tooltip("StrongDamage only: enemies whose type has at least this much HP count as strong (Brute 150, Shaman 80).")]
         [Min(0f)] public float strongHp = 100f;
 
         [Header("Icon (cards without a tower; a tower's card shows its build menu button)")]

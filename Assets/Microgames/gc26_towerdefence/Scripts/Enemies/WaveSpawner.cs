@@ -30,6 +30,7 @@ namespace GC26.Towerdefence
 
         readonly List<PendingSpawn> _schedule = new();
         readonly List<EnemyUnit> _alive = new();
+        readonly List<EnemyUnit> _cameOut = new(); // join the others in the next Update: towers may be going through _alive now
         int _next, _nextSummon;
         float _waveTime, _lead;
         int _wave;
@@ -88,14 +89,19 @@ namespace GC26.Towerdefence
         /// <summary>Debug: kills every enemy on the field (gold is paid as for a normal kill).</summary>
         public void KillAll()
         {
-            foreach (var unit in _alive.ToArray())
-                if (unit != null && unit.IsAlive) unit.TakeDamage(float.MaxValue / 4f, ignoreArmor: true);
+            do
+            {
+                JoinCameOut(); // those inside a shell too
+                foreach (var unit in _alive.ToArray())
+                    if (unit != null && unit.IsAlive) unit.TakeDamage(float.MaxValue / 4f, ignoreArmor: true);
+            } while (_cameOut.Count > 0);
         }
 
         /// <summary>Restart or back to the menu: stop sending and remove every enemy on the field.</summary>
         void ClearEnemies()
         {
             _running = false;
+            JoinCameOut();
             foreach (var unit in _alive.ToArray())
                 if (unit != null) unit.Despawn();
             _alive.Clear();
@@ -132,8 +138,10 @@ namespace GC26.Towerdefence
                 }
             }
 
+            JoinCameOut();
             _alive.RemoveAll(u => u == null || !u.IsAlive);
             HealAroundHealers();
+            KeepHealersBehind();
             if (debugDamagePerSecond > 0f)
                 foreach (var unit in _alive.ToArray())
                     unit.TakeDamage(debugDamagePerSecond * Time.deltaTime);
@@ -142,6 +150,8 @@ namespace GC26.Towerdefence
         void Spawn(EnemyData enemy, float hpMultiplier)
         {
             var unit = EnemyUnit.Spawn(enemy, path, transform, hpMultiplier, art, pool);
+            // Before LevelFlow hears of its death: the wave is not over while somebody comes out of it.
+            if (enemy.breaksInto != null) unit.Died += LetOut;
             level.RegisterEnemy(unit);
             _alive.Add(unit);
 
@@ -160,24 +170,69 @@ namespace GC26.Towerdefence
             }
         }
 
+        /// <summary>A shell broke (Brute): the ones inside go on from there, one behind the other, as strong as others of this wave.</summary>
+        void LetOut(EnemyUnit shell)
+        {
+            var data = shell.Data;
+            if (level.IsOver || data.breaksInto == data) return;
+            float hpMultiplier = shell.MaxHp / data.maxHp;
+            for (int i = 0; i < data.breakCount; i++)
+            {
+                var unit = EnemyUnit.Spawn(data.breaksInto, path, transform, hpMultiplier, art, pool);
+                unit.ComeOutOf(shell, ((data.breakCount - 1) / 2f - i) * data.breakGap);
+                level.RegisterEnemy(unit);
+                _cameOut.Add(unit);
+            }
+        }
+
+        void JoinCameOut()
+        {
+            _alive.AddRange(_cameOut);
+            _cameOut.Clear();
+        }
+
         /// <summary>
         /// Every living healer restores healPerSecond HP per second to every other enemy within its healRadius
-        /// (not to itself), as in the prototype. Several healers stack.
+        /// (not to itself). Several healers do not stack: the strongest one counts.
         /// </summary>
         void HealAroundHealers()
         {
+            foreach (var e in _alive)
+            {
+                float best = 0f;
+                foreach (var healer in _alive)
+                    if (healer != e && healer.Data.healPerSecond > best && healer.IsAlive && Near(healer, e))
+                        best = healer.Data.healPerSecond;
+                if (best > 0f && e.IsAlive) e.Heal(best * Time.deltaTime);
+            }
+        }
+
+        static bool Near(EnemyUnit healer, EnemyUnit e) =>
+            (e.transform.position - healer.transform.position).sqrMagnitude <= healer.Data.healRadius * healer.Data.healRadius;
+
+        const float HealerGap = 0.9f;  // tiles between a healer and the one it walks behind
+        const float HealerWait = 0.5f; // it lets a slower one pass at this share of that one's speed
+
+        /// <summary>
+        /// A healer does not run away from those it can heal: near a slower enemy it lets that one pass and walks
+        /// right behind it. Alone, or among faster ones, it walks at its own speed.
+        /// </summary>
+        void KeepHealersBehind()
+        {
             foreach (var healer in _alive)
             {
-                var d = healer.Data;
-                if (d.healPerSecond <= 0f || !healer.IsAlive) continue;
-                float r2 = d.healRadius * d.healRadius;
-                float amount = d.healPerSecond * Time.deltaTime;
+                if (healer.Data.healPerSecond <= 0f || !healer.IsAlive) continue;
+                float pace = float.PositiveInfinity, nearest = float.PositiveInfinity;
                 foreach (var e in _alive)
                 {
-                    if (e == healer || !e.IsAlive) continue;
-                    if ((e.transform.position - healer.transform.position).sqrMagnitude <= r2)
-                        e.Heal(amount);
+                    if (e == healer || !e.IsAlive || e.Data.healPerSecond > 0f || e.Data.speed >= healer.Data.speed) continue;
+                    if (!Near(healer, e) || healer.Ahead(e) is not float ahead) continue;
+                    if (Mathf.Abs(ahead - HealerGap) >= nearest) continue;
+                    nearest = Mathf.Abs(ahead - HealerGap);
+                    pace = ahead > HealerGap + 0.05f ? float.PositiveInfinity
+                        : e.WalkSpeed * (ahead < HealerGap - 0.05f ? HealerWait : 1f);
                 }
+                healer.Pace = pace;
             }
         }
     }

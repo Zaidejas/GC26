@@ -48,6 +48,14 @@ namespace GC26.Towerdefence
         [Tooltip("How far from him a slot may be, in tiles.")]
         [Min(0f)] public float smashReach = 2f;
 
+        [Header("Shell: breaks and lets others out (Brute)")]
+        [Tooltip("The enemy that comes out when this one is killed. Its HP is then a shell: the bar is grey. None = nobody.")]
+        public EnemyData breaksInto;
+        [Tooltip("How many come out.")]
+        [Min(0)] public int breakCount = 2;
+        [Tooltip("Tiles of road between them.")]
+        [Min(0f)] public float breakGap = 0.6f;
+
         [Header("Reward and cost")]
         [Min(0)] public int gold = 5;
         [Tooltip("Lives the castle loses when this enemy reaches it.")]
@@ -96,5 +104,8 @@ namespace GC26.Towerdefence
         [Tooltip("The sheet ends with frames for 45 degree roads, looking the same way as the side ones: walking down, up " +
                  "(Move Frames each), then death down, up (Death Frames each). Off: the side frames are used there.")]
         public bool diagonalFrames;
+        [Tooltip("For a long enemy with diagonal frames: it looks along this many tiles of the road around it, so on a corner " +
+                 "it is slanting for a moment. 0 = it turns at once.")]
+        [Min(0f)] public float turnLength;
     }
 }

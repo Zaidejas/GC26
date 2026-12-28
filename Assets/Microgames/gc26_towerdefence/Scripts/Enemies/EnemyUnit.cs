@@ -81,8 +81,33 @@ namespace GC26.Towerdefence
             _burnUntil = Time.time + seconds;
         }
 
+        /// <summary>Not faster than this, in tiles per second (a healer keeping to the one it heals, WaveSpawner).</summary>
+        public float Pace { get; set; } = float.PositiveInfinity;
+
+        /// <summary>How fast it walks now, slowed or not.</summary>
+        public float WalkSpeed => Mathf.Min(Data.speed * SpeedMultiplier, Pace);
+
+        /// <summary>How far ahead of this one the other is on the same road; null on different roads.</summary>
+        public float? Ahead(EnemyUnit other) =>
+            other._tunnels == _tunnels && other.Data.flying == Data.flying ? other.Distance - Distance : null;
+
         /// <summary>It stands still and shakes (the boss breaking a slot, BossSmash).</summary>
         public bool Held { get; set; }
+
+        /// <summary>Starts where another one was (it came out of it), `ahead` tiles further along the same road.</summary>
+        public void ComeOutOf(EnemyUnit other, float ahead)
+        {
+            if (!IsAlive || other._line == null) return;
+            _tunnels = other._tunnels;
+            _line = Data.flying ? _path.Air : _path.GroundVia(_tunnels);
+            Distance = Mathf.Clamp(other.Distance + ahead, 0f, Mathf.Max(0f, _line.Length - 0.05f));
+            transform.position = _line.PositionAt(Distance);
+            _lastPos = transform.position;
+            _spawnTime = -1f;
+            _dir = Mathf.Min(other._dir, 2);
+            _flip = other._flip;
+            Animate(); // already looking the right way
+        }
 
         /// <summary>Thrown back along its path, in tiles (a flying enemy over a mine).</summary>
         public void PushBack(float tiles)
@@ -122,7 +147,8 @@ namespace GC26.Towerdefence
             {
                 go = new GameObject();
                 var sr = go.AddComponent<SpriteRenderer>();
-                sr.sortingOrder = data.flying ? 20 : 10;
+                // Others pass under the Brute's log, but a healer behind it has to be seen.
+                sr.sortingOrder = data.flying ? 20 : data.healPerSecond > 0f ? 12 : data.breaksInto != null ? 11 : 10;
                 if (data.sheet != null)
                 {
                     sr.sprite = SheetFrames(data, art)[0];
@@ -175,6 +201,7 @@ namespace GC26.Towerdefence
             _hitFlashUntil = 0f;
             _burnUntil = 0f;
             Held = false;
+            Pace = float.PositiveInfinity;
             Unlisten();
             _path = path;
             _path.LayoutChanged += OnLayoutChanged;
@@ -248,7 +275,7 @@ namespace GC26.Towerdefence
                 return;
             }
 
-            float walked = Distance + Data.speed * SpeedMultiplier * Time.deltaTime;
+            float walked = Distance + WalkSpeed * Time.deltaTime;
             if (Data.digSpeed > 0f && !Data.flying && Dig(walked)) return;
             if (Data.turnFrames > 0 && _frames != null && _body != null &&
                 _line.FindCorner(Distance, walked, out float corner, out _turnLeft))
@@ -337,6 +364,8 @@ namespace GC26.Towerdefence
             if (_frames == null || _body == null) return;
             Vector3 d = transform.position - _lastPos;
             _lastPos = transform.position;
+            if (Data.turnLength > 0f && _line != null) // the way its two ends lie on the road
+                d = _line.PositionAt(Distance + Data.turnLength / 2f) - _line.PositionAt(Distance - Data.turnLength / 2f);
             if (d.sqrMagnitude > 1e-8f)
             {
                 float across = Mathf.Abs(d.x), along = Mathf.Abs(d.y);
@@ -426,6 +455,7 @@ namespace GC26.Towerdefence
                 : DiagonalStart + 2 * Data.moveFrames + (_dir - 3) * Data.deathFrames;
             float fps = Data.deathSeconds > 0f ? Data.deathFrames / Data.deathSeconds : Data.framesPerSecond * 1.5f;
             int order = _body.sortingOrder;
+            if (Data.breaksInto != null) order += DeathOverEnemies; // the pieces fly over those who come out
             if (Data.deathCoverFrame > 0)
             {
                 // The body as it was, for as long as it takes to be covered (half a frame more, to be safe).
