@@ -91,11 +91,14 @@ namespace GC26.Towerdefence
         const float TurnDegreesPerSecond = 300f;
         const float AimToleranceDegrees = 12f;
         const float PopSeconds = 0.3f;
+        // Over everyone on the ground (10-12, their deaths up to 14), so a tall one (Stump) does not hide a barrel;
+        // under the lanterns (20) and the flying ones (21). The tower takes 15-19.
+        const int Order = 16;
 
         public static TowerUnit Build(TowerData data, int slot, Vector3 position, Transform parent,
             WaveSpawner enemies, PlaceholderArt art, Transform effects, PoolManager pool)
         {
-            var body = art.NewShape(data.displayName, art.Square, parent, position, 0.8f, data.color, 5);
+            var body = art.NewShape(data.displayName, art.Square, parent, position, 0.8f, data.color, Order);
             var tower = body.gameObject.AddComponent<TowerUnit>();
             tower.Data = data;
             tower.SlotIndex = slot;
@@ -116,7 +119,7 @@ namespace GC26.Towerdefence
             label.alignment = TextAlignmentOptions.Center;
             label.color = Color.white;
             label.rectTransform.sizeDelta = new Vector2(0.75f, 0.75f);
-            label.GetComponent<MeshRenderer>().sortingOrder = 6;
+            label.GetComponent<MeshRenderer>().sortingOrder = Order + 1;
             tower._label = label;
 
             bool hasWeapon = data.weaponSheets != null && data.weaponSheets.Length > 0 && data.weaponSheets[0] != null;
@@ -130,25 +133,25 @@ namespace GC26.Towerdefence
             if (data.baseSheet != null)
             {
                 tower._baseFrames = art.Frames(data.baseSheet, data.baseFrameWidth, data.baseFrameHeight, new Vector2(0.5f, 0f), data.pixelsPerTile);
-                tower._base = art.NewShape("Base", tower._baseFrames[0], body.transform, position, 1f, Color.white, 5);
+                tower._base = art.NewShape("Base", tower._baseFrames[0], body.transform, position, 1f, Color.white, Order);
                 tower._base.transform.localPosition = data.baseOffset;
             }
             if (hasWeapon)
             {
                 // Without a base the weapon is the whole tower, so it is drawn in the order of the bases.
-                tower._weapon = art.NewShape("Weapon", null, body.transform, position, 1f, Color.white, data.baseSheet != null ? 7 : 5);
+                tower._weapon = art.NewShape("Weapon", null, body.transform, position, 1f, Color.white, data.baseSheet != null ? Order + 2 : Order);
                 tower._weapon.transform.localPosition = data.weaponOffset;
                 if (data.shotSheet != null && data.shotChargeFrames > 0)
                 {
                     tower._shellFrames = data.ShotFrames(art);
-                    tower._shell = art.NewShape("Shell", null, tower._weapon.transform, tower._weapon.transform.position, 1f, Color.white, 8);
+                    tower._shell = art.NewShape("Shell", null, tower._weapon.transform, tower._weapon.transform.position, 1f, Color.white, Order + 3);
                     tower._shell.transform.localPosition = Vector3.up * data.weaponMuzzle;
                 }
                 if (data.weaponPlate != null)
                 {
                     var plate = art.Frames(data.weaponPlate, data.weaponPlate.width, data.weaponPlate.height,
                         new Vector2(0.5f, 0.5f), data.pixelsPerTile)[0];
-                    art.NewShape("Plate", plate, body.transform, position, 1f, Color.white, data.baseSheet != null ? 6 : 4)
+                    art.NewShape("Plate", plate, body.transform, position, 1f, Color.white, data.baseSheet != null ? Order + 1 : Order - 1)
                         .transform.localPosition = data.weaponOffset;
                 }
             }

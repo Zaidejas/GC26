@@ -11,6 +11,8 @@ namespace GC26.Towerdefence
     /// darker as the shield goes down. With the shield gone the emblem breaks apart and the bar becomes the HP bar.
     /// While it is healed, small green crosses rise beside the bar.
     /// The bar of a shell with others inside (EnemyData.breaksInto, Brute) is grey.
+    /// A boss has a bar of his own, from Art/Own/Source~/Bar_Boss.piskel (31 wide, as big as the field's pixels), seen from the
+    /// start, with notches in its border every 20%. The Stump's is yellow with a mark at every call (EnemyData.callEvery): yellow ahead, white at the hit, then dark.
     /// Drawn pixel by pixel into a small texture of its own: as long as the old bar, a third of the drawing's height
     /// (its pixels are three times smaller than the field's). Hidden until the enemy is first hurt, and again once
     /// it is whole.
@@ -34,6 +36,15 @@ namespace GC26.Towerdefence
         static readonly Color32 ShieldFill = new(16, 16, 16, 255);
         static readonly Color32 ShieldLost = new(110, 110, 110, 255);
 
+        static readonly Color32 BossFill = new(210, 0, 0, 255);
+        static readonly Color32 BossLost = new(120, 0, 0, 255);
+        static readonly Color32 BossBorder = new(61, 0, 0, 255);
+        static readonly Color32 MarkBorder = new(255, 231, 0, 255);
+        static readonly Color32 MarkHit = new(231, 231, 231, 255);
+        static readonly Color32 MarkLost = new(0, 45, 42, 255);
+        const int Notches = 5; // parts of a boss's scale, when he has no marks of his own
+        const int BossWide = 31, BossTall = 12; // the drawing is 16 tall: 2 plain rows less above and below the marks
+
         const int PixelsPerTile = 32, Tall = 8;
         const int Shrink = 3; // 3 pixels of the bar in 1 pixel of the field
         const float Ppu = PixelsPerTile * Shrink;
@@ -45,7 +56,7 @@ namespace GC26.Towerdefence
         const float EmblemFps = 8f;
         const int Order = 40;
 
-        static readonly Dictionary<int, Sprite[]> DeathFrames = new();
+        static readonly Dictionary<(int, int), Sprite[]> DeathFrames = new(); // by width and number of marks; -1 = not a boss
 
         static readonly Color32 CrossColor = new(150, 255, 130, 255);
         static readonly Color32 CrossOutline = new(12, 48, 14, 255);
@@ -56,7 +67,10 @@ namespace GC26.Towerdefence
 
         EnemyUnit _unit;
         PlaceholderArt _art;
-        int _wide;
+        int _wide, _tall;
+        float _ppu;
+        bool _boss;
+        int _marks; // a boss who calls others: so many calls, a mark at each; 0 = only the notches
         Texture2D _texture;
         Color32[] _pixels;
         float _white;          // the bar was this full before the last hits (the white part ends here)
@@ -77,23 +91,26 @@ namespace GC26.Towerdefence
             float radius = unit.Data.size;
             // A lifted sprite (EnemyData.liftPixels) takes its bar up with it.
             float lift = unit.Data.sheet != null ? (float)unit.Data.liftPixels / unit.Data.pixelsPerTile : 0f;
-            // Its lower edge where the thin bar of the prototype was.
-            root.transform.localPosition = new Vector3(0f, (radius + 0.08f + 0.5f * Tall / Ppu) / parentScale + lift, 0f);
-
             var bar = root.AddComponent<EnemyHealthBar>();
+            bar._boss = unit.Data.IsBoss;
+            bar._marks = unit.Data.Calls ? Mathf.RoundToInt(1f / unit.Data.callEvery) : 0;
+            bar._tall = bar._boss ? BossTall : Tall;
+            bar._ppu = bar._boss ? PixelsPerTile : Ppu;
+            // Its lower edge where the thin bar of the prototype was.
+            root.transform.localPosition = new Vector3(0f, (radius + 0.08f + 0.5f * bar._tall / bar._ppu) / parentScale + lift, 0f);
             bar._unit = unit;
             bar._art = art;
             float width = Mathf.Max(0.5f, radius * 2f);
-            bar._wide = Mathf.Max(16 * Shrink, Mathf.RoundToInt(width * Ppu)); // 16 field pixels, wider for big enemies
-            bar._texture = new Texture2D(bar._wide, Tall, TextureFormat.RGBA32, false)
+            bar._wide = bar._boss ? BossWide : Mathf.Max(16 * Shrink, Mathf.RoundToInt(width * Ppu)); // 16 field pixels, wider for big enemies
+            bar._texture = new Texture2D(bar._wide, bar._tall, TextureFormat.RGBA32, false)
             {
                 filterMode = FilterMode.Point,
                 wrapMode = TextureWrapMode.Clamp,
                 name = "HealthBar",
             };
-            bar._pixels = new Color32[bar._wide * Tall];
+            bar._pixels = new Color32[bar._wide * bar._tall];
             var sr = root.AddComponent<SpriteRenderer>();
-            sr.sprite = Sprite.Create(bar._texture, new Rect(0, 0, bar._wide, Tall), new Vector2(0.5f, 0.5f), Ppu);
+            sr.sprite = Sprite.Create(bar._texture, new Rect(0, 0, bar._wide, bar._tall), new Vector2(0.5f, 0.5f), bar._ppu);
             sr.sortingOrder = Order;
 
             if (unit.Data.shield > 0f && unit.Data.shieldEmblem != null)
@@ -101,7 +118,7 @@ namespace GC26.Towerdefence
                 bar._emblemFrames = art.Frames(unit.Data.shieldEmblem, EmblemWide, EmblemTall,
                     new Vector2(0.5f, 1f - 17f / EmblemTall), EmblemPpu);
                 bar._emblem = art.NewShape("Shield", bar._emblemFrames[0], root.transform, Vector3.zero, 1f, Color.white, Order + 1);
-                bar._emblem.transform.localPosition = new Vector3(-(bar._wide / 2f + EmblemGap) / Ppu - 11f / EmblemPpu, 0f, 0f);
+                bar._emblem.transform.localPosition = new Vector3(-bar._wide / 2f / bar._ppu - EmblemGap / Ppu - 11f / EmblemPpu, 0f, 0f);
             }
             bar._renderer = sr;
             bar.Restart();
@@ -133,7 +150,7 @@ namespace GC26.Towerdefence
             Draw(k, _white, _unit.IsBeingHealed);
             if (_unit.IsBeingHealed && !_shielded) RiseCross();
             // Without its shield it stays visible: the bar is a new one, even when still full.
-            bool show = k < 1f || _white > k || (_emblem != null && !_shielded);
+            bool show = _boss || k < 1f || _white > k || (_emblem != null && !_shielded);
             _renderer.enabled = show;
             if (_emblem == null) return;
             _emblem.enabled = show && _shielded;
@@ -148,7 +165,7 @@ namespace GC26.Towerdefence
             _nextCross = Time.time + CrossEvery;
             _crossLeft = !_crossLeft;
             var frames = Crosses();
-            float aside = (_wide / Ppu * 0.5f - 0.05f) * (_crossLeft ? -1f : 1f);
+            float aside = (_wide / _ppu * 0.5f - 0.05f) * (_crossLeft ? -1f : 1f);
             _art.PlayOnce(frames, 0, frames.Length, CrossFps, transform.position + new Vector3(aside, 0f, 0f), 1f, false,
                 Order + 2, _unit.transform.parent);
         }
@@ -212,7 +229,24 @@ namespace GC26.Towerdefence
             _whiteHoldUntil = Time.time + HitHold;
         }
 
-        int Pixels(float k) => k <= 0f ? 0 : Mathf.Clamp(Mathf.CeilToInt(k * (_wide - 2) - 0.001f), 1, _wide - 2);
+        // A boss's marks stand at equal shares of the whole bar, borders included.
+        int Pixels(float k) => k <= 0f ? 0 : Mathf.Clamp(Mathf.CeilToInt(k * (_wide - (_boss ? 1 : 2)) - 0.001f), 1, _wide - 2);
+
+        /// <summary>The mark whose drawing covers this pixel of a boss's bar: 1, 2... from the left, 0 = none. `edge`: its notch in the border.</summary>
+        static int MarkAt(int x, int y, int wide, int marks, out bool edge)
+        {
+            edge = false;
+            if (marks < 2) return 0;
+            int part = (wide - 1) / marks, mark = Mathf.RoundToInt((float)x / part), aside = Mathf.Abs(x - mark * part);
+            if (mark <= 0 || mark >= marks || aside > 1) return 0;
+            int row = Mathf.Min(y, BossTall - 1 - y); // the same from above and from below
+            edge = aside == 0 && row <= 2;
+            return edge || row == BossTall / 2 - 1 || (row == BossTall / 2 - 2 && aside == 0) ? mark : 0;
+        }
+
+        static bool OnBorder(int x, int y, int wide, int tall, bool boss) =>
+            y == 0 || y == tall - 1 || x == 0 || x == wide - 1
+            || (boss && (x == 1 || x == wide - 2) && (y == 1 || y == tall - 2)); // rounded corners
 
         void Draw(float share, float white, bool healing)
         {
@@ -222,13 +256,21 @@ namespace GC26.Towerdefence
             if (key == _drawn) return;
             _drawn = key;
             bool shell = _unit.Data.breaksInto != null;
-            var border = _shielded ? ShieldBorder : heal ? HealBorder : shell ? ShellBorder : Border;
-            Color32 fill = _shielded ? ShieldFill : shell ? ShellFill : Fill, lost = _shielded ? ShieldLost : shell ? ShellLost : Lost;
-            for (int y = 0; y < Tall; y++)
+            var border = _shielded ? ShieldBorder : heal ? HealBorder : shell ? ShellBorder
+                : _marks > 0 ? MarkBorder : _boss ? BossBorder : Border;
+            Color32 fill = _shielded ? ShieldFill : shell ? ShellFill : _boss ? BossFill : Fill,
+                lost = _shielded ? ShieldLost : shell ? ShellLost : _boss ? BossLost : Lost;
+            for (int y = 0; y < _tall; y++)
             for (int x = 0; x < _wide; x++)
             {
                 Color32 c;
-                if (y == 0 || y == Tall - 1 || x == 0 || x == _wide - 1) c = border;
+                int mark = MarkAt(x, y, _wide, _shielded || !_boss ? 0 : _marks > 0 ? _marks : Notches, out bool edge);
+                if (OnBorder(x, y, _wide, _tall, _boss)) c = border;
+                else if (mark > 0 && (edge || _marks > 0))
+                {
+                    int at = mark * (_wide - 1) / Mathf.Max(1, _marks); // reached: those of this mark have come out
+                    c = edge || at < red ? border : at <= lit && lit > red ? MarkHit : MarkLost;
+                }
                 else
                 {
                     int i = x - 1;
@@ -248,42 +290,59 @@ namespace GC26.Towerdefence
         {
             if (_art == null) return;
             CheckShield();
-            var frames = Death(_wide);
+            var frames = Death(_wide, _boss ? _marks : -1);
             _art.PlayOnce(frames, 0, frames.Length, 12f, transform.position, 1f, false, Order, _unit.transform.parent);
         }
 
-        static Sprite[] Death(int wide)
+        static Sprite[] Death(int wide, int marks)
         {
-            if (DeathFrames.TryGetValue(wide, out var cached)) return cached;
-            const int Room = 6 * Shrink; // the pieces fall below the bar (rows are counted from the top until the texture)
-            int tall = Tall + Room;
+            if (DeathFrames.TryGetValue((wide, marks), out var cached) && cached[0] != null) return cached;
+            bool boss = marks >= 0;
+            int high = boss ? BossTall : Tall, dot = boss ? 1 : Shrink, thin = boss ? 2 : 1;
+            float ppu = boss ? PixelsPerTile : Ppu;
+            int room = 6 * Shrink; // the pieces fall below the bar (rows are counted from the top until the texture)
+            int tall = high + room;
             var steps = new List<Color32[]>();
 
-            Color32[] Bar(Color32 border, Color32 inside)
+            Color32[] Bar(Color32 border, Color32 inside, int parts = 0)
             {
                 var px = new Color32[wide * tall];
-                for (int y = 0; y < Tall; y++)
+                for (int y = 0; y < high; y++)
                 for (int x = 0; x < wide; x++)
-                    px[y * wide + x] = y == 0 || y == Tall - 1 || x == 0 || x == wide - 1 ? border : inside;
+                {
+                    int mark = MarkAt(x, y, wide, !boss ? 0 : parts > 0 ? parts : Notches, out bool edge);
+                    px[y * wide + x] = OnBorder(x, y, wide, high, boss) || edge ? border
+                        : mark > 0 && parts > 0 ? MarkLost : inside;
+                }
                 return px;
             }
 
-            steps.Add(Bar(DeadBorder, Hit));
-            steps.Add(Bar(DarkBorder, Lost));
+            if (!boss)
+            {
+                steps.Add(Bar(DeadBorder, Hit));
+                steps.Add(Bar(DarkBorder, Lost));
+            }
+            else
+            {
+                // The last frames of the drawing, each long enough to be seen.
+                var first = marks > 0 ? Bar(MarkHit, BossLost, marks) : Bar(BossBorder, Hit);
+                var second = marks > 0 ? Bar(MarkLost, BossLost, marks) : Bar(BossBorder, BossLost);
+                steps.AddRange(new[] { first, first, second, second });
+            }
             steps.Add(Bar(Black, Black));
             // Broken into pieces 3 to 4 field pixels wide; every other one falls, then all fall, thinning out.
             var rnd = new System.Random(wide);
             var cuts = new List<int> { 0 };
-            while (cuts[^1] < wide) cuts.Add(cuts[^1] + (3 + rnd.Next(2)) * Shrink);
+            while (cuts[^1] < wide) cuts.Add(cuts[^1] + (3 + rnd.Next(2)) * dot);
             for (int s = 1; s <= 4; s++)
             {
                 var px = new Color32[wide * tall];
                 for (int p = 0; p + 1 < cuts.Count; p++)
                 {
                     if (s >= 3 && (p + s) % 3 == 0) continue; // pieces gone
-                    int fall = (s * (p % 2 == 0 ? 1 : 2) - 1) * Shrink;
-                    for (int y = 0; y < Tall - (s >= 4 ? 3 : s >= 2 ? 1 : 0); y++)
-                    for (int x = cuts[p] + (s >= 2 ? Shrink : 0); x < Mathf.Min(wide, cuts[p + 1]); x++)
+                    int fall = (s * (p % 2 == 0 ? 1 : 2) - 1) * (boss ? 2 : Shrink);
+                    for (int y = 0; y < high - thin * (s >= 4 ? 3 : s >= 2 ? 1 : 0); y++)
+                    for (int x = cuts[p] + (s >= 2 ? dot : 0); x < Mathf.Min(wide, cuts[p + 1]); x++)
                     {
                         int row = y + fall; // rows go down from the top here
                         if (row >= 0 && row < tall) px[row * wide + x] = Black;
@@ -307,11 +366,11 @@ namespace GC26.Towerdefence
             texture.SetPixels32(all);
             texture.Apply(false);
             // The pivot keeps the bar itself where it stood; the room for the falling pieces is below it.
-            var pivot = new Vector2(0.5f, (Room + Tall / 2f) / tall);
+            var pivot = new Vector2(0.5f, (room + high / 2f) / tall);
             var frames = new Sprite[steps.Count];
             for (int s = 0; s < steps.Count; s++)
-                frames[s] = Sprite.Create(texture, new Rect(s * wide, 0, wide, tall), pivot, Ppu);
-            DeathFrames[wide] = frames;
+                frames[s] = Sprite.Create(texture, new Rect(s * wide, 0, wide, tall), pivot, ppu);
+            DeathFrames[(wide, marks)] = frames;
             return frames;
         }
     }

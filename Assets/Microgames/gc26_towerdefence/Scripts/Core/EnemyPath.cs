@@ -837,7 +837,7 @@ namespace GC26.Towerdefence
         /// Free = off the road, away from tower slots and the castle; trees also keep off the tile under the road,
         /// as they grow up into it. Fixed per level (seeded by its name), so a restart looks the same.
         /// </summary>
-        const int LanternOrder = 15; // ground enemies 10, flying 20 (EnemyUnit)
+        const int LanternOrder = 20; // ground enemies 10, flying 21 (EnemyUnit), towers 15-19 (TowerUnit)
 
         void DrawDecor()
         {

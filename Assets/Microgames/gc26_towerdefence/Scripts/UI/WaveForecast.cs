@@ -80,7 +80,7 @@ namespace GC26.Towerdefence
         }
 
         static bool IsDriller(EnemyData e) => e.digSpeed > 0f;
-        static bool IsBoss(EnemyData e) => e.shield > 0f || e.smashEvery > 0f;
+        static bool IsBoss(EnemyData e) => e.IsBoss;
 
         /// <summary>The icons for the wave about to start, side by side after the arrows.</summary>
         void Fill()

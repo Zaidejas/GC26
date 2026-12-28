@@ -166,7 +166,7 @@ namespace GC26.Towerdefence
         {
             _shown = enemy;
             Dress(CardSkin.Enemies);
-            bool boss = enemy.smashEvery > 0f, smashes = Smashes(enemy);
+            bool boss = enemy.IsBoss, smashes = Smashes(enemy);
             _title.text = boss ? "BOSS" : "New enemy";
             _title.color = boss ? BossColor : Color.white;
             _name.text = enemy.displayName;

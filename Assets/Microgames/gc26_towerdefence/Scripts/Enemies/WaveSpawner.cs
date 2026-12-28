@@ -30,6 +30,7 @@ namespace GC26.Towerdefence
 
         readonly List<PendingSpawn> _schedule = new();
         readonly List<EnemyUnit> _alive = new();
+        readonly List<(EnemyUnit boss, int life, float at)> _inside = new(); // called, still climbing out of a living boss
         readonly List<EnemyUnit> _cameOut = new(); // join the others in the next Update: towers may be going through _alive now
         int _next, _nextSummon;
         float _waveTime, _lead;
@@ -101,6 +102,7 @@ namespace GC26.Towerdefence
         void ClearEnemies()
         {
             _running = false;
+            _inside.Clear();
             JoinCameOut();
             foreach (var unit in _alive.ToArray())
                 if (unit != null) unit.Despawn();
@@ -140,6 +142,7 @@ namespace GC26.Towerdefence
 
             JoinCameOut();
             _alive.RemoveAll(u => u == null || !u.IsAlive);
+            LetClimbOut();
             HealAroundHealers();
             KeepHealersBehind();
             if (debugDamagePerSecond > 0f)
@@ -152,6 +155,7 @@ namespace GC26.Towerdefence
             var unit = EnemyUnit.Spawn(enemy, path, transform, hpMultiplier, art, pool);
             // Before LevelFlow hears of its death: the wave is not over while somebody comes out of it.
             if (enemy.breaksInto != null) unit.Died += LetOut;
+            if (enemy.Calls) unit.Called += Call;
             level.RegisterEnemy(unit);
             _alive.Add(unit);
 
@@ -171,17 +175,48 @@ namespace GC26.Towerdefence
         }
 
         /// <summary>A shell broke (Brute): the ones inside go on from there, one behind the other, as strong as others of this wave.</summary>
-        void LetOut(EnemyUnit shell)
+        void LetOut(EnemyUnit shell) => ComeOut(shell, shell.Data.breaksInto, shell.Data.breakCount, shell.Data.breakGap);
+
+        void ComeOut(EnemyUnit from, EnemyData who, int count, float gap)
         {
-            var data = shell.Data;
-            if (level.IsOver || data.breaksInto == data) return;
-            float hpMultiplier = shell.MaxHp / data.maxHp;
-            for (int i = 0; i < data.breakCount; i++)
+            if (level.IsOver || who == from.Data) return;
+            float hpMultiplier = from.MaxHp / from.Data.maxHp;
+            for (int i = 0; i < count; i++)
             {
-                var unit = EnemyUnit.Spawn(data.breaksInto, path, transform, hpMultiplier, art, pool);
-                unit.ComeOutOf(shell, ((data.breakCount - 1) / 2f - i) * data.breakGap);
+                var unit = EnemyUnit.Spawn(who, path, transform, hpMultiplier, art, pool);
+                unit.ComeOutOf(from, ((count - 1) / 2f - i) * gap);
                 level.RegisterEnemy(unit);
                 _cameOut.Add(unit);
+            }
+        }
+
+        /// <summary>A boss lost another part of his health: they climb out one after another, or all at once when he dies.</summary>
+        void Call(EnemyUnit boss, int count)
+        {
+            if (boss.Hp <= 0f)
+            {
+                count += _inside.RemoveAll(e => e.boss == boss && e.life == boss.Life);
+                ComeOut(boss, boss.Data.calls, count, boss.Data.callGap);
+                return;
+            }
+            float at = Time.time;
+            foreach (var e in _inside) if (e.boss == boss) at = Mathf.Max(at, e.at + boss.Data.callPause);
+            for (int i = 0; i < count; i++) _inside.Add((boss, boss.Life, at + i * boss.Data.callPause));
+        }
+
+        void LetClimbOut()
+        {
+            for (int i = 0; i < _inside.Count; i++)
+            {
+                var (boss, life, at) = _inside[i];
+                bool gone = boss == null || !boss.IsAlive || boss.Life != life; // got to the castle: they are in with him
+                if (!gone && Time.time < at) continue;
+                _inside.RemoveAt(i--);
+                if (gone || level.IsOver) continue;
+                var unit = EnemyUnit.Spawn(boss.Data.calls, path, transform, boss.MaxHp / boss.Data.maxHp, art, pool);
+                unit.ClimbOutOf(boss, 0.15f);
+                level.RegisterEnemy(unit);
+                _alive.Add(unit);
             }
         }
 

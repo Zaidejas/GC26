@@ -109,7 +109,7 @@ namespace GC26.Towerdefence
         public bool NextWaveSmashes => levelData != null && levelData.bossSmashes && NextWaveHas(e => e.smashEvery > 0f);
 
         /// <summary>The wave that is running has a boss in it (on any level).</summary>
-        public bool WaveHasBoss => WaveHas(CurrentWave - 1, e => e.smashEvery > 0f);
+        public bool WaveHasBoss => WaveHas(CurrentWave - 1, e => e.IsBoss);
 
         bool NextWaveHas(Predicate<EnemyData> what) => WaveHas(CurrentWave, what);
 

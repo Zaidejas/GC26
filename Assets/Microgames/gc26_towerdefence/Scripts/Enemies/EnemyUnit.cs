@@ -16,6 +16,14 @@ namespace GC26.Towerdefence
         /// <summary>Got to the castle. Take Data.livesLost lives.</summary>
         public event Action<EnemyUnit> ReachedCastle;
 
+        /// <summary>Lost another part of its health (EnemyData.callEvery): so many come out of it. Raised before Died.</summary>
+        public event Action<EnemyUnit, int> Called;
+        int _calls; // so many times already; healing does not bring them back
+
+        const float EmergeSeconds = 0.5f;
+        const float BehindTall = 0.8f; // tiles
+        float _emerging;  // seconds left while it comes out of the dark inside another one
+
         public EnemyData Data { get; private set; }
         public float Hp { get; private set; }
         public float MaxHp { get; private set; }
@@ -109,6 +117,15 @@ namespace GC26.Towerdefence
             Animate(); // already looking the right way
         }
 
+        /// <summary>Climbs out of a living one: black at first, in front of it, or from behind when that one goes away from us.</summary>
+        public void ClimbOutOf(EnemyUnit other, float ahead)
+        {
+            // Behind a tall one only its health bar would be seen: it starts near his far edge.
+            ComeOutOf(other, other._dir == 1 ? ahead + BehindTall : ahead);
+            _emerging = EmergeSeconds;
+            if (_body != null && other._body != null) _body.sortingOrder = other._body.sortingOrder + (other._dir == 1 ? -1 : 1);
+        }
+
         /// <summary>Thrown back along its path, in tiles (a flying enemy over a mine).</summary>
         public void PushBack(float tiles)
         {
@@ -148,7 +165,7 @@ namespace GC26.Towerdefence
                 go = new GameObject();
                 var sr = go.AddComponent<SpriteRenderer>();
                 // Others pass under the Brute's log, but a healer behind it has to be seen.
-                sr.sortingOrder = data.flying ? 20 : data.healPerSecond > 0f ? 12 : data.breaksInto != null ? 11 : 10;
+                sr.sortingOrder = Order(data);
                 if (data.sheet != null)
                 {
                     sr.sprite = SheetFrames(data, art)[0];
@@ -173,6 +190,9 @@ namespace GC26.Towerdefence
             return go;
         }
 
+        static int Order(EnemyData data) =>
+            data.flying ? 21 : data.healPerSecond > 0f ? 12 : data.breaksInto != null || data.Calls ? 11 : 10;
+
         static Sprite[] SheetFrames(EnemyData data, PlaceholderArt art) =>
             art.Frames(data.sheet, data.frameSize, data.frameSize,
                 new Vector2(0.5f, 0.5f - (float)data.liftPixels / data.frameSize), data.pixelsPerTile);
@@ -189,6 +209,10 @@ namespace GC26.Towerdefence
             // A reused enemy must not keep the listeners of its previous life.
             Died = null;
             ReachedCastle = null;
+            Called = null;
+            _calls = 0;
+            if (_emerging > 0f && _body != null) _body.sortingOrder = Order(data); // taken off the field half out
+            _emerging = 0f;
             Life++;
             Data = data;
             MaxHp = data.maxHp * hpMultiplier;
@@ -296,6 +320,7 @@ namespace GC26.Towerdefence
                 return;
             }
             transform.position = _line.PositionAt(Distance);
+            if (Data.brokenRoad != null && Tunnels.Current != null) Tunnels.Current.BreakRoad(Data.brokenRoad, Distance);
             Animate();
         }
 
@@ -384,6 +409,12 @@ namespace GC26.Towerdefence
             _animTime += Time.deltaTime * SpeedMultiplier;
             int frame = Mathf.FloorToInt(_animTime * Data.framesPerSecond) % Data.moveFrames;
             int index = (_dir < 3 ? _dir * Data.moveFrames : DiagonalStart + (_dir - 3) * Data.moveFrames) + frame;
+            if (Data.stageFrames && _calls > 0 && _dir < 3)
+            {
+                int stage = DiagonalStart + (Data.diagonalFrames ? 2 * (Data.moveFrames + Data.deathFrames) : 0)
+                            + ((_calls - 1) * 3 + _dir) * Data.moveFrames + frame;
+                if (stage < _frames.Length) index = stage;
+            }
             if (index < _frames.Length) _body.sprite = _frames[index];
             _body.flipX = _dir >= 2 && _flip;
         }
@@ -408,6 +439,7 @@ namespace GC26.Towerdefence
 
             Hp -= amount;
             if (flash && _bar != null) _bar.Hurt();
+            if (Data.Calls) CallOthers();
             if (Hp <= 0f)
             {
                 Hp = 0f;
@@ -416,6 +448,14 @@ namespace GC26.Towerdefence
                 Finish();
                 Died?.Invoke(this);
             }
+        }
+
+        /// <summary>One hit may pass several steps: then all of them come at once.</summary>
+        void CallOthers()
+        {
+            int steps = Mathf.RoundToInt(1f / Data.callEvery), count = 0;
+            while (_calls < steps && Hp <= MaxHp * (1f - (_calls + 1f) / steps) + 0.001f) count += ++_calls;
+            if (count > 0) Called?.Invoke(this, count);
         }
 
         /// <summary>Restores HP up to the maximum (Shaman). A wounded enemy being healed glows green.</summary>
@@ -441,10 +481,17 @@ namespace GC26.Towerdefence
             // A hit shows as a short flash: white on the circle, red on a sprite (white would not show).
             if (Time.time < _hitFlashUntil)
                 color = _frames != null ? new Color(1f, 0.45f, 0.45f) : Color.Lerp(color, Color.white, 0.75f);
+            if (_emerging > 0f)
+            {
+                _emerging -= Time.deltaTime;
+                color = Color.Lerp(color, Color.black, Mathf.Clamp01(_emerging / EmergeSeconds));
+                color.a = 1f;
+                if (_emerging <= 0f) _body.sortingOrder = Order(Data);
+            }
             _body.color = color;
         }
 
-        const int DeathOverEnemies = 2; // ground enemies 10, the summoning 11, lanterns 15
+        const int DeathOverEnemies = 2; // ground enemies 10, the summoning 11, towers 15-19 (TowerUnit), lanterns 20
 
         /// <summary>The death frames for its current direction, played by a separate pooled object.</summary>
         void PlayDeath()
@@ -455,7 +502,7 @@ namespace GC26.Towerdefence
                 : DiagonalStart + 2 * Data.moveFrames + (_dir - 3) * Data.deathFrames;
             float fps = Data.deathSeconds > 0f ? Data.deathFrames / Data.deathSeconds : Data.framesPerSecond * 1.5f;
             int order = _body.sortingOrder;
-            if (Data.breaksInto != null) order += DeathOverEnemies; // the pieces fly over those who come out
+            if (Data.breaksInto != null || Data.Calls) order += DeathOverEnemies; // the pieces fly over those who come out
             if (Data.deathCoverFrame > 0)
             {
                 // The body as it was, for as long as it takes to be covered (half a frame more, to be safe).

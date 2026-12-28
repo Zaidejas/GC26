@@ -135,7 +135,7 @@ namespace GC26.Towerdefence
             anim.Play(frames, start, count, fps, pool, key, delay);
         }
 
-        const int SmokeOrder = 25; // in the air: over every enemy (flying ones 20), under the projectiles
+        const int SmokeOrder = 25; // in the air: over every enemy (flying ones 21), under the projectiles
         const float SmokeFps = 8f, SmokeStart = 0.15f, SmokeStep = 0.06f;
 
         /// <summary>

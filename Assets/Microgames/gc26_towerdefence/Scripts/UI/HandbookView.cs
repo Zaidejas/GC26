@@ -176,7 +176,7 @@ namespace GC26.Towerdefence
             "<b>Grunt</b>: basic.  <b>Runner</b>: fast.  <b>Brute</b>: two Grunts under a log.\n" +
             "<b>Pterosaur</b>: flies straight to the base.  <b>Shaman</b>: heals enemies near it.\n" +
             "<b>Driller</b>: digs a short way and destroys tower squares. Stop it!\n" +
-            "<b>Warlord</b>: the boss, with a shield. On Level 3 he breaks towers next to him.\n" +
+            "<b>Stump</b>: the boss of Level 2, calls Grunts.  <b>Warlord</b>: has a shield, breaks towers on Level 3.\n" +
             Space +
             "<color=#FFD64F><b>Buttons</b></color>\n" +
             "<b>GO</b> or <b>Space</b>: next wave.  <b>1x / 2x</b>: game speed.  <b>Esc</b>: pause.\n" +
@@ -268,8 +268,8 @@ namespace GC26.Towerdefence
                                 // The tutorial's cubes have no card: they come nowhere else.
                                 if (g.enemy != null && !string.IsNullOrEmpty(g.enemy.introText) && !enemies.Contains(g.enemy))
                                     enemies.Add(g.enemy);
-            enemies.Sort((a, b) => (a.smashEvery > 0f).CompareTo(b.smashEvery > 0f) is var boss && boss != 0
-                ? boss : a.maxHp.CompareTo(b.maxHp)); // weak ones first, the boss last
+            enemies.Sort((a, b) => a.IsBoss.CompareTo(b.IsBoss) is var boss && boss != 0
+                ? boss : a.maxHp.CompareTo(b.maxHp)); // weak ones first, the bosses last
 
             float hp = 1f, speed = 0.1f;
             foreach (var e in enemies)
@@ -283,7 +283,7 @@ namespace GC26.Towerdefence
             {
                 bool met = EnemyIntroView.WasMet(e);
                 var picture = EnemyPicture(e, met);
-                var entry = new Entry { name = e.displayName, icon = picture, big = picture, locked = !met, boss = e.smashEvery > 0f };
+                var entry = new Entry { name = e.displayName, icon = picture, big = picture, locked = !met, boss = e.IsBoss };
                 if (!met)
                 {
                     entry.name = "???";

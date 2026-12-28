@@ -56,6 +56,25 @@ namespace GC26.Towerdefence
         [Tooltip("Tiles of road between them.")]
         [Min(0f)] public float breakGap = 0.6f;
 
+        [Header("Boss: calls others as he loses health (Stump)")]
+        [Tooltip("Who comes out of him. None = nobody.")]
+        public EnemyData calls;
+        [Tooltip("Share of his health between two calls (0.2 = at every 20% lost, the last call when he dies). " +
+                 "The first call brings one, every next one more: 1, 2, 3...")]
+        [Range(0f, 1f)] public float callEvery;
+        [Tooltip("Tiles of road between those who come out.")]
+        [Min(0f)] public float callGap = 0.4f;
+        [Tooltip("Seconds between those who climb out of him while he lives. When he dies the rest come at once.")]
+        [Min(0f)] public float callPause = 0.45f;
+        [Tooltip("Art/Own/32px/Road_Broken: the road is torn up behind him and stays so until the end of the level " +
+                 "(Tunnels.BreakRoad; only a look). 32x32 frames drawn downwards: 2 straight, a corner, the torn end.")]
+        public Texture2D brokenRoad;
+
+        /// <summary>He has the boss's card, sign, music and handbook page.</summary>
+        public bool IsBoss => smashEvery > 0f || Calls;
+
+        public bool Calls => calls != null && callEvery > 0f;
+
         [Header("Reward and cost")]
         [Min(0)] public int gold = 5;
         [Tooltip("Lives the castle loses when this enemy reaches it.")]
@@ -104,6 +123,9 @@ namespace GC26.Towerdefence
         [Tooltip("The sheet ends with frames for 45 degree roads, looking the same way as the side ones: walking down, up " +
                  "(Move Frames each), then death down, up (Death Frames each). Off: the side frames are used there.")]
         public bool diagonalFrames;
+        [Tooltip("The sheet ends with one more set of walking frames (down, up, side) for every call but the last: how it " +
+                 "looks after each of them (Stump).")]
+        public bool stageFrames;
         [Tooltip("For a long enemy with diagonal frames: it looks along this many tiles of the road around it, so on a corner " +
                  "it is slanting for a moment. 0 = it turns at once.")]
         [Min(0f)] public float turnLength;

@@ -139,6 +139,52 @@ namespace GC26.Towerdefence
         public Sprite[] SignFrames => signSheet != null
             ? art.Frames(signSheet, Pixels, Pixels, new Vector2(0.5f, 0.5f), Pixels) : null;
 
+        // The road torn up by the Stump, in halves of a tile; a corner is one whole piece.
+        const int BrokenStraight = 2, BrokenCorner = 2, BrokenEnd = 3, BrokenInSheet = 4;
+        readonly List<GameObject> _broken = new();
+        Texture2D _brokenSheet;
+        int _brokenHalves; // how many halves of a tile are torn up
+
+        /// <summary>The road is torn up to where he stands; it happens under him.</summary>
+        public void BreakRoad(Texture2D sheet, float distance)
+        {
+            // The road's points are in the middle of tiles: the first half ends at distance 0.
+            int halves = Mathf.FloorToInt(distance * 2f) + 1;
+            if (sheet == null || art == null || path == null || halves <= _brokenHalves) return;
+            _brokenSheet = sheet;
+            _brokenHalves = halves;
+            ShowBroken();
+        }
+
+        void ShowBroken()
+        {
+            foreach (var piece in _broken) if (piece != null) Destroy(piece);
+            _broken.Clear();
+            if (_brokenSheet == null || _brokenHalves == 0) return;
+            var line = path.Ground;
+            var whole = art.Frames(_brokenSheet, Pixels, Pixels, new Vector2(0.5f, 0.5f), Pixels);
+            var halves = art.Frames(_brokenSheet, Pixels, Pixels / 2, new Vector2(0.5f, 0.5f), Pixels);
+            for (int half = 0; half < _brokenHalves; half++)
+            {
+                int tile = half / 2;
+                Vector3 at = line.PositionAt(tile), before = at - line.PositionAt(tile - 0.3f), after = line.PositionAt(tile + 0.3f) - at;
+                float side = before.x * after.y - before.y * after.x;
+                bool corner = Mathf.Abs(side) > 0.01f, last = half == _brokenHalves - 1;
+                if (corner && half % 2 == 1) { Put(whole[BrokenCorner], at, before, side < 0f); continue; }
+                Vector3 along = before.sqrMagnitude > 0.0001f && half % 2 == 0 ? before : after;
+                int frame = last ? BrokenEnd : corner ? 0 : (tile * 7 + 3) % 5 % BrokenStraight;
+                Put(halves[half % 2 * BrokenInSheet + frame], line.PositionAt(half * 0.5f - 0.25f), along, false);
+            }
+
+            void Put(Sprite sprite, Vector3 at, Vector3 along, bool mirrored)
+            {
+                var piece = art.NewShape("BrokenRoad", sprite, transform, at, 1f, Color.white, GroundOrder);
+                piece.transform.rotation = Quaternion.Euler(0f, 0f, Vector2.SignedAngle(Vector2.down, along)); // drawn downwards
+                piece.flipX = mirrored;
+                _broken.Add(piece.gameObject);
+            }
+        }
+
         /// <summary>A Driller is at work right now.</summary>
         public bool Digging
         {
@@ -178,6 +224,8 @@ namespace GC26.Towerdefence
         {
             foreach (var s in _spots) if (s.root != null) Destroy(s.root);
             _spots = System.Array.Empty<Spot>();
+            _brokenHalves = 0;
+            ShowBroken();
             if (path != null) path.CloseTunnels();
         }
 
@@ -351,6 +399,7 @@ namespace GC26.Towerdefence
         void Draw()
         {
             if (art == null || path == null || tunnelSheet == null) return;
+            ShowBroken();
             for (int i = 0; i < _spots.Length && i < Data.Length; i++)
             {
                 var s = _spots[i];
