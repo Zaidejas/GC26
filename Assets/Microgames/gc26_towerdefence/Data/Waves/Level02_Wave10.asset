@@ -26,5 +26,5 @@ MonoBehaviour:
   - enemy: {fileID: 11400000, guid: d6c47313c6aa463ba6575524bbda7ac6, type: 2}
     count: 1
     interval: 1
-    startTime: 10
+    startTime: 11
     hpMultiplier: 1

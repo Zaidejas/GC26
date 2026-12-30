@@ -176,7 +176,7 @@ namespace GC26.Towerdefence
             "<b>Grunt</b>: basic.  <b>Runner</b>: fast.  <b>Brute</b>: two Grunts under a log.\n" +
             "<b>Pterosaur</b>: flies straight to the base.  <b>Shaman</b>: heals enemies near it.\n" +
             "<b>Driller</b>: digs a short way and destroys tower squares. Stop it!\n" +
-            "<b>Stump</b>: the boss of Level 2, calls Grunts.  <b>Warlord</b>: has a shield, breaks towers on Level 3.\n" +
+            "<b>Beetle</b>: runs when its shield breaks.  <b>Stump</b>: calls Grunts.  <b>Warlord</b>: breaks towers on Level 3.\n" +
             Space +
             "<color=#FFD64F><b>Buttons</b></color>\n" +
             "<b>GO</b> or <b>Space</b>: next wave.  <b>1x / 2x</b>: game speed.  <b>Esc</b>: pause.\n" +

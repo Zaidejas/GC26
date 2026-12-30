@@ -1,0 +1,46 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 46addbb794ba43c59a8b018e8e9bf7db, type: 3}
+  m_Name: Beetle
+  m_EditorClassIdentifier: 
+  displayName: Beetle
+  introText: 'First break its shield. Then it gets angry and runs faster! Frost calms it down. It takes 10 lives!'
+  introSmashText: 
+  maxHp: 2000
+  speed: 0.5
+  armor: 0
+  shield: 300
+  shieldEmblem: {fileID: 2800000, guid: f91d610888e64a199c227940393f8611, type: 3}
+  healPerSecond: 0
+  flying: 0
+  boss: 1
+  rageSpeed: 1.5
+  rageSheet: {fileID: 2800000, guid: fce431b3d00f4637b125926ce3f61351, type: 3}
+  smashEvery: 0
+  smashWarning: 3
+  smashCount: 2
+  smashReach: 1.5
+  gold: 100
+  livesLost: 10
+  size: 0.7
+  color: {r: 0.776, g: 0.157, b: 0.157, a: 1}
+  prefab: {fileID: 0}
+  sheet: {fileID: 2800000, guid: ea5c46618f8e4d968c21148c82d224c5, type: 3}
+  frameSize: 72
+  pixelsPerTile: 32
+  moveFrames: 8
+  deathFrames: 8
+  framesPerSecond: 12
+  sideFacesRight: 0
+  spriteScale: 1
+  deathSeconds: 0.8
+  mirrorDeath: 1

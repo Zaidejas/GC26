@@ -71,9 +71,17 @@ namespace GC26.Towerdefence
         public Texture2D brokenRoad;
 
         /// <summary>He has the boss's card, sign, music and handbook page.</summary>
-        public bool IsBoss => smashEvery > 0f || Calls;
+        public bool IsBoss => boss || smashEvery > 0f || Calls;
 
         public bool Calls => calls != null && callEvery > 0f;
+
+        [Header("Berserk")]
+        [Tooltip("A boss even without breaking towers or calling others (the Beetle).")]
+        public bool boss;
+        [Tooltip("When its shield is broken it gets angry and walks this many times faster. 0 = never.")]
+        [Min(0f)] public float rageSpeed;
+        [Tooltip("Art/Own/32px/Rage_Marks: 32x32 frames, over it while it walks faster than its usual speed.")]
+        public Texture2D rageSheet;
 
         [Header("Reward and cost")]
         [Min(0)] public int gold = 5;

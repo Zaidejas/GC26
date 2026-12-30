@@ -93,7 +93,32 @@ namespace GC26.Towerdefence
         public float Pace { get; set; } = float.PositiveInfinity;
 
         /// <summary>How fast it walks now, slowed or not.</summary>
-        public float WalkSpeed => Mathf.Min(Data.speed * SpeedMultiplier, Pace);
+        public float WalkSpeed => Mathf.Min(Data.speed * SpeedMultiplier * Rage, Pace);
+
+        /// <summary>Its shield is broken and it runs (EnemyData.rageSpeed).</summary>
+        float Rage => Data.rageSpeed > 0f && Data.shield > 0f && Shield <= 0f ? Data.rageSpeed : 1f;
+
+        // The marks of anger: over anyone who walks faster than usual, so Frost can calm it down.
+        static readonly Vector3 RageAt = new(0.9f, 0.95f, 0f); // tiles, beside the health bar
+        const float RageFps = 6f;
+        const int RageOrder = 39; // under the health bars
+        SpriteRenderer _rage;
+
+        void ShowRage()
+        {
+            bool angry = IsAlive && !Held && Data.rageSheet != null && _art != null && WalkSpeed > Data.speed * 1.01f;
+            if (_rage == null)
+            {
+                if (!angry) return;
+                _rage = _art.NewShape("Rage", null, transform, transform.position, 1f, Color.white, RageOrder);
+            }
+            _rage.enabled = angry;
+            if (!angry) return;
+            var frames = _art.Frames(Data.rageSheet, 32, 32, new Vector2(0.5f, 0.5f), 32);
+            _rage.sprite = frames[Mathf.FloorToInt(Time.time * RageFps) % frames.Length];
+            _rage.transform.localScale = Vector3.one / Mathf.Max(0.0001f, transform.localScale.x);
+            _rage.transform.position = transform.position + RageAt;
+        }
 
         /// <summary>How far ahead of this one the other is on the same road; null on different roads.</summary>
         public float? Ahead(EnemyUnit other) =>
@@ -406,7 +431,7 @@ namespace GC26.Towerdefence
                 }
                 else _dir = d.y < 0f ? 0 : 1;
             }
-            _animTime += Time.deltaTime * SpeedMultiplier;
+            _animTime += Time.deltaTime * SpeedMultiplier * Rage;
             int frame = Mathf.FloorToInt(_animTime * Data.framesPerSecond) % Data.moveFrames;
             int index = (_dir < 3 ? _dir * Data.moveFrames : DiagonalStart + (_dir - 3) * Data.moveFrames) + frame;
             if (Data.stageFrames && _calls > 0 && _dir < 3)
@@ -471,6 +496,7 @@ namespace GC26.Towerdefence
 
         void LateUpdate()
         {
+            ShowRage();
             if (_body == null) return;
             // Sprites keep their own colors (white tint); the placeholder circle uses the data color.
             Color baseColor = _frames != null ? Color.white : Data.color;
