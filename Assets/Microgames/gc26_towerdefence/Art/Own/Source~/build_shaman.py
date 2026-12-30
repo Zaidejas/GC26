@@ -7,8 +7,9 @@ Enemy_Shaman_Death.piskel (31x31): 0..5 it melts from the inside.
      death down, up, side (6 each).
      From the side only one eye is seen (it moves to the left edge), from the back none; the eyes are one shade lighter
      than drawn, to be seen on the road.
-  -> ../32px/Heal_Aura.png: 8 frames of 96x96 (1.5 tiles around it, EnemyData.healRadius), 4 columns: a dim red circle,
-     a wave going out and small crosses rising. Drawn here.
+  -> ../32px/Heal_Aura.png: 8 frames of 96x96 (1.5 tiles around it, EnemyData.healRadius), 4 columns: a dim red circle
+     (made here) and the small crosses of Heal_Aura_And_Flash.piskel (32x32, 1..6: three colours,
+     each whole and dissolving), which rise and melt away.
 """
 import json, os, sys
 sys.dont_write_bytecode = True
@@ -60,13 +61,16 @@ write_sheet("Enemy_Shaman.png", [seen(f, v) for part in (walk, death) for v in (
             SIZE, COLUMNS)
 
 AURA, STEPS = 96, 8
-LIGHT, CROSS = (196, 84, 84), (236, 150, 146)
-CROSSES = ((22, 40, 0), (70, 34, 3), (34, 76, 5), (64, 72, 1), (48, 26, 6), (80, 56, 4), (14, 60, 2))  # x, y, first step
+LIGHT = (196, 84, 84)
+p = json.load(open(os.path.join(HERE, "Heal_Aura_And_Flash.piskel"), encoding="utf-8"))["piskel"]
+small = layer_frames(json.loads(p["layers"][0]), 32, 32)
+# Middle where it appears, first step, colour (0..2: frames 1, 3, 5; the next frame is the same cross dissolving).
+CROSSES = ((24, 44, 0, 0), (72, 40, 3, 1), (36, 80, 5, 2), (62, 82, 1, 0), (47, 26, 6, 1), (82, 58, 4, 2), (13, 62, 2, 1), (34, 24, 3, 2), (62, 22, 1, 2))
+RISE, WHOLE, DISSOLVES = 2, 4, 2  # pixels up in a step, steps whole, steps dissolving
 
 
 def aura(step):
-    c, r = AURA / 2 - 0.5, AURA / 2 - 0.5
-    wave = 14 + (r - 14) * step / STEPS
+    c = r = AURA / 2 - 0.5
     out = [[EMPTY] * AURA for _ in range(AURA)]
     for y in range(AURA):
         for x in range(AURA):
@@ -78,17 +82,17 @@ def aura(step):
                 a = 36   # it gets thicker towards the edge
             if d > r - 4:
                 a = 36
-            if abs(d - wave) < 1:
-                a = max(a, 100 - 7 * step)
             if d > r - 1.1:
                 a = 130
             out[y][x] = LIGHT + (a,)
-    for x, y, first in CROSSES:
+    for x, y, first, color in CROSSES:
         age = (step - first) % STEPS
-        if age < 6:
-            a = (150, 230, 255, 230, 160, 80)[age]
-            for dx, dy in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)):
-                out[y - age + dy][x + dx] = CROSS + (a,)
+        if age >= WHOLE + DISSOLVES:
+            continue
+        for dy, row in enumerate(small[1 + 2 * color + (age >= WHOLE)]):
+            for dx, px in enumerate(row):
+                if px[3]:
+                    out[y - RISE * age + dy - 16][x + dx - 16] = tuple(px)
     return out
 
 

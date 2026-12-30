@@ -130,12 +130,14 @@ namespace GC26.Towerdefence
         void OnValidate()
         {
             static bool OnGrid(float v) => Mathf.Abs(Mathf.Repeat(v, 1f) - 0.5f) < 0.01f;
+            // A slot may stand up to 8 pixels aside on purpose (Level 3: room for the Bud's hands beside the road).
+            static bool NearGrid(float v) => Mathf.Abs(Mathf.Repeat(v, 1f) - 0.5f) < 0.26f;
             var problems = new System.Text.StringBuilder();
             if (slots != null)
                 for (int i = 0; i < slots.Length; i++)
                 {
                     var s = slots[i];
-                    if (!OnGrid(s.x) || !OnGrid(s.y)) problems.Append($" slot {i} ({s.x}, {s.y}) is not in a tile center;");
+                    if (!NearGrid(s.x) || !NearGrid(s.y)) problems.Append($" slot {i} ({s.x}, {s.y}) is too far from a tile center;");
                     if (s.x < 0f || s.x > 16f || s.y < 0f || s.y > 9f) problems.Append($" slot {i} ({s.x}, {s.y}) is outside the 16x9 field;");
                 }
             if (path != null)

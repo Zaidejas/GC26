@@ -9,7 +9,7 @@ namespace GC26.Towerdefence
     /// pink and the growing end is light red. When the enemy dies the bar darkens, goes black and breaks apart.
     /// While an enemy has a shield (Warlord) the bar is black and shows the shield, with an emblem on its left that gets
     /// darker as the shield goes down. With the shield gone the emblem breaks apart and the bar becomes the HP bar.
-    /// While it is healed, small green crosses rise beside the bar.
+    /// While it is healed, the healer's cross beats over it; a healer has its token over the bar.
     /// The bar of a shell with others inside (EnemyData.breaksInto, Brute) is grey.
     /// A boss has a bar of his own, from Art/Own/Source~/Bar_Boss.piskel (31 wide, as big as the field's pixels), seen from the
     /// start, with notches in its border every 20%. The Stump's is yellow with a mark at every call (EnemyData.callEvery): yellow ahead, white at the hit, then dark.
@@ -53,7 +53,8 @@ namespace GC26.Towerdefence
         Color32[] _drawing; // the Bud's pictures side by side; null = another bar
         SpriteRenderer _token;
         Sprite[] _tokenFrames;
-        int _grabbed;
+        int _grabbed; // attacks or calls made
+        int CallCount => Mathf.RoundToInt(1f / _unit.Data.callEvery);
         float _above, _below; // local heights of the Bud's bar: usual, and under it while the upper panels would cover the usual place
         float _flashUntil;
 
@@ -70,12 +71,12 @@ namespace GC26.Towerdefence
 
         static readonly Dictionary<(int, int), Sprite[]> DeathFrames = new(); // by width and number of marks; -1 = not a boss
 
-        static readonly Color32 CrossColor = new(150, 255, 130, 255);
-        static readonly Color32 CrossOutline = new(12, 48, 14, 255);
-        const float CrossEvery = 0.4f, CrossFps = 12f;
-        static Sprite[] _crossFrames;
-        float _nextCross;
-        bool _crossLeft;
+        const float PulseFps = 8f;
+        const int PulseRest = 3;   // steps without the cross
+        const int PulseOrder = 22; // over the enemies, under shots and bars
+        SpriteRenderer _pulse;
+        SpriteRenderer _healToken; // over a healer; breaks when it dies
+        Sprite[] _healFrames;
 
         EnemyUnit _unit;
         PlaceholderArt _art;
@@ -136,9 +137,16 @@ namespace GC26.Towerdefence
                 bar._emblem = art.NewShape("Shield", bar._emblemFrames[0], root.transform, Vector3.zero, 1f, Color.white, Order + 1);
                 bar._emblem.transform.localPosition = new Vector3(-bar._wide / 2f / bar._ppu - EmblemGap / Ppu - 11f / EmblemPpu, 0f, 0f);
             }
-            if (unit.Data.grabToken != null)
+            if (unit.Data.healToken != null)
             {
-                bar._tokenFrames = art.Frames(unit.Data.grabToken, 33, 18, new Vector2(2f / 33f, 0.5f), PixelsPerTile);
+                bar._healFrames = art.Frames(unit.Data.healToken, 18, 18, new Vector2(0.5f, 0.5f), PixelsPerTile);
+                bar._healToken = art.NewShape("HealToken", bar._healFrames[0], root.transform, Vector3.zero, 1f, Color.white, Order + 1);
+                bar._healToken.transform.localPosition = new Vector3(0f, 0.5f * bar._tall / bar._ppu + 0.3f, 0f); // over the bar
+            }
+            var token = unit.Data.Calls ? unit.Data.callToken : unit.Data.grabToken;
+            if (token != null)
+            {
+                bar._tokenFrames = art.Frames(token, 33, 18, new Vector2(2f / 33f, 0.5f), PixelsPerTile);
                 bar._token = art.NewShape("Token", bar._tokenFrames[0], root.transform, Vector3.zero, 1f, Color.white, Order + 1);
                 bar._token.transform.localPosition = new Vector3(bar._wide / 2f / bar._ppu, 0f, 0f);
             }
@@ -174,7 +182,7 @@ namespace GC26.Towerdefence
             }
             ShowToken();
             Draw(k, _white, _unit.IsBeingHealed);
-            if (_unit.IsBeingHealed && !_shielded) RiseCross();
+            ShowPulse();
             // Without its shield it stays visible: the bar is a new one, even when still full.
             bool show = _boss || k < 1f || _white > k || (_emblem != null && !_shielded);
             _renderer.enabled = show;
@@ -191,64 +199,43 @@ namespace GC26.Towerdefence
             transform.localPosition = new Vector3(0f, view != null && top > view.HudBottom ? _below : _above, 0f);
         }
 
-        /// <summary>The attacks left; a flash when one begins.</summary>
+        /// <summary>The Bud's attacks left or the Stump's next call; a flash when one begins.</summary>
         void ShowToken()
         {
             if (_token == null) return;
-            if (_unit.Grabbed != _grabbed)
+            int done = _unit.Data.Calls ? _unit.CallsMade : _unit.Grabbed;
+            if (done != _grabbed)
             {
-                _grabbed = _unit.Grabbed;
+                _grabbed = done;
                 _flashUntil = Time.time + TokenFlash;
+            }
+            if (_unit.Data.Calls)
+            {
+                // It shows how many come next; the flash, how many have just been called.
+                _token.sprite = _tokenFrames[Mathf.Clamp(Time.time < _flashUntil ? CallCount + _grabbed - 1 : _grabbed, 0, _tokenFrames.Length - 1)];
+                return;
             }
             int all = (_tokenFrames.Length - 1) / 2, frame = _grabbed == 0 ? 0
                 : Time.time < _flashUntil ? all + _grabbed - 1 : _grabbed >= all ? 2 * all : _grabbed;
             _token.sprite = _tokenFrames[Mathf.Clamp(frame, 0, _tokenFrames.Length - 1)];
         }
 
-        /// <summary>One more cross, on the left and on the right in turn.</summary>
-        void RiseCross()
+        /// <summary>The healer's cross beats over the one it heals, in the middle of it.</summary>
+        void ShowPulse()
         {
-            if (Time.time < _nextCross || _art == null) return;
-            _nextCross = Time.time + CrossEvery;
-            _crossLeft = !_crossLeft;
-            var frames = Crosses();
-            float aside = (_wide / _ppu * 0.5f - 0.05f) * (_crossLeft ? -1f : 1f);
-            _art.PlayOnce(frames, 0, frames.Length, CrossFps, transform.position + new Vector3(aside, 0f, 0f), 1f, false,
-                Order + 2, _unit.transform.parent);
-        }
-
-        /// <summary>A cross of 5 field pixels with an outline going up by 12 pixels; it gets smaller at the end.</summary>
-        static Sprite[] Crosses()
-        {
-            if (_crossFrames != null && _crossFrames[0] != null) return _crossFrames;
-            const int Count = 8, Wide = 7, High = 20;
-            var texture = new Texture2D(Wide * Count, High, TextureFormat.RGBA32, false)
+            var sheet = _unit.IsBeingHealed && _unit.HealedBy != null ? _unit.HealedBy.healPulse : null;
+            if (_pulse == null)
             {
-                filterMode = FilterMode.Point,
-                wrapMode = TextureWrapMode.Clamp,
-                name = "HealCross",
-            };
-            var px = new Color32[texture.width * High];
-            _crossFrames = new Sprite[Count];
-            for (int f = 0; f < Count; f++)
-            {
-                int arm = f < Count - 2 ? 2 : 1, up = 3 + f * 12 / (Count - 1);
-                for (int pass = 0; pass < 2; pass++)
-                for (int d = -arm; d <= arm; d++)
-                for (int ox = -1; ox <= 1; ox++)
-                for (int oy = -1; oy <= 1; oy++)
-                {
-                    if (pass == 1 ? ox != 0 || oy != 0 : ox != 0 && oy != 0) continue; // the outline first, then the cross
-                    var c = pass == 0 ? CrossOutline : CrossColor;
-                    px[(up + oy) * texture.width + f * Wide + 3 + d + ox] = c;
-                    px[(up + d + oy) * texture.width + f * Wide + 3 + ox] = c;
-                }
+                if (sheet == null || _art == null) return;
+                _pulse = _art.NewShape("HealPulse", null, transform, Vector3.zero, 1f, Color.white, PulseOrder);
             }
-            texture.SetPixels32(px);
-            texture.Apply(false);
-            for (int f = 0; f < Count; f++)
-                _crossFrames[f] = Sprite.Create(texture, new Rect(f * Wide, 0, Wide, High), new Vector2(0.5f, 3.5f / High), PixelsPerTile);
-            return _crossFrames;
+            _pulse.enabled = sheet != null;
+            if (sheet == null) return;
+            var frames = _art.Frames(sheet, sheet.height, sheet.height, new Vector2(0.5f, 0.5f), PixelsPerTile);
+            int step = Mathf.FloorToInt(Time.time * PulseFps) % (frames.Length + PulseRest);
+            _pulse.enabled = step < frames.Length;
+            if (_pulse.enabled) _pulse.sprite = frames[step];
+            _pulse.transform.position = _unit.transform.position;
         }
 
         /// <summary>How full the bar is: the shield while there is one, then the HP.</summary>
@@ -363,6 +350,14 @@ namespace GC26.Towerdefence
         {
             if (_art == null) return;
             CheckShield();
+            if (_healToken != null)
+                _art.PlayOnce(_healFrames, 1, _healFrames.Length - 1, 6f, _healToken.transform.position, 1f, false, Order + 1, _unit.transform.parent);
+            if (_token != null && _unit.Data.Calls)
+            {
+                // The last call: it flashes with its number, then breaks.
+                int last = CallCount * 2 - 1;
+                _art.PlayOnce(_tokenFrames, last, _tokenFrames.Length - last, 5f, _token.transform.position, 1f, false, Order + 1, _unit.transform.parent);
+            }
             var frames = Death(_wide, _boss ? _marks : -1, _drawing);
             _art.PlayOnce(frames, 0, frames.Length, 12f, transform.position, 1f, false, Order, _unit.transform.parent);
         }

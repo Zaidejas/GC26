@@ -19,7 +19,7 @@ namespace GC26.Towerdefence
 
     /// <summary>
     /// A built tower: picks a target in range by its TargetMode and attacks it according to TowerData.attack.
-    /// Three levels: each upgrade gives +40% damage and +10% range and costs 75%, then 100% of the base price.
+    /// Three levels: each upgrade gives +40% damage and +10% range (Frost also slows more) and costs 75%, then 100% of the base price.
     /// Selling refunds 50% of all gold spent on it (GDD section 5; the prototype had 70%).
     /// </summary>
     public class TowerUnit : MonoBehaviour
@@ -83,6 +83,12 @@ namespace GC26.Towerdefence
         int _markedLife;
         float _markAge;
         const float MarkFps = 10f;
+        // "I cannot shoot at that one" (TowerData.airToken, optional).
+        SpriteRenderer _airToken;
+        Sprite[] _airFrames;
+        float _airShown; // 0 hidden .. 1 whole
+        const float AirTokenSeconds = 0.3f; // to appear or to dissolve
+        const int AirTokenOrder = 42; // over the enemies and their bars
         bool BaseAnimates => _base != null && Data.baseShotFrame >= 1 && _baseFrames.Length > Data.baseShotFrame;
         int WeaponRows => Mathf.Max(1, _weaponFrames.Length / Mathf.Max(1, Data.weaponDirections));
         bool WeaponCharges => _weapon != null && _weaponFrames != null && Data.weaponShotFrame >= 1 && WeaponRows > Data.weaponShotFrame;
@@ -162,6 +168,14 @@ namespace GC26.Towerdefence
                 tower._mark = art.NewShape("Mark", null, body.transform, position, 1f, Color.white, 28); // over the enemies
             }
 
+            if (data.airToken != null && !data.hitsAir)
+            {
+                tower._airFrames = art.Frames(data.airToken, data.airToken.height, data.airToken.height, new Vector2(0.5f, 0f), 32);
+                tower._airToken = art.NewShape("AirToken", tower._airFrames[0], body.transform, position, 1f, Color.white, AirTokenOrder);
+                tower._airToken.transform.localPosition = Vector3.up * data.tapTop;
+                tower._airToken.enabled = false;
+            }
+
             tower.RefreshLabel();
             tower._popAge = 0f;
             body.transform.localScale = Vector3.one * tower._bodySize * 0.6f;
@@ -183,6 +197,7 @@ namespace GC26.Towerdefence
         {
             enabled = false;
             if (_mark != null) _mark.sprite = null;
+            if (_airToken != null) _airToken.enabled = false;
             transform.localScale = Vector3.one * _bodySize;
             transform.position = at;
             if (!sinking) return;
@@ -256,6 +271,7 @@ namespace GC26.Towerdefence
         void Update()
         {
             if (_cooldown > 0f) _cooldown -= Time.deltaTime;
+            if (_airToken != null) ShowAirToken();
 
             if (BaseAnimates)
             {
@@ -368,6 +384,28 @@ namespace GC26.Towerdefence
             _chargeFrame = frame;
         }
 
+        void ShowAirToken()
+        {
+            _airShown = Mathf.MoveTowards(_airShown, SeesFlying() ? 1f : 0f, Time.deltaTime / AirTokenSeconds);
+            _airToken.enabled = _airShown > 0f;
+            if (!_airToken.enabled) return;
+            _airToken.sprite = _airFrames[Mathf.Clamp(Mathf.CeilToInt(_airShown * _airFrames.Length) - 1, 0, _airFrames.Length - 1)];
+            // Over the tower; near the upper panels it comes down on it, so they do not cover it.
+            var view = FieldCameraFit.Current;
+            float y = transform.position.y + Data.tapTop;
+            if (view != null) y = Mathf.Min(y, view.HudBottom - _airToken.bounds.size.y - 0.05f);
+            _airToken.transform.position = new Vector3(transform.position.x, y, 0f);
+        }
+
+        /// <summary>A flying enemy is in range (also while the tower shoots at others: they come together).</summary>
+        bool SeesFlying()
+        {
+            foreach (var e in _enemies.Alive)
+                if (e != null && e.IsAlive && e.Data.flying
+                    && (e.transform.position - transform.position).sqrMagnitude <= Range * Range) return true;
+            return false;
+        }
+
         EnemyUnit PickTarget()
         {
             EnemyUnit best = null;
@@ -409,7 +447,7 @@ namespace GC26.Towerdefence
             switch (Data.attack)
             {
                 case TowerAttack.Projectile:
-                    TowerProjectile.Launch(Data, Damage, origin, target, _enemies, _art, _effects, _pool);
+                    TowerProjectile.Launch(Data, Level, Damage, origin, target, _enemies, _art, _effects, _pool);
                     break;
 
                 case TowerAttack.Hitscan:

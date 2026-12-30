@@ -23,7 +23,11 @@ MonoBehaviour:
   attack: 0
   splashRadius: 0
   slowAmount: 0.4
+  slowPerLevel: 0.05
   slowDuration: 2
+  slowTint: {r: 0.7, g: 0.88, b: 1, a: 1}
+  slowSheet: {fileID: 2800000, guid: 11a249357ec3426d85826696033c4c83, type: 3}
+  slowExtraSheet: {fileID: 2800000, guid: 3d91b32afbe24842bc0c5269f24a9f01, type: 3}
   chainCount: 1
   chainJumpRange: 1.6
   ignoresArmor: 0

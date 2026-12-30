@@ -174,16 +174,20 @@ namespace GC26.Towerdefence
             var line = path.Ground;
             var whole = art.Frames(_brokenSheet, Pixels, Pixels, new Vector2(0.5f, 0.5f), Pixels);
             var halves = art.Frames(_brokenSheet, Pixels, Pixels / 2, new Vector2(0.5f, 0.5f), Pixels);
-            for (int half = 0; half < _brokenHalves; half++)
+            // Also the piece of road behind him, where he came out of the forest.
+            Vector3 onward = (line.PositionAt(0.3f) - line.Start).normalized;
+            Vector3 On(float distance) => distance < 0f ? line.Start + onward * distance : line.PositionAt(distance);
+            for (int half = -2 * path.RoadBefore; half < _brokenHalves; half++)
             {
-                int tile = half / 2;
-                Vector3 at = line.PositionAt(tile), before = at - line.PositionAt(tile - 0.3f), after = line.PositionAt(tile + 0.3f) - at;
+                bool second = (half & 1) == 1;
+                int tile = (half - (second ? 1 : 0)) / 2;
+                Vector3 at = On(tile), before = at - On(tile - 0.3f), after = On(tile + 0.3f) - at;
                 float side = before.x * after.y - before.y * after.x;
                 bool corner = Mathf.Abs(side) > 0.01f, last = half == _brokenHalves - 1;
-                if (corner && half % 2 == 1) { Put(whole[BrokenCorner], at, before, side < 0f); continue; }
-                Vector3 along = before.sqrMagnitude > 0.0001f && half % 2 == 0 ? before : after;
-                int frame = last ? BrokenEnd : corner ? 0 : (tile * 7 + 3) % 5 % BrokenStraight;
-                Put(halves[half % 2 * BrokenInSheet + frame], line.PositionAt(half * 0.5f - 0.25f), along, false);
+                if (corner && second) { Put(whole[BrokenCorner], at, before, side < 0f); continue; }
+                Vector3 along = before.sqrMagnitude > 0.0001f && !second ? before : after;
+                int frame = last ? BrokenEnd : corner ? 0 : Mathf.Abs(tile * 7 + 3) % 5 % BrokenStraight;
+                Put(halves[(second ? BrokenInSheet : 0) + frame], On(half * 0.5f - 0.25f), along, false);
             }
 
             void Put(Sprite sprite, Vector3 at, Vector3 along, bool mirrored)

@@ -19,6 +19,7 @@ namespace GC26.Towerdefence
         /// <summary>Lost another part of its health (EnemyData.callEvery): so many come out of it. Raised before Died.</summary>
         public event Action<EnemyUnit, int> Called;
         int _calls; // so many times already; healing does not bring them back
+        public int CallsMade => _calls;
 
         /// <summary>How many of its attacks on towers have begun (EnemyData.grabEvery, BossGrab); healing does not bring them back.</summary>
         public int Grabbed { get; set; }
@@ -65,6 +66,8 @@ namespace GC26.Towerdefence
         Vector3 _lastPos;
         Action<EnemyUnit> _release;
         float _slowUntil;
+        float _cold; // 0..1 how much of the slow colour it has
+        const float ColdSeconds = 0.25f;
         float _healGlowUntil;
         float _hitFlashUntil;
         float _burnUntil, _burnPerSecond;
@@ -74,15 +77,28 @@ namespace GC26.Towerdefence
         static readonly Color BurnGlow = new(1f, 0.5f, 0.1f);
 
         /// <summary>
-        /// Slows the enemy by `amount` (0.4 = 40% slower) for `seconds`. A new slow replaces the old one,
-        /// as in the prototype. The StatusEffect task (W3) can grow this into burn/poison later.
+        /// Slows the enemy by `amount` (0.4 = 40% slower) for `seconds`. A new slow replaces the old one
+        /// unless it is weaker. The StatusEffect task (W3) can grow this into burn/poison later.
         /// </summary>
-        public void ApplySlow(float amount, float seconds)
+        public void ApplySlow(float amount, float seconds, TowerData by = null, int level = 0)
         {
             if (!IsAlive) return;
+            // A weaker tower does not take away what a stronger one has done.
+            if (IsSlowed && 1f - Mathf.Clamp01(amount) > SpeedMultiplier + 0.001f) return;
             SpeedMultiplier = 1f - Mathf.Clamp01(amount);
             _slowUntil = Time.time + seconds;
+            SlowedBy = by;
+            SlowLevel = level;
+            if (by != null && by.slowSheet != null && _body != null && _art != null) SlowEffect.On(this, _body, _art);
         }
+
+        /// <summary>The tower that slowed it last (its colour and drawings).</summary>
+        public TowerData SlowedBy { get; private set; }
+
+        /// <summary>The level of that tower, 0..2: the higher, the more there is to see.</summary>
+        public int SlowLevel { get; private set; }
+
+        public bool IsSlowed => IsAlive && Time.time < _slowUntil;
 
         /// <summary>Damage over time that armor does not stop (a mine). A new fire replaces the old one.</summary>
         public void Burn(float perSecond, float seconds)
@@ -253,6 +269,8 @@ namespace GC26.Towerdefence
             Distance = 0f;
             SpeedMultiplier = 1f;
             _slowUntil = 0f;
+            _cold = 0f;
+            SlowedBy = null;
             _healGlowUntil = 0f;
             _hitFlashUntil = 0f;
             _burnUntil = 0f;
@@ -495,12 +513,16 @@ namespace GC26.Towerdefence
         }
 
         /// <summary>Restores HP up to the maximum (Shaman). A wounded enemy being healed glows green.</summary>
-        public void Heal(float amount)
+        public void Heal(float amount, EnemyData by)
         {
             if (!IsAlive || amount <= 0f || Hp >= MaxHp) return;
             Hp = Mathf.Min(MaxHp, Hp + amount);
             _healGlowUntil = Time.time + 0.15f;
+            HealedBy = by;
         }
+
+        /// <summary>Who healed it last.</summary>
+        public EnemyData HealedBy { get; private set; }
 
         /// <summary>True while a healer is restoring this enemy's HP (for the green glow).</summary>
         public bool IsBeingHealed => IsAlive && Time.time < _healGlowUntil;
@@ -511,6 +533,11 @@ namespace GC26.Towerdefence
             if (_body == null) return;
             // Sprites keep their own colors (white tint); the placeholder circle uses the data color.
             Color baseColor = _frames != null ? Color.white : Data.color;
+            if (SlowedBy != null)
+            {
+                _cold = Mathf.MoveTowards(_cold, IsSlowed ? (float)SlowLevel / TowerUnit.MaxLevel : 0f, Time.deltaTime / ColdSeconds);
+                baseColor = Color.Lerp(baseColor, baseColor * SlowedBy.slowTint, _cold);
+            }
             // Pulse towards light green while healed, back to the normal color otherwise.
             float pulse = IsBeingHealed ? 0.55f + 0.25f * Mathf.Sin(Time.time * 18f) : 0f;
             var color = Color.Lerp(baseColor, HealGlow, pulse);

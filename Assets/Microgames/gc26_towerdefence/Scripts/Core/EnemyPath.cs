@@ -495,11 +495,11 @@ namespace GC26.Towerdefence
             // The road comes out of the forest around the field: the first run goes on straight to its edge.
             // An island (LevelData.islandSheet) has no forest around it: the road stays on the island.
             bool island = data != null && data.islandSheet != null;
-            if (!island && forestDepth > 0 && runs.Count > 0 && runs[0].Count >= 2 && runs[0][0].frame < 0)
+            if (RoadBefore > 0 && runs.Count > 0 && runs[0].Count >= 2 && runs[0][0].frame < 0)
             {
                 var first = runs[0];
                 var outward = first[0].cell - first[1].cell;
-                for (int k = 0; k < forestDepth + 1; k++) first.Insert(0, new RoadCell(first[0].cell + outward));
+                for (int k = 0; k < RoadBefore; k++) first.Insert(0, new RoadCell(first[0].cell + outward));
             }
 
             // Same seed idea as the grass, other start number, so the road looks the same every time.
@@ -1056,6 +1056,10 @@ namespace GC26.Towerdefence
             Mathf.Clamp(mapPoints[^1].x, 0.5f, Columns - 0.5f), Mathf.Clamp(mapPoints[^1].y, 0.5f, Rows - 0.5f)));
 
         /// <summary>Prototype map coordinates (y down) to world space (y up), relative to this object.</summary>
+        /// <summary>So many tiles of road are drawn before the point where enemies come out (an upright screen shows some).</summary>
+        public int RoadBefore => forestDepth > 0 && !(level != null && level.Data != null && level.Data.islandSheet != null)
+            ? forestDepth + 1 : 0;
+
         public Vector3 MapToWorld(Vector2 map) => transform.position + (IsVertical
             ? new Vector3(Rows - map.y, Columns - map.x, 0f)  // turned: map x runs down the screen
             : new Vector3(map.x, Rows - map.y, 0f));

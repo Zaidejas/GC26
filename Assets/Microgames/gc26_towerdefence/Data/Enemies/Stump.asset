@@ -28,6 +28,7 @@ MonoBehaviour:
   smashReach: 1.5
   calls: {fileID: 11400000, guid: f441898c5003432c84ccf61f00d46241, type: 2}
   callEvery: 0.2
+  callToken: {fileID: 2800000, guid: d5945031644e4e8584ca10c73bea404b, type: 3}
   callGap: 0.4
   gold: 100
   livesLost: 10

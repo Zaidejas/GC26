@@ -21,6 +21,8 @@ MonoBehaviour:
   healPerSecond: 5
   healRadius: 1.5
   healAura: {fileID: 2800000, guid: d063019e3dbf4a449e148b0cd29b8ccb, type: 3}
+  healToken: {fileID: 2800000, guid: a3378ebee031432191a5f76cb9f34835, type: 3}
+  healPulse: {fileID: 2800000, guid: d9c7e01874e74a55aca99809f977720f, type: 3}
   flying: 0
   gold: 12
   livesLost: 1

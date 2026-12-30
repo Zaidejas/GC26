@@ -27,4 +27,4 @@ MonoBehaviour:
     count: 1
     interval: 1
     startTime: 15
-    hpMultiplier: 0.2
+    hpMultiplier: 0.16

@@ -32,6 +32,10 @@ namespace GC26.Towerdefence
         [Min(0f)] public float healRadius = 1.5f;
         [Tooltip("The circle around a healer (HealAura): square frames, 4 in a row. None = a plain green ring.")]
         public Texture2D healAura;
+        [Tooltip("Art/Own/32px/Heal_Token: 18x18 frames over a healer: whole, then breaking when it dies.")]
+        public Texture2D healToken;
+        [Tooltip("Art/Own/32px/Heal_Pulse: square frames in a row, played over everyone it heals.")]
+        public Texture2D healPulse;
         [Tooltip("Flies straight to the castle; only towers that hit air can shoot it.")]
         public bool flying;
         [Tooltip("Driller: digs the level's tunnel spots (LevelData.tunnels) at this speed; 1 = as many seconds as " +
@@ -62,6 +66,8 @@ namespace GC26.Towerdefence
         [Tooltip("Share of his health between two calls (0.2 = at every 20% lost, the last call when he dies). " +
                  "The first call brings one, every next one more: 1, 2, 3...")]
         [Range(0f, 1f)] public float callEvery;
+        [Tooltip("Art/Own/32px/Stump_Token: 33x18 frames beside the bar: how many come out next (1, 2... 5), then the flash with 1, 2... 5, then two of it breaking.")]
+        public Texture2D callToken;
         [Tooltip("Tiles of road between those who come out.")]
         [Min(0f)] public float callGap = 0.4f;
         [Tooltip("Seconds between those who climb out of him while he lives. When he dies the rest come at once.")]

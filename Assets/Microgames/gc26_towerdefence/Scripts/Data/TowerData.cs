@@ -45,6 +45,9 @@ namespace GC26.Towerdefence
         [Min(0.1f)] public float range = 3.5f;
         [Tooltip("Can shoot flying enemies (Pterosaur).")]
         public bool hitsAir = true;
+        [Tooltip("Art/Own/32px/Air_Token: 16x16 frames, appearing (backwards: dissolving), the last one whole. Shown over a tower that cannot hit air while a flying enemy is in " +
+                 "its range.")]
+        public Texture2D airToken;
 
         [Header("Attack")]
         public TowerAttack attack = TowerAttack.Projectile;
@@ -56,8 +59,17 @@ namespace GC26.Towerdefence
         public SplashZone[] splashZones;
         [Tooltip("Projectile only: speed is reduced by this share, 0..1 (Frost 0.4 = 40% slower).")]
         [Range(0f, 0.9f)] public float slowAmount;
+        [Tooltip("So much more with every upgrade (0.05 = 40%, 45%, 50%).")]
+        [Range(0f, 0.3f)] public float slowPerLevel;
         [Tooltip("Seconds the slow lasts.")]
         [Min(0f)] public float slowDuration;
+        [Tooltip("The colour of enemies slowed by a fully upgraded tower; half of it after the first upgrade, none before.")]
+        public Color slowTint = Color.white;
+        [Tooltip("Art/Own/32px/Slow_Arrows: square frames, the whole one first, then it melts. " +
+                 "They fall over slowed enemies (SlowEffect).")]
+        public Texture2D slowSheet;
+        [Tooltip("Art/Own/32px/Slow_Flakes: the same, falls with them when the tower is fully upgraded.")]
+        public Texture2D slowExtraSheet;
         [Tooltip("Chain only: how many enemies one shot hits in total.")]
         [Min(1)] public int chainCount = 1;
         [Tooltip("Chain only: max distance of each jump, in tiles.")]

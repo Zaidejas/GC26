@@ -235,10 +235,11 @@ namespace GC26.Towerdefence
             foreach (var e in _alive)
             {
                 float best = 0f;
+                EnemyData by = null;
                 foreach (var healer in _alive)
                     if (healer != e && healer.Data.healPerSecond > best && healer.IsAlive && Near(healer, e))
-                        best = healer.Data.healPerSecond;
-                if (best > 0f && e.IsAlive) e.Heal(best * Time.deltaTime);
+                        (best, by) = (healer.Data.healPerSecond, healer.Data);
+                if (best > 0f && e.IsAlive) e.Heal(best * Time.deltaTime, by);
             }
         }
 

@@ -24,6 +24,7 @@ namespace GC26.Towerdefence
         // With the bonus cards picked when the shot left (LevelPerks).
         float _splash;
         float _slowSeconds;
+        int _level; // of the tower when it shot
         EnemyUnit _target;
         int _targetLife;
         Vector3 _aim;
@@ -42,7 +43,7 @@ namespace GC26.Towerdefence
         readonly Dictionary<EnemyUnit, (int life, float share)> _paid = new();
         Vector2 _heading;
 
-        public static void Launch(TowerData data, float damage, Vector3 from, EnemyUnit target, WaveSpawner enemies,
+        public static void Launch(TowerData data, int level, float damage, Vector3 from, EnemyUnit target, WaveSpawner enemies,
             PlaceholderArt art, Transform effects, PoolManager pool)
         {
             // One pool group per tower type: same size and color.
@@ -66,6 +67,7 @@ namespace GC26.Towerdefence
             p._pool = pool;
             p._key = key;
             p._data = data;
+            p._level = level;
             p._damage = damage;
             p._splash = data.splashRadius * (1f + LevelPerks.Sum(PerkEffect.SplashRadius, data));
             p._slowSeconds = data.slowDuration + LevelPerks.Sum(PerkEffect.SlowSeconds, data);
@@ -170,7 +172,7 @@ namespace GC26.Towerdefence
             if (!TargetValid) return;
             _target.TakeDamage(_damage, _data.ignoresArmor);
             if (_data.slowAmount > 0f && _target != null && _target.IsAlive)
-                _target.ApplySlow(_data.slowAmount, _slowSeconds);
+                _target.ApplySlow(_data.slowAmount + _data.slowPerLevel * _level, _slowSeconds, _data, _level);
         }
 
         /// <summary>

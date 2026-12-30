@@ -20,6 +20,7 @@ MonoBehaviour:
   fireRate: 0.5
   range: 3.0
   hitsAir: 0
+  airToken: {fileID: 2800000, guid: 362c9da4a5a84447a9dd9c5a263c7de1, type: 3}
   attack: 0
   splashRadius: 1.0
   splashZones:
