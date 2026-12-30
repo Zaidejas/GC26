@@ -20,6 +20,9 @@ namespace GC26.Towerdefence
         public event Action<EnemyUnit, int> Called;
         int _calls; // so many times already; healing does not bring them back
 
+        /// <summary>How many of its attacks on towers have begun (EnemyData.grabEvery, BossGrab); healing does not bring them back.</summary>
+        public int Grabbed { get; set; }
+
         const float EmergeSeconds = 0.5f;
         const float BehindTall = 0.8f; // tiles
         float _emerging;  // seconds left while it comes out of the dark inside another one
@@ -124,7 +127,10 @@ namespace GC26.Towerdefence
         public float? Ahead(EnemyUnit other) =>
             other._tunnels == _tunnels && other.Data.flying == Data.flying ? other.Distance - Distance : null;
 
-        /// <summary>It stands still and shakes (the boss breaking a slot, BossSmash).</summary>
+        /// <summary>Where it stands on its road, without the shaking.</summary>
+        public Vector3 PlaceOnRoad => _line != null ? _line.PositionAt(Distance) : transform.position;
+
+        /// <summary>It stands still and shakes (a boss at work on a slot: BossSmash, BossGrab).</summary>
         public bool Held { get; set; }
 
         /// <summary>Starts where another one was (it came out of it), `ahead` tiles further along the same road.</summary>
@@ -236,6 +242,7 @@ namespace GC26.Towerdefence
             ReachedCastle = null;
             Called = null;
             _calls = 0;
+            Grabbed = 0;
             if (_emerging > 0f && _body != null) _body.sortingOrder = Order(data); // taken off the field half out
             _emerging = 0f;
             Life++;
@@ -321,6 +328,7 @@ namespace GC26.Towerdefence
             {
                 _lastPos = _line.PositionAt(Distance);
                 transform.position = _lastPos + new Vector3(Mathf.Sin(Time.time * 45f) * 0.04f, 0f, 0f);
+                ShowDigFrame(); // the Bud digs its way to a tower
                 return;
             }
 
@@ -367,16 +375,19 @@ namespace GC26.Towerdefence
             Vector3 at = _line.PositionAt(entry) + tunnels.Direction(spot) * _digShift;
             transform.position = at + new Vector3(Mathf.Sin(Time.time * 45f) * 0.03f, 0f, 0f);
             _lastPos = at;
-            if (_frames != null && _body != null && Data.digFrames > 0)
-            {
-                _animTime += Time.deltaTime * SpeedMultiplier;
-                int index = 3 * (Data.moveFrames + Data.deathFrames) + Data.spawnFrames + Data.turnFrames
-                            + Mathf.FloorToInt(_animTime * Data.framesPerSecond) % Data.digFrames;
-                if (index < _frames.Length) _body.sprite = _frames[index];
-                _body.flipX = false;
-            }
+            ShowDigFrame();
             tunnels.Dig(spot, Data.digSpeed * SpeedMultiplier * Time.deltaTime);
             return true;
+        }
+
+        void ShowDigFrame()
+        {
+            if (_frames == null || _body == null || Data.digFrames <= 0) return;
+            _animTime += Time.deltaTime * SpeedMultiplier;
+            int index = 3 * (Data.moveFrames + Data.deathFrames) + Data.spawnFrames + Data.turnFrames
+                        + Mathf.FloorToInt(_animTime * Data.framesPerSecond) % Data.digFrames;
+            if (index < _frames.Length) _body.sprite = _frames[index];
+            _body.flipX = false;
         }
 
         /// <summary>A tunnel opened: whoever has not passed its entry yet goes through it.</summary>

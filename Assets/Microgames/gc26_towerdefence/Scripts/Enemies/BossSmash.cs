@@ -22,6 +22,8 @@ namespace GC26.Towerdefence
         int _slot = -1; // the slot he is about to break
         SpriteRenderer _sign;
 
+        void Awake() => gameObject.AddComponent<BossGrab>().Set(level, enemies, build, tunnels, art);
+
         void Update()
         {
             var boss = level.Data != null && level.Data.bossSmashes && level.State == LevelState.Wave ? FindBoss() : null;

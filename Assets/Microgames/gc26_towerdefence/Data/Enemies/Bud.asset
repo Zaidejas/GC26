@@ -1,0 +1,55 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 46addbb794ba43c59a8b018e8e9bf7db, type: 3}
+  m_Name: Bud
+  m_EditorClassIdentifier: 
+  displayName: Bud
+  introText: 'At every 25% of health lost it stops, digs and drags the nearest tower under the ground! It takes 10 lives!'
+  introSmashText: 
+  maxHp: 2000
+  speed: 0.5
+  armor: 0
+  shield: 0
+  shieldEmblem: {fileID: 0}
+  healPerSecond: 0
+  flying: 0
+  boss: 1
+  rageSpeed: 0
+  rageSheet: {fileID: 0}
+  grabEvery: 0.25
+  grabSeconds: 3
+  grabReach: 3
+  grabSecondsPerTile: 0.5
+  grabSheet: {fileID: 2800000, guid: 374437aa5a824211944576894f904052, type: 3}
+  grabTrail: {fileID: 2800000, guid: af6157bf60d848608be9a2913d875442, type: 3}
+  grabBar: {fileID: 2800000, guid: 35f8305c9b474a718704776910fc480e, type: 3}
+  grabToken: {fileID: 2800000, guid: e99a7fc21b1b43eba6acc0c35ff23c0f, type: 3}
+  smashEvery: 0
+  smashWarning: 3
+  smashCount: 2
+  smashReach: 1.5
+  gold: 100
+  livesLost: 10
+  size: 0.56
+  color: {r: 0.776, g: 0.157, b: 0.157, a: 1}
+  prefab: {fileID: 0}
+  sheet: {fileID: 2800000, guid: a6064ef71c9e44a1a772f7654ad5bc99, type: 3}
+  frameSize: 64
+  pixelsPerTile: 32
+  moveFrames: 2
+  deathFrames: 6
+  framesPerSecond: 4
+  sideFacesRight: 0
+  spriteScale: 1
+  deathSeconds: 0.8
+  mirrorDeath: 1
+  digFrames: 1

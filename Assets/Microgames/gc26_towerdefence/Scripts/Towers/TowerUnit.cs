@@ -178,6 +178,17 @@ namespace GC26.Towerdefence
             _popAge = 0f;
         }
 
+        /// <summary>The Bud's hands hold it (BossGrab): it does not shoot any more; `sinking`: seen only inside the mask.</summary>
+        public void Seize(Vector3 at, bool sinking)
+        {
+            enabled = false;
+            if (_mark != null) _mark.sprite = null;
+            transform.localScale = Vector3.one * _bodySize;
+            transform.position = at;
+            if (!sinking) return;
+            foreach (var part in GetComponentsInChildren<SpriteRenderer>()) part.maskInteraction = SpriteMaskInteraction.VisibleInsideMask;
+        }
+
         public void CycleMode()
         {
             Mode = (TargetMode)(((int)Mode + 1) % System.Enum.GetValues(typeof(TargetMode)).Length);

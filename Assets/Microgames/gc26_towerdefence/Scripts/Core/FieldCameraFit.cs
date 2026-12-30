@@ -33,6 +33,11 @@ namespace GC26.Towerdefence
         /// <summary>The game camera while playing (explosions kick it).</summary>
         public static FieldCameraFit Current { get; private set; }
 
+        const float HudShare = 0.125f; // the upper panels of LevelHud take this share of a wide screen
+
+        /// <summary>The upper panels cover the field above this world height (upright screens keep free room for them).</summary>
+        public float HudBottom { get; private set; } = float.MaxValue;
+
         /// <summary>Shakes the view for a moment (castle hit). Stronger calls replace weaker ones.</summary>
         public void Shake(float strength, float seconds)
         {
@@ -83,6 +88,8 @@ namespace GC26.Towerdefence
             Vector3 center = new Vector3(origin.x + width / 2f, origin.y + height / 2f, origin.z - 10f) + offset;
             // A level may want its field lower on an upright screen: the camera looks a bit higher.
             if (vertical && Application.isPlaying) center.y += path.ViewShiftDown;
+
+            HudBottom = vertical ? float.MaxValue : center.y + viewH * (safe.yMax - 0.5f - HudShare);
 
             // Shake fades out over its time; only while playing.
             if (Application.isPlaying && _shakeLeft > 0f)

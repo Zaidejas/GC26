@@ -70,6 +70,24 @@ namespace GC26.Towerdefence
                  "(Tunnels.BreakRoad; only a look). 32x32 frames drawn downwards: 2 straight, a corner, the torn end.")]
         public Texture2D brokenRoad;
 
+        [Header("Boss: drags towers under the ground (Bud, see BossGrab)")]
+        [Tooltip("Share of its health between two attacks on the nearest tower (0.25 = at 75, 50 and 25% left; none when it dies). 0 = never.")]
+        [Range(0f, 1f)] public float grabEvery;
+        [Tooltip("Seconds the danger sign blinks over the tower before the hands come.")]
+        [Min(0f)] public float grabSeconds = 3f;
+        [Tooltip("Tiles. A tower further away than this gets more time ...")]
+        [Min(0f)] public float grabReach = 3f;
+        [Tooltip("... so many seconds for every tile more.")]
+        [Min(0f)] public float grabSecondsPerTile = 0.5f;
+        [Tooltip("Art/Own/32px/Bud_Hands: 48x64 frames, 7 drawn and 2 for the shaking grip.")]
+        public Texture2D grabSheet;
+        [Tooltip("Art/Own/32px/Bud_Trail: 80x80 frames, the ground trembling; the last one stays.")]
+        public Texture2D grabTrail;
+        [Tooltip("Art/Own/32px/Bar_Bud: 6 pictures 33x16 its health bar is put together from (build_bud.py). Must be readable.")]
+        public Texture2D grabBar;
+        [Tooltip("Art/Own/32px/Bud_Token: 33x18 frames beside the bar: 3, 2, 1 attacks left, the flash with 2, 1, 0, then the used up one.")]
+        public Texture2D grabToken;
+
         /// <summary>He has the boss's card, sign, music and handbook page.</summary>
         public bool IsBoss => boss || smashEvery > 0f || Calls;
 

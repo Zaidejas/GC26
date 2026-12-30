@@ -23,8 +23,8 @@ MonoBehaviour:
     interval: 2.5
     startTime: 3
     hpMultiplier: 1
-  - enemy: {fileID: 11400000, guid: 1c3574a3c23d4d37ba1582eb801688b4, type: 2}
+  - enemy: {fileID: 11400000, guid: 3629960692bb472f9dd1900b11343370, type: 2}
     count: 1
     interval: 1
     startTime: 10
-    hpMultiplier: 0.25
+    hpMultiplier: 0.4

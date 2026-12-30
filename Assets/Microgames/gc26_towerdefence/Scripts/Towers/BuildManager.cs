@@ -151,15 +151,18 @@ namespace GC26.Towerdefence
 
         int MineCost => Mathf.RoundToInt(mine.cost * Mathf.Max(0f, 1f - LevelPerks.Sum(PerkEffect.MineDiscount, null)));
 
-        /// <summary>The slot the boss breaks next: the nearest one with a tower; -1 = none near.</summary>
-        public int SlotToSmash(Vector3 from, float reach)
+        /// <summary>The tower on a slot; null without one.</summary>
+        public TowerUnit TowerAt(int slot) => _built != null && slot >= 0 && slot < _built.Length ? _built[slot] : null;
+
+        /// <summary>The slot the boss breaks next: the nearest one with a tower; -1 = none near. `taken`: slots to leave out.</summary>
+        public int SlotToSmash(Vector3 from, float reach, System.Predicate<int> taken = null)
         {
             int best = -1;
             float bestDistance = float.MaxValue;
             for (int i = 0; _built != null && i < _built.Length; i++)
             {
                 float d = Vector2.Distance(SlotPosition(i), from);
-                if (_built[i] == null || d > reach || d >= bestDistance) continue;
+                if (_built[i] == null || d > reach || d >= bestDistance || (taken != null && taken(i))) continue;
                 best = i;
                 bestDistance = d;
             }

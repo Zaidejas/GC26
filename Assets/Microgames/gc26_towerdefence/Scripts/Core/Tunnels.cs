@@ -112,6 +112,16 @@ namespace GC26.Towerdefence
             }
         }
 
+        public IEnumerable<SpriteRenderer> RoadNear(Vector3 at, float reach) => path.RoadNear(at, reach);
+
+        /// <summary>The crack growing through a tile, drawn downwards, at the end with its flowers; for the Bud, which digs to a tower.</summary>
+        public Sprite Crack(float grown, bool flowers) => tunnelSheet == null ? null
+            : art.Frames(tunnelSheet, Pixels, Pixels, new Vector2(0.5f, 0.5f), Pixels)[flowers ? FlowerFrame : Mathf.Clamp((int)(grown * CrackFrames), 0, CrackFrames - 1)];
+
+        /// <summary>Shot_Cannon, for the Bud's attack: its explosions and, from SmokeStart, the smoke.</summary>
+        public Texture2D BurstSheet => burstSheet;
+        public int SmokeStart => burstFrames.x + burstFrames.y;
+
         /// <summary>One explosion on the ground; size 1 = the Cannon's, two tiles wide.</summary>
         public void PlayBurst(Vector3 at, float size)
         {

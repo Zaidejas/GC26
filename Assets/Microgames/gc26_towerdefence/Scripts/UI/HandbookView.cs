@@ -176,7 +176,7 @@ namespace GC26.Towerdefence
             "<b>Grunt</b>: basic.  <b>Runner</b>: fast.  <b>Brute</b>: two Grunts under a log.\n" +
             "<b>Pterosaur</b>: flies straight to the base.  <b>Shaman</b>: heals enemies near it.\n" +
             "<b>Driller</b>: digs a short way and destroys tower squares. Stop it!\n" +
-            "<b>Beetle</b>: runs when its shield breaks.  <b>Stump</b>: calls Grunts.  <b>Warlord</b>: breaks towers on Level 3.\n" +
+            "<b>Beetle</b>: runs when its shield breaks.  <b>Stump</b>: calls Grunts.  <b>Bud</b>: drags towers under the ground.\n" +
             Space +
             "<color=#FFD64F><b>Buttons</b></color>\n" +
             "<b>GO</b> or <b>Space</b>: next wave.  <b>1x / 2x</b>: game speed.  <b>Esc</b>: pause.\n" +
@@ -422,7 +422,7 @@ namespace GC26.Towerdefence
             }
             if (tunnels != null)
             {
-                Add("Danger sign", "Over a tower square", "This square will be destroyed soon! Defeat the Driller or the boss in time.",
+                Add("Danger sign", "Over a tower square", "This square will be destroyed soon! Defeat the Driller in time. Nothing stops the Bud's hands.",
                     new Layer { frames = tunnels.SignFrames, fps = 2f });
                 Add("Tunnel", "Where a Driller has dug", "A short way for enemies. You can put a mine in it: tap the orange ring.",
                     new Layer { frames = new[] { tunnels.TunnelPicture } });

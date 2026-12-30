@@ -678,6 +678,14 @@ namespace GC26.Towerdefence
         Sprite[] Sheet(Texture2D sheet) =>
             art.Frames(sheet, grassFrameSize, grassFrameSize, new Vector2(0.5f, 0.5f), grassPixelsPerTile);
 
+        /// <summary>The road's pieces nearer than `reach` tiles to a place, as they lie now.</summary>
+        public IEnumerable<SpriteRenderer> RoadNear(Vector3 at, float reach)
+        {
+            foreach (var go in _roadView)
+                if (go != null && go.name == "Road" && Vector2.Distance(go.transform.position, at) < reach)
+                    yield return go.GetComponent<SpriteRenderer>();
+        }
+
         /// <summary>Brown bands along the road and a grey square for the castle (placeholder art).</summary>
         void DrawRoad()
         {
