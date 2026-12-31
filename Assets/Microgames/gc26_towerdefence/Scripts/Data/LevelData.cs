@@ -132,8 +132,11 @@ namespace GC26.Towerdefence
                  "mountain made of its wall, up to the very edge of the screen. 0 = an island.")]
         [Min(0)] public int mountainTiles;
         [Tooltip("Mountain only (Art/Own/32px/Mountain), 32x32 frames: 0, 1 light ground with something on it, 2 the same dark, " +
-                 "3 the gate enemies come out of, 4 the dark behind it, 5-7 blocks with the tutorial's enemies in them, and for wide screens 8 the slanted side, 9 the ground with its corner cut off, 10, 11 the side's lower and upper end. Empty = plain.")]
+                 "3 the gate enemies come out of, 4 the dark behind it, 5-7 blocks with the tutorial's enemies in them, and for wide screens 8 the slanted side, 9 the ground with its corner cut off, 10, 11 the side's lower and upper end; 12 the side above the corners on upright screens. Empty = plain.")]
         public Texture2D mountainSheet;
+        [Tooltip("Mountain only: decorations (Art/Own/32px/Decor_Task), 32x48 frames standing on the bottom row: 0 a cell " +
+                 "standing out of the wall, 1-3 trees, 4 lantern (lamp on the left), 5, 6 stones, 7, 8 lantern from the front and from behind. Empty = none.")]
+        public Texture2D mountainDecor;
         [Tooltip("Level with ways: the tiles of the way a Driller digs, 32x32 frames drawn downwards. Empty = the usual tunnel.")]
         public Texture2D dugSheet;
 

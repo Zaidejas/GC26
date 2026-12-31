@@ -9,7 +9,8 @@ namespace GC26.Towerdefence
     /// <summary>
     /// Debug mode (exam requirement). Turned on by tapping the version number in the main menu 5 times
     /// quickly, or with F1. Then a small DEBUG button stays on the left; it opens a panel with:
-    /// +500 gold, kill all enemies, invincible castle, win / lose the level now, bonus cards (between waves), show the enemy cards again, and FPS.
+    /// any level at once (locked or not), +500 gold, kill all enemies, invincible castle, win / lose the level now, bonus cards
+    /// (between waves), all levels open, show the enemy cards again, and FPS.
     /// Built from code with plain uGUI, like the other screens.
     /// </summary>
     public class DebugMenu : MonoBehaviour
@@ -162,17 +163,29 @@ namespace GC26.Towerdefence
             _panel = panel.gameObject;
 
             _fpsText = Label(panel, "", 30f);
+            _fpsText.enableAutoSizing = true; // stays inside the panel
+            _fpsText.fontSizeMin = 16f;
+            _fpsText.fontSizeMax = 30f;
             Place(_fpsText.rectTransform, new Vector2(0f, 1f), Vector2.one, new Vector2(16f, -70f), new Vector2(-16f, -16f));
 
             float y = -90f;
+            LevelRow(panel, ref y);
             Row(panel, ref y, "+500 crystals", () => { if (level.Data == null || !level.Data.CountsMines) economy.Add(500); });
             Row(panel, ref y, "Kill all enemies", enemies.KillAll);
             _godButton = Row(panel, ref y, "Invincible castle", () => level.GodMode = !level.GodMode);
-            Row(panel, ref y, "Win level now", () => level.DebugFinish(true));
-            Row(panel, ref y, "Lose level now", () => level.DebugFinish(false));
-            Row(panel, ref y, "Bonus cards", () => { if (LevelPerks.Current != null) LevelPerks.Current.DebugOffer(); });
-            Row(panel, ref y, "Open a tunnel", () => { if (Tunnels.Current != null) Tunnels.Current.DebugOpen(); });
+            Half(Row(panel, ref y, "Win level", () => level.DebugFinish(true)), 0);
+            y += RowStep;
+            Half(Row(panel, ref y, "Lose level", () => level.DebugFinish(false)), 1);
+            Half(Row(panel, ref y, "Bonus cards", () => { if (LevelPerks.Current != null) LevelPerks.Current.DebugOffer(); }), 0);
+            y += RowStep;
+            Half(Row(panel, ref y, "Open tunnel", () => { if (Tunnels.Current != null) Tunnels.Current.DebugOpen(); }), 1);
             Row(panel, ref y, "Next wave is the last", level.DebugLastWave);
+            Row(panel, ref y, "Open all levels", () =>
+            {
+                if (mainMenu == null) return;
+                foreach (var data in mainMenu.Levels)
+                    if (data != null && data.special != null) LevelFlow.Open(data.special);
+            });
             Row(panel, ref y, "Cards and lock again", () =>
             {
                 if (mainMenu == null) return;
@@ -192,8 +205,49 @@ namespace GC26.Towerdefence
             r.anchoredPosition = new Vector2(0f, y);
             r.sizeDelta = new Vector2(500f, 84f);
             Label(r, text, 38f);
-            y -= 96f;
+            y -= RowStep;
             return button;
+        }
+
+        const float RowStep = 96f;
+
+        /// <summary>Two buttons in one row: 0 = left, 1 = right.</summary>
+        static void Half(Button button, int side)
+        {
+            var r = (RectTransform)button.transform;
+            r.anchoredPosition = new Vector2(side == 0 ? -128f : 128f, r.anchoredPosition.y);
+            r.sizeDelta = new Vector2(244f, r.sizeDelta.y);
+            button.GetComponentInChildren<TMP_Text>().fontSize = 32f;
+        }
+
+        /// <summary>One small button per level: T (tutorial), 1, 2, 3, 3.1. It starts at once, from the menu or from another level.</summary>
+        void LevelRow(RectTransform panel, ref float y)
+        {
+            if (mainMenu == null) return;
+            var levels = mainMenu.Levels;
+            const float gap = 10f;
+            float width = (500f - gap * (levels.Count - 1)) / Mathf.Max(1, levels.Count);
+            for (int i = 0; i < levels.Count; i++)
+            {
+                var data = levels[i];
+                if (data == null) continue;
+                float row = y;
+                var r = (RectTransform)Row(panel, ref row, data.isTutorial ? "T" : data.displayName.Replace("Level ", ""), () => Play(data)).transform;
+                r.anchoredPosition = new Vector2(-250f + width / 2f + i * (width + gap), y);
+                r.sizeDelta = new Vector2(width, r.sizeDelta.y);
+            }
+            y -= RowStep;
+        }
+
+        void Play(LevelData data)
+        {
+            var hud = FindAnyObjectByType<LevelHud>();
+            if (hud != null) hud.Unpause();
+            foreach (var view in FindObjectsByType<SettingsView>()) if (view.IsOpen) view.Close();
+            foreach (var view in FindObjectsByType<HandbookView>()) if (view.IsOpen) view.Close();
+            if (level.State != LevelState.Waiting) level.CloseLevel();
+            level.StartLevel(data);
+            _panel.SetActive(false);
         }
 
         static Button NewButton(string name, Transform parent, Color color, UnityEngine.Events.UnityAction onClick)

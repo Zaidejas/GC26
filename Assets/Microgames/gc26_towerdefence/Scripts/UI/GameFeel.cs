@@ -105,6 +105,7 @@ namespace GC26.Towerdefence
             else
                 ft = FloatingText.Create();
             ft.Show(text, color, position, seconds > 0f ? seconds : textSeconds, pool, TextKey);
+            if (cameraFit != null) ft.KeepOnScreen(cameraFit.View);
         }
     }
 }

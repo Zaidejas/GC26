@@ -51,6 +51,17 @@ namespace GC26.Towerdefence
             _key = key;
         }
 
+        /// <summary>A long text near the edge moves sideways until all of it is seen.</summary>
+        public void KeepOnScreen(Camera camera)
+        {
+            if (camera == null || !camera.orthographic) return;
+            const float margin = 0.15f;
+            float room = camera.orthographicSize * camera.aspect - _text.GetPreferredValues(_text.text).x / 2f - margin;
+            float middle = camera.transform.position.x;
+            _start.x = room > 0f ? Mathf.Clamp(_start.x, middle - room, middle + room) : middle;
+            transform.position = _start;
+        }
+
         void Update()
         {
             _age += Time.deltaTime;

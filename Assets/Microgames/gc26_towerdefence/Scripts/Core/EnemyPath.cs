@@ -884,7 +884,8 @@ namespace GC26.Towerdefence
 
         /// <summary>
         /// The island's ground on the whole screen, and before the start of the road a mountain made of the island's
-        /// wall: rows of blocks up to the edge of the screen, the last one with the slanted corners at its ends.
+        /// wall: rows of blocks up to the edge of the screen. At both ends its striped side begins with a slanted corner
+        /// and goes on up, one tile wider with every row.
         /// On a wide screen it stands on the left: the ground on its top and a slanted side at its lower end.
         /// </summary>
         void DrawMountain(Texture2D sheet)
@@ -892,8 +893,9 @@ namespace GC26.Towerdefence
             var frames = art.Frames(sheet, grassFrameSize, grassFrameSize, new Vector2(0.5f, 0.5f), grassPixelsPerTile);
             if (frames.Length < 10) return;
             var own = level.Data.mountainSheet != null ? Sheet(level.Data.mountainSheet) : null;
-            if (own != null && own.Length < 12) own = null;
+            if (own != null && own.Length < 13) own = null;
             int last = level.Data.mountainTiles - 1;
+            DrawMountainDecor(last);
             var random = new System.Random(31); // the same every time
             void Put(Sprite sprite, int x, int y, int order, bool flip = false)
             {
@@ -905,7 +907,14 @@ namespace GC26.Towerdefence
             for (int x = -AroundMountain; x < Columns + AroundMountain; x++)
             {
                 bool wall = x < last || (x == last && y >= 0 && y < Rows);
-                bool corner = x == last && (y == 0 || y == Rows - 1);
+                bool corner = x == last && (y == 0 || y == Rows - 1), side = false;
+                if (IsVertical && x <= last)
+                {
+                    int outside = Mathf.Max(-y, y - (Rows - 1)), up = last - x; // tiles beyond the corner; rows above it
+                    wall = outside <= up;
+                    corner = outside == up;
+                    side = outside >= 0 && outside < up;
+                }
                 bool light = (x + y) % 2 == 0;
                 int pick = random.Next(1000); // drawn for every tile, so one change does not move all the others
                 if (!IsVertical && x <= last)
@@ -933,7 +942,8 @@ namespace GC26.Towerdefence
                     bool thing = own != null && !wall && pick < GroundThings && FreeGround(x, y);
                     Put(thing ? own[light ? pick % 2 : 2] : frames[light ? 0 : 3], x, y, -10);
                 }
-                if (corner) Put(frames[8], x, y, MountainOrder, y == 0);
+                if (corner) Put(frames[8], x, y, MountainOrder, y <= 0);
+                else if (side) Put(own != null ? own[12] : frames[9], x, y, MountainOrder, y <= 0);
                 else if (wall && own != null && x == last && IsGate(y))
                 {
                     Put(own[4], x, y, GateDarkOrder);
@@ -945,6 +955,76 @@ namespace GC26.Towerdefence
             }
         }
 
+        /// <summary>
+        /// LevelData.mountainDecor. Wide screens see the mountain from above: trees and stones on it, cells standing out of
+        /// its wall. On the field lanterns along the outer roads and a few stones.
+        /// </summary>
+        void DrawMountainDecor(int last)
+        {
+            if (level.Data.mountainDecor == null) return;
+            var frames = art.Frames(level.Data.mountainDecor, decorFrameWidth, decorFrameHeight, new Vector2(0.5f, 0f), grassPixelsPerTile);
+            if (frames.Length < 9) return;
+            var random = new System.Random(DecorSeed); // the same every time
+            void Put(int frame, Vector3 foot, int order, bool flip = false)
+            {
+                foot.z = transform.position.z + foot.y * 0.01f; // lower on the screen = in front
+                var sr = art.NewShape("Decor", frames[frame], transform, foot, 1f, Color.white, order);
+                sr.flipX = flip;
+                _roadView.Add(sr.gameObject);
+            }
+
+            float first = float.MaxValue, final = float.MinValue; // rows of the outer roads
+            if (HasWays) foreach (var w in level.Data.ways) { first = Mathf.Min(first, w.from.y); final = Mathf.Max(final, w.from.y); }
+            var lamps = new HashSet<Vector2Int>();
+            if (HasWays)
+                for (int i = 0, x = last + 2; x < level.Data.path[^1].x - 2f; i++, x += LanternStep)
+                {
+                    bool low = i % 2 == 0; // one side, then the other
+                    float row = low ? final : first;
+                    var cell = new Vector2Int(x, Mathf.FloorToInt(row) + (low ? 1 : -1));
+                    lamps.Add(cell);
+                    Vector3 road = MapToWorld(new Vector2(x + 0.5f, row));
+                    // Beside the road, the lamp over it: seen from the side, on wide screens from the front or from behind.
+                    if (IsVertical) Put(4, road + new Vector3(low ? -LanternAside : LanternAside, -0.4f), LanternOrder, low);
+                    else if (low) Put(8, road + new Vector3(0f, -0.55f), LanternOrder);
+                    else Put(7, road + new Vector3(0f, 0.22f), MountainOrder);
+                }
+
+            if (!IsVertical)
+                for (int y = 2; y < Rows - 1; y++) // the straight part of the wall
+                    if (!IsGate(y))
+                        for (int k = -1; k <= 1; k += 2) // two in a tile; the lowest one stands at the last road instead
+                        {
+                            float at = y == Rows - 2 && k < 0 && HasWays ? final : y + 0.5f - k * CellApart;
+                            Put(0, MapToWorld(new Vector2(last + 1f, at)) + new Vector3(CellOut, -0.25f), MountainOrder);
+                        }
+
+            for (int y = -AroundMountain; y < Rows + AroundMountain; y++)
+            for (int x = -AroundMountain; x < Columns + AroundMountain; x++)
+            {
+                int pick = random.Next(1000), kind = random.Next(1000);
+                var shift = new Vector3((float)random.NextDouble() * 0.4f - 0.2f, (float)random.NextDouble() * 0.3f - 0.45f);
+                if (x >= last - 1) shift.x = -Mathf.Abs(shift.x) - 0.1f; // whole on the mountain, not over its edge
+                var c = CellCenter(new Vector2Int(x, y));
+                if (x > last)
+                {
+                    if (pick < FieldStones && FreeGround(x, y) && !lamps.Contains(new Vector2Int(x, y))) Put(5 + kind % 2, c + new Vector3(0f, -0.3f), MountainOrder);
+                }
+                else if (IsVertical) continue;
+                else if (x < last || (y > 1 && y < Rows - 3)) // its top; not on the slanted panels
+                {
+                    if (pick < MountainTrees) Put(1 + kind % 3, c + shift, MountainOrder + 1);
+                    else if (pick < MountainTrees + MountainStones) Put(5 + kind % 2, c + shift, MountainOrder + 1);
+                }
+            }
+        }
+
+        const int DecorSeed = 7;
+        const float CellApart = 0.32f;      // from the middle of the tile, up and down
+        const float CellOut = 2f / 32f;     // the cell is 4 pixels wide, its left side at the wall
+        const int MountainTrees = 420, MountainStones = 120, FieldStones = 60; // of 1000 tiles
+        const int LanternStep = 3;          // tiles from one to the next, on the other side of the field
+        const float LanternAside = 0.12f; // from the middle of the road to the middle of the picture
         const int GroundThings = 130; // of 1000 free tiles
         const int GateDarkOrder = 1;  // over the road, under those who come out
 

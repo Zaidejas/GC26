@@ -213,6 +213,9 @@ namespace GC26.Towerdefence
 
         public static void SeenOpen(LevelData special) => SetTask(special, special.lockKills + 1);
 
+        /// <summary>Debug: open without its task; the lock falls off when the level list is seen next.</summary>
+        public static void Open(LevelData special) { if (!IsOpen(special)) SetTask(special, special.lockKills); }
+
         /// <summary>Debug: locked again.</summary>
         public static void Lock(LevelData special) => SetTask(special, 0);
 

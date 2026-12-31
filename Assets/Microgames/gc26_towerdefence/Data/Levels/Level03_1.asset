@@ -97,6 +97,7 @@ MonoBehaviour:
   islandSheet: {fileID: 2800000, guid: e0016716004f400e9a57a25344db61c9, type: 3}
   mountainTiles: 2
   mountainSheet: {fileID: 2800000, guid: 719ac4e04e654bd09c5bb0e728d94aaa, type: 3}
+  mountainDecor: {fileID: 2800000, guid: c54e8f51ae2649b08cd33585c339ab29, type: 3}
   dugSheet: {fileID: 2800000, guid: ab64613b3b064afea14804141635113f, type: 3}
   roadSheet: {fileID: 2800000, guid: 35398cd9272d454f80f5d3b71f787fec, type: 3}
   towers: []

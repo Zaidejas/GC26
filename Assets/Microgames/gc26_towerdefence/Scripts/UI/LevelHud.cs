@@ -658,6 +658,9 @@ namespace GC26.Towerdefence
             if (!paused) _confirmExit.SetActive(false);
         }
 
+        /// <summary>Debug: another level starts, maybe from the pause menu.</summary>
+        public void Unpause() { if (_paused) SetPaused(false); }
+
         void Restart()
         {
             SetPaused(false);

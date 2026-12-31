@@ -23,6 +23,8 @@ namespace GC26.Towerdefence
         [SerializeField, Min(0f)] float verticalHudRoom = 2.5f;
 
         Camera _camera;
+        /// <summary>The camera that shows the field.</summary>
+        public Camera View => _camera;
         float _shakeStrength;
         float _shakeLeft;
         float _shakeTotal;
