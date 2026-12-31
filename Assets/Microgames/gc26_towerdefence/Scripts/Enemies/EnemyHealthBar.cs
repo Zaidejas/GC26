@@ -184,7 +184,7 @@ namespace GC26.Towerdefence
             Draw(k, _white, _unit.IsBeingHealed);
             ShowPulse();
             // Without its shield it stays visible: the bar is a new one, even when still full.
-            bool show = _boss || k < 1f || _white > k || (_emblem != null && !_shielded);
+            bool show = !_unit.Hidden && (_boss || k < 1f || _white > k || (_emblem != null && !_shielded));
             _renderer.enabled = show;
             if (_emblem == null) return;
             _emblem.enabled = show && _shielded;

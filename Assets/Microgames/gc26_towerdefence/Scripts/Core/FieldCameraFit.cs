@@ -69,8 +69,10 @@ namespace GC26.Towerdefence
             float width = path != null ? path.FieldWidth : EnemyPath.Columns;
             float height = path != null ? path.FieldHeight : EnemyPath.Rows;
 
-            float halfWidth = width / 2f + margin;
-            float halfHeight = height / 2f + margin + (vertical ? verticalHudRoom : 0f);
+            // A field without an edge needs no room around it: the HUD lies on its mountain and on free ground.
+            bool fills = Application.isPlaying && path != null && path.FillsScreen;
+            float halfWidth = width / 2f + (fills ? 0f : margin);
+            float halfHeight = height / 2f + (fills ? 0f : margin + (vertical ? verticalHudRoom : 0f));
             float aspect = _camera.aspect > 0f ? _camera.aspect : 16f / 9f;
 
             // Only the safe part of the screen counts (0..1 of the width and height).
@@ -88,6 +90,8 @@ namespace GC26.Towerdefence
             Vector3 center = new Vector3(origin.x + width / 2f, origin.y + height / 2f, origin.z - 10f) + offset;
             // A level may want its field lower on an upright screen: the camera looks a bit higher.
             if (vertical && Application.isPlaying) center.y += path.ViewShiftDown;
+            // Its mountain goes up to the ceiling; on a tall screen the free room is all below.
+            if (vertical && fills) center.y = origin.y + height - (safe.yMax - 0.5f) * viewH;
 
             HudBottom = vertical ? float.MaxValue : center.y + viewH * (safe.yMax - 0.5f - HudShare);
 

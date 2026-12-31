@@ -1,0 +1,51 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1d3ab053c2d94a9ba391afb82d74dc0f, type: 3}
+  m_Name: Level03_1_Wave06
+  m_EditorClassIdentifier: 
+  groups:
+  - enemy: {fileID: 11400000, guid: 995cb31c9e3c4240afffc386f0bef5cc, type: 2}
+    count: 3
+    interval: 0.6
+    startTime: 0
+    hpMultiplier: 1
+    spread: 0
+  - enemy: {fileID: 11400000, guid: 699356fdfdf944beab7626ded0d0f1d9, type: 2}
+    count: 1
+    interval: 1
+    startTime: 5
+    hpMultiplier: 1
+    spread: 0
+  - enemy: {fileID: 11400000, guid: 995cb31c9e3c4240afffc386f0bef5cc, type: 2}
+    count: 3
+    interval: 0.6
+    startTime: 8
+    hpMultiplier: 1
+    spread: 0
+  - enemy: {fileID: 11400000, guid: dfb2abaf12714f1a94774a8c103d868b, type: 2}
+    count: 1
+    interval: 1
+    startTime: 13
+    hpMultiplier: 0.7143
+    spread: 0
+  - enemy: {fileID: 11400000, guid: 995cb31c9e3c4240afffc386f0bef5cc, type: 2}
+    count: 3
+    interval: 0.6
+    startTime: 17
+    hpMultiplier: 1
+    spread: 0
+  - enemy: {fileID: 11400000, guid: 995cb31c9e3c4240afffc386f0bef5cc, type: 2}
+    count: 3
+    interval: 0.6
+    startTime: 23
+    hpMultiplier: 1
+    spread: 0

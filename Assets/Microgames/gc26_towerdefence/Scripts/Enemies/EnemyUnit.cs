@@ -62,9 +62,12 @@ namespace GC26.Towerdefence
         float _animTime;
         float _turnTime = -1f; // seconds it has stood on a corner, while the turning frames play; -1 = walking
         bool _turnLeft;
+        bool _turnHalf;        // 45 degrees: half of the turning frames, and half as long
+        int _turnFrom;         // the frame it begins with
         float _spawnTime; // seconds since it appeared, while the appearing frames play; -1 = walking
         Vector3 _lastPos;
         Action<EnemyUnit> _release;
+        float _moodLeft, _mood = 1f; // a restless one: seconds until it changes its mind, and what it does until then
         float _slowUntil;
         float _cold; // 0..1 how much of the slow colour it has
         const float ColdSeconds = 0.25f;
@@ -112,7 +115,10 @@ namespace GC26.Towerdefence
         public float Pace { get; set; } = float.PositiveInfinity;
 
         /// <summary>How fast it walks now, slowed or not.</summary>
-        public float WalkSpeed => Mathf.Min(Data.speed * SpeedMultiplier * Rage, Pace);
+        public float WalkSpeed => Mathf.Min(Data.speed * Boost * SpeedMultiplier * Rage, Pace);
+
+        /// <summary>Faster or slower than usual on this level (DigField).</summary>
+        public float Boost { get; set; } = 1f;
 
         /// <summary>Its shield is broken and it runs (EnemyData.rageSpeed).</summary>
         float Rage => Data.rageSpeed > 0f && Data.shield > 0f && Shield <= 0f ? Data.rageSpeed : 1f;
@@ -162,6 +168,26 @@ namespace GC26.Towerdefence
             _dir = Mathf.Min(other._dir, 2);
             _flip = other._flip;
             Animate(); // already looking the right way
+        }
+
+        /// <summary>Its own way instead of the road, in map coordinates (DigField); null = the road.</summary>
+        public Vector2[] Route { get; private set; }
+        float _hidden; // tiles of it behind the mountain
+        const int BehindMountain = 3; // the mountain 4 (EnemyPath)
+        const float InGate = 1f; // tiles
+
+        /// <summary>Still behind the mountain, or half out of it.</summary>
+        public bool Hidden => Route != null && Distance < _hidden;
+
+        public void Follow(Vector2[] route, float hidden)
+        {
+            Route = route;
+            _hidden = hidden;
+            _line = _path.Through(route);
+            // One that appears out of nothing does so where it is seen: in the opening of the gate.
+            if (_spawnTime >= 0f) Distance = Mathf.Max(0f, hidden - InGate);
+            transform.position = _line.PositionAt(Distance);
+            _lastPos = transform.position;
         }
 
         /// <summary>Climbs out of a living one: black at first, in front of it, or from behind when that one goes away from us.</summary>
@@ -244,6 +270,15 @@ namespace GC26.Towerdefence
             art.Frames(data.sheet, data.frameSize, data.frameSize,
                 new Vector2(0.5f, 0.5f - (float)data.liftPixels / data.frameSize), data.pixelsPerTile);
 
+        /// <summary>The pieces it falls apart into (CubeBlast).</summary>
+        public static Sprite[] PieceFrames(EnemyData data, PlaceholderArt art)
+        {
+            if (data.sheet == null || data.pieceFrames <= 0) return Array.Empty<Sprite>();
+            var all = SheetFrames(data, art);
+            int start = 3 * (data.moveFrames + data.deathFrames) + data.spawnFrames + data.turnFrames + data.digFrames;
+            return start + data.pieceFrames <= all.Length ? all[start..(start + data.pieceFrames)] : Array.Empty<Sprite>();
+        }
+
         /// <summary>Takes the enemy off the field without a kill or a castle hit (restart, back to menu).</summary>
         public void Despawn()
         {
@@ -258,6 +293,7 @@ namespace GC26.Towerdefence
             ReachedCastle = null;
             Called = null;
             _calls = 0;
+            Route = null;
             Grabbed = 0;
             if (_emerging > 0f && _body != null) _body.sortingOrder = Order(data); // taken off the field half out
             _emerging = 0f;
@@ -274,8 +310,15 @@ namespace GC26.Towerdefence
             _healGlowUntil = 0f;
             _hitFlashUntil = 0f;
             _burnUntil = 0f;
+            KilledByMine = false;
             Held = false;
             Pace = float.PositiveInfinity;
+            Boost = 1f;
+            BlastBy = 0;
+            Combo = 0;
+            Paid = 0;
+            _mood = 0f; // begins with a dash
+            _moodLeft = 0f;
             Unlisten();
             _path = path;
             _path.LayoutChanged += OnLayoutChanged;
@@ -308,7 +351,7 @@ namespace GC26.Towerdefence
 
             if (Time.time < _burnUntil)
             {
-                TakeDamage(_burnPerSecond * Time.deltaTime, ignoreArmor: true, flash: false);
+                TakeDamage(_burnPerSecond * Time.deltaTime, ignoreArmor: true, flash: false, mine: true);
                 if (!IsAlive) return;
             }
 
@@ -334,12 +377,14 @@ namespace GC26.Towerdefence
             {
                 // Turning: stands on the corner until its turning frames are over (slowed = turns slower too).
                 _turnTime += Time.deltaTime * SpeedMultiplier;
-                if (_turnTime * Data.turnFps < Data.turnFrames)
+                if (_turnTime * Data.turnFps < (_turnHalf ? Data.turnFrames / 2f : Data.turnFrames))
                 {
                     ShowTurnFrame();
                     return;
                 }
                 _turnTime = -1f;
+                _mood = 0f; // a restless one goes on with a dash
+                _moodLeft = 0f;
             }
 
             if (Held)
@@ -351,10 +396,13 @@ namespace GC26.Towerdefence
             }
 
             float walked = Distance + WalkSpeed * Time.deltaTime;
+            if (Data.restless) walked = Distance + WalkSpeed * Mood() * Time.deltaTime;
             if (Data.digSpeed > 0f && !Data.flying && Dig(walked)) return;
             if (Data.turnFrames > 0 && _frames != null && _body != null &&
-                _line.FindCorner(Distance, walked, out float corner, out _turnLeft))
+                _line.FindCorner(Distance, walked, out float corner, out _turnLeft, out _turnHalf))
             {
+                // Off a 45 degree road it goes on from the frame it has there.
+                _turnFrom = _turnHalf && _line.SlantAt(Distance, out _) ? Data.turnFrames / 2 : 0;
                 Distance = corner;
                 transform.position = _line.PositionAt(Distance);
                 _lastPos = transform.position;
@@ -373,6 +421,17 @@ namespace GC26.Towerdefence
             transform.position = _line.PositionAt(Distance);
             if (Data.brokenRoad != null && Tunnels.Current != null) Tunnels.Current.BreakRoad(Data.brokenRoad, Distance);
             Animate();
+        }
+
+        /// <summary>Restless: a dash, then a short stop or a few slow steps, and so on; always forward. About its usual speed on the whole.</summary>
+        float Mood()
+        {
+            _moodLeft -= Time.deltaTime * SpeedMultiplier;
+            if (_moodLeft > 0f) return _mood;
+            bool dashed = _mood > 1f;
+            _mood = !dashed ? 1.5f : UnityEngine.Random.value < 0.5f ? 0f : 0.5f;
+            _moodLeft = dashed ? UnityEngine.Random.Range(0.1f, 0.3f) : UnityEngine.Random.Range(0.5f, 1.1f);
+            return _mood;
         }
 
         const float DigShift = 0.16f; // 5 pixels
@@ -430,9 +489,14 @@ namespace GC26.Towerdefence
         /// <summary>The turning frames are drawn for a left turn; a right turn plays them backwards.</summary>
         void ShowTurnFrame()
         {
-            int step = Mathf.Min(Mathf.FloorToInt(_turnTime * Data.turnFps), Data.turnFrames - 1);
+            int step = Mathf.Min(_turnFrom + Mathf.FloorToInt(_turnTime * Data.turnFps), Data.turnFrames - 1);
+            ShowTurned(step, _turnLeft);
+        }
+
+        void ShowTurned(int step, bool left)
+        {
             int index = 3 * (Data.moveFrames + Data.deathFrames) + Data.spawnFrames
-                        + (_turnLeft ? step : Data.turnFrames - 1 - step);
+                        + (left ? step : Data.turnFrames - 1 - step);
             if (index < _frames.Length) _body.sprite = _frames[index];
             _body.flipX = false;
         }
@@ -460,6 +524,12 @@ namespace GC26.Towerdefence
                 }
                 else _dir = d.y < 0f ? 0 : 1;
             }
+            // Turned by half on a 45 degree road, for as long as it is on it.
+            if (Data.turnFrames > 1 && _line != null && _line.SlantAt(Distance, out bool left))
+            {
+                ShowTurned(Data.turnFrames / 2 - 1, left);
+                return;
+            }
             _animTime += Time.deltaTime * SpeedMultiplier * Rage;
             int frame = Mathf.FloorToInt(_animTime * Data.framesPerSecond) % Data.moveFrames;
             int index = (_dir < 3 ? _dir * Data.moveFrames : DiagonalStart + (_dir - 3) * Data.moveFrames) + frame;
@@ -476,8 +546,18 @@ namespace GC26.Towerdefence
         /// <summary>The first diagonal frame: they are the last ones of the sheet.</summary>
         int DiagonalStart => 3 * (Data.moveFrames + Data.deathFrames) + Data.spawnFrames + Data.turnFrames + Data.digFrames;
 
+        /// <summary>A mine finished it, or anyone else while the mine's fire was on it. For the lock of a special level.</summary>
+        public bool KilledByMine { get; private set; }
+
+        /// <summary>The number of the last explosion of a mine that hit it; 0 = none.</summary>
+        public int BlastBy { get; set; }
+        /// <summary>Destroyed: so many the same mine has destroyed by now, this one included; 0 = not counted (LevelFlow).</summary>
+        public int Combo { get; set; }
+        /// <summary>Destroyed: crystals paid for it.</summary>
+        public int Paid { get; set; }
+
         /// <summary>Shield absorbs first, then armor reduces what is left (unless ignoreArmor, e.g. Sniper).</summary>
-        public void TakeDamage(float amount, bool ignoreArmor = false, bool flash = true)
+        public void TakeDamage(float amount, bool ignoreArmor = false, bool flash = true, bool mine = false)
         {
             if (!IsAlive || amount <= 0f) return;
 
@@ -497,6 +577,7 @@ namespace GC26.Towerdefence
             if (Hp <= 0f)
             {
                 Hp = 0f;
+                KilledByMine = mine || Time.time < _burnUntil;
                 PlayDeath();
                 if (_bar != null) _bar.PlayDeath();
                 Finish();
@@ -552,6 +633,7 @@ namespace GC26.Towerdefence
                 color.a = 1f;
                 if (_emerging <= 0f) _body.sortingOrder = Order(Data);
             }
+            if (Route != null) _body.sortingOrder = Hidden ? BehindMountain : Order(Data);
             _body.color = color;
         }
 
@@ -581,7 +663,7 @@ namespace GC26.Towerdefence
         /// <summary>The screen turned: same distance walked, on the turned line.</summary>
         void OnLayoutChanged()
         {
-            _line = Data.flying ? _path.Air : _path.GroundVia(_tunnels);
+            _line = Route != null ? _path.Through(Route) : Data.flying ? _path.Air : _path.GroundVia(_tunnels);
             transform.position = _line.PositionAt(Distance);
             _lastPos = transform.position;
         }

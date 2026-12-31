@@ -12,6 +12,16 @@ namespace GC26.Towerdefence
         [Min(0.1f)] public float seconds = 6f;
     }
 
+    /// <summary>A piece of a level with several roads, in map coordinates: from one crossing to the next, the way enemies walk it.</summary>
+    [System.Serializable]
+    public class DigWay
+    {
+        public Vector2 from;
+        public Vector2 to;
+        [Tooltip("No road here: the first enemy digs it, then it is open to all.")]
+        public bool dig;
+    }
+
     /// <summary>
     /// Everything that makes one level different: the road, the build slots, the towers on offer,
     /// the waves, and the starting gold and lives. Game rules that are the same for every level
@@ -30,11 +40,58 @@ namespace GC26.Towerdefence
         [Tooltip("The tutorial: TutorialGuide walks the player through it, not counted in the score.")]
         public bool isTutorial;
 
+        [Tooltip("Optional: another level at the same place (Level 3.1); its button stands beside this one's.")]
+        public LevelData special;
+        [Tooltip("Special level: its button in the level menu (Art/Own/32px/Button_Special). Empty = green.")]
+        public Texture2D menuButton;
+        [Tooltip("Special level: the lock on its button until the task is done (Art/Own/32px/Lock): square frames side by side, " +
+                 "0 closed, the rest play once when it opens. Empty = always open.")]
+        public Texture2D lockSheet;
+        [Tooltip("What opens the lock, shown in the window over the level list.")]
+        public string lockTask = "Destroy enemies with mines on Level 3";
+        [Tooltip("So many enemies have to be destroyed with mines on the level it belongs to, in any number of attempts.")]
+        [Min(1)] public int lockKills = 5;
+
         [Header("Start")]
         [Min(0)] public int startGold = 250;
         [Min(1)] public int startLives = 20;
         [Tooltip("Share of the crystals for a cleared wave (LevelFlow: 40 + 5 x wave). 0.5 = half; the tutorial pays them in full.")]
         [Min(0f)] public float waveBonusShare = 0.5f;
+
+        [Tooltip("Crystals for every enemy destroyed on this level; 0 = what the enemy itself gives.")]
+        [Min(0)] public int killGold;
+
+        [Header("Only mines (optional)")]
+        [Tooltip("Not empty: no towers, the slots are places for mines, and the enemies run along these pieces of road instead " +
+                 "of Path (DigField). A place no piece leads to = enemies come out there; a place no piece leaves = a base.")]
+        public DigWay[] ways;
+        [Tooltip("The arrow that shows before a wave where its enemies will go (the first 9 pixels of Art/Own/16px/Wave_Arrows).")]
+        public Texture2D wayArrow;
+        [Tooltip("How often an enemy leaves the straight way at a fork.")]
+        [Range(0f, 1f)] public float turnChance = 0.5f;
+        [Tooltip("Tiles from its start an enemy is behind the mountain.")]
+        [Min(0f)] public float hiddenTiles = 1.1f;
+        [Tooltip("Enemies on this level are so many times faster.")]
+        [Min(0.1f)] public float enemySpeed = 1f;
+        [Tooltip("... and so much slower than that while they dig.")]
+        [Range(0.1f, 1f)] public float digPace = 0.5f;
+        [Tooltip("Seconds no new mine can be put where one has gone off; 0 = at once.")]
+        [Min(0f)] public float craterSeconds;
+        [Tooltip("Enemies destroyed by one mine pay more: two of them twice as much each, three of them three times.")]
+        public bool mineCombo;
+        [Tooltip("Above 0: no crystals here. So many mines may lie on the map at once; one that goes off or is taken back " +
+                 "can be put again, and no bonus cards are offered. (The number of mines left is kept as the crystals.)")]
+        [Min(0)] public int mineLimit;
+        [Tooltip("With a limit: where a mine has gone off, no new one for the rest of this wave and so many waves more.")]
+        [Min(0)] public int restWaves = 1;
+        [Tooltip("With a limit: a mine that destroys so many leaves its place open; 0 = never. One that destroys a Blast Cube always does.")]
+        [Min(0)] public int freeFromKills = 3;
+        [Tooltip("With a limit: mines do this share more damage from the start (0.5 = +50%).")]
+        [Min(0f)] public float mineBonus;
+        [Tooltip("With a limit: the panel with these rules, shown before the first wave until the player has read it.")]
+        public Texture2D rulesPanel;
+        public bool CountsMines => mineLimit > 0;
+        public bool HasWays => ways != null && ways.Length > 0;
 
         [Header("Map")]
         [Tooltip("Ground road, in map coordinates. The last point is the castle. Flyers go straight from the first to the last.")]
@@ -70,6 +127,15 @@ namespace GC26.Towerdefence
         [Tooltip("Island only: 2x2 tiles of checker repeated over the void around it (e.g. Art/Own/32px/Void, 64x64), " +
                  "the lighter tile at the bottom left. Empty = plain black.")]
         public Texture2D voidSheet;
+
+        [Tooltip("Island only: no void; its ground covers the whole screen, and so many tiles before the start of the road are a " +
+                 "mountain made of its wall, up to the very edge of the screen. 0 = an island.")]
+        [Min(0)] public int mountainTiles;
+        [Tooltip("Mountain only (Art/Own/32px/Mountain), 32x32 frames: 0, 1 light ground with something on it, 2 the same dark, " +
+                 "3 the gate enemies come out of, 4 the dark behind it, 5-7 blocks with the tutorial's enemies in them, and for wide screens 8 the slanted side, 9 the ground with its corner cut off, 10, 11 the side's lower and upper end. Empty = plain.")]
+        public Texture2D mountainSheet;
+        [Tooltip("Level with ways: the tiles of the way a Driller digs, 32x32 frames drawn downwards. Empty = the usual tunnel.")]
+        public Texture2D dugSheet;
 
         [Header("Base")]
         [Tooltip("Optional base art for this level (e.g. Art/Own/32px/Church_01): frames side by side, one tile each, " +
@@ -137,7 +203,7 @@ namespace GC26.Towerdefence
                 for (int i = 0; i < slots.Length; i++)
                 {
                     var s = slots[i];
-                    if (!NearGrid(s.x) || !NearGrid(s.y)) problems.Append($" slot {i} ({s.x}, {s.y}) is too far from a tile center;");
+                    if (!HasWays && (!NearGrid(s.x) || !NearGrid(s.y))) problems.Append($" slot {i} ({s.x}, {s.y}) is too far from a tile center;");
                     if (s.x < 0f || s.x > 16f || s.y < 0f || s.y > 9f) problems.Append($" slot {i} ({s.x}, {s.y}) is outside the 16x9 field;");
                 }
             if (path != null)

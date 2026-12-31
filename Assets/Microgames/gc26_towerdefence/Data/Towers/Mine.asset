@@ -26,6 +26,8 @@ MonoBehaviour:
   frameSize: 16
   pixelsPerTile: 32
   fuseFps: 5
+  craterSheet: {fileID: 2800000, guid: 04db3bd48a3c4c5eb3a030c685b3f7ce, type: 3}
+  craterFps: 6
   color: {r: 0.16, g: 0.15, b: 0.17, a: 1}
   menuColor: {r: 0.75, g: 0.3, b: 0.12, a: 1}
   menuButton: {fileID: 2800000, guid: ccd2daab9e064e3a8c72d1a6ec5fc188, type: 3}

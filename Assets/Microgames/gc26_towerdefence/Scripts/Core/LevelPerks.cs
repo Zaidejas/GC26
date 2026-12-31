@@ -64,6 +64,8 @@ namespace GC26.Towerdefence
         {
             if (Current == null) return 0f;
             float sum = 0f;
+            var data = Current.level != null ? Current.level.Data : null;
+            if (effect == PerkEffect.MineDamage && data != null && data.CountsMines) sum += data.mineBonus;
             foreach (var perk in Current._picked)
                 if (perk.effect == effect && (perk.tower == null || perk.tower == tower)) sum += perk.amount;
             return sum;
@@ -99,7 +101,7 @@ namespace GC26.Towerdefence
 
         void OnWaveCleared(int wave)
         {
-            if (level.Data == null || level.Data.isTutorial || wave >= level.TotalWaves) return;
+            if (level.Data == null || level.Data.isTutorial || level.Data.CountsMines || wave >= level.TotalWaves) return;
             if (wave >= firstWave && (wave - firstWave) % everyWaves == 0) Begin(delay);
         }
 
@@ -142,8 +144,9 @@ namespace GC26.Towerdefence
             // Cards about destruction: mines only with a tunnel or a Driller to come, the digging one only while there is something to dig.
             var tunnels = Tunnels.Current;
             bool digging = tunnels != null && tunnels.AnyFree && level.DiggersAhead;
-            bool mines = digging || (tunnels != null && tunnels.AnyOpen);
+            bool mines = digging || level.Data.HasWays || (tunnels != null && tunnels.AnyOpen);
             if (perk.effect is PerkEffect.MineDamage or PerkEffect.MineDiscount && !mines) return false;
+            if (perk.effect == PerkEffect.UpgradeDiscount && level.Data.HasWays) return false; // no towers there
             if (perk.effect == PerkEffect.DigSlow && !digging) return false;
             return perk.tower == null || (level.Data.towers != null && Array.IndexOf(level.Data.towers, perk.tower) >= 0);
         }

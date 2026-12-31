@@ -149,7 +149,14 @@ namespace GC26.Towerdefence
             }
         }
 
-        int MineCost => Mathf.RoundToInt(mine.cost * Mathf.Max(0f, 1f - LevelPerks.Sum(PerkEffect.MineDiscount, null)));
+        /// <summary>So many mines the crystals are enough for.</summary>
+        public int MinesToAfford => economy.Gold / Mathf.Max(1, MineCost);
+
+        bool CountsMines => level.Data != null && level.Data.CountsMines;
+        /// <summary>For the HUD: instead of the crystals on a level that counts mines; null elsewhere.</summary>
+        public Sprite MinePicture => CountsMines && mine != null ? MineUnit.Frames(mine, art)?[0] : null;
+
+        int MineCost => CountsMines ? 1 : Mathf.RoundToInt(mine.cost * Mathf.Max(0f, 1f - LevelPerks.Sum(PerkEffect.MineDiscount, null)));
 
         /// <summary>The tower on a slot; null without one.</summary>
         public TowerUnit TowerAt(int slot) => _built != null && slot >= 0 && slot < _built.Length ? _built[slot] : null;
@@ -217,6 +224,7 @@ namespace GC26.Towerdefence
             if (_selected >= 0 && (level.IsOver || Time.timeScale == 0f))
                 CloseMenu();
             ShowMineMarks();
+            ShowCraters();
 
             if (!TapInput.Began(out Vector2 screen)) return;
             if (Time.timeScale == 0f || level.IsOver || level.State == LevelState.Waiting) return;
@@ -224,7 +232,7 @@ namespace GC26.Towerdefence
             if (IsOverUi(screen)) return; // the menu, pause or start buttons handle this tap
 
             int slot = SlotAt(screen);
-            if (slot >= 0 && _ruined[slot] && (mine == null || !_tunnelled[slot])) slot = -1;
+            if (slot >= 0 && _ruined[slot] && (mine == null || !_tunnelled[slot] || InCrater(slot))) slot = -1;
             if (slot >= 0 && slot != _selected) OpenMenu(slot);
             else
             {
@@ -283,8 +291,8 @@ namespace GC26.Towerdefence
         void PutMine(int slot)
         {
             int cost = MineCost;
-            if (!_tunnelled[slot] || _mines[slot] != null || !economy.TrySpend(cost)) return;
-            _mines[slot] = MineUnit.Put(mine, slot, cost, SlotPosition(slot), path.Ground.DistanceFrom(SlotPosition(slot)),
+            if (!_tunnelled[slot] || _mines[slot] != null || InCrater(slot) || !economy.TrySpend(cost)) return;
+            _mines[slot] = MineUnit.Put(mine, slot, cost, SlotPosition(slot), OnlyMines ? 0f : path.Ground.DistanceFrom(SlotPosition(slot)),
                 _towerRoot, enemies, art, ForgetMine);
             GameSounds.Build();
             CloseMenu();
@@ -295,12 +303,77 @@ namespace GC26.Towerdefence
         {
             if (_selected == unit.SlotIndex) CloseMenu();
             _mines[unit.SlotIndex] = null;
+            if (CountsMines)
+            {
+                economy.Add(1);
+                _restUntil[unit.SlotIndex] = level.CurrentWave + level.Data.restWaves + 1;
+                _blastOf[unit.SlotIndex] = unit.Blast;
+                AddCrater(unit);
+                return;
+            }
+            float seconds = level.Data != null ? level.Data.craterSeconds : 0f;
+            if (seconds <= 0f) return;
+            _craterUntil[unit.SlotIndex] = Time.time + seconds;
+            AddCrater(unit);
         }
+
+        void AddCrater(MineUnit unit)
+        {
+            int slot = unit.SlotIndex;
+            if (_craters[slot] != null) Destroy(_craters[slot].gameObject);
+            var frames = CraterFrames;
+            _craters[slot] = art.NewShape("Crater", frames != null ? frames[0] : art.Circle, _towerRoot, unit.transform.position, 1f,
+                frames != null ? Color.white : CraterColor, 1);
+            _craterFrame[slot] = 0f;
+        }
+
+        Sprite[] CraterFrames => mine.craterSheet == null ? null
+            : art.Frames(mine.craterSheet, mine.craterSheet.height, mine.craterSheet.height, new Vector2(0.5f, 0.5f), mine.pixelsPerTile);
+
+        static readonly Color CraterColor = new(0.12f, 0.1f, 0.1f, 0.85f);
+        const float CraterSize = 0.9f;
+        float[] _craterUntil; // no new mine there before this time (LevelData.craterSeconds)
+        int[] _restUntil; // the same in waves (LevelData.restWaves): the first one it is free for again
+        int[] _blastOf; // the last mine that went off there
+        SpriteRenderer[] _craters;
+        float[] _craterFrame; // the drawn frame
+
+        /// <summary>The wave that is running, or the next one between them.</summary>
+        int WaveNow => level.CurrentWave + (level.State == LevelState.Build ? 1 : 0);
+
+        /// <summary>Some mines leave their place open; a Blast Cube set off by one may add to its enemies later.</summary>
+        bool Rests(int slot) => WaveNow < _restUntil[slot] && !level.LeavesPlaceOpen(_blastOf[slot]);
+
+        bool InCrater(int slot) => CountsMines ? Rests(slot) : Time.time < _craterUntil[slot];
+
+        /// <summary>The crater closes as the time runs out.</summary>
+        void ShowCraters()
+        {
+            for (int i = 0; _craters != null && i < _craters.Length; i++)
+            {
+                if (_craters[i] == null) continue;
+                float left = (_craterUntil[i] - Time.time) / Mathf.Max(0.01f, level.Data != null ? level.Data.craterSeconds : 0f);
+                if (CountsMines) left = InCrater(i) ? 1f : 0f;
+                var frames = CraterFrames;
+                if (frames != null)
+                {
+                    // Whole as long as the place is closed; it dissolves when it is free again.
+                    if (left <= 0f) _craterFrame[i] += mine.craterFps * Time.deltaTime;
+                    if (_craterFrame[i] >= frames.Length) Destroy(_craters[i].gameObject);
+                    else _craters[i].sprite = frames[Mathf.FloorToInt(_craterFrame[i])];
+                    continue;
+                }
+                if (left <= 0f) Destroy(_craters[i].gameObject);
+                else _craters[i].transform.localScale = Vector3.one * (CraterSize * Mathf.Lerp(0.3f, 1f, left));
+            }
+        }
+
+        int Refund(int slot) => CountsMines ? _mines[slot].Spent : _mines[slot].Spent / 2;
 
         void SellMine(int slot)
         {
             if (_mines[slot] == null) return;
-            economy.Add(_mines[slot].Spent / 2);
+            economy.Add(Refund(slot));
             GameSounds.Sell();
             Destroy(_mines[slot].gameObject);
             _mines[slot] = null;
@@ -314,13 +387,14 @@ namespace GC26.Towerdefence
             bool playing = level.State == LevelState.Build || level.State == LevelState.Wave;
             for (int i = 0; i < _mineMarks.Length; i++)
             {
-                bool show = playing && mine != null && _tunnelled[i] && _mines[i] == null;
+                bool show = playing && mine != null && _tunnelled[i] && _mines[i] == null && !InCrater(i) && _craters[i] == null;
                 if (show && _mineMarks[i] == null)
                     _mineMarks[i] = art.NewShape("MineMark", art.Ring, transform, SlotPosition(i), 1f, Color.white, 2);
                 if (_mineMarks[i] == null) continue;
                 _mineMarks[i].enabled = show;
                 float pulse = 0.5f + 0.5f * Mathf.Sin(Time.time * 4f);
-                _mineMarks[i].color = new Color(1f, 0.6f, 0.2f, 0.35f + 0.5f * pulse);
+                // Darker and stronger on the light ground of the level with several roads.
+                _mineMarks[i].color = OnlyMines ? new Color(1f, 0.42f, 0.05f, 0.65f + 0.35f * pulse) : new Color(1f, 0.6f, 0.2f, 0.35f + 0.5f * pulse);
                 _mineMarks[i].transform.localScale = Vector3.one * (0.6f + 0.1f * pulse);
             }
         }
@@ -423,8 +497,8 @@ namespace GC26.Towerdefence
                 {
                     new()
                     {
-                        Label = "Sell",
-                        Sub = () => _mines[slot] != null ? $"+{_mines[slot].Spent / 2}" : "",
+                        Label = CountsMines ? "Take back" : "Sell",
+                        Sub = () => _mines[slot] != null ? $"+{Refund(slot)}" : "",
                         Color = new Color(0.94f, 0.33f, 0.31f),
                         Frame = menu.SellFrame,
                         Use = () => SellMine(slot),
@@ -435,7 +509,7 @@ namespace GC26.Towerdefence
                 new()
                 {
                     Label = mine.displayName,
-                    Sub = () => $"{MineCost}",
+                    Sub = () => CountsMines ? "" : $"{MineCost}",
                     Color = mine.menuColor,
                     Picture = MenuButton(mine, 0) ?? MineUnit.Frames(mine, art)?[0],
                     GreyPicture = MenuButton(mine, 1),
@@ -512,6 +586,20 @@ namespace GC26.Towerdefence
                 if (_built[i] != null) _built[i].transform.position = SlotPosition(i);
                 if (_mines[i] != null) _mines[i].transform.position = SlotPosition(i);
                 if (_mineMarks[i] != null) _mineMarks[i].transform.position = SlotPosition(i);
+                if (_craters[i] != null) _craters[i].transform.position = SlotPosition(i);
+            }
+        }
+
+        bool OnlyMines => level.Data != null && level.Data.HasWays;
+
+        /// <summary>A level without towers: every slot is a place for a mine from the start.</summary>
+        void OpenForMines()
+        {
+            if (!OnlyMines || mine == null) return;
+            for (int i = 0; i < _slotViews.Length; i++)
+            {
+                _ruined[i] = _tunnelled[i] = true;
+                _slotViews[i].gameObject.SetActive(false);
             }
         }
 
@@ -520,6 +608,7 @@ namespace GC26.Towerdefence
         {
             ClearTowers();
             RebuildSlots();
+            OpenForMines();
         }
 
         /// <summary>Creates one grey square per slot of the current level (levels differ in count and place).</summary>
@@ -574,6 +663,11 @@ namespace GC26.Towerdefence
             _ruined = new bool[slotMapPoints.Length];
             _tunnelled = new bool[slotMapPoints.Length];
             _mines = new MineUnit[slotMapPoints.Length];
+            _craterUntil = new float[slotMapPoints.Length];
+            _restUntil = new int[slotMapPoints.Length];
+            _blastOf = new int[slotMapPoints.Length];
+            _craters = new SpriteRenderer[slotMapPoints.Length];
+            _craterFrame = new float[slotMapPoints.Length];
             if (_mineMarks != null)
                 foreach (var mark in _mineMarks) if (mark != null) Destroy(mark.gameObject);
             _mineMarks = new SpriteRenderer[slotMapPoints.Length];
@@ -603,6 +697,9 @@ namespace GC26.Towerdefence
                 _built[i] = null;
                 if (_mines[i] != null) Destroy(_mines[i].gameObject);
                 _mines[i] = null;
+                _craterUntil[i] = 0f;
+                _restUntil[i] = 0;
+                if (_craters[i] != null) Destroy(_craters[i].gameObject);
                 _ruined[i] = false;
                 _tunnelled[i] = false;
                 var wreck = _slotViews[i].transform.Find("Wreck");

@@ -83,19 +83,25 @@ namespace GC26.Towerdefence
             _body.color = _age >= _data.armSeconds ? full : Color.Lerp(Color.black, full, 0.5f);
         }
 
+        static int _blasts;
+        /// <summary>Its number once it has gone off (EnemyUnit.BlastBy).</summary>
+        public int Blast { get; private set; }
+
         void Explode()
         {
             GameSounds.Explosion();
             Vector3 at = transform.position;
             float damage = _data.damage * (1f + LevelPerks.Sum(PerkEffect.MineDamage, null));
             var all = _enemies.Alive;
+            Blast = ++_blasts;
             for (int i = 0; i < all.Count; i++)
             {
                 var e = all[i];
                 if (e == null || !e.IsAlive || Vector2.Distance(e.transform.position, at) > _data.radius) continue;
                 if (e.Data.flying) e.PushBack(_data.airPushBack);
                 else e.Burn(_data.burnPerSecond, _data.burnSeconds);
-                e.TakeDamage(damage);
+                e.BlastBy = _blasts;
+                e.TakeDamage(damage, mine: true);
             }
 
             if (Tunnels.Current != null) Tunnels.Current.PlayBurst(at, _data.radius);

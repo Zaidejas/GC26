@@ -159,6 +159,20 @@ namespace GC26.Towerdefence
         /// <summary>Flashes the castle red for a moment (an enemy got in).</summary>
         public void FlashCastle() => _castleFlash = 1f;
 
+        /// <summary>Several bases: the one nearest to this place.</summary>
+        public void FlashCastle(Vector3 at)
+        {
+            foreach (var c in _castles)
+                if (_castle == null || (c.transform.position - at).sqrMagnitude < (_castle.transform.position - at).sqrMagnitude)
+                {
+                    if (_castle != null) _castle.color = Color.white;
+                    _castle = c;
+                }
+            FlashCastle();
+        }
+
+        readonly List<SpriteRenderer> _castles = new(); // every base of a level with several roads
+
         /// <summary>Upright screens: how far the level wants the field lower on screen (LevelData.viewShiftDown).</summary>
         public float ViewShiftDown => level != null && level.Data != null ? level.Data.viewShiftDown : 0f;
 
@@ -233,7 +247,11 @@ namespace GC26.Towerdefence
             }
 
             if (_castle == null) return;
-            if (_baseFrames != null) _castle.sprite = _baseFrames[BaseFrame()];
+            if (_baseFrames != null)
+            {
+                _castle.sprite = _baseFrames[BaseFrame()];
+                foreach (var c in _castles) c.sprite = _castle.sprite;
+            }
             if (_castleFlash <= 0f) return;
             _castleFlash = Mathf.Max(0f, _castleFlash - Time.deltaTime * 3f);
             // Drawn base flashes towards red from white; the grey square from its grey.
@@ -290,7 +308,7 @@ namespace GC26.Towerdefence
         /// </summary>
         void UpdateRouteHint()
         {
-            bool can = routeSheet != null && art != null && level != null && mapPoints != null && mapPoints.Length >= 2;
+            bool can = !HasWays && routeSheet != null && art != null && level != null && mapPoints != null && mapPoints.Length >= 2;
             bool waiting = can && level.State == LevelState.Build;
             if (waiting) _buildTime += Time.deltaTime;
             // Half a second in after the wait, half a second out when the wave starts (the dots keep moving).
@@ -358,6 +376,8 @@ namespace GC26.Towerdefence
             if (level.Data.path != null) foreach (var p in level.Data.path) h = h * 31 + p.GetHashCode();
             h = h * 31 + 7;
             if (level.Data.slots != null) foreach (var s in level.Data.slots) h = h * 31 + s.GetHashCode();
+            if (level.Data.ways != null)
+                foreach (var w in level.Data.ways) h = (h * 31 + w.from.GetHashCode()) * 31 + w.to.GetHashCode();
             if (level.Data.tunnels != null)
                 foreach (var t in level.Data.tunnels) h = (h * 31 + t.entry.GetHashCode()) * 31 + t.exit.GetHashCode();
             return h;
@@ -696,7 +716,10 @@ namespace GC26.Towerdefence
             _grass = null;
             _grassTiles.Clear();
             bool island = level != null && level.Data != null && level.Data.islandSheet != null;
-            if (island) DrawIsland(level.Data.islandSheet);
+            if (_waysTexture != null) Destroy(_waysTexture);
+            _castles.Clear();
+            if (island && level.Data.mountainTiles > 0) DrawMountain(level.Data.islandSheet);
+            else if (island) DrawIsland(level.Data.islandSheet);
             else if (!DrawOwnGrass() && grassTile != null)
             {
                 var grass = art.NewShape("Grass", grassTile, transform,
@@ -707,8 +730,9 @@ namespace GC26.Towerdefence
                 _roadView.Add(grass.gameObject);
             }
 
-            var tiled = DrawOwnRoad();
-            for (int i = 0; i < mapPoints.Length - 1; i++)
+            if (HasWays) DrawWays();
+            var tiled = HasWays ? null : DrawOwnRoad();
+            for (int i = 0; tiled != null && i < mapPoints.Length - 1; i++)
             {
                 if (tiled.Contains(i)) continue;
                 Vector3 a = MapToWorld(mapPoints[i]), b = MapToWorld(mapPoints[i + 1]);
@@ -760,7 +784,19 @@ namespace GC26.Towerdefence
             // A road that runs off the field (levels 1 and 2) leads to a base far away: nothing is drawn for it.
             _castle = null;
             Vector2 end = mapPoints[^1];
-            if (end.x >= 0f && end.x <= Columns && end.y >= 0f && end.y <= Rows)
+            if (HasWays)
+            {
+                if (_baseFrames != null)
+                    foreach (var w in level.Data.ways)
+                    {
+                        if (System.Array.Exists(level.Data.ways, o => o.from == w.to) || _castles.Exists(c => c.transform.position == MapToWorld(w.to))) continue;
+                        var b = art.NewShape("Base", _baseFrames[0], transform, MapToWorld(w.to), level.Data.baseScale, Color.white, 3);
+                        _castles.Add(b);
+                        _roadView.Add(b.gameObject);
+                        _castle = b;
+                    }
+            }
+            else if (end.x >= 0f && end.x <= Columns && end.y >= 0f && end.y <= Rows)
             {
                 var castle = _baseFrames != null
                     ? art.NewShape("Base", _baseFrames[0], transform, MapToWorld(end), ownBase ? level.Data.baseScale : 1f, Color.white, 3)
@@ -769,6 +805,173 @@ namespace GC26.Towerdefence
                 _roadView.Add(castle.gameObject);
             }
             if (!island) DrawDecor();
+        }
+
+        const int RoadHalf = 10, RoadPixels = 32; // half the width of Road_Tutorial in pixels, its edge included
+        const int AroundMountain = 6;             // tiles of ground around the field
+        const int MountainOrder = 4;              // over enemies still behind it (EnemyUnit)
+        static readonly Color32 WayColor = new(71, 71, 71, 255), WayEdge = new(135, 135, 135, 255); // as in Road_Tutorial
+        Texture2D _waysTexture;
+        Color32[] _waysPixels; // as drawn, with every edge
+
+        bool HasWays => level != null && level.Data != null && level.Data.HasWays;
+
+        /// <summary>The field covers the screen, its start at the very edge (LevelData.mountainTiles).</summary>
+        public bool FillsScreen => level != null && level.Data != null && level.Data.islandSheet != null && level.Data.mountainTiles > 0;
+
+        /// <summary>
+        /// All roads of LevelData.ways in one picture, in the look of Road_Tutorial: no seams between tiles, and the
+        /// links at 45 degrees are as wide as the rest. Ways that have to be dug are left out (DigField).
+        /// </summary>
+        void DrawWays()
+        {
+            int w = Mathf.RoundToInt(FieldWidth) * RoadPixels, h = Mathf.RoundToInt(FieldHeight) * RoadPixels;
+            var pixels = new Color32[w * h];
+            var far = new float[w * h];
+            System.Array.Fill(far, float.MaxValue);
+            foreach (var way in level.Data.ways)
+            {
+                if (way.dig) continue;
+                Vector2 a = (MapToWorld(way.from) - transform.position) * RoadPixels, ab = (Vector2)(MapToWorld(way.to) - transform.position) * RoadPixels - a;
+                Vector2 b = a + ab;
+                int x0 = Mathf.Max(0, (int)Mathf.Min(a.x, b.x) - RoadHalf), x1 = Mathf.Min(w - 1, (int)Mathf.Max(a.x, b.x) + RoadHalf);
+                int y0 = Mathf.Max(0, (int)Mathf.Min(a.y, b.y) - RoadHalf), y1 = Mathf.Min(h - 1, (int)Mathf.Max(a.y, b.y) + RoadHalf);
+                for (int y = y0; y <= y1; y++)
+                for (int x = x0; x <= x1; x++)
+                {
+                    var p = new Vector2(x + 0.5f, y + 0.5f);
+                    float d = Vector2.Distance(p, a + ab * Mathf.Clamp01(Vector2.Dot(p - a, ab) / ab.sqrMagnitude));
+                    if (d < far[y * w + x]) far[y * w + x] = d;
+                }
+            }
+            for (int i = 0; i < pixels.Length; i++)
+                if (far[i] < RoadHalf) pixels[i] = far[i] < RoadHalf - 1 ? WayColor : WayEdge;
+            _waysTexture = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+            _waysTexture.SetPixels32(pixels);
+            _waysTexture.Apply(false);
+            _waysPixels = pixels;
+            var sprite = Sprite.Create(_waysTexture, new Rect(0f, 0f, w, h), new Vector2(0.5f, 0.5f), RoadPixels, 0, SpriteMeshType.FullRect);
+            var road = art.NewShape("Ways", sprite, transform, transform.position + new Vector3(FieldWidth / 2f, FieldHeight / 2f), 1f, Color.white, 0);
+            _roadView.Add(road.gameObject);
+        }
+
+        /// <summary>
+        /// The road has no edge where a dug way opens into it: `at` = where they meet, `inside` = the way's other end, in
+        /// map coordinates.
+        /// </summary>
+        public void OpenIntoWay(Vector2 at, Vector2 inside)
+        {
+            if (_waysTexture == null || !HasWays) return;
+            Vector2 a = (MapToWorld(at) - transform.position) * RoadPixels, along = ((Vector2)(MapToWorld(inside) - MapToWorld(at))).normalized;
+            int reach = 2 * RoadHalf, w = _waysTexture.width, h = _waysTexture.height;
+            for (int y = Mathf.Max(0, (int)a.y - reach); y < Mathf.Min(h, a.y + reach); y++)
+            for (int x = Mathf.Max(0, (int)a.x - reach); x < Mathf.Min(w, a.x + reach); x++)
+            {
+                Vector2 p = new Vector2(x + 0.5f, y + 0.5f) - a;
+                float across = Mathf.Abs(p.x * along.y - p.y * along.x);
+                if (Vector2.Dot(p, along) > 0f && across < RoadHalf && _waysPixels[y * w + x].Equals(WayEdge)) _waysTexture.SetPixel(x, y, WayColor);
+            }
+            _waysTexture.Apply(false);
+        }
+
+        /// <summary>All edges again (a new attempt).</summary>
+        public void CloseWays()
+        {
+            if (_waysTexture == null || _waysPixels == null || !HasWays) return;
+            _waysTexture.SetPixels32(_waysPixels);
+            _waysTexture.Apply(false);
+        }
+
+        /// <summary>
+        /// The island's ground on the whole screen, and before the start of the road a mountain made of the island's
+        /// wall: rows of blocks up to the edge of the screen, the last one with the slanted corners at its ends.
+        /// On a wide screen it stands on the left: the ground on its top and a slanted side at its lower end.
+        /// </summary>
+        void DrawMountain(Texture2D sheet)
+        {
+            var frames = art.Frames(sheet, grassFrameSize, grassFrameSize, new Vector2(0.5f, 0.5f), grassPixelsPerTile);
+            if (frames.Length < 10) return;
+            var own = level.Data.mountainSheet != null ? Sheet(level.Data.mountainSheet) : null;
+            if (own != null && own.Length < 12) own = null;
+            int last = level.Data.mountainTiles - 1;
+            var random = new System.Random(31); // the same every time
+            void Put(Sprite sprite, int x, int y, int order, bool flip = false)
+            {
+                var sr = art.NewShape("Ground", sprite, transform, CellCenter(new Vector2Int(x, y)), 1f, Color.white, order);
+                sr.flipX = flip;
+                _roadView.Add(sr.gameObject);
+            }
+            for (int y = -AroundMountain; y < Rows + AroundMountain; y++)
+            for (int x = -AroundMountain; x < Columns + AroundMountain; x++)
+            {
+                bool wall = x < last || (x == last && y >= 0 && y < Rows);
+                bool corner = x == last && (y == 0 || y == Rows - 1);
+                bool light = (x + y) % 2 == 0;
+                int pick = random.Next(1000); // drawn for every tile, so one change does not move all the others
+                if (!IsVertical && x <= last)
+                {
+                    // Ground up to its edge; at the lower end three slanted panels: cut off, whole, running out into
+                    // the ground. The upper end is one row down: the first row is under the HUD. All of it lies over
+                    // those who are still behind it.
+                    const int top = 1, foot = Rows - 1;
+                    const int dark = 3, darkEdge = 4; // its ground is all dark, so it stands out from the checker below
+                    // The edge is drawn where nothing else of it follows: above the cut corner and under the side.
+                    if (x < last) Put(frames[x == last - 1 && (y < top || y > foot) ? darkEdge : dark], x, y, MountainOrder, true);
+                    else if (y > top && y < foot - 2) Put(frames[darkEdge], x, y, MountainOrder, true);
+                    else if (y == foot - 1) Put(own != null ? own[8] : frames[9], x, y, MountainOrder);
+                    else if (y == foot - 2) Put(own != null ? own[11] : frames[9], x, y, MountainOrder);
+                    else
+                    {
+                        Put(frames[light ? 0 : 3], x, y, -10);
+                        if (own != null && y == foot) Put(own[10], x, y, MountainOrder);
+                        else if (own != null && y == top) Put(own[9], x, y, MountainOrder);
+                    }
+                    continue;
+                }
+                if (!wall || corner)
+                {
+                    bool thing = own != null && !wall && pick < GroundThings && FreeGround(x, y);
+                    Put(thing ? own[light ? pick % 2 : 2] : frames[light ? 0 : 3], x, y, -10);
+                }
+                if (corner) Put(frames[8], x, y, MountainOrder, y == 0);
+                else if (wall && own != null && x == last && IsGate(y))
+                {
+                    Put(own[4], x, y, GateDarkOrder);
+                    Put(own[3], x, y, MountainOrder);
+                }
+                // Between the gates every block has somebody in it, higher up some.
+                else if (wall && own != null && (x == last || pick < 350)) Put(own[5 + pick % 3], x, y, MountainOrder);
+                else if (wall) Put(frames[9], x, y, MountainOrder);
+            }
+        }
+
+        const int GroundThings = 130; // of 1000 free tiles
+        const int GateDarkOrder = 1;  // over the road, under those who come out
+
+        /// <summary>One of the ways starts in this row of the map.</summary>
+        bool IsGate(int y) => HasWays && System.Array.Exists(level.Data.ways, w =>
+            Mathf.FloorToInt(w.from.y) == y && !System.Array.Exists(level.Data.ways, o => o.to == w.from));
+
+        /// <summary>No way, base or mine touches this tile.</summary>
+        bool FreeGround(int x, int y)
+        {
+            var c = new Vector2(x + 0.5f, y + 0.5f);
+            if (HasWays)
+                foreach (var w in level.Data.ways)
+                {
+                    Vector2 ab = w.to - w.from;
+                    float t = Mathf.Clamp01(Vector2.Dot(c - w.from, ab) / ab.sqrMagnitude);
+                    if (Vector2.Distance(c, w.from + ab * t) < 0.95f) return false;
+                }
+            return true;
+        }
+
+        /// <summary>A line through points in map coordinates (DigField).</summary>
+        public PathLine Through(Vector2[] points)
+        {
+            var world = new List<Vector3>();
+            foreach (var p in points) world.Add(MapToWorld(p));
+            return new PathLine(world);
         }
 
         /// <summary>
@@ -1173,8 +1376,9 @@ namespace GC26.Towerdefence
         /// The first corner after `from` and up to `to` (distances along the line): where it is and whether
         /// the line turns left there, as seen by the walker. False when the line goes straight in between.
         /// </summary>
-        public bool FindCorner(float from, float to, out float at, out bool left)
+        public bool FindCorner(float from, float to, out float at, out bool left, out bool half)
         {
+            half = false;
             for (int i = 1; i < _points.Length - 1; i++)
             {
                 at = _startDistance[i];
@@ -1184,10 +1388,28 @@ namespace GC26.Towerdefence
                 float side = a.x * b.y - a.y * b.x;
                 if (Mathf.Abs(side) < 0.001f) continue; // a point on a straight run
                 left = side > 0f;
+                half = Vector2.Angle(a, b) < 60f;
                 return true;
             }
             at = 0f;
             left = false;
+            return false;
+        }
+
+        /// <summary>This place is on a 45 degree piece of the road; `left` = it was a left turn that led onto it.</summary>
+        public bool SlantAt(float distance, out bool left)
+        {
+            left = false;
+            for (int i = 1; i < _points.Length; i++)
+            {
+                if (distance >= _startDistance[i] && i < _points.Length - 1) continue;
+                Vector3 b = _points[i] - _points[i - 1];
+                float across = Mathf.Abs(b.x), along = Mathf.Abs(b.y);
+                if (Mathf.Min(across, along) <= 0.5f * Mathf.Max(across, along)) return false;
+                Vector3 a = i > 1 ? _points[i - 1] - _points[i - 2] : b;
+                left = a.x * b.y - a.y * b.x > 0f;
+                return true;
+            }
             return false;
         }
 

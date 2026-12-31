@@ -34,6 +34,11 @@ namespace GC26.Towerdefence
         [Min(1)] public int frameSize = 16;
         [Min(1)] public int pixelsPerTile = 32;
         [Min(0.1f)] public float fuseFps = 5f;
+        [Tooltip("The hole it leaves on a level where its place must rest: square frames side by side, from whole to gone; " +
+                 "it stays whole while the place is closed, then they play once. " +
+                 "Empty = a dark circle that shrinks.")]
+        public Texture2D craterSheet;
+        [Min(0.1f)] public float craterFps = 6f;
         [Tooltip("Circles on the field and in the menu without the sheet.")]
         public Color color = new(0.16f, 0.15f, 0.17f);
         public Color menuColor = new(0.75f, 0.3f, 0.12f);

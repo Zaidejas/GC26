@@ -74,6 +74,8 @@ namespace GC26.Towerdefence
             public readonly List<(int slot, int tile, SpriteRenderer sign)> slots = new(); // on its way
         }
 
+        DigField _field; // the level with several roads
+
         Spot[] _spots = System.Array.Empty<Spot>();
 
         public static Tunnels Current { get; private set; }
@@ -117,6 +119,10 @@ namespace GC26.Towerdefence
         /// <summary>The crack growing through a tile, drawn downwards, at the end with its flowers; for the Bud, which digs to a tower.</summary>
         public Sprite Crack(float grown, bool flowers) => tunnelSheet == null ? null
             : art.Frames(tunnelSheet, Pixels, Pixels, new Vector2(0.5f, 0.5f), Pixels)[flowers ? FlowerFrame : Mathf.Clamp((int)(grown * CrackFrames), 0, CrackFrames - 1)];
+
+        /// <summary>A tile of an open tunnel, drawn downwards.</summary>
+        public Sprite OpenTile(int number) => tunnelSheet == null ? null
+            : art.Frames(tunnelSheet, Pixels, Pixels, new Vector2(0.5f, 0.5f), Pixels)[OpenFrame + number % OpenVariants];
 
         /// <summary>Shot_Cannon, for the Bud's attack: its explosions and, from SmokeStart, the smoke.</summary>
         public Texture2D BurstSheet => burstSheet;
@@ -231,6 +237,12 @@ namespace GC26.Towerdefence
             Clear();
             _spots = new Spot[Data.Length];
             for (int i = 0; i < _spots.Length; i++) _spots[i] = new Spot();
+            if (_field == null)
+            {
+                _field = gameObject.AddComponent<DigField>();
+                _field.Use(level, this, path, art);
+            }
+            _field.Begin(level.Data);
             Draw();
         }
 
@@ -238,6 +250,7 @@ namespace GC26.Towerdefence
         {
             foreach (var s in _spots) if (s.root != null) Destroy(s.root);
             _spots = System.Array.Empty<Spot>();
+            if (_field != null) _field.Clear();
             _brokenHalves = 0;
             ShowBroken();
             if (path != null) path.CloseTunnels();
@@ -414,6 +427,7 @@ namespace GC26.Towerdefence
         {
             if (art == null || path == null || tunnelSheet == null) return;
             ShowBroken();
+            if (_field != null) _field.Draw();
             for (int i = 0; i < _spots.Length && i < Data.Length; i++)
             {
                 var s = _spots[i];

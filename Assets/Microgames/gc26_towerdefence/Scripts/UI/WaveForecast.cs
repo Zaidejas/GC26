@@ -90,7 +90,7 @@ namespace GC26.Towerdefence
             var perks = LevelPerks.Current;
             int wave = _level.CurrentWave + 1; // 1-based, the one about to start
             // No cards after the last wave: the level is won then.
-            if (_bonus != null && perks != null && perks.All != null && perks.All.Count > 0 && wave < _level.TotalWaves
+            if (_bonus != null && !_level.Data.CountsMines && perks != null && perks.All != null && perks.All.Count > 0 && wave < _level.TotalWaves
                 && wave >= perks.FirstWave && (wave - perks.FirstWave) % perks.EveryWaves == 0)
                 pictures.Add(_bonus);
             if (_newEnemy) Add(pictures, Unknown);

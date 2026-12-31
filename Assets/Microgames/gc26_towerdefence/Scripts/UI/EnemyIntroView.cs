@@ -81,6 +81,7 @@ namespace GC26.Towerdefence
                 if (level.Introducing) Forget();
                 return;
             }
+            if (_shownRules != null) { AnimateRules(); return; }
             if (_shown != null || _shownMine != null)
             {
                 Animate();
@@ -93,7 +94,7 @@ namespace GC26.Towerdefence
                 _checkedWave = level.CurrentWave;
                 FindNew();
             }
-            if (_queue.Count == 0 && !MineIsNew) return;
+            if (_queue.Count == 0 && !MineIsNew && !RulesAreNew) return;
             if (!level.Introducing) // a tunnel opened while the enemies of the next wave are known already
             {
                 level.Introducing = true;
@@ -102,7 +103,8 @@ namespace GC26.Towerdefence
             if (Time.timeScale == 0f) return;
             _wait -= Time.deltaTime;
             if (_wait > 0f) return;
-            if (_queue.Count > 0) Show(_queue.Dequeue());
+            if (RulesAreNew) ShowRules(level.Data);
+            else if (_queue.Count > 0) Show(_queue.Dequeue());
             else Show(_build.Mine);
         }
 
@@ -115,7 +117,7 @@ namespace GC26.Towerdefence
                     if (g.enemy != null && g.count > 0 && !string.IsNullOrEmpty(g.enemy.introText) &&
                         !_queue.Contains(g.enemy) && PlayerPrefs.GetInt(Key(g.enemy, Smashes(g.enemy)), 0) == 0)
                         _queue.Enqueue(g.enemy);
-            level.Introducing = _queue.Count > 0;
+            level.Introducing = _queue.Count > 0 || RulesAreNew;
             _wait = delay;
         }
 
@@ -127,7 +129,7 @@ namespace GC26.Towerdefence
             get
             {
                 if (_build == null) _build = FindAnyObjectByType<BuildManager>();
-                return _build != null && _build.Mine != null && _build.HasFreeMineSpot && PlayerPrefs.GetInt(MineKey, 0) == 0;
+                return _build != null && _build.Mine != null && !level.Data.CountsMines && _build.HasFreeMineSpot && PlayerPrefs.GetInt(MineKey, 0) == 0;
             }
         }
 
@@ -195,6 +197,117 @@ namespace GC26.Towerdefence
             Appear();
         }
 
+        // The rules of a level that counts mines (LevelData.rulesPanel): the user's panel with the warning tape.
+        const float RulesSize = 960f; // 20 per pixel of the panel
+        static readonly Color TapeColor = new(1f, 0.95f, 0f);
+        LevelData _shownRules;
+        GameObject _rules;
+
+        static string RulesKey(LevelData data) => MicrogameSave.Key(TowerdefenceGame.Id, "rules_" + data.name);
+
+        public static void ResetRules(LevelData data) => PlayerPrefs.DeleteKey(RulesKey(data));
+
+        bool RulesAreNew => level.CurrentWave == 0 && level.Data.CountsMines && level.Data.rulesPanel != null
+                            && PlayerPrefs.GetInt(RulesKey(level.Data), 0) == 0;
+
+        void ShowRules(LevelData data)
+        {
+            _shownRules = data;
+            _card.gameObject.SetActive(false);
+            var panel = NewRect("Rules", _card.parent);
+            _rules = panel.gameObject;
+            panel.anchorMin = panel.anchorMax = panel.pivot = new Vector2(0.5f, 0.5f);
+            panel.anchoredPosition = new Vector2(0f, -40f);
+            panel.sizeDelta = Vector2.one * RulesSize;
+            var sheet = data.rulesPanel;
+            _rules.AddComponent<Image>().sprite = art.Frames(sheet, sheet.width, sheet.height, new Vector2(0.5f, 0.5f), sheet.width)[0];
+
+            var title = Label("Title", 64f, TapeColor, 75f, 80f, panel);
+            title.text = "ONLY MINES";
+            if (_build == null) _build = FindAnyObjectByType<BuildManager>();
+            var mine = _build != null ? _build.MinePicture : null;
+            Sprite damage = null;
+            var cards = FindAnyObjectByType<PerkChoiceView>();
+            if (cards != null && LevelPerks.Current != null && LevelPerks.Current.All != null)
+                foreach (var perk in LevelPerks.Current.All)
+                    if (perk != null && perk.effect == PerkEffect.MineDamage) damage = cards.Icon(perk);
+            float top = 163f;
+            RulesRow(panel, ref top, mine, Color.white, $"You have {data.mineLimit} mines. When a mine explodes, you get it back");
+            RulesRow(panel, ref top, art.Circle, new Color(0.35f, 0.33f, 0.33f), data.restWaves == 1
+                ? "After an explosion the place is closed for one more wave" : $"After an explosion the place is closed for {data.restWaves} more waves");
+            if (data.freeFromKills > 0)
+                RulesRow(panel, ref top, art.Ring, new Color(0.35f, 0.9f, 0.4f), $"If one mine destroys {data.freeFromKills} or more enemies, its place stays open");
+            var runner = Runner(data);
+            if (runner != null)
+                RulesRow(panel, ref top, art.Frames(runner.sheet, runner.frameSize, runner.frameSize, new Vector2(0.5f, 0.5f), runner.frameSize)[0], Color.white,
+                    $"If a mine destroys a {runner.displayName}, its place stays open too");
+            RulesRow(panel, ref top, art.Ring, new Color(1f, 0.42f, 0.05f), "Tap a mine to take it back. The place stays open");
+            RulesRow(panel, ref top, damage, Color.white, $"Mines do {Mathf.RoundToInt(data.mineBonus * 100f)}% more damage here");
+
+            var rect = NewRect("Ok", panel);
+            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0f);
+            rect.anchoredPosition = new Vector2(0f, 78f);
+            rect.sizeDelta = new Vector2(320f, 100f);
+            var face = rect.gameObject.AddComponent<Image>();
+            face.color = new Color(0.6f, 0.55f, 0f);
+            var button = rect.gameObject.AddComponent<Button>();
+            button.targetGraphic = face;
+            UiSkin.Apply(button, data.menuButton, 0, 5, sliced: true);
+            button.onClick.AddListener(GameSounds.Click);
+            button.onClick.AddListener(Next);
+            var ok = Label("Label", 56f, Color.white, 0f, 0f, rect);
+            ok.text = "OK";
+            Place(ok.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+
+            _screen.SetActive(true);
+            _age = 0f;
+            AnimateRules();
+        }
+
+        /// <summary>The enemy of this level that runs about as it likes (Blast Cube), or null.</summary>
+        static EnemyData Runner(LevelData data)
+        {
+            foreach (var wave in data.waves)
+                if (wave != null)
+                    foreach (var g in wave.groups)
+                        if (g.enemy != null && g.enemy.restless && g.enemy.sheet != null) return g.enemy;
+            return null;
+        }
+
+        void RulesRow(RectTransform panel, ref float top, Sprite picture, Color color, string text)
+        {
+            const float height = 90f, icon = 80f, left = 70f;
+            if (picture != null)
+            {
+                var image = NewRect("Icon", panel).gameObject.AddComponent<Image>();
+                image.sprite = picture;
+                image.color = color;
+                image.raycastTarget = false;
+                var rect = image.rectTransform;
+                rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0f, 1f);
+                rect.anchoredPosition = new Vector2(left, -top - (height - icon) / 2f);
+                rect.sizeDelta = Vector2.one * icon;
+            }
+            var label = Label("Rule", 36f, Color.white, top, height, panel);
+            label.fontStyle = FontStyles.Normal;
+            label.alignment = TextAlignmentOptions.Left;
+            label.textWrappingMode = TextWrappingModes.Normal;
+            Place(label.rectTransform, new Vector2(0f, 1f), Vector2.one, new Vector2(left + icon + 40f, -top - height), new Vector2(-60f, -top));
+            label.text = text;
+            top += height + 14f;
+        }
+
+        void AnimateRules()
+        {
+            bool portrait = GameView.IsPortrait;
+            _scaler.referenceResolution = portrait ? new Vector2(1080, 1920) : new Vector2(1920, 1080);
+            _scaler.matchWidthOrHeight = portrait ? 0f : 1f;
+            _age += Time.unscaledDeltaTime;
+            _group.alpha = Mathf.Clamp01(_age / 0.2f);
+            _rules.transform.localScale = Vector3.one * (portrait ? 1f : 0.9f);
+            _group.interactable = _age >= SafeSeconds && Time.timeScale > 0f;
+        }
+
         /// <summary>The drawn back for this kind of card; dark enemies get a grey plate on the dark red one.</summary>
         void Dress(int kind)
         {
@@ -213,8 +326,8 @@ namespace GC26.Towerdefence
         /// <summary>The button: the card will not come again; the next one, or the game goes on.</summary>
         void Next()
         {
-            if (_shown == null && _shownMine == null) return;
-            PlayerPrefs.SetInt(_shownMine != null ? MineKey : Key(_shown, Smashes(_shown)), 1);
+            if (_shown == null && _shownMine == null && _shownRules == null) return;
+            PlayerPrefs.SetInt(_shownRules != null ? RulesKey(_shownRules) : _shownMine != null ? MineKey : Key(_shown, Smashes(_shown)), 1);
             PlayerPrefs.Save();
             Hide();
             _wait = 0f;
@@ -225,6 +338,10 @@ namespace GC26.Towerdefence
         {
             _shown = null;
             _shownMine = null;
+            _shownRules = null;
+            if (_rules != null) Destroy(_rules);
+            _rules = null;
+            if (_card != null) _card.gameObject.SetActive(true);
             if (_screen != null) _screen.SetActive(false);
         }
 

@@ -280,7 +280,7 @@ namespace GC26.Towerdefence
             UpdateCrystalIcons();
             UpdateCrystalDrops();
             _cratePunch = Mathf.Max(0f, _cratePunch - Time.unscaledDeltaTime * 5f);
-            if (_crateImage != null) _crateImage.rectTransform.localScale = Vector3.one * (1f + 0.15f * _cratePunch);
+            if (_crateImage != null) _crateImage.rectTransform.localScale = Vector3.one * ((1f + 0.15f * _cratePunch) * (_build != null && _build.MinePicture != null ? 0.8f : 1f)); // the mine fills its frame
             _lastGold = economy.Gold;
             _lastLives = level.Lives;
             _goldPunch = Mathf.Max(0f, _goldPunch - Time.unscaledDeltaTime * 4f);
@@ -327,6 +327,10 @@ namespace GC26.Towerdefence
             SetHint(level.State switch
             {
                 LevelState.Build when level.Choosing || level.Introducing => "", // the cards say what to do
+                LevelState.Build when DigField.Current != null => level.CurrentWave == 0
+                    ? "Arrows show where the cubes will go. Put mines, then press GO"
+                    : level.NextWaveDigs ? "A Driller comes next! It digs a short way in the middle" : "Look at the arrows, put new mines, then press GO",
+                LevelState.Wave when DigField.Current != null => "Destroy 3 enemies with one mine, and its place stays open!",
                 LevelState.Build when level.CurrentWave == 0 => "Tap a grey square to build a tower, then press GO",
                 LevelState.Build when level.NextWaveSmashes => "The boss comes next! Defeat him before he breaks your towers",
                 LevelState.Build when tunnels != null && tunnels.AnyFree && level.NextWaveDigs =>
@@ -376,11 +380,17 @@ namespace GC26.Towerdefence
                         total++;
                         if (economy.CanAfford(tower.cost)) affordable++;
                     }
+                if (_build == null) _build = FindAnyObjectByType<BuildManager>();
+                if (total == 0 && _build != null && _build.Mine != null) // only mines here
+                {
+                    total = 3;
+                    affordable = Mathf.Min(total, _build.MinesToAfford);
+                }
                 int steps = Mathf.Max(1, crystalsCrateFrames.y) - 1; // 3 for empty / a few / more / full
                 int step = affordable == 0 || total == 0 ? 0
                     : affordable >= total ? steps
                     : Mathf.Clamp(Mathf.CeilToInt((float)affordable / total * (steps - 1)), 1, steps - 1);
-                _crateImage.sprite = CrystalFrame(crystalsCrateFrames.x + step);
+                _crateImage.sprite = _build != null && _build.MinePicture != null ? _build.MinePicture : CrystalFrame(crystalsCrateFrames.x + step);
             }
             if (_bonusCrystal != null && _bonusCrystal.enabled)
             {
@@ -419,6 +429,7 @@ namespace GC26.Towerdefence
         /// <summary>An enemy got in: anger if the player has built nothing yet though they could, else alarm by this wave's damage.</summary>
         void OnEnemyLeakedForIcon(EnemyUnit enemy)
         {
+            if (enemy.Data.livesLost <= 0) return;
             _waveLivesLost += enemy.Data.livesLost;
             if (BuiltNothingThoughCould()) { React(livesAngryFrame); return; }
             React(_waveLivesLost >= livesBigDamageFrom ? livesBigDamageFrame
@@ -431,7 +442,8 @@ namespace GC26.Towerdefence
         {
             bool busy = _livesReactionFrame >= 0 && _livesReactionFrame != livesCloseCallFrame && Time.unscaledTime < _livesReactionUntil;
             if (!busy && enemy.DistanceLeft <= livesCloseCallTiles) React(livesCloseCallFrame);
-            int crystals = enemy.Data.gold >= crystalPileFrom ? crystalPileCount : 1;
+            if (level.GoldFor(enemy) <= 0) return;
+            int crystals = level.GoldFor(enemy) >= crystalPileFrom ? crystalPileCount : 1;
             for (int i = 0; i < crystals; i++) DropCrystal(enemy.transform.position, i, crystals);
         }
 
@@ -994,13 +1006,17 @@ namespace GC26.Towerdefence
             image.raycastTarget = false;
         }
 
+        bool _waveBelow; // several roads: upright, the counter would lie on the place where enemies come out
+
         void ApplyScreen()
         {
             var screen = GameView.Size;
             Rect safe = GameView.SafeArea;
-            if ((safe == _appliedSafeArea && screen == _appliedScreen) || screen.x <= 0 || screen.y <= 0) return;
+            bool waveBelow = level != null && level.Data != null && level.Data.HasWays && level.State != LevelState.Waiting;
+            if ((safe == _appliedSafeArea && screen == _appliedScreen && waveBelow == _waveBelow) || screen.x <= 0 || screen.y <= 0) return;
             _appliedSafeArea = safe;
             _appliedScreen = screen;
+            _waveBelow = waveBelow;
 
             // Scale by the short side, so the HUD is the same size held upright or sideways.
             bool portrait = screen.y > screen.x;
@@ -1012,6 +1028,12 @@ namespace GC26.Towerdefence
             var corner = portrait ? new Vector2(0f, 1f) : new Vector2(0.5f, 1f);
             _wavePanel.anchorMin = _wavePanel.anchorMax = _wavePanel.pivot = corner;
             _wavePanel.anchoredPosition = portrait ? new Vector2(m, -m - 110f - 16f) : new Vector2(0f, -m);
+            _wavePanel.sizeDelta = new Vector2(360f, portrait && waveBelow ? 84f : 110f);
+            if (portrait && waveBelow)
+            {
+                _wavePanel.anchorMin = _wavePanel.anchorMax = _wavePanel.pivot = Vector2.zero;
+                _wavePanel.anchoredPosition = new Vector2(m, m + 116f + 8f); // between the hint of two lines and the bases
+            }
 
             _safeArea.anchorMin = new Vector2(safe.xMin / screen.x, safe.yMin / screen.y);
             _safeArea.anchorMax = new Vector2(safe.xMax / screen.x, safe.yMax / screen.y);

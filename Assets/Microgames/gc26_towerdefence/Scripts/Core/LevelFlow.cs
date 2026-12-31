@@ -199,6 +199,40 @@ namespace GC26.Towerdefence
 
         static string WonKey(LevelData level) => MicrogameSave.Key(TowerdefenceGame.Id, "won_" + level.name);
 
+        static string TaskKey(LevelData special) => MicrogameSave.Key(TowerdefenceGame.Id, "task_" + special.name);
+
+        /// <summary>A special level: so many enemies have been destroyed with mines for its lock.</summary>
+        public static int TaskDone(LevelData special) => Mathf.Clamp(PlayerPrefs.GetInt(TaskKey(special), 0), 0, special.lockKills);
+
+        /// <summary>Its task is done (or it has no lock).</summary>
+        public static bool IsOpen(LevelData special) => special.lockSheet == null || TaskDone(special) >= special.lockKills;
+
+        /// <summary>The player has not seen its lock open yet.</summary>
+        public static bool OpensNow(LevelData special) => special.lockSheet != null && IsOpen(special)
+            && PlayerPrefs.GetInt(TaskKey(special), 0) == special.lockKills;
+
+        public static void SeenOpen(LevelData special) => SetTask(special, special.lockKills + 1);
+
+        /// <summary>Debug: locked again.</summary>
+        public static void Lock(LevelData special) => SetTask(special, 0);
+
+        static void SetTask(LevelData special, int done)
+        {
+            PlayerPrefs.SetInt(TaskKey(special), done);
+            PlayerPrefs.Save();
+        }
+
+        /// <summary>An enemy counted for the lock of this level's special one: so many done, and how many it takes.</summary>
+        public event Action<EnemyUnit, int, int> TaskCounted;
+
+        void CountForTask(EnemyUnit enemy)
+        {
+            var special = levelData != null ? levelData.special : null;
+            if (special == null || !enemy.KilledByMine || IsOpen(special)) return;
+            SetTask(special, TaskDone(special) + 1);
+            TaskCounted?.Invoke(enemy, TaskDone(special), special.lockKills);
+        }
+
         void SaveWon()
         {
             if (levelData == null || levelData.isTutorial || WasWon(levelData)) return;
@@ -220,7 +254,9 @@ namespace GC26.Towerdefence
             CurrentWave = 0;
             _aliveEnemies = 0;
             _spawningFinished = false;
-            if (economy != null) economy.ResetGold(levelData.startGold);
+            if (economy != null) economy.ResetGold(levelData.CountsMines ? levelData.mineLimit : levelData.startGold);
+            _combos.Clear();
+            _luckyBlasts.Clear();
             LevelBegun?.Invoke();
             LivesChanged?.Invoke(Lives);
             SetState(LevelState.Build);
@@ -256,12 +292,38 @@ namespace GC26.Towerdefence
             CheckWaveCleared();
         }
 
+        /// <summary>Crystals paid for this enemy on this level.</summary>
+        public int GoldFor(EnemyUnit enemy) => levelData != null && levelData.CountsMines ? 0 : levelData != null && levelData.killGold > 0 ? levelData.killGold : enemy.Data.gold;
+
+        // How many each mine has destroyed, with the Blast Cubes it set off. By its number: another may go off in between.
+        readonly System.Collections.Generic.Dictionary<int, int> _combos = new();
+
+        // Mines that destroyed an enemy which runs about as it likes (a Blast Cube).
+        readonly System.Collections.Generic.HashSet<int> _luckyBlasts = new();
+
+        /// <summary>
+        /// This mine (MineUnit.Blast) leaves its place open: it destroyed enough enemies, or a Blast Cube, whose way
+        /// nobody can foresee.
+        /// </summary>
+        public bool LeavesPlaceOpen(int blast) => _luckyBlasts.Contains(blast)
+            || (levelData.freeFromKills > 0 && _combos.TryGetValue(blast, out int kills) && kills >= levelData.freeFromKills);
+
         void OnEnemyDied(EnemyUnit enemy)
         {
             Unsubscribe(enemy);
             if (IsOver) return;
-            if (economy != null) economy.Add(enemy.Data.gold);
+            enemy.Paid = GoldFor(enemy);
+            if (levelData != null && levelData.mineCombo && enemy.KilledByMine)
+            {
+                // Two by one mine: twice as much for each, three: three times. The earlier ones get the rest now.
+                if (enemy.Data.restless) _luckyBlasts.Add(enemy.BlastBy);
+                _combos.TryGetValue(enemy.BlastBy, out int kills);
+                _combos[enemy.BlastBy] = enemy.Combo = ++kills;
+                enemy.Paid *= 2 * kills - 1;
+            }
+            if (economy != null) economy.Add(enemy.Paid);
             EnemyKilled?.Invoke(enemy);
+            CountForTask(enemy);
             _aliveEnemies--;
             CheckWaveCleared();
         }
@@ -313,7 +375,7 @@ namespace GC26.Towerdefence
 
         void PayBonus(string reason, int gold)
         {
-            if (gold <= 0) return;
+            if (gold <= 0 || levelData.CountsMines) return;
             if (economy != null) economy.Add(gold);
             BonusPaid?.Invoke(reason, gold);
         }

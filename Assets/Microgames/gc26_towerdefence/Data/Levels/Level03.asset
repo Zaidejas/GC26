@@ -15,6 +15,7 @@ MonoBehaviour:
   displayName: Level 3
   about: 'An old stone road to the church. The ground is not safe here: look out for danger signs!'
   mapPicture: {fileID: 2800000, guid: 3454858e652a4d6ba212f6b72187276a, type: 3}
+  special: {fileID: 11400000, guid: 418bc49aaa2548ffa36fea0e22ee5849, type: 2}
   startGold: 250
   startLives: 20
   waveBonusShare: 0.5

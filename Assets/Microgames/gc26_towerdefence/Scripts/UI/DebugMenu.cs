@@ -165,7 +165,7 @@ namespace GC26.Towerdefence
             Place(_fpsText.rectTransform, new Vector2(0f, 1f), Vector2.one, new Vector2(16f, -70f), new Vector2(-16f, -16f));
 
             float y = -90f;
-            Row(panel, ref y, "+500 crystals", () => economy.Add(500));
+            Row(panel, ref y, "+500 crystals", () => { if (level.Data == null || !level.Data.CountsMines) economy.Add(500); });
             Row(panel, ref y, "Kill all enemies", enemies.KillAll);
             _godButton = Row(panel, ref y, "Invincible castle", () => level.GodMode = !level.GodMode);
             Row(panel, ref y, "Win level now", () => level.DebugFinish(true));
@@ -173,9 +173,12 @@ namespace GC26.Towerdefence
             Row(panel, ref y, "Bonus cards", () => { if (LevelPerks.Current != null) LevelPerks.Current.DebugOffer(); });
             Row(panel, ref y, "Open a tunnel", () => { if (Tunnels.Current != null) Tunnels.Current.DebugOpen(); });
             Row(panel, ref y, "Next wave is the last", level.DebugLastWave);
-            Row(panel, ref y, "Enemy cards again", () =>
+            Row(panel, ref y, "Cards and lock again", () =>
             {
-                if (mainMenu != null) EnemyIntroView.ResetMet(mainMenu.Levels);
+                if (mainMenu == null) return;
+                EnemyIntroView.ResetMet(mainMenu.Levels);
+                foreach (var data in mainMenu.Levels)
+                    if (data != null && data.special != null) { LevelFlow.Lock(data.special); EnemyIntroView.ResetRules(data.special); }
             });
             Row(panel, ref y, "Turn debug off", () => SetEnabled(false));
         }

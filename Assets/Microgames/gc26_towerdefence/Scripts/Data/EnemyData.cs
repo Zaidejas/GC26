@@ -94,6 +94,18 @@ namespace GC26.Towerdefence
         [Tooltip("Art/Own/32px/Bud_Token: 33x18 frames beside the bar: 3, 2, 1 attacks left, the flash with 2, 1, 0, then the used up one.")]
         public Texture2D grabToken;
 
+        [Header("Blast Cube: explodes some time after it is destroyed (CubeBlast)")]
+        [Tooltip("Tiles. Every enemy this close to it is hurt by the explosion, on the last death frame. 0 = does not explode.")]
+        [Min(0f)] public float blastRadius;
+        [Min(0f)] public float blastDamage = 110f;
+        [Tooltip("The death frame (counted from 0) from which it shines and shows how far it will reach.")]
+        [Min(0)] public int blastShineFrame = 6;
+        [Tooltip("Frames after the turning and digging ones: a piece of it, turning over as it flies.")]
+        [Min(0)] public int pieceFrames;
+        [Tooltip("Runs about: dashes, stops and slows down for a moment, and at a fork takes any open road (DigField). " +
+                 "Its speed is its own, LevelData.enemySpeed does not change it.")]
+        public bool restless;
+
         /// <summary>He has the boss's card, sign, music and handbook page.</summary>
         public bool IsBoss => boss || smashEvery > 0f || Calls;
 

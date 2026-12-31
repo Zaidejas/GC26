@@ -38,5 +38,7 @@ namespace GC26.Towerdefence
         [Min(0f)] public float startTime;
         [Tooltip("Extra HP multiplier for this group (the prototype boss uses 0.35).")]
         [Min(0.01f)] public float hpMultiplier = 1f;
+        [Tooltip("Level with several roads: those sent close together come out at different places instead of one behind the other.")]
+        public bool spread;
     }
 }

@@ -26,6 +26,7 @@ namespace GC26.Towerdefence
             public float time;
             public EnemyData enemy;
             public float hpMultiplier;
+            public bool spread;
         }
 
         readonly List<PendingSpawn> _schedule = new();
@@ -81,7 +82,7 @@ namespace GC26.Towerdefence
             {
                 if (g.enemy == null) continue;
                 for (int i = 0; i < g.count; i++)
-                    _schedule.Add(new PendingSpawn { time = g.startTime + g.interval * i, enemy = g.enemy, hpMultiplier = g.hpMultiplier });
+                    _schedule.Add(new PendingSpawn { time = g.startTime + g.interval * i, enemy = g.enemy, hpMultiplier = g.hpMultiplier, spread = g.spread });
             }
             _schedule.Sort((a, b) => a.time.CompareTo(b.time));
             _running = true;
@@ -107,6 +108,7 @@ namespace GC26.Towerdefence
             foreach (var unit in _alive.ToArray())
                 if (unit != null) unit.Despawn();
             _alive.Clear();
+            foreach (var blast in GetComponentsInChildren<CubeBlast>()) Destroy(blast.gameObject);
         }
 
         // Restart or game over: stop sending the rest of the wave.
@@ -129,7 +131,7 @@ namespace GC26.Towerdefence
                 while (_next < _schedule.Count && _schedule[_next].time <= _waveTime)
                 {
                     var s = _schedule[_next++];
-                    Spawn(s.enemy, waveScale * s.hpMultiplier);
+                    Spawn(s.enemy, waveScale * s.hpMultiplier, s.spread);
                     if (level.IsOver) { _running = false; break; }
                 }
                 if (_running && _next >= _schedule.Count)
@@ -150,12 +152,14 @@ namespace GC26.Towerdefence
                     unit.TakeDamage(debugDamagePerSecond * Time.deltaTime);
         }
 
-        void Spawn(EnemyData enemy, float hpMultiplier)
+        void Spawn(EnemyData enemy, float hpMultiplier, bool spread)
         {
             var unit = EnemyUnit.Spawn(enemy, path, transform, hpMultiplier, art, pool);
             // Before LevelFlow hears of its death: the wave is not over while somebody comes out of it.
             if (enemy.breaksInto != null) unit.Died += LetOut;
             if (enemy.Calls) unit.Called += Call;
+            if (enemy.blastRadius > 0f) unit.Died += LeaveBlast;
+            if (DigField.Current != null) DigField.Current.Send(unit, spread);
             level.RegisterEnemy(unit);
             _alive.Add(unit);
 
@@ -173,6 +177,8 @@ namespace GC26.Towerdefence
                 ring.transform.localScale = Vector3.one * (enemy.healRadius * 2f / unit.transform.localScale.x);
             }
         }
+
+        void LeaveBlast(EnemyUnit cube) => CubeBlast.Leave(cube, this, art);
 
         /// <summary>A shell broke (Brute): the ones inside go on from there, one behind the other, as strong as others of this wave.</summary>
         void LetOut(EnemyUnit shell) => ComeOut(shell, shell.Data.breaksInto, shell.Data.breakCount, shell.Data.breakGap);
