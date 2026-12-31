@@ -12,7 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 46addbb794ba43c59a8b018e8e9bf7db, type: 3}
   m_Name: Task
   m_EditorClassIdentifier: 
-  displayName: Task
+  displayName: Cube
+  handbookText: "It's a cube :)"
   maxHp: 50
   speed: 1
   armor: 0

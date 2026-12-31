@@ -1121,7 +1121,54 @@ namespace GC26.Towerdefence
                 else if (!right && left) Put(8, below, true);
                 else Put(9, below, false);
             }
+            DrawIslandDecor(open);
         }
+
+        /// <summary>A few trees and stones on the island (LevelData.mountainDecor), away from the road and the towers.</summary>
+        void DrawIslandDecor(HashSet<Vector2Int> open)
+        {
+            Vector2Int OnScreen(Vector3 world) => new(Mathf.FloorToInt(world.x - transform.position.x), Mathf.FloorToInt(world.y - transform.position.y));
+            if (level.Data.mountainDecor == null) return;
+            var frames = art.Frames(level.Data.mountainDecor, decorFrameWidth, decorFrameHeight, new Vector2(0.5f, 0f), grassPixelsPerTile);
+            if (frames.Length < 9) return;
+            var road = new List<Vector3>();
+            foreach (var p in mapPoints) road.Add(MapToWorld(p));
+            var line = new PathLine(road);
+            // Nobody walks behind a tree, and no tower stands in front of one: the tile above it stays free too.
+            bool Free(Vector3 c, float up)
+            {
+                var b = c - road[^1]; // the base is taller than its tile
+                if (Mathf.Abs(b.x) < 1.1f && b.y > -0.9f && b.y < 1.9f) return false;
+                foreach (var s in level.Data.slots)
+                {
+                    var d = c - MapToWorld(s);
+                    if (Mathf.Abs(d.x) < 0.9f && d.y > -1.1f - up && d.y < 1.6f) return false;
+                }
+                for (float at = 0f; at <= line.Length; at += 0.25f)
+                {
+                    var d = line.PositionAt(at) - c;
+                    if (Mathf.Abs(d.x) < 0.9f && d.y > -0.9f && d.y < 0.9f + up) return false;
+                }
+                return true;
+            }
+            var random = new System.Random(DecorSeed); // the same every time
+            for (int y = 0; y < Rows; y++)
+            for (int x = 0; x < Columns; x++)
+            {
+                int pick = random.Next(100), kind = random.Next(3);
+                var c = CellCenter(new Vector2Int(x, y));
+                var cell = OnScreen(c);
+                if (!open.Contains(cell) || !open.Contains(cell + Vector2Int.down)) continue; // not at the edge over the wall
+                int frame = pick < IslandTrees ? (Free(c, 0.7f) ? 1 + kind : -1)
+                    : pick < IslandTrees + IslandStones && Free(c, 0f) ? 5 + kind % 2 : -1;
+                if (frame < 0) continue;
+                var foot = c + new Vector3(0f, -0.3f);
+                foot.z = transform.position.z + foot.y * 0.01f; // lower on the screen = in front
+                _roadView.Add(art.NewShape("Decor", frames[frame], transform, foot, 1f, Color.white, MountainOrder).gameObject);
+            }
+        }
+
+        const int IslandTrees = 34, IslandStones = 12; // of 100 tiles
 
         /// <summary>
         /// Trees and stones on free field tiles, lantern posts right of the road, thick forest around the field.

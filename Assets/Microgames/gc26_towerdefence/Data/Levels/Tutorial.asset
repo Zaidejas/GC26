@@ -58,6 +58,7 @@ MonoBehaviour:
   gateCloseSheet: {fileID: 2800000, guid: bab00cca15e2427e962f78b5aa4f4378, type: 3}
   gateCloseFps: 4
   islandSheet: {fileID: 2800000, guid: e0016716004f400e9a57a25344db61c9, type: 3}
+  mountainDecor: {fileID: 2800000, guid: c54e8f51ae2649b08cd33585c339ab29, type: 3}
   roadSheet: {fileID: 2800000, guid: 35398cd9272d454f80f5d3b71f787fec, type: 3}
   voidSheet: {fileID: 2800000, guid: dd7efee8cdd54656b4e53acb263e8ee2, type: 3}
   towers:

@@ -14,6 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   displayName: Driller 2.0
   introText: 
+  handbookText: 'Only on Level 3.1. Slowly digs a short way through the middle. Then all enemies can use it until the level ends!'
+  versionOf: {fileID: 11400000, guid: 74b2c6d757fe4baa926deb5625eea434, type: 2}
   maxHp: 100
   speed: 0.7
   armor: 0

@@ -15,6 +15,10 @@ namespace GC26.Towerdefence
         [TextArea] public string introText;
         [Tooltip("Boss: shown instead, once more, on a level where he breaks towers (LevelData.bossSmashes).")]
         [TextArea] public string introSmashText;
+        [Tooltip("Only for How to play: the text of an enemy that has no card before its wave.")]
+        [TextArea] public string handbookText;
+        [Tooltip("The same enemy in another look: in How to play it shares the page of this one, with arrows between them.")]
+        public EnemyData versionOf;
 
         [Header("Stats")]
         [Min(1f)] public float maxHp = 50f;

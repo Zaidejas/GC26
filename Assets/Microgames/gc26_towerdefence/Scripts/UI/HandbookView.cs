@@ -32,6 +32,8 @@ namespace GC26.Towerdefence
             public bool boss;
             public bool wide; // a 16:9 picture over the whole card, the texts under it
             public readonly List<Layer[]> comes = new(); // a row of small pictures: the enemies of a place
+            public string version;       // how this look is called; null = there is only one
+            public Entry next, previous; // its other looks, in a circle
             public Layer[] icon;         // in the grid, one tile
             public Layer[] big;          // on the card
             public float bigTiles = 1f;  // how many tiles fit into the card's picture
@@ -259,15 +261,18 @@ namespace GC26.Towerdefence
 
         List<Entry> CollectEnemies()
         {
-            var enemies = new List<EnemyData>();
+            List<EnemyData> enemies = new(), versions = new();
             foreach (var level in Levels())
                 if (level.waves != null)
                     foreach (var wave in level.waves)
                         if (wave != null && wave.groups != null)
                             foreach (var g in wave.groups)
-                                // The tutorial's cubes have no card: they come nowhere else.
-                                if (g.enemy != null && !string.IsNullOrEmpty(g.enemy.introText) && !enemies.Contains(g.enemy))
-                                    enemies.Add(g.enemy);
+                            {
+                                var known = g.enemy != null && g.enemy.versionOf != null ? versions : enemies;
+                                if (g.enemy != null && !known.Contains(g.enemy) &&
+                                    (!string.IsNullOrEmpty(g.enemy.introText) || !string.IsNullOrEmpty(g.enemy.handbookText)))
+                                    known.Add(g.enemy);
+                            }
             enemies.Sort((a, b) => a.IsBoss.CompareTo(b.IsBoss) is var boss && boss != 0
                 ? boss : a.maxHp.CompareTo(b.maxHp)); // weak ones first, the bosses last
 
@@ -281,7 +286,22 @@ namespace GC26.Towerdefence
             var list = new List<Entry>();
             foreach (var e in enemies)
             {
-                bool met = EnemyIntroView.WasMet(e);
+                // One without a card before its wave cannot be met there, so it is never dark.
+                bool met = string.IsNullOrEmpty(e.introText) || EnemyIntroView.WasMet(e);
+                var entry = About(e, met);
+                list.Add(entry);
+                var other = versions.Find(v => v.versionOf == e);
+                if (!met || other == null) continue;
+                var twin = About(other, true);
+                entry.version = "Classic";
+                twin.version = "Program enemy";
+                entry.next = entry.previous = twin;
+                twin.next = twin.previous = entry;
+            }
+            return list;
+
+            Entry About(EnemyData e, bool met)
+            {
                 var picture = EnemyPicture(e, met);
                 var entry = new Entry { name = e.displayName, icon = picture, big = picture, locked = !met, boss = e.IsBoss };
                 if (!met)
@@ -293,7 +313,7 @@ namespace GC26.Towerdefence
                 else
                 {
                     entry.tag = entry.boss ? "Boss" : e.flying ? "Flies" : "Walks along the road";
-                    entry.text = e.introText;
+                    entry.text = !string.IsNullOrEmpty(e.introText) ? e.introText : e.handbookText;
                     if (entry.boss && !string.IsNullOrEmpty(e.introSmashText) && EnemyIntroView.WasMet(e, smashes: true))
                         entry.text += "\n" + e.introSmashText;
                     // Health grows from wave to wave, so it is compared, not counted. The root keeps small ones visible.
@@ -302,9 +322,8 @@ namespace GC26.Towerdefence
                     entry.stats.Add(("Takes lives", Number(e.livesLost), -1f));
                     entry.stats.Add(("Gives crystals", Number(e.gold), -1f));
                 }
-                list.Add(entry);
+                return entry;
             }
-            return list;
         }
 
         List<Entry> CollectBonuses()
@@ -349,7 +368,7 @@ namespace GC26.Towerdefence
                 int waves = level.waves != null ? level.waves.Length : 0, slots = level.slots != null ? level.slots.Length : 0;
                 var entry = new Entry
                 {
-                    name = level.displayName, tag = $"{waves} waves, {slots} tower squares", text = level.about,
+                    name = level.displayName, tag = level.CountsMines ? $"{waves} waves, {level.mineLimit} mines" : $"{waves} waves, {slots} tower squares", text = level.about,
                     icon = picture, big = picture, wide = true,
                 };
                 var seen = new HashSet<EnemyData>();
@@ -599,6 +618,13 @@ namespace GC26.Towerdefence
 
         void Pick(int index)
         {
+            var entries = _sections[_section];
+            Pick(index, index < entries.Count ? entries[index] : null);
+        }
+
+        /// <summary>`entry`: the one at `index`, or another look of it.</summary>
+        void Pick(int index, Entry entry)
+        {
             _picked = index;
             for (int i = 0; i < _cells.Count; i++) Frame(_cells[i], i == index);
             foreach (Transform child in _card) Destroy(child.gameObject);
@@ -611,9 +637,8 @@ namespace GC26.Towerdefence
                 return;
             }
             _dressed = CardSkin.Apply(_card.GetComponent<Image>(), _section);
-            if (index >= _sections[_section].Count) return;
+            if (entry == null) return;
 
-            var entry = _sections[_section][index];
             if (entry.wide)
             {
                 ShowPlace(entry);
@@ -628,19 +653,20 @@ namespace GC26.Towerdefence
             if (plate) UiSkin.Apply(Plain(picture, new Color(0.35f, 0.35f, 0.35f)), _sheet, UiSkin.Plain, _frameScale);
             Draw(entry.big, picture, Vector2.zero, PictureSize * (plate ? 0.88f : 1f) / entry.bigTiles, moving: true);
 
-            float left = PictureSize + 44f;
+            float left = PictureSize + 44f, lift = entry.next != null ? 44f : 0f; // room for the arrows under the texts
             var title = Label("Name", _card, 64f, entry.locked ? Dim : entry.boss ? BossColor : NameColor);
             title.text = entry.name;
             title.fontStyle = FontStyles.Bold;
             title.alignment = TextAlignmentOptions.BottomLeft;
             Shrink(title, 32f, 64f);
-            Place(title.rectTransform, new Vector2(0f, 1f), Vector2.one, new Vector2(left, -150f), new Vector2(-24f, -50f));
+            Place(title.rectTransform, new Vector2(0f, 1f), Vector2.one, new Vector2(left, -150f + lift), new Vector2(-24f, -50f + lift));
             var tag = Label("Tag", _card, 36f, Gold);
             tag.text = entry.tag;
             tag.alignment = TextAlignmentOptions.TopLeft;
             tag.textWrappingMode = TextWrappingModes.Normal;
             Shrink(tag, 24f, 36f);
-            Place(tag.rectTransform, new Vector2(0f, 1f), Vector2.one, new Vector2(left, -260f), new Vector2(-24f, -160f));
+            Place(tag.rectTransform, new Vector2(0f, 1f), Vector2.one, new Vector2(left, -260f + lift), new Vector2(-24f, -160f + lift));
+            if (entry.next != null) VersionRow(index, entry, left);
 
             float y = PictureSize + 44f;
             foreach (var (label, value, bar) in entry.stats)
@@ -656,6 +682,35 @@ namespace GC26.Towerdefence
             Shrink(text, 24f, 40f);
             Place(text.rectTransform, Vector2.zero, Vector2.one, new Vector2(30f, 24f), new Vector2(-30f, -y));
             Animate();
+        }
+
+        /// <summary>The look shown now, between two arrows to the others.</summary>
+        void VersionRow(int index, Entry entry, float left)
+        {
+            const float size = 96f, bottom = -PictureSize - 24f;
+            void Arrow(string name, Entry to, bool right)
+            {
+                var button = NewButton(name, _card, () => Pick(index, to));
+                var rect = (RectTransform)button.transform;
+                rect.anchorMin = rect.anchorMax = new Vector2(right ? 1f : 0f, 1f);
+                rect.pivot = new Vector2(0.5f, 0.5f);
+                rect.anchoredPosition = new Vector2(right ? -24f - size / 2f : left + size / 2f, bottom + size / 2f);
+                rect.sizeDelta = Vector2.one * size;
+                if (UiSkin.Apply(button, _sheet, UiSkin.Back, 1, sliced: false))
+                {
+                    if (right) rect.localScale = new Vector3(-1f, 1f, 1f); // the drawn arrow points left
+                    return;
+                }
+                var sign = Label("Label", rect, 56f, Color.white);
+                sign.text = right ? ">" : "<";
+                Place(sign.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            }
+            Arrow("Previous", entry.previous, right: false);
+            Arrow("Next", entry.next, right: true);
+            var label = Label("Version", _card, 40f, Color.white);
+            label.text = entry.version;
+            Shrink(label, 20f, 40f);
+            Place(label.rectTransform, new Vector2(0f, 1f), Vector2.one, new Vector2(left + size + 8f, bottom), new Vector2(-size - 32f, bottom + size));
         }
 
         /// <summary>The rules on the whole card: drag with a finger or the mouse wheel when they are longer than it.</summary>

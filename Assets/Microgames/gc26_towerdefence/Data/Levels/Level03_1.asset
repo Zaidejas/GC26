@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   displayName: Level 3.1
   about: 'Three roads out of the mountain. No towers here: only mines against the cubes!'
-  mapPicture: {fileID: 0}
+  mapPicture: {fileID: 2800000, guid: 7fc7f92b935c4d33b6066bfb6e943570, type: 3}
   menuButton: {fileID: 2800000, guid: ce5020ef28d04f8faf059380b84047b2, type: 3}
   lockSheet: {fileID: 2800000, guid: c59a9588e30b42f3a0149ecadf46f4ae, type: 3}
   lockTask: Destroy enemies with mines on Level 3
